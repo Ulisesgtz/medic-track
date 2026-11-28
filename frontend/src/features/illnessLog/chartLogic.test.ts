@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allRange, chartName, hasEarlier, pointReading, periodRange, rangeText, selectedIndex, tempAxis, timeTicks, toRequest } from './chartLogic'
+import { allRange, chartName, hasEarlier, pointReading, periodRange, rangeText, rangeOf, selectedIndex, tempAxis, timeTicks, toRequest } from './chartLogic'
 import type { ChartPoint } from './types'
 
 // specs/082 US2: the chart's pure part. Everything is in the device's own time zone (the suite runs in Mexico City's).
@@ -157,5 +157,22 @@ describe('selectedIndex', () => {
   it('is nothing without points', () => {
     expect(selectedIndex([], null)).toBeNull()
     expect(selectedIndex([], 'a')).toBeNull()
+  })
+})
+
+describe('rangeOf', () => {
+  it('is the period when there is one', () => {
+    const period = periodRange('3d', 0, now)!
+    expect(rangeOf(period, '2026-11-01T10:00:00Z', '2026-12-02T10:00:00Z')).toBe(period)
+  })
+
+  it('goes from the first to the last temperature for «Todo»', () => {
+    expect(rangeOf(null, '2026-11-01T18:00:00Z', '2026-12-02T18:00:00Z')).toEqual(allRange('2026-11-01T18:00:00Z', '2026-12-02T18:00:00Z'))
+  })
+
+  it('is nothing without temperatures', () => {
+    expect(rangeOf(null, null, null)).toBeNull()
+    expect(rangeOf(null, '2026-11-01T18:00:00Z', null)).toBeNull()
+    expect(rangeOf(null, null, '2026-11-01T18:00:00Z')).toBeNull()
   })
 })

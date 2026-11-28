@@ -3,40 +3,45 @@ import { useParams } from 'react-router-dom'
 import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { IllnessEntryEditor } from './IllnessEntryEditor'
-import { useIllnessLog } from './hooks'
 import { ILLNESS } from './illnessLogText'
-import { useIllnessScope } from './useIllnessScope'
-
-const NO_SUBJECT = { kind: 'child', childId: '' } as const
+import { useIllnessScope, type IllnessScope } from './useIllnessScope'
+import { useScopeLog } from './useScopeLog'
+import type { IllnessEntry } from './types'
 
 /**
- * `/children/:childId/bitacora/:entryId/editar`, `/yo/bitacora/:entryId/editar` (specs/082 US3): «Corregir». The API has no route for
- * one entry, so the page finds it in the log's pages (asking the next page while it is not there). Only who can edit it — who can do
- * everything, or wrote it — gets the form; anybody else a sentence. An entry that is gone says so.
+ * The entry the page corrects. The API has no route for one entry, so it is found in the log's pages, asking the next page while it
+ * is not there; `reread` reads the log again and answers the entry as it is saved now.
+ */
+function useEntryFinder(scope: IllnessScope, entryId: string) {
+  const { log, entries } = useScopeLog(scope)
+  const entry = entries.find((e) => e.id === entryId)
+  useEffect(() => {
+    if (!entry && log.hasNextPage && !log.isFetchingNextPage) void log.fetchNextPage()
+  }, [entry, log])
+  const reread = async (): Promise<IllnessEntry | undefined> => (await log.refetch()).data?.pages.flatMap((p) => p.entries).find((e) => e.id === entryId)
+  return { entry, reread, log }
+}
+
+/** What the page says instead of the form: nothing while it is still looking (then the frame shows it loading). */
+function whyNoForm(entry: IllnessEntry | undefined, scope: IllnessScope, log: { isError: boolean; isSuccess: boolean; hasNextPage: boolean }): string | null {
+  if (entry) return ILLNESS.cannotEdit
+  if (log.isError || scope.missing) return ILLNESS.gone
+  return log.isSuccess && !log.hasNextPage ? ILLNESS.notFound : null
+}
+
+/**
+ * `/children/:childId/bitacora/:entryId/editar`, `/yo/bitacora/:entryId/editar` (specs/082 US3): «Corregir». Only who can edit it — who
+ * can do everything, or wrote it — gets the form; anybody else a sentence. An entry that is gone says so.
  */
 export function IllnessLogEditPage() {
   const { entryId = '' } = useParams<{ entryId: string }>()
   const scope = useIllnessScope()
   const { isDesktop } = useSidebarSession()
-  const log = useIllnessLog(scope.subject ?? NO_SUBJECT, undefined, scope.subject !== undefined && !scope.missing)
-  const entries = log.data?.pages.flatMap((p) => p.entries ?? []) ?? []
-  const entry = entries.find((e) => e.id === entryId)
+  const { entry, reread, log } = useEntryFinder(scope, entryId)
 
-  useEffect(() => {
-    if (!entry && log.hasNextPage && !log.isFetchingNextPage) void log.fetchNextPage()
-  }, [entry, log])
+  if (entry?.canEdit) return <IllnessEntryEditor key={entry.id} scope={scope} entry={entry} reread={reread} />
 
-  if (entry && entry.canEdit)
-    return (
-      <IllnessEntryEditor
-        key={entry.id}
-        scope={scope}
-        entry={entry}
-        reread={async () => (await log.refetch()).data?.pages.flatMap((p) => p.entries).find((e) => e.id === entryId)}
-      />
-    )
-
-  const message = entry ? ILLNESS.cannotEdit : log.isError || scope.missing ? ILLNESS.gone : log.isSuccess && !log.hasNextPage ? ILLNESS.notFound : null
+  const message = whyNoForm(entry, scope, log)
   return (
     <RoutinePageFrame
       isDesktop={isDesktop}

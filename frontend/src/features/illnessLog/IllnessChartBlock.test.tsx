@@ -127,6 +127,12 @@ describe('IllnessChartBlock', () => {
     expect(mock).not.toHaveBeenCalled()
   })
 
+  it('shows the plan card in the web design too', () => {
+    renderBlock({ free: true, desktop: true })
+    const section = screen.getByRole('region', { name: 'Temperatura' })
+    expect(within(section).getByRole('button', { name: 'Ver la gráfica' })).toBeInTheDocument()
+  })
+
   it('closes the plan notice with «Ahora no» and stays on the plan card', async () => {
     renderBlock({ free: true })
     const user = userEvent.setup()

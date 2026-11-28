@@ -18,15 +18,21 @@ interface ErrorBody {
   currentVersion?: number
 }
 
+type Kind = IllnessLogApiError['kind']
+
+/** status, the server's error code (any when undefined) and the kind they mean; the first match wins. */
+const KINDS: [number, string | undefined, Kind][] = [
+  [403, undefined, 'forbidden'],
+  [404, undefined, 'not_found'],
+  [400, 'validation_error', 'validation_error'],
+  [409, 'illness_log_conflict', 'conflict'],
+  [422, 'freemium_consultation_limit_exceeded', 'plan_required'],
+  [422, 'illness_log_limit_exceeded', 'limit'],
+]
+
 /** Which kind of failure a status and the server's error code mean. */
-function kindFor(status: number, error: string | undefined): IllnessLogApiError['kind'] {
-  if (status === 403) return 'forbidden'
-  if (status === 404) return 'not_found'
-  if (status === 400 && error === 'validation_error') return 'validation_error'
-  if (status === 409 && error === 'illness_log_conflict') return 'conflict'
-  if (status === 422 && error === 'freemium_consultation_limit_exceeded') return 'plan_required'
-  if (status === 422 && error === 'illness_log_limit_exceeded') return 'limit'
-  return 'unknown'
+function kindFor(status: number, error: string | undefined): Kind {
+  return KINDS.find(([s, e]) => s === status && (e === undefined || e === error))?.[2] ?? 'unknown'
 }
 
 function errorFor(status: number, body: ErrorBody, fallback: string): IllnessLogApiError {

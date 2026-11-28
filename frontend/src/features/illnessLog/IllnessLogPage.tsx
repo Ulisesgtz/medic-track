@@ -7,12 +7,10 @@ import { dayKeyOf } from '../consultations/treatmentDays'
 import { EntryRow } from './EntryRow'
 import { groupByDay, type DayGroup } from './groupByDay'
 import { ILLNESS } from './illnessLogText'
-import { useIllnessLog } from './hooks'
 import { IllnessChartBlock } from './IllnessChartBlock'
 import { useIllnessScope, type IllnessScope } from './useIllnessScope'
+import { useScopeLog } from './useScopeLog'
 import type { IllnessEntry } from './types'
-
-const NO_SUBJECT = { kind: 'child', childId: '' } as const
 
 /**
  * `/children/:childId/bitacora` (specs/082): everything the family wrote down — temperature, symptoms and notes with their hour —
@@ -26,15 +24,10 @@ export function IllnessLogPage() {
   const variant = isDesktop ? 'desktop' : 'phone'
   const local = useLocalDay().from
   const today = dayKeyOf(local.getFullYear(), local.getMonth(), local.getDate())
-  const log = useIllnessLog(scope.subject ?? NO_SUBJECT, undefined, scope.subject !== undefined && !scope.missing)
-  const entries = log.data?.pages.flatMap((p) => p.entries ?? []) ?? []
+  const { log, entries } = useScopeLog(scope)
   const groups = groupByDay(entries, today)
 
-  const add = scope.canWrite ? (
-    <Link to={`${scope.basePath}/nueva`} className={`${pageHeaderButton('primary', variant, { tall: true })} ${isDesktop ? '' : 'w-full'}`}>
-      {ILLNESS.addPlus}
-    </Link>
-  ) : undefined
+  const add = scope.canWrite ? <AddLink to={`${scope.basePath}/nueva`} variant={variant} /> : undefined
 
   if (scope.missing) return <MissingPage scope={scope} desktop={isDesktop} />
 
@@ -78,7 +71,7 @@ function frameState(log: { isError: boolean; isPending: boolean }, subject: unkn
   return log.isPending || !subject ? 'loading' : undefined
 }
 
-type Log = ReturnType<typeof useIllnessLog>
+type Log = ReturnType<typeof useScopeLog>['log']
 
 interface EntryListProps {
   log: Log
@@ -120,5 +113,13 @@ function EntryList({ log, entries, groups, scope, desktop }: EntryListProps) {
         </button>
       )}
     </section>
+  )
+}
+
+function AddLink({ to, variant }: { to: string; variant: 'phone' | 'desktop' }) {
+  return (
+    <Link to={to} className={`${pageHeaderButton('primary', variant, { tall: true })} ${variant === 'desktop' ? '' : 'w-full'}`}>
+      {ILLNESS.addPlus}
+    </Link>
   )
 }

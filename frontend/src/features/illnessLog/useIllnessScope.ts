@@ -33,6 +33,70 @@ export interface IllnessScope {
   loading: boolean
 }
 
+type Account = ReturnType<typeof useCurrentAccount>['data']
+
+/** The state of the account's query that the scope reads. */
+interface Load {
+  isSuccess: boolean
+  isPending: boolean
+}
+
+/** A child's log: any role writes; the plan is the child's family's. */
+function childScope(childId: string, account: Account, load: Load): IllnessScope {
+  const child = account?.children.find((c) => c.id === childId)
+  const subject: Subject = { kind: 'child', childId }
+  return {
+    subject,
+    childId,
+    canWrite: true,
+    free: subjectAccessOf(account, subject).isFree,
+    basePath: `/children/${childId}/bitacora`,
+    backTo: `/children/${childId}`,
+    backLabel: child ? ILLNESS.backChild(child.firstName) : ILLNESS.backHome,
+    name: child?.firstName,
+    subtitle: child ? `${child.firstName} · ${formatAgeLong(child.birthDate)}` : ILLNESS.subtitle,
+    birthDate: child?.birthDate,
+    personal: false,
+    missing: load.isSuccess && child === undefined,
+    loading: load.isPending,
+  }
+}
+
+/** The address of a person's log and where it goes back to: the session's own, or somebody's who shares with it. */
+function personPaths(shared: boolean, accountId: string | undefined) {
+  return shared
+    ? { basePath: `/personas/${accountId}/bitacora`, backTo: `/personas/${accountId}` }
+    : { basePath: '/yo/bitacora', backTo: '/yo' }
+}
+
+/** Whose person the route names: the session's own, or somebody's who shares with it. */
+function whoseLog(accountId: string | undefined, account: Account) {
+  const shared = accountId !== undefined && accountId !== account?.id
+  const person = shared ? account?.sharedProfiles?.find((p) => p.accountId === accountId) : undefined
+  return { shared, person, name: shared ? person?.firstName : account?.firstName }
+}
+
+/** A person's log: the session's own (writes) or somebody's who shares with it (read only). */
+function personScope(accountId: string | undefined, account: Account, load: Load): IllnessScope {
+  const { shared, person, name } = whoseLog(accountId, account)
+  const id = accountId ?? account?.id
+  const subject: Subject | undefined = id ? { kind: 'person', accountId: id } : undefined
+  return {
+    subject,
+    childId: undefined,
+    canWrite: !shared,
+    free: subject !== undefined && subjectAccessOf(account, subject).isFree,
+    ...personPaths(shared, accountId),
+    backLabel: name ? ILLNESS.backChild(name) : ILLNESS.backHome,
+    name,
+    subtitle: name ?? ILLNESS.subtitle,
+    birthDate: undefined,
+    personal: !shared,
+    missing: load.isSuccess && shared && person === undefined,
+    loading: load.isPending,
+  }
+}
+
 /**
  * Whose log the route names (specs/082): `/children/:childId/bitacora…` a child's, `/personas/:accountId/bitacora…` somebody's who
  * shares with the session (read-only), and `/yo/bitacora…` the session's own. The same pages serve the three.
@@ -40,47 +104,6 @@ export interface IllnessScope {
 export function useIllnessScope(): IllnessScope {
   const { childId, accountId } = useParams<{ childId?: string; accountId?: string }>()
   const query = useCurrentAccount()
-  const account = query.data
-  const loading = query.isPending
-
-  if (childId) {
-    const child = account?.children.find((c) => c.id === childId)
-    const subject: Subject = { kind: 'child', childId }
-    return {
-      subject,
-      childId,
-      canWrite: true,
-      free: subjectAccessOf(account, subject).isFree,
-      basePath: `/children/${childId}/bitacora`,
-      backTo: `/children/${childId}`,
-      backLabel: child ? ILLNESS.backChild(child.firstName) : ILLNESS.backHome,
-      name: child?.firstName,
-      subtitle: child ? `${child.firstName} · ${formatAgeLong(child.birthDate)}` : ILLNESS.subtitle,
-      birthDate: child?.birthDate,
-      personal: false,
-      missing: query.isSuccess && child === undefined,
-      loading,
-    }
-  }
-
-  const shared = accountId !== undefined && accountId !== account?.id
-  const id = accountId ?? account?.id
-  const person = shared ? account?.sharedProfiles?.find((p) => p.accountId === accountId) : undefined
-  const name = shared ? person?.firstName : account?.firstName
-  const subject: Subject | undefined = id ? { kind: 'person', accountId: id } : undefined
-  return {
-    subject,
-    childId: undefined,
-    canWrite: !shared,
-    free: subject ? subjectAccessOf(account, subject).isFree : false,
-    basePath: shared ? `/personas/${accountId}/bitacora` : '/yo/bitacora',
-    backTo: shared ? `/personas/${accountId}` : '/yo',
-    backLabel: name ? ILLNESS.backChild(name) : ILLNESS.backHome,
-    name,
-    subtitle: name ?? ILLNESS.subtitle,
-    birthDate: undefined,
-    personal: !shared,
-    missing: query.isSuccess && shared && person === undefined,
-    loading,
-  }
+  const load = { isSuccess: query.isSuccess, isPending: query.isPending }
+  return childId ? childScope(childId, query.data, load) : personScope(accountId, query.data, load)
 }

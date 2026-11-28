@@ -69,34 +69,28 @@ function useEditorForm(scope: IllnessScope, entry: IllnessEntry | undefined) {
   return { values, setValues, errors, setErrors, today, birth, backTo, finish, guard, leave, navigate }
 }
 
-/**
- * All the state of the page of «Anotar» / «Corregir»: the form, the save, the deletion and the conflict. The page only draws it.
- */
-export function useEntryEditor(scope: IllnessScope, entry: IllnessEntry | undefined, reread?: () => Promise<IllnessEntry | undefined>) {
-  const subject = scope.subject
-  const form = useEditorForm(scope, entry)
-  const conflict = useConflict(entry, reread)
-  const save = useSaveEntry(subject ?? NO_SUBJECT, entry?.id)
-  const remove = useDeleteEntry(subject ?? NO_SUBJECT)
-  const [message, setMessage] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const deleteOpener = useRef<HTMLButtonElement>(null)
-  const consultations = useConsultationOptions(subject)
+/** What the page says for a failure that has a sentence of its own (a conflict and the field errors are drawn apart). */
+const SAVE_MESSAGES: Record<EntryFailure['kind'], string> = {
+  connection: ILLNESS.needsConnection,
+  limit: ILLNESS.limitReached,
+  other: ILLNESS.saveFailed,
+  conflict: ILLNESS.saveFailed,
+  validation: ILLNESS.saveFailed,
+}
 
-  const onSaveFailure = (failure: EntryFailure) => {
-    switch (failure.kind) {
-      case 'connection':
-        return setMessage(ILLNESS.needsConnection)
-      case 'conflict':
-        return conflict.markConflict(failure.currentVersion)
-      case 'limit':
-        return setMessage(ILLNESS.limitReached)
-      case 'validation':
-        return form.setErrors(serverErrors(failure.details, scope.name))
-      default:
-        return setMessage(ILLNESS.saveFailed)
-    }
+type Form = ReturnType<typeof useEditorForm>
+type Conflict = ReturnType<typeof useConflict>
+
+/** Validates and saves; every failure becomes a sentence or the field errors, never the server's own words. */
+function useEntrySave(scope: IllnessScope, entry: IllnessEntry | undefined, form: Form, conflict: Conflict) {
+  const subject = scope.subject
+  const save = useSaveEntry(subject ?? NO_SUBJECT, entry?.id)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const onFailure = (failure: EntryFailure) => {
+    if (failure.kind === 'conflict') return conflict.markConflict(failure.currentVersion)
+    if (failure.kind === 'validation') return form.setErrors(serverErrors(failure.details, scope.name))
+    setMessage(SAVE_MESSAGES[failure.kind])
   }
 
   const submit = () => {
@@ -105,10 +99,19 @@ export function useEntryEditor(scope: IllnessScope, entry: IllnessEntry | undefi
     form.setErrors(found)
     setMessage(null)
     if (Object.keys(found).length > 0) return
-    save.mutate(toInput(form.values, entry ? conflict.version : undefined), { onSuccess: form.finish, onError: (e) => onSaveFailure(failureOf(e)) })
+    save.mutate(toInput(form.values, entry ? conflict.version : undefined), { onSuccess: form.finish, onError: (e) => onFailure(failureOf(e)) })
   }
+  return { saving: save.isPending, message, submit }
+}
 
-  const onDeleteFailure = (failure: EntryFailure) => {
+/** «Eliminar anotación»: the confirmation, the request and what a failure says. */
+function useEntryDelete(subject: Subject | undefined, entry: IllnessEntry | undefined, form: Form, conflict: Conflict) {
+  const remove = useDeleteEntry(subject ?? NO_SUBJECT)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const deleteOpener = useRef<HTMLButtonElement>(null)
+
+  const onFailure = (failure: EntryFailure) => {
     if (failure.kind === 'connection') return setDeleteError(ILLNESS.needsConnection)
     if (failure.kind !== 'conflict') return setDeleteError(ILLNESS.deleteFailed)
     setDeleting(false)
@@ -118,21 +121,17 @@ export function useEntryEditor(scope: IllnessScope, entry: IllnessEntry | undefi
   const confirmDelete = () => {
     if (!entry) return
     setDeleteError(null)
-    remove.mutate({ id: entry.id, version: conflict.version }, { onSuccess: form.finish, onError: (e) => onDeleteFailure(failureOf(e)) })
+    remove.mutate({ id: entry.id, version: conflict.version }, { onSuccess: form.finish, onError: (e) => onFailure(failureOf(e)) })
   }
+  return { removing: remove.isPending, deleting, setDeleting, deleteError, deleteOpener, confirmDelete }
+}
 
-  return {
-    form,
-    conflict,
-    consultations,
-    saving: save.isPending,
-    removing: remove.isPending,
-    message,
-    deleting,
-    setDeleting,
-    deleteError,
-    deleteOpener,
-    submit,
-    confirmDelete,
-  }
+/**
+ * All the state of the page of «Anotar» / «Corregir»: the form, the save, the deletion and the conflict. The page only draws it.
+ */
+export function useEntryEditor(scope: IllnessScope, entry: IllnessEntry | undefined, reread?: () => Promise<IllnessEntry | undefined>) {
+  const form = useEditorForm(scope, entry)
+  const conflict = useConflict(entry, reread)
+  const consultations = useConsultationOptions(scope.subject)
+  return { form, conflict, consultations, ...useEntrySave(scope, entry, form, conflict), ...useEntryDelete(scope.subject, entry, form, conflict) }
 }

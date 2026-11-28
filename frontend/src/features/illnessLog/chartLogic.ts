@@ -48,6 +48,12 @@ export function hasEarlier(first: string | null, from: Date): boolean {
   return first !== null && new Date(first).getTime() < from.getTime()
 }
 
+/** The range drawn: the period, or for «Todo» from the first to the last temperature; null when there is none. */
+export function rangeOf(period: Range | null, first: string | null, last: string | null): Range | null {
+  if (period) return period
+  return first && last ? allRange(first, last) : null
+}
+
 /** Which point is shown in the reading: the one chosen if it is still there, else the latest; null with no points. */
 export function selectedIndex(points: { id: string }[], chosen: string | null): number | null {
   if (points.length === 0) return null
