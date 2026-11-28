@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allRange, chartName, hasEarlier, pointReading, periodRange, rangeText, tempAxis, timeTicks, toRequest } from './chartLogic'
+import { allRange, chartName, hasEarlier, pointReading, periodRange, rangeText, selectedIndex, tempAxis, timeTicks, toRequest } from './chartLogic'
 import type { ChartPoint } from './types'
 
 // specs/082 US2: the chart's pure part. Everything is in the device's own time zone (the suite runs in Mexico City's).
@@ -138,5 +138,24 @@ describe('pointReading and chartName', () => {
   it('names the chart by how many temperatures and which days, nothing more', () => {
     expect(chartName(3, new Date(2026, 11, 1), new Date(2026, 11, 4))).toBe('Gráfica de temperaturas anotadas: 3 del 1 – 3 dic. Las mismas anotaciones están en la lista.')
     expect(chartName(1, new Date(2026, 11, 3), new Date(2026, 11, 4))).toBe('Gráfica de temperaturas anotadas: 1 del 3 dic. Las mismas anotaciones están en la lista.')
+  })
+})
+
+describe('selectedIndex', () => {
+  const pts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+
+  it('is the chosen point while it is there', () => {
+    expect(selectedIndex(pts, 'a')).toBe(0)
+    expect(selectedIndex(pts, 'b')).toBe(1)
+  })
+
+  it('is the latest when nothing is chosen or the chosen one left', () => {
+    expect(selectedIndex(pts, null)).toBe(2)
+    expect(selectedIndex(pts, 'gone')).toBe(2)
+  })
+
+  it('is nothing without points', () => {
+    expect(selectedIndex([], null)).toBeNull()
+    expect(selectedIndex([], 'a')).toBeNull()
   })
 })

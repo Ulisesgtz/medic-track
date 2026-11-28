@@ -6,6 +6,7 @@ import { EntryRow } from './EntryRow'
 import { ILLNESS } from './illnessLogText'
 import { useRecentIllnessLog } from './hooks'
 import { illnessHref } from './useIllnessScope'
+import type { IllnessEntry } from './types'
 
 interface IllnessLogSectionProps {
   /** A child, or the person (their own profile at `/yo`, somebody's shared one). */
@@ -30,14 +31,7 @@ export function IllnessLogSection({ subject, canWrite, variant }: IllnessLogSect
   return (
     <section id="bitacora" aria-label={ILLNESS.title} className={`flex scroll-mt-16 flex-col ${desktop ? 'gap-3' : 'gap-2.5'}`}>
       <SectionTitle variant={variant}>{ILLNESS.title}</SectionTitle>
-      {recent.isSuccess && entries.length === 0 && <p className="rounded-[22px] bg-surface px-5 py-4 text-[15px] font-bold text-ink shadow-[0_8px_20px_rgba(4,37,43,0.07)]">{ILLNESS.empty}</p>}
-      {entries.length > 0 && (
-        <ul className="flex flex-col gap-2.5">
-          {entries.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} compact />
-          ))}
-        </ul>
-      )}
+      <RecentEntries entries={entries} loaded={recent.isSuccess} />
       <div className={`flex ${desktop ? 'flex-row items-center gap-5' : 'flex-col gap-1'}`}>
         {canWrite && (
           <Link
@@ -53,4 +47,19 @@ export function IllnessLogSection({ subject, canWrite, variant }: IllnessLogSect
       </div>
     </section>
   )
+}
+
+/** The few recent entries as compact rows, or the sentence that there are none (once the log is read). */
+function RecentEntries({ entries, loaded }: { entries: IllnessEntry[]; loaded: boolean }) {
+  if (entries.length > 0) {
+    return (
+      <ul className="flex flex-col gap-2.5">
+        {entries.map((entry) => (
+          <EntryRow key={entry.id} entry={entry} compact />
+        ))}
+      </ul>
+    )
+  }
+  if (!loaded) return null
+  return <p className="rounded-[22px] bg-surface px-5 py-4 text-[15px] font-bold text-ink shadow-[0_8px_20px_rgba(4,37,43,0.07)]">{ILLNESS.empty}</p>
 }

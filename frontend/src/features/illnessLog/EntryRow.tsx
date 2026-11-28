@@ -20,32 +20,15 @@ interface EntryRowProps {
  */
 export function EntryRow({ entry, editTo, consultationTo, compact = false }: EntryRowProps) {
   const when = compact ? `${dayMonth(entryDay(entry))} · ${entryTime(entry)}` : entryTime(entry)
-  const temperature = entry.temperature === null ? null : temperatureText(entry.temperature)
-  const place = entry.measureSite ? siteName(entry.measureSite) : null
-  const author = authorLine(entry.createdByName)
   return (
     <li className="flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3.5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]">
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[15px] text-ink">
-        <span className="font-extrabold tabular-nums">{when}</span>
-        {temperature && <span className="font-extrabold">{temperature}</span>}
-        {place && <span className="font-semibold text-body">{place}</span>}
-      </p>
+      <Headline entry={entry} when={when} />
       <SymptomChips symptoms={entry.symptoms.map((s) => ({ ...s, category: '' }))} />
       {entry.note && <p className="text-[15px] leading-normal break-words whitespace-pre-line text-ink">{entry.note}</p>}
       {!compact && (
         <>
-          <p className="flex flex-wrap gap-x-2 text-[13px] text-body">
-            {author && <span>{author}</span>}
-            {entry.correctedAt && <span>{correctedLine(entry.correctedAt, entry.utcOffsetMinutes, entry.correctedByName)}</span>}
-          </p>
-          {entry.consultation &&
-            (consultationTo ? (
-              <Link to={consultationTo(entry.consultation.id)} className="min-h-11 self-start py-2.5 text-[14px] font-extrabold text-action hover:underline">
-                {consultationLine(entry.consultation)}
-              </Link>
-            ) : (
-              <p className="text-[13px] text-body">{consultationLine(entry.consultation)}</p>
-            ))}
+          <Meta entry={entry} />
+          {entry.consultation && <LinkedConsultation consultation={entry.consultation} to={consultationTo} />}
           {entry.canEdit && editTo && (
             <Link to={editTo} aria-label={`Corregir la anotación de ${entryTime(entry)}`} className="min-h-11 self-start py-2.5 text-[14px] font-extrabold text-action hover:underline">
               {ILLNESS.editLink}
@@ -54,5 +37,36 @@ export function EntryRow({ entry, editTo, consultationTo, compact = false }: Ent
         </>
       )}
     </li>
+  )
+}
+
+/** The hour, the temperature and where it was taken. */
+function Headline({ entry, when }: { entry: IllnessEntry; when: string }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[15px] text-ink">
+      <span className="font-extrabold tabular-nums">{when}</span>
+      {entry.temperature !== null && <span className="font-extrabold">{temperatureText(entry.temperature)}</span>}
+      {entry.measureSite && <span className="font-semibold text-body">{siteName(entry.measureSite)}</span>}
+    </p>
+  )
+}
+
+/** Who wrote it down and, if it was corrected, who and when. */
+function Meta({ entry }: { entry: IllnessEntry }) {
+  const author = authorLine(entry.createdByName)
+  return (
+    <p className="flex flex-wrap gap-x-2 text-[13px] text-body">
+      {author && <span>{author}</span>}
+      {entry.correctedAt && <span>{correctedLine(entry.correctedAt, entry.utcOffsetMinutes, entry.correctedByName)}</span>}
+    </p>
+  )
+}
+
+function LinkedConsultation({ consultation, to }: { consultation: NonNullable<IllnessEntry['consultation']>; to?: (id: string) => string }) {
+  if (!to) return <p className="text-[13px] text-body">{consultationLine(consultation)}</p>
+  return (
+    <Link to={to(consultation.id)} className="min-h-11 self-start py-2.5 text-[14px] font-extrabold text-action hover:underline">
+      {consultationLine(consultation)}
+    </Link>
   )
 }

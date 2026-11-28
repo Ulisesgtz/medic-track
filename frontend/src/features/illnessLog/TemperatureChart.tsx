@@ -45,15 +45,39 @@ export function TemperatureChart({ desktop, points, range, kind, selected, onPic
     onPick(nearestIndex(xs, at))
   }
 
+  const geo = { l, plotW, bottom, x, y }
+
   return (
     <svg viewBox={`0 0 ${l.W} ${l.H}`} role="img" aria-label={name} className="block h-auto w-full font-sans" style={{ maxWidth: l.W }}>
+      <Axes geo={geo} ticks={axis.ticks} />
+      <TimeMarks geo={geo} range={range} kind={kind} />
+      <Series geo={geo} points={points} xs={xs} ys={ys} chosen={chosen} />
+      <rect data-testid="chart-hit" x={l.L} y={l.T} width={plotW} height={plotH} fill="transparent" className="cursor-pointer" onClick={pick} />
+    </svg>
+  )
+}
+
+type Layout = (typeof SIZES)['phone']
+interface Geo {
+  l: Layout
+  plotW: number
+  bottom: number
+  x: (ms: number) => number
+  y: (v: number) => number
+}
+
+/** The neutral grid, the numbers of the axis, «°C» and the baseline. */
+function Axes({ geo, ticks }: { geo: Geo; ticks: number[] }) {
+  const { l, plotW, bottom, y } = geo
+  return (
+    <>
       <g>
-        {axis.ticks.map((v) => (
+        {ticks.map((v) => (
           <line key={v} x1={l.L} x2={l.L + plotW} y1={y(v)} y2={y(v)} className="stroke-grid" strokeWidth={1} />
         ))}
       </g>
       <g>
-        {axis.ticks.map((v) => (
+        {ticks.map((v) => (
           <text key={v} x={l.L - 8} y={y(v) + l.fs * 0.35} textAnchor="end" fontSize={l.fs} fontWeight={600} className="fill-muted">
             {String(v)}
           </text>
@@ -63,37 +87,51 @@ export function TemperatureChart({ desktop, points, range, kind, selected, onPic
         °C
       </text>
       <line x1={l.L} x2={l.L + plotW} y1={bottom} y2={bottom} className="stroke-curve" strokeWidth={1} />
-      <g>
-        {timeTicks(range.from, range.to, kind).map((t) => (
-          <g key={`${t.at}-${t.label}`}>
-            <line x1={x(t.at)} x2={x(t.at)} y1={bottom} y2={bottom + (t.day ? 8 : 4)} className="stroke-curve" strokeWidth={1} />
-            <text
-              x={x(t.at)}
-              y={bottom + (t.day ? l.fs + 10 : l.fs + 6)}
-              textAnchor="middle"
-              fontSize={t.day ? l.fs : l.fs - 2}
-              fontWeight={t.day ? 800 : 600}
-              className={t.day ? 'fill-body' : 'fill-muted'}
-            >
-              {t.label}
-            </text>
-          </g>
-        ))}
-      </g>
+    </>
+  )
+}
+
+function TimeMarks({ geo, range, kind }: { geo: Geo; range: Range; kind: PeriodKind }) {
+  const { l, bottom, x } = geo
+  return (
+    <g>
+      {timeTicks(range.from, range.to, kind).map((t) => (
+        <g key={`${t.at}-${t.label}`}>
+          <line x1={x(t.at)} x2={x(t.at)} y1={bottom} y2={bottom + (t.day ? 8 : 4)} className="stroke-curve" strokeWidth={1} />
+          <text
+            x={x(t.at)}
+            y={bottom + (t.day ? l.fs + 10 : l.fs + 6)}
+            textAnchor="middle"
+            fontSize={t.day ? l.fs : l.fs - 2}
+            fontWeight={t.day ? 800 : 600}
+            className={t.day ? 'fill-body' : 'fill-muted'}
+          >
+            {t.label}
+          </text>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** The line, the points and the chosen one ringed. */
+function Series({ geo, points, xs, ys, chosen }: { geo: Geo; points: ChartPoint[]; xs: number[]; ys: number[]; chosen: number | null }) {
+  const { l, bottom } = geo
+  return (
+    <>
       {points.length > 1 && (
         <polyline points={xs.map((px, i) => `${px},${ys[i]}`).join(' ')} fill="none" className="stroke-action" strokeWidth={l.line} strokeLinejoin="round" strokeLinecap="round" />
       )}
       <g data-testid="temperature-points">
         {points.map((p, i) => (i === chosen ? null : <circle key={p.id} cx={xs[i]} cy={ys[i]} r={l.r} className="fill-action stroke-surface" strokeWidth={2} />))}
       </g>
-      {chosen != null && (
+      {chosen !== null && (
         <g data-testid="chosen-point">
           <line x1={xs[chosen]} x2={xs[chosen]} y1={l.T} y2={bottom} className="stroke-action" strokeWidth={1} strokeDasharray="3 4" />
           <circle cx={xs[chosen]} cy={ys[chosen]} r={l.r + 3} className="fill-surface stroke-action" strokeWidth={3} />
           <circle cx={xs[chosen]} cy={ys[chosen]} r={l.r - 1.5} className="fill-action" />
         </g>
       )}
-      <rect data-testid="chart-hit" x={l.L} y={l.T} width={plotW} height={plotH} fill="transparent" className="cursor-pointer" onClick={pick} />
-    </svg>
+    </>
   )
 }

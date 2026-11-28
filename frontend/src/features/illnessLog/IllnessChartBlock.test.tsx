@@ -127,6 +127,16 @@ describe('IllnessChartBlock', () => {
     expect(mock).not.toHaveBeenCalled()
   })
 
+  it('closes the plan notice with «Ahora no» and stays on the plan card', async () => {
+    renderBlock({ free: true })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Ver la gráfica' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Ahora no' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver la gráfica' })).toBeInTheDocument()
+  })
+
   it('shows the plan card when the server says the plan is not paid', async () => {
     stubApi({ [`GET ${CHART}`]: { status: 422, body: { error: 'freemium_consultation_limit_exceeded', reason: 'illness_chart' } } })
     renderBlock()

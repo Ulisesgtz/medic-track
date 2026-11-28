@@ -48,6 +48,13 @@ export function hasEarlier(first: string | null, from: Date): boolean {
   return first !== null && new Date(first).getTime() < from.getTime()
 }
 
+/** Which point is shown in the reading: the one chosen if it is still there, else the latest; null with no points. */
+export function selectedIndex(points: { id: string }[], chosen: string | null): number | null {
+  if (points.length === 0) return null
+  const found = chosen === null ? -1 : points.findIndex((p) => p.id === chosen)
+  return found >= 0 ? found : points.length - 1
+}
+
 /** What the server is asked: the period's instants; nothing for «Todo». */
 export function toRequest(range: Range | null): { from: string; to: string } | null {
   return range ? { from: range.from.toISOString(), to: range.to.toISOString() } : null
