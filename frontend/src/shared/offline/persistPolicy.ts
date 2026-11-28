@@ -5,7 +5,7 @@ export const OFFLINE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
  * The first part of the query keys whose answers may be kept. Not kept, on purpose: the photos (`cabinet-photo`, one image of
- * `vaccine-photos`), the history's search, growth, the plan, the reminders' setup, the child's access links and invitations.
+ * `vaccine-photos`), the history's search, growth, the illness chart (the paid plan's: only the list is kept), the plan, the reminders' setup, the child's access links and invitations.
  * **A new screen that must be seen offline adds its key here.**
  */
 export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
@@ -21,6 +21,7 @@ export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
   'vaccinations',
   'vaccine-photos',
   'child-record',
+  'illness-log',
   'family',
   'child-device',
   'catalog',
@@ -32,6 +33,8 @@ export function shouldPersist(queryKey: readonly unknown[], status: string): boo
   if (typeof root !== 'string' || !PERSISTED_ROOTS.has(root)) return false
   // `['vaccine-photos', childId]` is the list (metadata); `['vaccine-photos', childId, id]` is one image.
   if (root === 'vaccine-photos' && queryKey.length > 2) return false
+  // `['illness-log', subject, 'list' | 'recent', …]` are kept; the chart (`'chart'`) is the paid plan's and is always asked again.
+  if (root === 'illness-log' && queryKey[2] === 'chart') return false
   return true
 }
 

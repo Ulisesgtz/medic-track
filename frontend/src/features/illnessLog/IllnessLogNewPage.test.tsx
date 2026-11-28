@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IllnessLogNewPage } from './IllnessLogNewPage'
+import { OfflineError } from '../../shared/offline/connectivity'
 import { SYMPTOMS, bodyOf, entry, owner, renderAt, stubApi, stubWeb } from './illnessLog.test-utils'
 
 const PATH = '/children/child-1/bitacora/nueva'
@@ -100,6 +101,18 @@ describe('IllnessLogNewPage', () => {
     await user.type(await screen.findByLabelText(/Nota/), 'algo')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Se llegó al máximo de 5000 anotaciones.')).toBeInTheDocument()
+  })
+
+  it('without a connection writing says «Anotar necesita conexión.» and keeps what was typed (specs/067: read only)', async () => {
+    api()
+    const reads = globalThis.fetch
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (init?.method === 'POST' ? Promise.reject(new OfflineError()) : reads(input, init)))
+    renderAt(PATH, <IllnessLogNewPage />, ROUTE)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Nota/), 'algo')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Anotar necesita conexión.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nota/)).toHaveValue('algo')
   })
 
   it('a failure that is not the cap says so without blaming', async () => {

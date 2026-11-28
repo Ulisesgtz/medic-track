@@ -22,6 +22,8 @@ function seed(client: QueryClient) {
   client.setQueryData(['history', 'c1', { text: 'fiebre' }], [{ id: 'k1' }])
   client.setQueryData(['growth-chart', 'c1'], { curves: [] })
   client.setQueryData(['child-record', 'c1'], { exists: true, version: 1, allergies: [{ name: 'Penicilina' }] })
+  client.setQueryData(['illness-log', 'c1', 'list', 'all'], { pages: [{ entries: [{ id: 'e1' }] }] })
+  client.setQueryData(['illness-log', 'c1', 'chart', 'all', 'all'], { points: [{ id: 'e1', temperature: 38.5 }] })
 }
 
 beforeEach(() => {
@@ -47,7 +49,8 @@ describe('what the phone keeps', () => {
     expect(dump).not.toContain(IMAGE)
     expect(all.every((e) => PERSISTED_ROOTS.has(String(e.queryKey[0])))).toBe(true)
     expect(all.some((e) => e.queryKey[0] === 'vaccine-photos' && e.queryKey.length > 2)).toBe(false)
-    expect(all.map((e) => e.queryKey[0]).sort()).toEqual(['accounts', 'cabinet-item', 'child-record', 'consultation', 'vaccine-photos'])
+    expect(all.some((e) => e.queryKey[0] === 'illness-log' && e.queryKey[2] === 'chart')).toBe(false)
+    expect(all.map((e) => e.queryKey[0]).sort()).toEqual(['accounts', 'cabinet-item', 'child-record', 'consultation', 'illness-log', 'vaccine-photos'])
 
     const meta = JSON.stringify(await readMeta())
     expect(meta).not.toContain('ana@example.com')
