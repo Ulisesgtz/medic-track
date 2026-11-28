@@ -197,8 +197,13 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
             </Switch>
           </div>
 
+          {!consultations && !vaccinations && (
+            <p id={`${id}-needs-section`} className="text-[15px] leading-normal text-body">
+              {PANEL.needsSection(person)}
+            </p>
+          )}
           <p className={privacyBox}>{PANEL.privacy(child.firstName)}</p>
-          <button type="button" className={solid} disabled={!ready} onClick={() => void generate(request)}>
+          <button type="button" className={solid} disabled={!ready} aria-describedby={!consultations && !vaccinations ? `${id}-needs-section` : undefined} onClick={() => void generate(request)}>
             {PANEL.generate}
           </button>
         </>

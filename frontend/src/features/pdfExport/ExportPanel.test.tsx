@@ -158,6 +158,24 @@ describe.each([
     expect(hook.generate).toHaveBeenCalledWith({ ...all, sections: { ...all.sections, illnessLog: false } })
   })
 
+  it('with only the illness log (or nothing) marked it says what is needed, and the button waits', async () => {
+    show()
+    expect(screen.queryByText(/para generar el PDF/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Cartilla de vacunación' }))
+    expect(screen.getByRole('switch', { name: 'Incluir la bitácora' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('Marca Consultas o Cartilla de vacunación para generar el PDF.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generar PDF' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    expect(screen.queryByText(/para generar el PDF/)).not.toBeInTheDocument()
+  })
+
+  it('a person’s own history names only the consultations', async () => {
+    show({ childId: { kind: 'person', accountId: 'a1' } })
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    expect(screen.getByText('Marca Consultas para generar el PDF.')).toBeInTheDocument()
+  })
+
   it('a person’s own history has no record switch', () => {
     show({ childId: { kind: 'person', accountId: 'a1' } })
     expect(screen.queryByRole('switch', { name: 'Incluir la ficha' })).not.toBeInTheDocument()

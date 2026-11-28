@@ -25,6 +25,7 @@ export const PANEL = {
   photos: 'Fotos de recetas y de la cartilla',
   photosHint: 'Con fotos, el archivo pesa más.',
   privacy: (firstName: string) => `Este PDF contiene datos de salud de ${firstName}. Compártelo solo con quien lo necesite.`,
+  needsSection: (person: boolean) => `Marca ${person ? 'Consultas' : 'Consultas o Cartilla de vacunación'} para generar el PDF.`,
   generate: 'Generar PDF',
   generating: 'Generando PDF…',
   pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
