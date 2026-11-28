@@ -1,6 +1,7 @@
 package illnesslog_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -116,4 +117,54 @@ func TestValidate_ErrorsNeverRepeatWhatWasWritten(t *testing.T) {
 	for _, e := range errs {
 		require.NotContains(t, e.Message, secret)
 	}
+}
+
+func TestValidate_TheOffsetOfTheClockHasALimit(t *testing.T) {
+	for _, minutes := range []int{-840, 0, 840} {
+		c, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), Note: "x", UTCOffsetMinutes: minutes}, clock)
+		require.Empty(t, errs, "%d", minutes)
+		require.Equal(t, minutes, c.UTCOffsetMinutes)
+	}
+	for _, minutes := range []int{-841, 841} {
+		c, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), Note: "x", UTCOffsetMinutes: minutes}, clock)
+		require.Equal(t, map[string]string{"utcOffsetMinutes": "invalid"}, fieldCodes(errs), "%d", minutes)
+		require.Zero(t, c.UTCOffsetMinutes, "a refused offset is not kept")
+	}
+}
+
+func TestValidate_ThirtySymptomsAreTheMostAndABlankOneIsTheOnlyError(t *testing.T) {
+	thirty := make([]string, 30)
+	for i := range thirty {
+		thirty[i] = "s" + string(rune('a'+i))
+	}
+	c, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), SymptomCodes: thirty}, clock)
+	require.Empty(t, errs)
+	require.Len(t, c.SymptomCodes, 30)
+
+	_, errs = illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), SymptomCodes: []string{" "}}, clock)
+	require.Equal(t, map[string]string{"symptomCodes": "invalid"}, fieldCodes(errs), "a bad field is not also «nothing written»")
+}
+
+func TestValidate_ATemperatureIsKeptToTheTenth(t *testing.T) {
+	for v, tenths := range map[float64]int{30: 300, 36.6: 366, 38.1: 381, 45: 450} {
+		c, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), Temperature: f(v)}, clock)
+		require.Empty(t, errs)
+		require.Equal(t, tenths, *c.TemperatureTenths, "%v", v)
+	}
+	for _, v := range []float64{29.99, 45.01, 38.51} {
+		_, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), Temperature: f(v)}, clock)
+		require.Equal(t, "out_of_range", fieldCodes(errs)["temperature"], "%v", v)
+	}
+}
+
+func TestValidate_NotANumberOrInfinityIsNotATemperature(t *testing.T) {
+	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		_, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: at(0), Temperature: f(v)}, clock)
+		require.Equal(t, map[string]string{"temperature": "out_of_range"}, fieldCodes(errs), "%v", v)
+	}
+}
+
+func TestValidate_ABadHourDoesNotHideThatNothingWasWritten(t *testing.T) {
+	_, errs := illnesslog.Validate(illnesslog.Input{RecordedAt: "ayer"}, clock)
+	require.Equal(t, map[string]string{"recordedAt": "invalid", "entry": "empty"}, fieldCodes(errs))
 }
