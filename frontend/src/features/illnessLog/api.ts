@@ -18,19 +18,22 @@ interface ErrorBody {
   currentVersion?: number
 }
 
+/** Which kind of failure a status and the server's error code mean. */
+function kindFor(status: number, error: string | undefined): IllnessLogApiError['kind'] {
+  if (status === 403) return 'forbidden'
+  if (status === 404) return 'not_found'
+  if (status === 400 && error === 'validation_error') return 'validation_error'
+  if (status === 409 && error === 'illness_log_conflict') return 'conflict'
+  if (status === 422 && error === 'freemium_consultation_limit_exceeded') return 'plan_required'
+  if (status === 422 && error === 'illness_log_limit_exceeded') return 'limit'
+  return 'unknown'
+}
+
 function errorFor(status: number, body: ErrorBody, fallback: string): IllnessLogApiError {
-  const message = body.message ?? fallback
-  if (status === 403) return new IllnessLogApiError('forbidden', message)
-  if (status === 404) return new IllnessLogApiError('not_found', message)
-  if (status === 400 && body.error === 'validation_error') return new IllnessLogApiError('validation_error', message, body.details)
-  if (status === 409 && body.error === 'illness_log_conflict') {
-    const e = new IllnessLogApiError('conflict', message)
-    e.currentVersion = body.currentVersion
-    return e
-  }
-  if (status === 422 && body.error === 'freemium_consultation_limit_exceeded') return new IllnessLogApiError('plan_required', message)
-  if (status === 422 && body.error === 'illness_log_limit_exceeded') return new IllnessLogApiError('limit', message)
-  return new IllnessLogApiError('unknown', message)
+  const kind = kindFor(status, body.error)
+  const e = new IllnessLogApiError(kind, body.message ?? fallback, kind === 'validation_error' ? body.details : undefined)
+  if (kind === 'conflict') e.currentVersion = body.currentVersion
+  return e
 }
 
 async function call<T>(method: string, path: string, token: string | null, body?: unknown, fallback = 'Unexpected error'): Promise<T> {

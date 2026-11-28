@@ -64,17 +64,36 @@ export function instantOf(values: FormValues): Date | null {
 
 const CLOCK_SLACK_MS = 5 * 60_000
 
-/** The client's checks, with the contract's words. `birthDate` (YYYY-MM-DD) and `childName` only for a child. */
-export function validate(values: FormValues, now: Date, birth?: { date: string; name: string }): FormErrors {
+type Birth = { date: string; name: string }
+
+function temperatureError(temperature: number | null): string | undefined {
+  if (temperature === null) return undefined
+  return Number.isNaN(temperature) || temperature < 30 || temperature > 45 ? ILLNESS.errTemperature : undefined
+}
+
+const birthError = (name: string) => (name ? ILLNESS.errBirth(name) : ILLNESS.errBirthGeneric)
+
+function recordedAtError(values: FormValues, now: Date, birth?: Birth): string | undefined {
+  const at = instantOf(values)
+  if (!at) return ILLNESS.errDate
+  if (at.getTime() > now.getTime() + CLOCK_SLACK_MS) return ILLNESS.errFuture
+  if (birth && values.date < birth.date) return birthError(birth.name)
+  return undefined
+}
+
+/** The client's checks, with the contract's words. `birth` (YYYY-MM-DD and the name) only for a child. */
+export function validate(values: FormValues, now: Date, birth?: Birth): FormErrors {
   const errors: FormErrors = {}
   const temperature = parseTemperature(values.temperature)
-  if (temperature !== null && (Number.isNaN(temperature) || temperature < 30 || temperature > 45)) errors.temperature = ILLNESS.errTemperature
-  const at = instantOf(values)
-  if (!at) errors.recordedAt = ILLNESS.errDate
-  else if (at.getTime() > now.getTime() + CLOCK_SLACK_MS) errors.recordedAt = ILLNESS.errFuture
-  else if (birth && values.date < birth.date) errors.recordedAt = birth.name ? ILLNESS.errBirth(birth.name) : ILLNESS.errBirthGeneric
-  if ([...values.note.trim()].length > 500) errors.note = ILLNESS.errNote
-  if (temperature === null && values.symptoms.length === 0 && values.note.trim() === '') errors.entry = ILLNESS.errNothing
+  const found: FormErrors = {
+    temperature: temperatureError(temperature),
+    recordedAt: recordedAtError(values, now, birth),
+    note: [...values.note.trim()].length > 500 ? ILLNESS.errNote : undefined,
+    entry: temperature === null && values.symptoms.length === 0 && values.note.trim() === '' ? ILLNESS.errNothing : undefined,
+  }
+  for (const [field, text] of Object.entries(found) as [FormField, string | undefined][]) {
+    if (text !== undefined) errors[field] = text
+  }
   return errors
 }
 
@@ -95,32 +114,37 @@ export function toInput(values: FormValues, expectedVersion?: number): IllnessIn
   }
 }
 
+/** The words for a field the server refused: a fixed code in, the form's field and text out. */
+function serverFieldError(d: ValidationErrorDetail, birthName?: string): [FormField, string] | null {
+  switch (d.field) {
+    case 'entry':
+      return ['entry', ILLNESS.errNothing]
+    case 'recordedAt':
+      return ['recordedAt', serverDateError(d.message, birthName)]
+    case 'temperature':
+      return ['temperature', ILLNESS.errTemperature]
+    case 'note':
+      return ['note', ILLNESS.errNote]
+    case 'measureSite':
+      return ['site', ILLNESS.errSite]
+    case 'consultationId':
+      return ['consultationId', ILLNESS.errConsultation]
+    default:
+      return null
+  }
+}
+
+function serverDateError(code: string, birthName?: string): string {
+  if (code === 'future') return ILLNESS.errFuture
+  return code === 'before_birth' ? birthError(birthName ?? '') : ILLNESS.errDate
+}
+
 /** The server's field errors (fixed codes) in the form's words. */
 export function serverErrors(details: ValidationErrorDetail[] | undefined, birthName?: string): FormErrors {
   const errors: FormErrors = {}
   for (const d of details ?? []) {
-    switch (d.field) {
-      case 'entry':
-        errors.entry = ILLNESS.errNothing
-        break
-      case 'recordedAt':
-        errors.recordedAt = d.message === 'future' ? ILLNESS.errFuture : d.message === 'before_birth' ? (birthName ? ILLNESS.errBirth(birthName) : ILLNESS.errBirthGeneric) : ILLNESS.errDate
-        break
-      case 'temperature':
-        errors.temperature = ILLNESS.errTemperature
-        break
-      case 'note':
-        errors.note = ILLNESS.errNote
-        break
-      case 'measureSite':
-        errors.site = ILLNESS.errSite
-        break
-      case 'consultationId':
-        errors.consultationId = ILLNESS.errConsultation
-        break
-      default:
-        break
-    }
+    const found = serverFieldError(d, birthName)
+    if (found) errors[found[0]] = found[1]
   }
   return errors
 }
