@@ -3,24 +3,24 @@ import type { IllnessEntry } from './types'
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
+type When = Pick<IllnessEntry, 'recordedAt' | 'utcOffsetMinutes'>
+
 /** The entry's moment shifted to the zone of who wrote it down, so its UTC fields read as the wall clock they saw. */
-function wall(entry: Pick<IllnessEntry, 'recordedAt' | 'utcOffsetMinutes'>): Date {
+function wall(entry: When): Date {
   return new Date(new Date(entry.recordedAt).getTime() + entry.utcOffsetMinutes * 60000)
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** The day (YYYY-MM-DD) and the hour («03:10») of a wall-clock date, as the one who wrote the entry saw them. */
+const dayOf = (w: Date) => `${w.getUTCFullYear()}-${pad(w.getUTCMonth() + 1)}-${pad(w.getUTCDate())}`
+const timeOf = (w: Date) => `${pad(w.getUTCHours())}:${pad(w.getUTCMinutes())}`
+
 /** The day of the entry (YYYY-MM-DD) as its writer saw it. */
-export function entryDay(entry: Pick<IllnessEntry, 'recordedAt' | 'utcOffsetMinutes'>): string {
-  const w = wall(entry)
-  return `${w.getUTCFullYear()}-${pad(w.getUTCMonth() + 1)}-${pad(w.getUTCDate())}`
-}
+export const entryDay = (entry: When): string => dayOf(wall(entry))
 
 /** The hour of the entry («03:10») as its writer saw it. */
-export function entryTime(entry: Pick<IllnessEntry, 'recordedAt' | 'utcOffsetMinutes'>): string {
-  const w = wall(entry)
-  return `${pad(w.getUTCHours())}:${pad(w.getUTCMinutes())}`
-}
+export const entryTime = (entry: When): string => timeOf(wall(entry))
 
 /** «3 dic» of a YYYY-MM-DD day. */
 export function dayMonth(day: string): string {
