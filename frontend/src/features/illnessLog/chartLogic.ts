@@ -94,15 +94,15 @@ export interface TimeTick {
   day: boolean
 }
 
-/** The marks of the time axis: every day (the dates thin out as the period grows) and, for three days, the 6, 12 and 18 hours. */
-export function timeTicks(from: Date, to: Date, kind: PeriodKind): TimeTick[] {
+/** The marks of the time axis: every day (the dates thin out as the period grows) and, for three days on the web, the 6, 12 and 18 hours (the phone's width has no room for them next to the dates). */
+export function timeTicks(from: Date, to: Date, kind: PeriodKind, desktop: boolean): TimeTick[] {
   const days = Math.round((to.getTime() - from.getTime()) / DAY_MS)
   const every = kind === '30d' ? 5 : kind === 'all' ? Math.max(1, Math.ceil(days / 5)) : 1
   const out: TimeTick[] = []
   for (let i = 0; i < days; i++) {
     const d = addDays(from, i)
     if (i % every === 0) out.push({ at: d.getTime(), label: dayMonth(dayKey(d)), day: true })
-    if (kind === '3d') for (const h of [6, 12, 18]) out.push({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime(), label: `${h}:00`, day: false })
+    if (kind === '3d' && desktop) for (const h of [6, 12, 18]) out.push({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime(), label: `${h}:00`, day: false })
   }
   return out
 }

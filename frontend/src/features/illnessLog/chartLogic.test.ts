@@ -105,25 +105,32 @@ describe('tempAxis', () => {
 })
 
 describe('timeTicks', () => {
-  it('marks every day and, for three days, the 6, 12 and 18 hours', () => {
+  it('marks every day and, for three days on the web, the 6, 12 and 18 hours', () => {
     const r = periodRange('3d', 0, now)!
-    const ticks = timeTicks(r.from, r.to, '3d')
+    const ticks = timeTicks(r.from, r.to, '3d', true)
     expect(ticks.filter((t) => t.day).map((t) => t.label)).toEqual(['1 dic', '2 dic', '3 dic'])
     expect(ticks.filter((t) => !t.day).map((t) => t.label)).toEqual(['6:00', '12:00', '18:00', '6:00', '12:00', '18:00', '6:00', '12:00', '18:00'])
   })
 
+  it('on the phone, three days are only the dates of each day (the hours would overlap at 390 px)', () => {
+    const r = periodRange('3d', 0, now)!
+    const ticks = timeTicks(r.from, r.to, '3d', false)
+    expect(ticks.map((t) => t.label)).toEqual(['1 dic', '2 dic', '3 dic'])
+    expect(ticks.every((t) => t.day)).toBe(true)
+  })
+
   it('marks every day for seven and fewer for thirty, no hours', () => {
     const seven = periodRange('7d', 0, now)!
-    expect(timeTicks(seven.from, seven.to, '7d')).toHaveLength(7)
+    expect(timeTicks(seven.from, seven.to, '7d', true)).toHaveLength(7)
     const thirty = periodRange('30d', 0, now)!
-    const t30 = timeTicks(thirty.from, thirty.to, '30d')
+    const t30 = timeTicks(thirty.from, thirty.to, '30d', false)
     expect(t30.length).toBeLessThan(10)
     expect(t30.every((t) => t.day)).toBe(true)
   })
 
   it('spreads «Todo» over a few dated marks', () => {
     const r = allRange('2026-10-01T10:00:00Z', '2026-12-03T10:00:00Z')
-    const ticks = timeTicks(r.from, r.to, 'all')
+    const ticks = timeTicks(r.from, r.to, 'all', false)
     expect(ticks.length).toBeGreaterThanOrEqual(2)
     expect(ticks.length).toBeLessThanOrEqual(7)
   })

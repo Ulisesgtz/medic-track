@@ -50,7 +50,7 @@ export function TemperatureChart({ desktop, points, range, kind, selected, onPic
   return (
     <svg viewBox={`0 0 ${l.W} ${l.H}`} role="img" aria-label={name} className="block h-auto w-full font-sans" style={{ maxWidth: l.W }}>
       <Axes geo={geo} ticks={axis.ticks} />
-      <TimeMarks geo={geo} range={range} kind={kind} />
+      <TimeMarks geo={geo} range={range} kind={kind} desktop={desktop} />
       <Series geo={geo} points={points} xs={xs} ys={ys} chosen={chosen} />
       <rect data-testid="chart-hit" x={l.L} y={l.T} width={plotW} height={plotH} fill="transparent" className="cursor-pointer" onClick={pick} />
     </svg>
@@ -91,11 +91,11 @@ function Axes({ geo, ticks }: { geo: Geo; ticks: number[] }) {
   )
 }
 
-function TimeMarks({ geo, range, kind }: { geo: Geo; range: Range; kind: PeriodKind }) {
+function TimeMarks({ geo, range, kind, desktop }: { geo: Geo; range: Range; kind: PeriodKind; desktop: boolean }) {
   const { l, bottom, x } = geo
   return (
     <g>
-      {timeTicks(range.from, range.to, kind).map((t) => (
+      {timeTicks(range.from, range.to, kind, desktop).map((t) => (
         <g key={`${t.at}-${t.label}`}>
           <line x1={x(t.at)} x2={x(t.at)} y1={bottom} y2={bottom + (t.day ? 8 : 4)} className="stroke-curve" strokeWidth={1} />
           <text
