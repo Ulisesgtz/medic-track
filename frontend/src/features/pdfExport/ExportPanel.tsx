@@ -71,11 +71,13 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
   const [vaccinations, setVaccinations] = useState(!person)
   // specs/073: the child's record goes on the cover, on from the start; a person's own history has none.
   const [record, setRecord] = useState(!person)
+  // specs/082: the illness log of the period, on from the start for a child and for a person.
+  const [illnessLog, setIllnessLog] = useState(true)
   const [photos, setPhotos] = useState(false)
 
   const period: ExportPeriod =
     kind === 'range' ? { kind, from, to } : kind === 'filters' && filters ? { kind, filters } : { kind: 'all' }
-  const sections = { record: record && !person, consultations, vaccinations, photos }
+  const sections = { record: record && !person, illnessLog, consultations, vaccinations, photos }
   const ready = canGenerate(period, sections)
   const datesTurned = kind === 'range' && from !== '' && to !== '' && to < from
   const name = fullName(child)
@@ -181,6 +183,9 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
             )}
             <Switch checked={consultations} onToggle={() => setConsultations((v) => !v)} rule>
               {PANEL.consultations}
+            </Switch>
+            <Switch checked={illnessLog} onToggle={() => setIllnessLog((v) => !v)} rule>
+              {PANEL.illnessLog}
             </Switch>
             {!person && (
               <Switch checked={vaccinations} onToggle={() => setVaccinations((v) => !v)} rule>

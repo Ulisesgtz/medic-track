@@ -107,6 +107,15 @@ describe('useExport', () => {
     expect(preparePhotos).not.toHaveBeenCalled()
   })
 
+  it('a period with only entries of the illness log is not empty (specs/082)', async () => {
+    const entry = { id: 'i1', recordedAt: '2026-10-23T09:10:00Z', utcOffsetMinutes: -360, temperature: 38.5, measureSite: null, symptoms: [], note: null, consultation: null, createdByName: 'Ana', correctedByName: null, correctedAt: null }
+    fetchExportData.mockResolvedValue({ ...CASE_B.data, consultations: [], vaccinations: [], illnessLog: [entry] })
+    renderHistoryPdf.mockResolvedValue({ blob: new Blob(['%PDF']), pages: 2 })
+    const { result } = renderHook(() => useExport({ childId: 'c1' }))
+    await act(() => result.current.generate(request))
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+  })
+
   it('says when the period has nothing registered, and «Cambiar periodo» goes back', async () => {
     fetchExportData.mockResolvedValue({ ...CASE_B.data, consultations: [], vaccinations: [] })
     const { result } = renderHook(() => useExport({ childId: 'c1' }))

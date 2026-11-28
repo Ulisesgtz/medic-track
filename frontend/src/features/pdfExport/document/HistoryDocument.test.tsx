@@ -16,7 +16,7 @@ import ext800 from '@fontsource/figtree/files/figtree-latin-ext-800-normal.woff?
 import ext900 from '@fontsource/figtree/files/figtree-latin-ext-900-normal.woff?inline'
 import icon from '../../../../public/icon-192.png?inline'
 import type { ExportConsultation } from '../types'
-import { CASE_A, CASE_B, CASE_C, NOW } from './fixtures'
+import { CASE_A, CASE_B, CASE_C, NOW, at } from './fixtures'
 import { registerFonts } from './fonts'
 import type { DocumentInput } from './HistoryDocument'
 import { layOut } from './render'
@@ -244,4 +244,34 @@ describe('the history PDF', () => {
     const none = await pagesOf(input({ ...withRecord, data: { ...withRecord.data, record: null } }))
     expect(none.pages[0]).not.toContain('Lo anotado es lo que la familia escribió')
   }, 120_000)
+
+  it('the illness log: its own section after the consultations, in the contents, with every value as it was written', async () => {
+    const entries = [
+      { id: 'i2', recordedAt: at(2026, 10, 23, 3, 10), utcOffsetMinutes: -360, temperature: 38.5, measureSite: 'axillary' as const, symptoms: [{ code: 'cough', name: 'Tos' }], note: 'vomitó una vez', consultation: null, createdByName: 'Ana', correctedByName: 'Luis', correctedAt: at(2026, 10, 24, 9) },
+      { id: 'i1', recordedAt: at(2026, 10, 22, 21, 0), utcOffsetMinutes: -360, temperature: null, measureSite: null, symptoms: [], note: 'Durmió bien', consultation: null, createdByName: null, correctedByName: null, correctedAt: null },
+    ]
+    const base = input(CASE_A)
+    const { pages } = await pagesOf({
+      ...base,
+      request: { ...base.request, sections: { ...base.request.sections, illnessLog: true } },
+      data: { ...base.data, illnessLog: entries },
+    })
+    const all = pages.join(' ')
+    expect(says(pages[0], 'Bitácora de temperatura y síntomas')).toBe(true)
+    expect(all).toContain('2 anotaciones · de la más reciente a la más antigua')
+    expect(all).toContain('38.5 °C')
+    expect(all).toContain('Axilar')
+    expect(all).toContain('Tos')
+    expect(all).toContain('vomitó una vez')
+    expect(all).toContain('Corregida el 24 oct 2026 por Luis')
+    expect(all).toContain('Durmió bien')
+    expect(all.indexOf('Durmió bien')).toBeGreaterThan(all.indexOf('vomitó una vez'))
+    expect(all).not.toMatch(/fiebre alta|febril|normal/i)
+  })
+
+  it('draws no illness section when there is no entry in the period', async () => {
+    const base = input(CASE_A)
+    const { pages } = await pagesOf({ ...base, request: { ...base.request, sections: { ...base.request.sections, illnessLog: true } }, data: { ...base.data, illnessLog: [] } })
+    expect(pages.join(' ')).not.toContain('Bitácora')
+  })
 })

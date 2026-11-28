@@ -24,6 +24,15 @@ describe('the words of «Exportar a PDF» (Principio I)', () => {
     }
   })
 
+  it('the illness log’s words never qualify a temperature (specs/082)', () => {
+    const words = /fiebre|febril|\balta\b|\bbaja\b|normal|riesgo|preocup|promedio/i
+    for (const text of [PANEL.illnessLog, DOC.sectionIllnessLog, DOC.contentsIllnessLog, DOC.illnessTitle, DOC.illnessCount(3), DOC.countIllnessLog(2), ...DOC.illnessColumns]) {
+      expect(text).not.toMatch(words)
+    }
+    expect(DOC.illnessCount(1)).toBe('1 anotación · de la más reciente a la más antigua')
+    expect(DOC.illnessCount(4)).toBe('4 anotaciones · de la más reciente a la más antigua')
+  })
+
   it('every page says that what is shown is what the family captured', () => {
     expect(DOC.footerNote).toBe('Lo registrado es lo que la familia capturó. No sustituye el expediente ni el criterio de tu médico.')
   })

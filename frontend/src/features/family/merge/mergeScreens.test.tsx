@@ -499,6 +499,16 @@ describe('merge texts', () => {
     expect(text.HIDDEN.intro(null)).toBe('Los ocultaste. No se borró nada.')
   })
 
+  it('counts the entries of the illness log that move with the child (specs/082)', () => {
+    expect(text.countText('illnessLogEntries', 1)).toBe('1 anotación de la bitácora')
+    expect(text.holdingsLine({ ...counts, illnessLogEntries: 3 }, true)).toBe('2 consultas · 9 vacunas · 1 medida · 3 anotaciones de la bitácora · ficha')
+    expect(text.DONE.mergedBody('Ana', { ...preview().moves, illnessLogEntries: 3 })).toBe(
+      'Ahora está en la familia de Ana con sus 2 consultas, 9 vacunas, 1 medida, 3 anotaciones de la bitácora y su ficha.',
+    )
+    // an answer from a server that predates the log counts nothing of it
+    expect(text.holdingsLine(counts, false)).not.toContain('bitácora')
+  })
+
   it('never evaluates, recommends or congratulates, in any sentence', () => {
     const all = JSON.stringify(
       [text.HOW, text.KEPT, text.PAIRS, text.DIFF, text.SUMMARY, text.DONE, text.HIDDEN, text.FAMILY_SECTION].map((group) =>

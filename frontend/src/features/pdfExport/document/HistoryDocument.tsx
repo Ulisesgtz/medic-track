@@ -5,7 +5,8 @@ import type { ExportData, ExportRequest } from '../types'
 import { Annex } from './Annex'
 import { Consultations } from './Consultations'
 import { Cover } from './Cover'
-import { fullName, localDay } from './model'
+import { IllnessLog } from './IllnessLog'
+import { fullName, localDay, showsIllnessLog } from './model'
 import { PageFrame } from './PageFrame'
 import type { PageIndex, PageLog } from './pageLog'
 import { s } from './styles'
@@ -53,6 +54,7 @@ export function HistoryDocument({ input, index, log }: { input: DocumentInput; i
           <Consultations consultations={data.consultations} log={log} index={index} photos={annex ? prepared.consultations : undefined} />,
           s.consultationsPage,
         )}
+      {showsIllnessLog(request, data) && sheet(<IllnessLog entries={data.illnessLog ?? []} log={log} />)}
       {request.sections.vaccinations && data.vaccinations.length > 0 && sheet(<VaccinationCard vaccinations={data.vaccinations} log={log} />)}
       {annex && sheet(<Annex photos={annex} prepared={prepared} log={log} />)}
     </Document>

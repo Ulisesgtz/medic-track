@@ -1,5 +1,7 @@
 import { formatTime } from '../../../shared/date'
 import type { HistorySearchRequest } from '../../consultations/historyCriteria'
+import { entryDay, entryTime } from '../../illnessLog/groupByDay'
+import { siteName, temperatureText } from '../../illnessLog/illnessLogText'
 import { DOC } from '../exportText'
 import type {
   DoseLetter,
@@ -7,6 +9,7 @@ import type {
   ExportAppointment,
   ExportChild,
   ExportData,
+  ExportIllnessEntry,
   ExportMedication,
   ExportPeriod,
   ExportRequest,
@@ -113,11 +116,45 @@ export function showsRecord(request: ExportRequest, data: ExportData): boolean {
   return r.allergies.length > 0 || r.conditions.length > 0 || r.bloodType !== null || text(r.generalNote) || (!!p && (text(p.name) || text(p.phone) || text(p.office)))
 }
 
+/** Whether the illness log has anything to print (specs/082): asked for (on unless switched off) and with entries in the period. */
+export function showsIllnessLog(request: ExportRequest, data: ExportData): boolean {
+  return request.sections.illnessLog !== false && (data.illnessLog?.length ?? 0) > 0
+}
+
+/** One row of the illness log's table, every value as the family wrote it; «—» for what wasn't written. */
+export interface IllnessRow {
+  id: string
+  when: string
+  time: string
+  temperature: string
+  site: string
+  symptoms: string
+  note: string
+  by: string
+  corrected: string | null
+}
+
+/** The entries as table rows, in the order they came (the newest first), the date and hour in their writer's own zone. */
+export function illnessRows(entries: ExportIllnessEntry[]): IllnessRow[] {
+  return entries.map((e) => ({
+    id: e.id,
+    when: day(entryDay(e)),
+    time: entryTime(e),
+    temperature: e.temperature === null ? DOC.empty : temperatureText(e.temperature),
+    site: e.measureSite ? siteName(e.measureSite) : DOC.empty,
+    symptoms: e.symptoms.length > 0 ? e.symptoms.map((x) => x.name).join(', ') : DOC.empty,
+    note: e.note ?? DOC.empty,
+    by: e.createdByName ?? DOC.empty,
+    corrected: e.correctedAt ? DOC.correctedOn(day(entryDay({ recordedAt: e.correctedAt, utcOffsetMinutes: e.utcOffsetMinutes })), e.correctedByName) : null,
+  }))
+}
+
 /** The cover's «Secciones». */
-export function sectionsText(sections: ExportRequest['sections'], withRecord = false): string {
+export function sectionsText(sections: ExportRequest['sections'], withRecord = false, withIllnessLog = false): string {
   const parts: string[] = []
   if (withRecord) parts.push(DOC.sectionRecord)
   if (sections.consultations) parts.push(DOC.sectionConsultations)
+  if (withIllnessLog) parts.push(DOC.sectionIllnessLog)
   if (sections.vaccinations) parts.push(DOC.sectionCard)
   if (sections.photos) parts.push(DOC.sectionPhotos)
   return parts.join(' · ')
@@ -138,7 +175,7 @@ export function coverRows(request: ExportRequest, data: ExportData, symptomNames
   const rows: CoverRow[] = [
     { label: DOC.periodLabel, value: periodText(request.period), strong: true },
     { label: DOC.filtersLabel, value: filtersText(request.period, symptomNames) },
-    { label: DOC.sectionsLabel, value: sectionsText(request.sections, showsRecord(request, data)) },
+    { label: DOC.sectionsLabel, value: sectionsText(request.sections, showsRecord(request, data), showsIllnessLog(request, data)) },
   ]
   if (request.sections.vaccinations && request.period.kind !== 'all' && data.vaccinations.length > 0) {
     rows.push({ label: DOC.cardLabel, value: DOC.cardWhole })
@@ -152,6 +189,7 @@ export function coverCount(request: ExportRequest, data: ExportData): string {
   const parts: string[] = []
   if (request.sections.consultations) parts.push(DOC.countConsultations(data.consultations.length))
   if (request.sections.vaccinations) parts.push(DOC.countVaccinations(data.vaccinations.length))
+  if (showsIllnessLog(request, data)) parts.push(DOC.countIllnessLog(data.illnessLog?.length ?? 0))
   if (request.sections.photos && data.photos) {
     if (data.photos.card.length > 0) parts.push(DOC.countCardPhotos(data.photos.card.length))
     if (data.photos.consultations.length > 0) parts.push(DOC.countPrescriptionPhotos(data.photos.consultations.length))

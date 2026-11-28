@@ -20,6 +20,7 @@ export const PANEL = {
   include: 'Qué incluir',
   consultations: 'Consultas',
   record: 'Incluir la ficha',
+  illnessLog: 'Incluir la bitácora',
   vaccinations: 'Cartilla de vacunación',
   photos: 'Fotos de recetas y de la cartilla',
   photosHint: 'Con fotos, el archivo pesa más.',
@@ -78,6 +79,7 @@ export const DOC = {
   noFilters: 'Sin filtros',
   sectionRecord: 'Ficha',
   sectionConsultations: 'Consultas',
+  sectionIllnessLog: 'Bitácora',
   sectionCard: 'Cartilla de vacunación',
   sectionPhotos: 'Fotos (anexo)',
   cardWhole: 'Todas las vacunas registradas, sin filtro de periodo',
@@ -98,6 +100,7 @@ export const DOC = {
   contentsRecord: 'Ficha del hijo',
   contentsConsultations: 'Consultas, de la más reciente a la más antigua',
   contentsCard: 'Cartilla de vacunación',
+  contentsIllnessLog: 'Bitácora de temperatura y síntomas',
   contentsAnnex: 'Anexo: fotos de la cartilla y de recetas',
   pages: (first: number, last: number) => (first === last ? `p. ${first}` : `p. ${first}–${last}`),
 
@@ -126,6 +129,11 @@ export const DOC = {
   span: (first: string, last: string) => `Del ${first} al ${last}`,
   lastMark: (day: string, time: string, by: string) => `Última marca: ${day}, ${time}, por ${by}`,
   noDoseRecord: 'sin registro de tomas en la app',
+
+  illnessTitle: 'Bitácora de temperatura y síntomas',
+  illnessCount: (n: number) => `${plural(n, 'anotación', 'anotaciones')} · de la más reciente a la más antigua`,
+  countIllnessLog: (n: number) => `${plural(n, 'anotación', 'anotaciones')} de la bitácora`,
+  illnessColumns: ['Fecha y hora', 'Temperatura', 'Lugar', 'Síntomas', 'Nota', 'Anotó'] as const,
 
   cardTitle: 'Cartilla de vacunación',
   cardCount: (n: number) => plural(n, 'vacuna registrada', 'vacunas registradas'),
