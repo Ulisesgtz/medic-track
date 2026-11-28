@@ -1,7 +1,7 @@
 # Aviso de privacidad integral — PediTrack
 
 > **BORRADOR — 2026-11-22. Debe revisarlo un abogado antes de publicarse.** Está escrito con lo que la app hace hoy
-> (specs 001–078). Lo que va entre corchetes `[ ]` lo completa el dueño. La ley de protección de datos personales en
+> (specs 001–082). Lo que va entre corchetes `[ ]` lo completa el dueño. La ley de protección de datos personales en
 > posesión de los particulares cambió en 2025 (nueva LFPDPPP; la autoridad dejó de ser el INAI): el abogado debe
 > confirmar las referencias a la ley y a la autoridad vigente.
 
@@ -24,6 +24,7 @@ app instalable en app.pedi-track.com). Contacto para temas de privacidad: **priv
 - medicamentos, horarios de tomas y su registro (quién marcó y a qué hora);
 - vacunas aplicadas y fotos de la cartilla;
 - medidas de crecimiento;
+- bitácora durante una enfermedad: temperatura con su fecha y hora y dónde se tomó, síntomas que marcas y notas;
 - ficha: alergias, tipo de sangre, padecimientos, pediatra de cabecera;
 - suplementos y actividades, citas médicas con su lugar;
 - medicinas del botiquín de casa y foto de la caja.
@@ -87,7 +88,7 @@ salvo cuando lo exija una autoridad competente conforme a la ley.
 ## 6. Derechos ARCO y revocación
 
 Puedes **Acceder, Rectificar, Cancelar u Oponerte** al tratamiento de tus datos, y **revocar tu consentimiento**:
-- **Desde la app**: corregir datos (consultas, hijos, ficha, medidas), descargar todos tus datos («Mi cuenta» →
+- **Desde la app**: corregir datos (consultas, hijos, ficha, medidas, anotaciones de la bitácora), descargar todos tus datos («Mi cuenta» →
   «Descargar todos mis datos») y eliminar tu cuenta («Mi cuenta» → «Eliminar mi cuenta»).
 - **Por correo** a **privacidad@pedi-track.com**, indicando tu nombre, el correo de tu cuenta, el derecho que ejerces y
   lo que solicitas. Te responderemos en un máximo de **[20 días hábiles]** [confirmar plazo vigente con el abogado].

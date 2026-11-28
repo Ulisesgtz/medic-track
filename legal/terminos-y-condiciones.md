@@ -15,7 +15,7 @@ de acuerdo, no uses el servicio.
 ## 2. Qué es PediTrack (y qué no es)
 
 PediTrack es una **herramienta de registro y recordatorio** para que las familias organicen la información de salud:
-consultas, recetas, medicamentos y sus tomas, vacunas, crecimiento, ficha, suplementos, actividades, citas y botiquín.
+consultas, recetas, medicamentos y sus tomas, vacunas, crecimiento, ficha, bitácora de enfermedad, suplementos, actividades, citas y botiquín.
 
 **PediTrack no es un servicio médico ni un dispositivo médico.** No diagnostica, no recomienda tratamientos, no
 interpreta tu información y **no sustituye la consulta ni el criterio de un profesional de la salud**. Las decisiones
