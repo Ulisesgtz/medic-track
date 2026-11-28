@@ -33,6 +33,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/family"
 	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
@@ -175,6 +176,7 @@ func newWorld(t *testing.T) *world {
 		Vaccination:  vaccination.NewHandler(vaccination.NewService(vaccination.NewRepository(pool)), responder),
 		Cabinet:      cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool)), responder),
 		Growth:       growth.NewHandler(growth.NewService(growth.NewRepository(pool)), responder),
+		IllnessLog:   illnesslog.NewHandler(illnesslog.NewService(illnesslog.NewRepository(pool)), responder),
 		ChildProfile: childprofile.NewHandler(childprofile.NewService(childprofile.NewRepository(pool)), responder),
 		ChildRecord:  childrecord.NewHandler(childrecord.NewRepository(pool), responder),
 		ChildMerge:   childmerge.NewHandler(childmerge.NewRepository(pool), responder),
@@ -334,6 +336,18 @@ func (w *world) routes() []struct {
 		{"correct growth", http.MethodPut, "/children/" + w.childA.String() + "/growth-measurements/" + uuid.NewString(), `{}`, http.StatusBadRequest},
 		{"remove growth", http.MethodDelete, "/children/" + w.childA.String() + "/growth-measurements/" + uuid.NewString(), "", http.StatusNotFound},
 		{"choose growth table", http.MethodPut, "/children/" + w.childA.String() + "/growth-reference", `{"sex":"female"}`, http.StatusNoContent},
+		// Specs/082: the illness log. Mark reads and writes down (a Caregiver too); an empty entry is a 400 before the database is asked.
+		{"list illness log", http.MethodGet, "/children/" + w.childA.String() + "/illness-log", "", http.StatusOK},
+		{"write illness log", http.MethodPost, "/children/" + w.childA.String() + "/illness-log", `{}`, http.StatusBadRequest},
+		{"illness chart", http.MethodGet, "/children/" + w.childA.String() + "/illness-log/chart", "", http.StatusUnprocessableEntity},
+		{"correct illness log", http.MethodPut, "/children/" + w.childA.String() + "/illness-log/" + uuid.NewString(), `{}`, http.StatusBadRequest},
+		{"delete illness log", http.MethodDelete, "/children/" + w.childA.String() + "/illness-log/" + uuid.NewString(), `{"expectedVersion":1}`, http.StatusNotFound},
+		// The person's own log: only the person; a Tutor reads it while they share (TestRouter_APersonsOwnConsultationsOnceShared).
+		{"own illness log", http.MethodGet, "/accounts/" + w.accountA.String() + "/illness-log", "", http.StatusOK},
+		{"own illness chart", http.MethodGet, "/accounts/" + w.accountA.String() + "/illness-log/chart", "", http.StatusUnprocessableEntity},
+		{"write own illness log", http.MethodPost, "/accounts/" + w.accountA.String() + "/illness-log", `{}`, http.StatusBadRequest},
+		{"correct own illness log", http.MethodPut, "/accounts/" + w.accountA.String() + "/illness-log/" + uuid.NewString(), `{}`, http.StatusBadRequest},
+		{"delete own illness log", http.MethodDelete, "/accounts/" + w.accountA.String() + "/illness-log/" + uuid.NewString(), `{"expectedVersion":1}`, http.StatusNotFound},
 		{"growth chart", http.MethodGet, "/children/" + w.childA.String() + "/growth-chart", "", http.StatusUnprocessableEntity},
 		// Specs/064: correcting the child's own data is Full; an empty body is a 400 before the database is asked.
 		{"correct child", http.MethodPut, "/children/" + w.childA.String(), `{}`, http.StatusBadRequest},
@@ -439,7 +453,7 @@ func TestRouter_TheCatalogStaysPublic(t *testing.T) {
 // ownRoutes are the person's own account (their notice, reminder settings and devices): never a family's.
 // fullRoutes need the full level (the owner or a Tutor); every other protected route needs only Mark (see and mark).
 var (
-	ownRoutes = map[string]bool{"get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true,"reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
+	ownRoutes = map[string]bool{"get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true,"reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true}
 	fullRoutes    = map[string]bool{"correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
@@ -627,8 +641,8 @@ func TestRouter_APersonsOwnConsultationsOnceShared(t *testing.T) {
 	w := newWorld(t)
 	_, err := w.pool.Exec(context.Background(), `INSERT INTO own_consultation_sharing (account_id, shared) VALUES ($1, true)`, w.accountA)
 	require.NoError(t, err)
-	sees := map[string]bool{"own consultations": true, "own overview": true, "own appointments": true, "search own consultations": true, "own history options": true}
-	creates := map[string]bool{"create own consultation": true, "create own appointment": true, "export own history": true}
+	sees := map[string]bool{"own consultations": true, "own overview": true, "own appointments": true, "search own consultations": true, "own history options": true, "own illness log": true, "own illness chart": true}
+	creates := map[string]bool{"create own consultation": true, "create own appointment": true, "export own history": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true}
 	for who, clerkID := range map[string]string{"tutor": w.clerkTutor, "caregiver": w.clerkCaregiver, "child member": w.clerkKid, "removed": w.clerkRemoved} {
 		token := w.verifier.Token(t, clerkID)
 		for _, rt := range w.routes() {

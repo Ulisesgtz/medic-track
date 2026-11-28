@@ -672,6 +672,9 @@ definitions:
       consultations:
         example: 2
         type: integer
+      illnessLogEntries:
+        example: 3
+        type: integer
       measurements:
         example: 1
         type: integer
@@ -713,6 +716,9 @@ definitions:
         type: integer
       devicesRemoved:
         example: 1
+        type: integer
+      illnessLogEntries:
+        example: 3
         type: integer
       measurements:
         example: 1
@@ -1540,6 +1546,12 @@ definitions:
         items:
           $ref: '#/definitions/ExportConsultation'
         type: array
+      illnessLog:
+        description: IllnessLog is the log's entries of the period, newest first,
+          without canEdit; null when it wasn't asked for (specs/082).
+        items:
+          $ref: '#/definitions/ExportIllnessEntry'
+        type: array
       nextAppointment:
         $ref: '#/definitions/ExportAppointment'
       photos:
@@ -1627,6 +1639,59 @@ definitions:
         type: array
       to:
         example: "2026-10-24"
+        type: string
+    type: object
+  ExportIllnessConsultation:
+    properties:
+      date:
+        example: "2026-12-02"
+        type: string
+      doctorName:
+        example: Dra. Pérez
+        type: string
+      id:
+        type: string
+    type: object
+  ExportIllnessEntry:
+    properties:
+      consultation:
+        $ref: '#/definitions/ExportIllnessConsultation'
+      correctedAt:
+        type: string
+      correctedByName:
+        example: Luis
+        type: string
+      createdByName:
+        example: Ana
+        type: string
+      id:
+        type: string
+      measureSite:
+        example: axillary
+        type: string
+      note:
+        type: string
+      recordedAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      symptoms:
+        items:
+          $ref: '#/definitions/ExportIllnessSymptom'
+        type: array
+      temperature:
+        example: 38.5
+        type: number
+      utcOffsetMinutes:
+        example: -360
+        type: integer
+    type: object
+  ExportIllnessSymptom:
+    properties:
+      code:
+        example: cough
+        type: string
+      name:
+        example: Tos
         type: string
     type: object
   ExportMark:
@@ -1718,6 +1783,11 @@ definitions:
   ExportSectionsRequest:
     properties:
       consultations:
+        example: true
+        type: boolean
+      illnessLog:
+        description: IllnessLog asks for the illness log of the period (specs/082);
+          omitted means true. Like record, alone it isn't enough.
         example: true
         type: boolean
       photos:
@@ -2314,6 +2384,159 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  IllnessLogChart:
+    properties:
+      first:
+        type: string
+      last:
+        type: string
+      points:
+        items:
+          $ref: '#/definitions/IllnessLogChartPoint'
+        type: array
+    type: object
+  IllnessLogChartPoint:
+    properties:
+      id:
+        type: string
+      measureSite:
+        type: string
+      recordedAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      temperature:
+        example: 38.5
+        type: number
+      utcOffsetMinutes:
+        example: -360
+        type: integer
+    type: object
+  IllnessLogConsultation:
+    properties:
+      date:
+        example: "2026-12-02"
+        type: string
+      doctorName:
+        example: Dra. Pérez
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+    type: object
+  IllnessLogDelete:
+    properties:
+      expectedVersion:
+        example: 2
+        type: integer
+    type: object
+  IllnessLogEntry:
+    properties:
+      canEdit:
+        type: boolean
+      consultation:
+        $ref: '#/definitions/IllnessLogConsultation'
+      correctedAt:
+        type: string
+      correctedByName:
+        example: Luis
+        type: string
+      createdAt:
+        example: "2026-12-03T09:11:00Z"
+        type: string
+      createdByName:
+        example: Ana
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      measureSite:
+        example: axillary
+        type: string
+      note:
+        type: string
+      recordedAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      symptoms:
+        items:
+          $ref: '#/definitions/IllnessLogSymptom'
+        type: array
+      temperature:
+        example: 38.5
+        type: number
+      utcOffsetMinutes:
+        example: -360
+        type: integer
+      version:
+        example: 1
+        type: integer
+    type: object
+  IllnessLogErrorResponse:
+    properties:
+      error:
+        example: not_found
+        type: string
+      message:
+        type: string
+    type: object
+  IllnessLogInput:
+    properties:
+      consultationId:
+        type: string
+      expectedVersion:
+        example: 1
+        type: integer
+      measureSite:
+        example: axillary
+        type: string
+      note:
+        type: string
+      recordedAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      symptomCodes:
+        items:
+          type: string
+        type: array
+      temperature:
+        example: 38.5
+        type: number
+      utcOffsetMinutes:
+        example: -360
+        type: integer
+    type: object
+  IllnessLogList:
+    properties:
+      entries:
+        items:
+          $ref: '#/definitions/IllnessLogEntry'
+        type: array
+      nextCursor:
+        type: string
+      total:
+        example: 12
+        type: integer
+    type: object
+  IllnessLogPlanLimit:
+    properties:
+      error:
+        example: freemium_consultation_limit_exceeded
+        type: string
+      message:
+        type: string
+      reason:
+        example: illness_chart
+        type: string
+    type: object
+  IllnessLogSymptom:
+    properties:
+      code:
+        example: cough
+        type: string
+      name:
+        example: Tos
+        type: string
     type: object
   InvitationPreviewResponse:
     properties:
@@ -6604,6 +6827,251 @@ paths:
       summary: List the doctors and medications registered for a child
       tags:
       - consultations
+  /children/{childId}/illness-log:
+    get:
+      description: |-
+        Any plan. `before` is the previous page's `nextCursor`; `limit` 1–100 (50 by default); `consultationId` keeps the linked ones.
+        Nothing here qualifies a value.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Cursor of the previous page
+        in: query
+        name: before
+        type: string
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Only the entries linked to this consultation
+        in: query
+        name: consultationId
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/IllnessLogList'
+        "400":
+          description: A bad cursor, limit or consultation id
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "403":
+          description: The session has no access to this child
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: 'The illness log: temperatures, symptoms and notes written down, newest
+        first'
+      tags:
+      - illness-log
+    post:
+      consumes:
+      - application/json
+      description: |-
+        A date and hour (not in the future, not before the birth) and at least one of: a temperature in °C with one decimal
+        (30.0–45.0, a check of the capture and not a threshold), symptoms of the catalog, or a note (≤ 500). Every plan.
+        422 `illness_log_limit_exceeded` past 5000 entries.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: The entry
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/IllnessLogInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/IllnessLogEntry'
+        "400":
+          description: 'An invalid field (`details`: field and code) or a malformed
+            body'
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "403":
+          description: The session has no access to this child
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "422":
+          description: The cap of entries (illness_log_limit_exceeded)
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Write an entry down
+      tags:
+      - illness-log
+  /children/{childId}/illness-log/{entryId}:
+    delete:
+      consumes:
+      - application/json
+      description: Body `{expectedVersion}`. Same permissions and conflicts as the
+        correction. Every plan.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Entry UUID
+        in: path
+        name: entryId
+        required: true
+        type: string
+      - description: The version the screen saw
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/IllnessLogDelete'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "403":
+          description: Somebody else's entry (illness_log_forbidden)
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "404":
+          description: No such entry for this subject
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "409":
+          description: Another version is saved (illness_log_conflict)
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Delete an entry for real
+      tags:
+      - illness-log
+    put:
+      consumes:
+      - application/json
+      description: |-
+        The whole entry again plus `expectedVersion`. Who can do everything corrects any entry; a Caregiver (or a Tutor of a
+        lapsed family) only the ones they wrote (403 `illness_log_forbidden`). Another version: 409 `illness_log_conflict`
+        with `currentVersion`. Saving the same thing changes nothing. Every plan.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Entry UUID
+        in: path
+        name: entryId
+        required: true
+        type: string
+      - description: The entry
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/IllnessLogInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/IllnessLogEntry'
+        "400":
+          description: An invalid field or a malformed body
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "403":
+          description: Somebody else's entry (illness_log_forbidden)
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "404":
+          description: No such entry for this subject
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "409":
+          description: Another version is saved (illness_log_conflict)
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Correct an entry
+      tags:
+      - illness-log
+  /children/{childId}/illness-log/chart:
+    get:
+      description: |-
+        The plan is decided first: without the paid plan, 422 `freemium_consultation_limit_exceeded` with reason `illness_chart`
+        and no data. `from`/`to` (RFC 3339) are the visible period, at most 400 days when both are sent; with neither, every
+        temperature. Only what was written: nothing computed, no reference.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Start of the period (RFC 3339)
+        in: query
+        name: from
+        type: string
+      - description: End of the period (RFC 3339)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/IllnessLogChart'
+        "400":
+          description: A bad period
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/IllnessLogErrorResponse'
+        "422":
+          description: Not the paid plan
+          schema:
+            $ref: '#/definitions/IllnessLogPlanLimit'
+      security:
+      - ClerkSession: []
+      summary: The temperatures written down, for the chart (paid plan)
+      tags:
+      - illness-log
   /children/{childId}/overview:
     get:
       description: |-
