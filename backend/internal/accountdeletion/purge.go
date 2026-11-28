@@ -47,6 +47,8 @@ var purgeSteps = []purgeStep{
 	{"vaccine_card_photos", `UPDATE vaccine_card_photos SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"growth_measurements", `UPDATE growth_measurements SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"growth_measurements", `UPDATE growth_measurements SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
+	{"illness_log_entries", `UPDATE illness_log_entries SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
+	{"illness_log_entries", `UPDATE illness_log_entries SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET updated_by_account_id = NULL WHERE updated_by_account_id = $1`},
 	{"child_device_links", `UPDATE child_device_links SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
@@ -75,6 +77,8 @@ var purgeSteps = []purgeStep{
 	{"reminder_devices", `DELETE FROM reminder_devices WHERE account_id = $1 OR child_link_id IN (` + ownChildLinks + `)`},
 
 	// 3. The account's consultations (of its children and its own), routines and records.
+	{"illness_log_symptoms", `DELETE FROM illness_log_symptoms WHERE entry_id IN (SELECT id FROM illness_log_entries WHERE account_id = $1)`},
+	{"illness_log_entries", `DELETE FROM illness_log_entries WHERE account_id = $1`},
 	{"consultation_symptoms", `DELETE FROM consultation_symptoms WHERE account_id = $1`},
 	{"doses", `DELETE FROM doses WHERE id IN (` + ownDoses + `)`},
 	{"medication_extensions", `DELETE FROM medication_extensions WHERE medication_id IN (` + ownMedications + `)`},

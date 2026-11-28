@@ -9,6 +9,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
 )
 
@@ -19,6 +20,7 @@ type Service struct {
 	consultations *consultation.Repository
 	vaccinations  *vaccination.Repository
 	records       *childrecord.Repository
+	illness       *illnesslog.Repository
 	now           func() time.Time
 }
 
@@ -31,6 +33,30 @@ func NewService(repo *Repository, consultations *consultation.Repository, vaccin
 func (s *Service) WithRecords(r *childrecord.Repository) *Service {
 	s.records = r
 	return s
+}
+
+// WithIllnessLog lets the document carry the illness log of the period (specs/082). Without it the document never has one.
+func (s *Service) WithIllnessLog(r *illnesslog.Repository) *Service {
+	s.illness = r
+	return s
+}
+
+// addIllnessLog reads the log's entries of the period: the dates of a range, or those of the history's filters (its other criteria
+// don't apply to the log); the whole log for «todo».
+func (s *Service) addIllnessLog(ctx context.Context, subject illnesslog.Subject, req Request, doc *Document) error {
+	if !req.IllnessLog || s.illness == nil {
+		return nil
+	}
+	from, to := req.From, req.To
+	if req.PeriodKind == PeriodFilters {
+		from, to = req.Filters.From, req.Filters.To
+	}
+	entries, err := s.illness.Range(ctx, subject, from, to)
+	if err != nil {
+		return err
+	}
+	doc.IllnessLog = entries
+	return nil
 }
 
 // Build checks the plan FIRST — a free family gets a *consultation.PlanLimitError (reason pdf_export) and nothing is read, also
@@ -58,6 +84,9 @@ func (s *Service) Build(ctx context.Context, childID uuid.UUID, req Request) (*D
 		if err := s.addVaccinations(ctx, childID, req.Photos, doc); err != nil {
 			return nil, err
 		}
+	}
+	if err := s.addIllnessLog(ctx, illnesslog.ChildSubject(childID), req, doc); err != nil {
+		return nil, err
 	}
 	if req.Record && s.records != nil {
 		rec, err := s.records.Get(ctx, childID)
@@ -89,6 +118,9 @@ func (s *Service) BuildOwn(ctx context.Context, accountID uuid.UUID, req Request
 	}
 	doc, err := s.build(ctx, personSubject(accountID), person, search, req)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.addIllnessLog(ctx, illnesslog.PersonSubject(accountID), req, doc); err != nil {
 		return nil, err
 	}
 	doc.Own = true
