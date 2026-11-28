@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { useQuery } from '@tanstack/react-query'
@@ -11,6 +11,7 @@ import { useDeleteEntry, useSaveEntry } from './hooks'
 import { failureOf, type EntryFailure } from './entryFailure'
 import { blankValues, isDirty, serverErrors, toInput, validate, valuesOf, type FormErrors, type FormValues } from './illnessForm'
 import { ILLNESS } from './illnessLogText'
+import { revealFirstError } from './revealError'
 import type { IllnessScope } from './useIllnessScope'
 import type { IllnessEntry } from './types'
 
@@ -86,10 +87,18 @@ function useEntrySave(scope: IllnessScope, entry: IllnessEntry | undefined, form
   const subject = scope.subject
   const save = useSaveEntry(subject ?? NO_SUBJECT, entry?.id)
   const [message, setMessage] = useState<string | null>(null)
+  // Each time the form is refused (here or by the server) the first error is brought into view once the page has drawn it.
+  const [refusals, setRefusals] = useState(0)
+  useEffect(() => {
+    if (refusals > 0) revealFirstError()
+  }, [refusals])
 
   const onFailure = (failure: EntryFailure) => {
     if (failure.kind === 'conflict') return conflict.markConflict(failure.currentVersion)
-    if (failure.kind === 'validation') return form.setErrors(serverErrors(failure.details, scope.name))
+    if (failure.kind === 'validation') {
+      form.setErrors(serverErrors(failure.details, scope.name))
+      return setRefusals((n) => n + 1)
+    }
     setMessage(SAVE_MESSAGES[failure.kind])
   }
 
@@ -98,7 +107,7 @@ function useEntrySave(scope: IllnessScope, entry: IllnessEntry | undefined, form
     const found = validate(form.values, new Date(), form.birth)
     form.setErrors(found)
     setMessage(null)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0) return setRefusals((n) => n + 1)
     save.mutate(toInput(form.values, entry ? conflict.version : undefined), { onSuccess: form.finish, onError: (e) => onFailure(failureOf(e)) })
   }
   return { saving: save.isPending, message, submit }

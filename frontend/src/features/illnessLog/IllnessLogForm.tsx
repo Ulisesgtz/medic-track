@@ -19,7 +19,7 @@ const input =
 function ErrorLine({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null
   return (
-    <p id={id} role="alert" className="flex items-start gap-1.5 text-[14px] leading-[1.4] font-semibold text-error">
+    <p id={id} role="alert" tabIndex={-1} className="flex items-start gap-1.5 text-[14px] leading-[1.4] font-semibold text-error focus:outline-none">
       <span aria-hidden="true" className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-white">
         !
       </span>

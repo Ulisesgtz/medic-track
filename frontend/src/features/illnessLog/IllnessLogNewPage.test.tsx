@@ -84,6 +84,19 @@ describe('IllnessLogNewPage', () => {
     expect(bodyOf(mock, POST)).toBeUndefined()
   })
 
+  it('brings the first error into view and focuses it, so it is not left under the fixed «Guardar» bar', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    api()
+    renderAt(PATH, <IllnessLogNewPage />, ROUTE)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Guardar' }))
+    const error = screen.getByText('Anota la temperatura, un síntoma o una nota.')
+    await waitFor(() => expect(error).toHaveFocus())
+    expect(scroll).toHaveBeenCalledWith({ block: 'center' })
+    expect(scroll.mock.contexts[0]).toBe(error)
+  })
+
   it('shows the server’s errors under the fields and keeps what was typed', async () => {
     api({ status: 400, body: { error: 'validation_error', message: 'x', details: [{ field: 'recordedAt', message: 'before_birth' }] } })
     renderAt(PATH, <IllnessLogNewPage />, ROUTE)
