@@ -56,6 +56,13 @@ describe('illnessForm', () => {
     expect(validate(base, now, { date: '2024-05-01', name: 'Mateo' })).toEqual({})
   })
 
+  it('allows exactly five minutes of a fast clock and a day that is the very day of the birth', () => {
+    const base = { ...blankValues(now), note: 'x' }
+    expect(validate({ ...base, time: '03:15' }, now).recordedAt).toBeUndefined()
+    expect(validate({ ...base, time: '03:16' }, now).recordedAt).toBe('La hora no puede ser posterior a ahora.')
+    expect(validate(base, now, { date: base.date, name: 'Mateo' }).recordedAt).toBeUndefined()
+  })
+
   it('counts the note in characters', () => {
     expect(validate({ ...blankValues(now), note: 'á'.repeat(501) }, now).note).toBe('La nota puede tener hasta 500 caracteres.')
     expect(validate({ ...blankValues(now), note: 'á'.repeat(500) }, now).note).toBeUndefined()
