@@ -65,11 +65,17 @@ describe('editChildForm', () => {
 describe('childProfileText', () => {
   it('the trace and the conflict, neutral', () => {
     expect(correctedLine('2026-11-09T16:20:00Z', 'Ana')).toMatch(/^Corregido el .*nov.* por Ana$/)
-    expect(conflictLine({ measurementCount: 2, measurements: ['2022-03-03', '2022-04-14'], vaccinationCount: 1, vaccinations: ['2022-03-10'] })).toMatch(
+    expect(conflictLine({ measurementCount: 2, measurements: ['2022-03-03', '2022-04-14'], vaccinationCount: 1, vaccinations: ['2022-03-10'], illnessLogCount: 0, illnessLogEntries: [] })).toMatch(
       /^Hay 2 medidas \(.+, .+\) y 1 vacuna \(.+\) anotadas antes de esa fecha\. Corrígelas primero o elige otra fecha\.$/,
     )
-    expect(conflictLine({ measurementCount: 1, measurements: ['2022-03-03'], vaccinationCount: 0, vaccinations: [] })).toMatch(/^Hay 1 medida \(.+\) anotada antes/)
-    expect(conflictLine({ measurementCount: 22, measurements: Array(20).fill('2022-03-03'), vaccinationCount: 0, vaccinations: [] })).toContain(' y 2 más)')
+    expect(conflictLine({ measurementCount: 1, measurements: ['2022-03-03'], vaccinationCount: 0, vaccinations: [], illnessLogCount: 0, illnessLogEntries: [] })).toMatch(/^Hay 1 medida \(.+\) anotada antes/)
+    expect(conflictLine({ measurementCount: 22, measurements: Array(20).fill('2022-03-03'), vaccinationCount: 0, vaccinations: [], illnessLogCount: 0, illnessLogEntries: [] })).toContain(' y 2 más)')
+    expect(conflictLine({ measurementCount: 0, measurements: [], vaccinationCount: 0, vaccinations: [], illnessLogCount: 1, illnessLogEntries: ['2022-03-12'] })).toMatch(
+      /^Hay 1 anotación de la bitácora \(.+\) anotada antes de esa fecha\./,
+    )
+    expect(conflictLine({ measurementCount: 1, measurements: ['2022-03-03'], vaccinationCount: 0, vaccinations: [], illnessLogCount: 2, illnessLogEntries: ['2022-03-12', '2022-03-13'] })).toMatch(
+      /^Hay 1 medida \(.+\) y 2 anotaciones de la bitácora \(.+\) anotadas antes/,
+    )
   })
 
   it('never judges a child (Principio I)', () => {
@@ -87,7 +93,7 @@ describe('api', () => {
     expect(errorFor(400, { error: 'validation_error', details: [{ field: 'firstName', message: 'x' }] }).details).toHaveLength(1)
     const conflict = errorFor(409, { error: 'birth_date_conflict', measurementCount: 1, measurements: ['2022-03-03'] })
     expect(conflict.kind).toBe('birth_date_conflict')
-    expect(conflict.conflict).toEqual({ measurementCount: 1, measurements: ['2022-03-03'], vaccinationCount: 0, vaccinations: [] })
+    expect(conflict.conflict).toEqual({ measurementCount: 1, measurements: ['2022-03-03'], vaccinationCount: 0, vaccinations: [], illnessLogCount: 0, illnessLogEntries: [] })
     expect(errorFor(422, { error: 'freemium_consultation_limit_exceeded', reason: 'child_identity' } as never).kind).toBe('plan_required')
     expect(errorFor(422, { error: 'growth_limit_exceeded' }).kind).toBe('limit')
     expect(errorFor(403, {}).kind).toBe('forbidden')

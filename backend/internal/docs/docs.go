@@ -8224,6 +8224,19 @@ const docTemplate = `{
                     "type": "string",
                     "example": "birth_date_conflict"
                 },
+                "illnessLogCount": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "illnessLogEntries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "2022-03-12"
+                    ]
+                },
                 "measurementCount": {
                     "type": "integer",
                     "example": 2

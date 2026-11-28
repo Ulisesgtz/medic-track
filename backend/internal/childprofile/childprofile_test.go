@@ -86,6 +86,13 @@ func addVaccination(t *testing.T, pool *pgxpool.Pool, fam family, on time.Time) 
 	require.NoError(t, err)
 }
 
+func addIllnessEntry(t *testing.T, pool *pgxpool.Pool, fam family, at time.Time, offsetMinutes int) {
+	t.Helper()
+	_, err := pool.Exec(context.Background(), `INSERT INTO illness_log_entries (account_id, child_id, recorded_at, utc_offset_minutes, temperature_tenths, created_by_account_id)
+		VALUES ($1, $2, $3, $4, 385, $1)`, fam.accountID, fam.childID, at, offsetMinutes)
+	require.NoError(t, err)
+}
+
 type row struct {
 	first, last string
 	birth       time.Time
@@ -225,6 +232,29 @@ func TestUpdate_TheConflictListsAtMostTwentyDatesButCountsThemAll(t *testing.T) 
 	require.Len(t, conflict.Measurements, childprofile.MaxConflictDates)
 	require.Equal(t, 0, conflict.VaccinationCount)
 	require.Empty(t, conflict.Vaccinations)
+}
+
+func TestUpdate_ABirthDateAfterAnIllnessLogEntryIsRefused(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	fam := newFamily(t, pool, account.PlanPaid)
+	svc := childprofile.NewService(childprofile.NewRepository(pool))
+	// 02:00 UTC with a -6 h offset is the evening of the day before for the parent: that local day is the one that counts.
+	addIllnessEntry(t, pool, fam, fam.birth.AddDate(0, 3, 0).Add(2*time.Hour), -360)
+	addIllnessEntry(t, pool, fam, fam.birth.AddDate(0, 4, 0).Add(12*time.Hour), 0)
+
+	in := fam.input()
+	in.BirthDate = day(fam.birth.AddDate(0, 3, 0))
+	_, err := svc.Update(ctx, fam.childID, fam.accountID, in)
+	var conflict *childprofile.ConflictError
+	require.ErrorAs(t, err, &conflict)
+	require.Equal(t, 1, conflict.IllnessLogCount, "the local day before the new birth date")
+	require.Equal(t, []string{day(fam.birth.AddDate(0, 3, -1))}, conflict.IllnessLogEntries)
+	require.Equal(t, day(fam.birth), day(readChild(t, pool, fam.childID).birth), "nothing saved")
+
+	in.BirthDate = day(fam.birth.AddDate(0, 3, -1))
+	_, err = svc.Update(ctx, fam.childID, fam.accountID, in)
+	require.NoError(t, err, "the day of the first entry is allowed")
 }
 
 func TestUpdate_TheMeasurementIsWrittenWithTheCorrectionOrNothingIs(t *testing.T) {

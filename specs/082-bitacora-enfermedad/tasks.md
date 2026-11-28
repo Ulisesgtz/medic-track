@@ -138,3 +138,7 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 1. **MVP**: Fases 1–3 (anotar y ver la lista de un hijo) — ya sirve para contarle al pediatra qué pasó.
 2. US3 (corregir/borrar), luego US2 (gráfica), luego US4 (titular), luego US5 (PDF, descarga, unión).
 3. Pulido, E2E con `scripts/e2e-local.sh` antes de cada push, documentación y BACKLOG.
+
+## Nota (code review)
+
+- Corregir la fecha de nacimiento de un hijo (spec 064) ahora también la rechaza si queda después de anotaciones de la bitácora (409 `birth_date_conflict` con `illnessLogCount`/`illnessLogEntries`, por su día local); el mensaje de la pantalla las nombra con la misma redacción neutral.

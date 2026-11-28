@@ -59,12 +59,14 @@ type validationDoc struct {
 } // @name ChildCorrectionValidationResponse
 
 type conflictDoc struct {
-	Error            string   `json:"error" example:"birth_date_conflict"`
-	Message          string   `json:"message"`
-	MeasurementCount int      `json:"measurementCount" example:"2"`
-	Measurements     []string `json:"measurements" example:"2022-03-03,2022-04-14"`
-	VaccinationCount int      `json:"vaccinationCount" example:"1"`
-	Vaccinations     []string `json:"vaccinations" example:"2022-03-10"`
+	Error             string   `json:"error" example:"birth_date_conflict"`
+	Message           string   `json:"message"`
+	MeasurementCount  int      `json:"measurementCount" example:"2"`
+	Measurements      []string `json:"measurements" example:"2022-03-03,2022-04-14"`
+	VaccinationCount  int      `json:"vaccinationCount" example:"1"`
+	Vaccinations      []string `json:"vaccinations" example:"2022-03-10"`
+	IllnessLogCount   int      `json:"illnessLogCount" example:"1"`
+	IllnessLogEntries []string `json:"illnessLogEntries" example:"2022-03-12"`
 } // @name ChildBirthDateConflictResponse
 
 type planLimitDoc struct {
@@ -143,6 +145,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 			Error: "birth_date_conflict", Message: "The birth date is after records already written down",
 			MeasurementCount: conflict.MeasurementCount, Measurements: conflict.Measurements,
 			VaccinationCount: conflict.VaccinationCount, Vaccinations: conflict.Vaccinations,
+			IllnessLogCount: conflict.IllnessLogCount, IllnessLogEntries: conflict.IllnessLogEntries,
 		}, &actor)
 	case errors.Is(err, ErrPlanRequired):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, planLimitDoc{

@@ -57,6 +57,7 @@ export function conflictLine(c: BirthDateConflict): string {
   const parts: string[] = []
   if (c.measurementCount > 0) parts.push(`${c.measurementCount} ${c.measurementCount === 1 ? 'medida' : 'medidas'} (${list(c.measurements, c.measurementCount)})`)
   if (c.vaccinationCount > 0) parts.push(`${c.vaccinationCount} ${c.vaccinationCount === 1 ? 'vacuna' : 'vacunas'} (${list(c.vaccinations, c.vaccinationCount)})`)
-  const total = c.measurementCount + c.vaccinationCount
+  if (c.illnessLogCount > 0) parts.push(`${c.illnessLogCount} ${c.illnessLogCount === 1 ? 'anotación' : 'anotaciones'} de la bitácora (${list(c.illnessLogEntries, c.illnessLogCount)})`)
+  const total = c.measurementCount + c.vaccinationCount + c.illnessLogCount
   return `Hay ${parts.join(' y ')} ${total === 1 ? 'anotada' : 'anotadas'} antes de esa fecha. Corrígelas primero o elige otra fecha.`
 }
