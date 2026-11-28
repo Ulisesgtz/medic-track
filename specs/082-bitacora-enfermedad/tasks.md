@@ -62,11 +62,11 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 
 **Prueba independiente**: con temperaturas en días distintos, la gráfica muestra sus puntos; en el plan gratuito el servidor responde 422 sin datos y la pantalla muestra «Ver la gráfica».
 
-- [ ] T017 [US2] Agregar `Chart` en `backend/internal/illnesslog/repository.go` y `service.go` (+ pruebas): plan de la cuenta dueña del hijo (`a.plan = 'paid'`, como `growth`) decidido **antes** de leer datos (`ErrPlanRequired`), puntos con temperatura en `[from, to]` (máx. 400 días), `first`/`last` del sujeto
-- [ ] T018 [US2] Agregar `GET /children/{childId}/illness-log/chart` en `handler.go` (422 `freemium_consultation_limit_exceeded` `reason: "illness_chart"` sin `points`) y en `router.go` con `seesChild`, con prueba de handler
-- [ ] T019 [P] [US2] Crear `frontend/src/features/illnessLog/chartLogic.ts` (+ prueba): periodos 3 d / 7 d / 30 d / Todo, ‹ › por periodos anteriores, rango del eje vertical (mín − 0.5, máx + 0.5, sin líneas de referencia), punto más cercano al tocar, nombre accesible («3 temperaturas del 1 al 3 de diciembre»)
-- [ ] T020 [US2] Crear `frontend/src/features/illnessLog/TemperatureChart.tsx` y `ChartCard.tsx` (+ pruebas): SVG propio como `growth/GrowthChart.tsx`, puntos y línea en `--color-action`, lectura fija con ‹ ›, vacío «No hay temperaturas anotadas en estos días.», dos diseños; en el plan gratuito, la tarjeta «Ver la gráfica» (reutilizar `growth/GrowthCards.tsx` `ChartLockedCard` o extraerla a `shared/ui`) que abre el aviso único del plan
-- [ ] T021 [US2] Agregar el motivo `illness_chart` en `frontend/src/features/plans/planCopy.ts` (fila resaltada del modal del plan) con su prueba, y montar `ChartCard` arriba de la lista en `IllnessLogPage.tsx`
+- [X] T017 [US2] Agregar `Chart` en `backend/internal/illnesslog/repository.go` y `service.go` (+ pruebas): plan de la cuenta dueña del hijo (`a.plan = 'paid'`, como `growth`) decidido **antes** de leer datos (`ErrPlanRequired`), puntos con temperatura en `[from, to]` (máx. 400 días), `first`/`last` del sujeto
+- [X] T018 [US2] Agregar `GET /children/{childId}/illness-log/chart` en `handler.go` (422 `freemium_consultation_limit_exceeded` `reason: "illness_chart"` sin `points`) y en `router.go` con `seesChild`, con prueba de handler
+- [X] T019 [P] [US2] Crear `frontend/src/features/illnessLog/chartLogic.ts` (+ prueba): periodos 3 d / 7 d / 30 d / Todo, ‹ › por periodos anteriores, rango del eje vertical (mín − 0.5, máx + 0.5, sin líneas de referencia), punto más cercano al tocar, nombre accesible («3 temperaturas del 1 al 3 de diciembre»)
+- [X] T020 [US2] Crear `frontend/src/features/illnessLog/TemperatureChart.tsx` y `ChartCard.tsx` (+ pruebas): SVG propio como `growth/GrowthChart.tsx`, puntos y línea en `--color-action`, lectura fija con ‹ ›, vacío «No hay temperaturas anotadas en estos días.», dos diseños; en el plan gratuito, la tarjeta «Ver la gráfica» (reutilizar `growth/GrowthCards.tsx` `ChartLockedCard` o extraerla a `shared/ui`) que abre el aviso único del plan
+- [X] T021 [US2] Agregar el motivo `illness_chart` en `frontend/src/features/plans/planCopy.ts` (fila resaltada del modal del plan) con su prueba, y montar `ChartCard` arriba de la lista en `IllnessLogPage.tsx`
 
 ---
 
@@ -76,9 +76,9 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 
 **Prueba independiente**: corregir y borrar una anotación propia; un Cuidador recibe 403 al tocar una ajena y no ve la acción.
 
-- [ ] T022 [US3] Agregar `Update` y `Delete` en `backend/internal/illnesslog/repository.go` (+ pruebas): bloqueo de la anotación, `expectedVersion` (→ `ConflictError` con la versión actual), regla `actor.Full OR created_by_account_id = actor` en la misma sentencia (→ `ErrForbidden`), anotación de otro sujeto → `ErrNotFound`; `Update` reemplaza síntomas, revisa nacimiento y consulta como `Create`, y solo si algo cambió sube `version` y sella `corrected_by_account_id`/`corrected_at`; `Delete` real con síntomas en cascada
-- [ ] T023 [US3] Agregar `PUT` y `DELETE /children/{childId}/illness-log/{entryId}` en `handler.go` (403 `illness_log_forbidden`, 404 `not_found`, 409 `illness_log_conflict` con `currentVersion`) y en `router.go` con `seesChild`, con pruebas de permisos para dueña, Tutor de pago, Tutor de familia vencida, Cuidador y una persona sin acceso
-- [ ] T024 [US3] Crear `frontend/src/features/illnessLog/IllnessLogEditPage.tsx` (+ prueba): `IllnessLogForm` con lo guardado y `expectedVersion`, aviso de conflicto «Otra persona cambió esta anotación.» con «Ver la versión nueva» sin perder lo escrito, «Eliminar anotación» con `shared/ui/ConfirmDialog` («Cancelar» con foco inicial); ruta `/children/:childId/bitacora/:entryId/editar`; `EntryRow` solo abre la corrección con `canEdit`
+- [X] T022 [US3] Agregar `Update` y `Delete` en `backend/internal/illnesslog/repository.go` (+ pruebas): bloqueo de la anotación, `expectedVersion` (→ `ConflictError` con la versión actual), regla `actor.Full OR created_by_account_id = actor` en la misma sentencia (→ `ErrForbidden`), anotación de otro sujeto → `ErrNotFound`; `Update` reemplaza síntomas, revisa nacimiento y consulta como `Create`, y solo si algo cambió sube `version` y sella `corrected_by_account_id`/`corrected_at`; `Delete` real con síntomas en cascada
+- [X] T023 [US3] Agregar `PUT` y `DELETE /children/{childId}/illness-log/{entryId}` en `handler.go` (403 `illness_log_forbidden`, 404 `not_found`, 409 `illness_log_conflict` con `currentVersion`) y en `router.go` con `seesChild`, con pruebas de permisos para dueña, Tutor de pago, Tutor de familia vencida, Cuidador y una persona sin acceso
+- [X] T024 [US3] Crear `frontend/src/features/illnessLog/IllnessLogEditPage.tsx` (+ prueba): `IllnessLogForm` con lo guardado y `expectedVersion`, aviso de conflicto «Otra persona cambió esta anotación.» con «Ver la versión nueva» sin perder lo escrito, «Eliminar anotación» con `shared/ui/ConfirmDialog` («Cancelar» con foco inicial); ruta `/children/:childId/bitacora/:entryId/editar`; `EntryRow` solo abre la corrección con `canEdit`
 
 ---
 
@@ -88,9 +88,9 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 
 **Prueba independiente**: una anotación propia no aparece en ningún hijo; con el interruptor de la spec 058 encendido un Tutor la ve sin poder escribir.
 
-- [ ] T025 [US4] Extender `repository.go` y `service.go` al sujeto titular (`child_id IS NULL`, fila de `accounts` bloqueada, consulta ligada propia con `child_id IS NULL`, sin revisión de nacimiento) y la gráfica con `supplement.PersonalPlanSQL`, con pruebas que comprueban que nada del titular sale en la lista de un hijo ni al revés
-- [ ] T026 [US4] Registrar en `router.go` `GET /accounts/{accountId}/illness-log` y `GET …/illness-log/chart` con `seesPerson`, y `POST`, `PUT`, `DELETE` con `fullPerson`; pruebas: titular, Tutor con el interruptor encendido (lee, 403/404 al escribir), Tutor con el interruptor apagado, Cuidador y teléfono del hijo sin acceso
-- [ ] T027 [US4] Agregar la sección «Bitácora» a `frontend/src/features/profile/ProfilePage.tsx` y en solo lectura a `SharedProfilePage`, y las rutas `/yo/bitacora`, `/yo/bitacora/nueva`, `/yo/bitacora/:entryId/editar` y `/personas/:accountId/bitacora` en `frontend/src/App.tsx` (las mismas páginas con el `Subject` de persona), con pruebas
+- [X] T025 [US4] Extender `repository.go` y `service.go` al sujeto titular (`child_id IS NULL`, fila de `accounts` bloqueada, consulta ligada propia con `child_id IS NULL`, sin revisión de nacimiento) y la gráfica con `supplement.PersonalPlanSQL`, con pruebas que comprueban que nada del titular sale en la lista de un hijo ni al revés
+- [X] T026 [US4] Registrar en `router.go` `GET /accounts/{accountId}/illness-log` y `GET …/illness-log/chart` con `seesPerson`, y `POST`, `PUT`, `DELETE` con `fullPerson`; pruebas: titular, Tutor con el interruptor encendido (lee, 403/404 al escribir), Tutor con el interruptor apagado, Cuidador y teléfono del hijo sin acceso
+- [X] T027 [US4] Agregar la sección «Bitácora» a `frontend/src/features/profile/ProfilePage.tsx` y en solo lectura a `SharedProfilePage`, y las rutas `/yo/bitacora`, `/yo/bitacora/nueva`, `/yo/bitacora/:entryId/editar` y `/personas/:accountId/bitacora` en `frontend/src/App.tsx` (las mismas páginas con el `Subject` de persona), con pruebas
 
 ---
 
@@ -100,11 +100,11 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 
 **Prueba independiente**: el PDF trae la tabla «Bitácora», el ZIP trae `bitacora.csv` y la unión mueve las anotaciones con sus autores.
 
-- [ ] T028 [P] [US5] Agregar `sections.illnessLog` en `backend/internal/historyexport/` (hijo y titular): las anotaciones del periodo en lote, después de decidir el plan como hoy, con prueba
-- [ ] T029 [P] [US5] Agregar las entradas `bitacora` y `bitacora_sintomas` en `backend/internal/dataexport/collect.go` (cuenta propia y `POST /family/children-export`), con prueba
-- [ ] T030 [P] [US5] Agregar el conteo `illnessLogEntries` a la vista previa de `backend/internal/childmerge/` y una prueba de unión que conserva fechas, autores, correcciones y la consulta ligada
-- [ ] T031 [US5] En `frontend/src/features/pdfExport/`: `illnessLog` en `ExportSections` (`types.ts`), casilla «Incluir la bitácora» activada de inicio en `ExportPanel.tsx` y `document/IllnessLog.tsx` (tabla fecha, hora, temperatura, lugar, síntomas, nota, autor; sin colores) en `HistoryDocument.tsx`, con pruebas
-- [ ] T032 [US5] Mostrar el conteo de anotaciones en el resumen de la unión de `frontend/src/features/family/merge/`, con prueba
+- [X] T028 [P] [US5] Agregar `sections.illnessLog` en `backend/internal/historyexport/` (hijo y titular): las anotaciones del periodo en lote, después de decidir el plan como hoy, con prueba
+- [X] T029 [P] [US5] Agregar las entradas `bitacora` y `bitacora_sintomas` en `backend/internal/dataexport/collect.go` (cuenta propia y `POST /family/children-export`), con prueba
+- [X] T030 [P] [US5] Agregar el conteo `illnessLogEntries` a la vista previa de `backend/internal/childmerge/` y una prueba de unión que conserva fechas, autores, correcciones y la consulta ligada
+- [X] T031 [US5] En `frontend/src/features/pdfExport/`: `illnessLog` en `ExportSections` (`types.ts`), casilla «Incluir la bitácora» activada de inicio en `ExportPanel.tsx` y `document/IllnessLog.tsx` (tabla fecha, hora, temperatura, lugar, síntomas, nota, autor; sin colores) en `HistoryDocument.tsx`, con pruebas
+- [X] T032 [US5] Mostrar el conteo de anotaciones en el resumen de la unión de `frontend/src/features/family/merge/`, con prueba
 
 ---
 
