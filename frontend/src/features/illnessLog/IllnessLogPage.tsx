@@ -46,7 +46,7 @@ export function IllnessLogPage() {
     >
       {log.isSuccess && scope.subject && (
         <>
-          <IllnessChartBlock subject={scope.subject} free={scope.free} desktop={isDesktop} onViewPlans={() => navigate('/planes')} />
+          <IllnessChartBlock subject={scope.subject} free={scope.free} planKnown={!scope.loading} desktop={isDesktop} onViewPlans={() => navigate('/planes')} />
           <EntryList log={log} entries={entries} groups={groups} scope={scope} desktop={isDesktop} />
           <p className="text-[13px] leading-normal text-body">{ILLNESS.fixed}</p>
         </>

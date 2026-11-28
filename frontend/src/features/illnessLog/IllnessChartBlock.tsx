@@ -14,6 +14,8 @@ interface IllnessChartBlockProps {
   subject: Subject
   /** The plan of what the log belongs to is the free one: nothing is asked. */
   free: boolean
+  /** The account has loaded, so `free` is the real plan: until then nothing is asked (the paid plan's chart is not for a free plan). */
+  planKnown?: boolean
   desktop: boolean
   onViewPlans: () => void
 }
@@ -25,15 +27,16 @@ const isPlanRefusal = (error: unknown) => error instanceof IllnessLogApiError &&
  * periods, a fixed reading of the chosen temperature with ‹ › between the points, and the drawing. It only places what was written.
  * The free plan sees the plan card instead and the app does not ask the server for the data (which would refuse it anyway).
  */
-export function IllnessChartBlock({ subject, free, desktop, onViewPlans }: IllnessChartBlockProps) {
+export function IllnessChartBlock({ subject, free, planKnown = true, desktop, onViewPlans }: IllnessChartBlockProps) {
   const today = useLocalDay().from
   const [kind, setKind] = useState<PeriodKind>('3d')
   const [offset, setOffset] = useState(0)
   const [chosen, setChosen] = useState<string | null>(null)
   const period = periodRange(kind, offset, today)
-  const query = useIllnessChart(subject, toRequest(period), !free)
+  const query = useIllnessChart(subject, toRequest(period), planKnown && !free)
 
   if (free || isPlanRefusal(query.error)) return <LockedCard desktop={desktop} onViewPlans={onViewPlans} />
+  if (!planKnown) return <ChartLoading desktop={desktop} />
   const data = query.data
   if (query.isError && !data) return <ChartFailed desktop={desktop} onRetry={() => void query.refetch()} />
   if (!data) return <ChartLoading desktop={desktop} />

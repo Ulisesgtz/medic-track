@@ -18,13 +18,13 @@ function chart(over: Partial<IllnessChart> = {}): IllnessChart {
   return { points: [older, newer], first: '2026-11-01T10:00:00Z', last: newer.recordedAt, ...over }
 }
 
-function renderBlock(props: { free?: boolean; desktop?: boolean } = {}) {
+function renderBlock(props: { free?: boolean; desktop?: boolean; planKnown?: boolean } = {}) {
   const onViewPlans = vi.fn()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <IllnessChartBlock subject={subject} free={props.free ?? false} desktop={props.desktop ?? false} onViewPlans={onViewPlans} />
+        <IllnessChartBlock subject={subject} free={props.free ?? false} planKnown={props.planKnown} desktop={props.desktop ?? false} onViewPlans={onViewPlans} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -124,6 +124,13 @@ describe('IllnessChartBlock', () => {
     expect(within(dialog).getAllByText('Gráfica de temperatura').length).toBeGreaterThan(0)
     await user.click(within(dialog).getByRole('link', { name: /Ver el plan completo/ }))
     expect(onViewPlans).toHaveBeenCalled()
+    expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('does not ask for the chart while the plan is not known yet (the account is still loading)', async () => {
+    const mock = stubApi({})
+    renderBlock({ planKnown: false })
+    expect(await screen.findByLabelText('Cargando la gráfica')).toBeInTheDocument()
     expect(mock).not.toHaveBeenCalled()
   })
 
