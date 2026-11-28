@@ -435,9 +435,10 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   «paracetamol solo si hay fiebre» no cabe. Un medicamento sin horario con «Registrar toma ahora» y «Última: hace 5 h».
   La app solo muestra la hora de la última toma: **nunca** dice «ya puedes dar otra» ni calcula intervalos. Toca el
   modelo de tomas (hoy materializadas al crear), los recordatorios (no avisa) y «tratamiento activo».
-- **Registro de temperatura y síntomas durante la enfermedad** — hoy los síntomas se marcan una vez, al crear la
-  consulta. Una bitácora con hora dentro del tratamiento («38.5 °C a las 03:00», «vomitó»), en lista y gráfica de lo
-  anotado, **sin umbrales de fiebre ni colores**. Entraría también en el PDF.
+- ~~**Registro de temperatura y síntomas durante la enfermedad**~~ **Hecho en `specs/082-bitacora-enfermedad/`**
+  (2026-11-28) — una bitácora con hora por hijo y por titular («38.5 °C a las 03:00», «vomitó»), en lista (cualquier
+  plan) y en gráfica de lo anotado (plan completo), **sin umbrales de fiebre ni colores**; entra en el PDF, en la
+  descarga de datos, en la unión de hijos y en la purga. Lo que quedó fuera está en «Spec 082» más abajo.
 - **Ver la app sin conexión** — ~~Etapa 1, solo lectura~~ **hecha en `specs/067-ver-app-sin-conexion/`** (2026-11-11):
   la app instalada **en un teléfono** abre sin señal con lo que ya vio, 7 días, sin fotos, y no manda nada sin conexión.
   **Queda la etapa 2**: marcar tomas sin conexión y mandarlas al volver (la primera marca gana, como hoy). Hoy sin señal
@@ -558,6 +559,14 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 - **Compartir la ficha por QR** — una liga o un código de la ficha para mostrarla a un médico o a la escuela sin darles acceso a la cuenta. Pide decidir qué viaja, cuánto dura y que no pase por terceros (Principio II).
 - **Arrastrar para reordenar en la web** — hoy las alergias y los padecimientos se reordenan con «Subir»/«Bajar»; en la web se puede sumar arrastrar y soltar (manteniendo los botones por accesibilidad).
 - **Pendientes del dueño**: aplicar la migración `0039` en DEV **antes** del merge y actualizar el aviso de privacidad (la ficha guarda datos de salud escritos por la familia).
+
+## Spec 082 — bitácora de temperatura y síntomas (ideas para después y pendientes, anotado 2026-11-28)
+
+- **Anotar sin conexión** — hoy la bitácora se **ve** sin señal (spec 067, etapa 1) pero «Anotar» dice «Anotar necesita conexión.». Guardar la anotación en el teléfono y mandarla al volver pide decidir qué pasa con una hora ya pasada, con el tope de 5000 y con dos dispositivos; va junto con la etapa 2 de «Ver la app sin conexión» (marcar tomas sin conexión).
+- **Episodios de enfermedad** — agrupar las anotaciones en «Gripe de diciembre» con inicio y fin, para verlas por episodio y no solo por día. Hoy la lista es una sola línea de tiempo por persona y la liga opcional a una consulta es la única agrupación. Es una entidad nueva (la spec 082 la descartó por Principio V): se retoma si la familia la pide.
+- **La gráfica de temperatura en el PDF** — el PDF lleva las anotaciones del periodo (casilla «Incluir la bitácora»), pero no la gráfica. Dibujarla con `@react-pdf/renderer` (SVG) y que repita lo que ya está en la lista, sin líneas de referencia.
+- **Avisos para tomar la temperatura** — recordar «anotar la temperatura» cada cierto tiempo durante la enfermedad. Choca con el Principio I si el texto sugiere vigilar o actuar; si se hace, el aviso solo dice que es la hora que el padre eligió, como los de suplementos, y es por persona y apagable.
+- **Pendientes del dueño**: actualizar el **aviso de privacidad** (la bitácora guarda temperatura, síntomas y notas escritas por la familia, también en el PDF y en «Descargar todos mis datos»). La migración `0042` ya la aplicó el dueño en DEV.
 
 ## Spec 080 — sitio público (ideas para después, anotado 2026-11-24)
 

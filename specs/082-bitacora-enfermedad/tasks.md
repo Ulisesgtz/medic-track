@@ -110,12 +110,12 @@ description: "Tareas de la spec 082: bitácora de temperatura y síntomas"
 
 ## Fase 8: Pulido y transversal
 
-- [ ] T033 [P] Agregar la raíz `illness-log` a `PERSISTED_ROOTS` en `frontend/src/shared/offline/persistPolicy.ts` (la gráfica no) y probar que sin conexión «Anotar» dice «Anotar necesita conexión.»
-- [ ] T034 Crear `frontend/e2e/bitacora.spec.ts` (390 y 1280 px): anotar, rechazar vacío y hora futura, gráfica con plan completo, tarjeta del plan gratuito, corregir, conflicto, Cuidador sin acción sobre lo ajeno, bitácora del titular no visible en el hijo, PDF con la sección; correrlo con `scripts/e2e-local.sh e2e/bitacora.spec.ts` (Chromium y `E2E_PROJECT=webkit`)
-- [ ] T035 Correr `cd backend && go test ./... -cover` y `cd frontend && npx vitest run --coverage` y subir la cobertura a > 90 % en `internal/illnesslog` y `features/illnessLog`
+- [X] T033 [P] Agregar la raíz `illness-log` a `PERSISTED_ROOTS` en `frontend/src/shared/offline/persistPolicy.ts` (la gráfica no) y probar que sin conexión «Anotar» dice «Anotar necesita conexión.»
+- [X] T034 Crear `frontend/e2e/bitacora.spec.ts` (390 y 1280 px): anotar, rechazar vacío y hora futura, gráfica con plan completo, tarjeta del plan gratuito, corregir, conflicto, Cuidador sin acción sobre lo ajeno, bitácora del titular no visible en el hijo, PDF con la sección; correrlo con `scripts/e2e-local.sh e2e/bitacora.spec.ts` (Chromium y `E2E_PROJECT=webkit`)
+- [X] T035 Correr `cd backend && go test ./... -cover` y `cd frontend && npx vitest run --coverage` y subir la cobertura a > 90 % en `internal/illnesslog` y `features/illnessLog`
 - [ ] T036 Revisar a 390 y 1280 px en el navegador que ninguna pantalla use rojo, ámbar ni iconos de advertencia y que el contraste sea ≥ 4.5:1
-- [ ] T037 [P] Actualizar `CLAUDE.md` (entrada de la spec 082), `backend/CLAUDE.md` (`internal/illnesslog`, rutas) y `frontend/CLAUDE.md` (`features/illnessLog/`)
-- [ ] T038 [P] Marcar la idea como hecha en `BACKLOG.md` y anotar lo que queda fuera (anotar sin conexión, episodios de enfermedad, gráfica en el PDF, avisos para tomar la temperatura) y los pendientes del dueño (aplicar la `0042` en DEV antes del merge, aviso de privacidad)
+- [X] T037 [P] Actualizar `CLAUDE.md` (entrada de la spec 082), `backend/CLAUDE.md` (`internal/illnesslog`, rutas) y `frontend/CLAUDE.md` (`features/illnessLog/`)
+- [X] T038 [P] Marcar la idea como hecha en `BACKLOG.md` y anotar lo que queda fuera (anotar sin conexión, episodios de enfermedad, gráfica en el PDF, avisos para tomar la temperatura) y los pendientes del dueño (aplicar la `0042` en DEV antes del merge, aviso de privacidad)
 
 ---
 
