@@ -19,6 +19,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
 )
 
@@ -68,7 +69,7 @@ func consult(t *testing.T, pool *pgxpool.Pool, f family, date time.Time, doctor 
 }
 
 func newService(pool *pgxpool.Pool) *historyexport.Service {
-	return historyexport.NewService(historyexport.NewRepository(pool), consultation.NewRepository(pool), vaccination.NewRepository(pool)).WithRecords(childrecord.NewRepository(pool))
+	return historyexport.NewService(historyexport.NewRepository(pool), consultation.NewRepository(pool), vaccination.NewRepository(pool)).WithRecords(childrecord.NewRepository(pool)).WithIllnessLog(illnesslog.NewRepository(pool))
 }
 
 var everything = historyexport.Request{PeriodKind: historyexport.PeriodAll, Consultations: true, Vaccinations: true}

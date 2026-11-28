@@ -106,7 +106,7 @@ describe('ProfilePage — phone', () => {
     renderAt()
 
     const index = await screen.findByRole('navigation', { name: 'Secciones' })
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades'])
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora'])
     const sups = screen.getByRole('region', { name: 'Mis suplementos' })
     expect(await within(sups).findByRole('link', { name: /Omega 3/ })).toHaveAttribute('href', '/suplementos/r1')
     expect(within(sups).getByRole('link', { name: '+ Agregar suplemento' })).toHaveAttribute('href', '/mis-suplementos/nueva')
@@ -258,6 +258,30 @@ describe('ProfilePage — phone', () => {
     renderAt('/mis-suplementos')
     await screen.findByRole('region', { name: 'Mis suplementos' })
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }))
+  })
+})
+
+describe('ProfilePage — the illness log (specs/082)', () => {
+  const entryBody = {
+    id: 'e1', recordedAt: '2026-10-05T09:10:00Z', utcOffsetMinutes: -360, temperature: 37.9, measureSite: 'oral', symptoms: [], note: null, consultation: null,
+    createdByName: 'Ana', createdAt: '2026-10-05T09:11:00Z', correctedByName: null, correctedAt: null, version: 1, canEdit: true,
+  }
+
+  it('has their own «Bitácora» with the way to write and the whole log, under /yo', async () => {
+    api([mine()], [myActivity()], {}, { 'GET /accounts/a1/illness-log': { body: { entries: [entryBody], nextCursor: null, total: 1 } } })
+    renderAt()
+    const section = await screen.findByRole('region', { name: 'Bitácora' })
+    expect(await within(section).findByText('37.9 °C')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Anotar' })).toHaveAttribute('href', '/yo/bitacora/nueva')
+    expect(within(section).getByRole('link', { name: 'Ver toda la bitácora' })).toHaveAttribute('href', '/yo/bitacora')
+  })
+
+  it('has it in the web design too', async () => {
+    stubWeb(true)
+    api([mine()], [myActivity()], {}, { 'GET /accounts/a1/illness-log': { body: { entries: [], nextCursor: null, total: 0 } } })
+    renderAt()
+    const section = await screen.findByRole('region', { name: 'Bitácora' })
+    expect(await within(section).findByText('Todavía no hay anotaciones.')).toBeInTheDocument()
   })
 })
 

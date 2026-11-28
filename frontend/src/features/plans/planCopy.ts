@@ -126,6 +126,15 @@ export const LIMIT_MOTIVES: Record<PlanLimitReason, LimitMotive> = {
       row('Familia', 'Solo tú', 'Hasta 4 personas'),
     ],
   },
+  illness_chart: {
+    title: 'Gráfica de temperatura',
+    line: 'Intentaste ver la gráfica de temperatura. Anotar y ver la lista de la bitácora es de todos los planes; la gráfica de las temperaturas anotadas es del plan completo.',
+    rows: [
+      row('Gráfica de temperatura', NO, 'Las temperaturas anotadas, en el tiempo'),
+      row('Bitácora de temperatura y síntomas', 'Anotarla y verla', 'Anotarla, verla y graficarla'),
+      row('Familia', 'Solo tú', 'Hasta 4 personas'),
+    ],
+  },
   child_identity: {
     title: 'Corregir el nombre y la fecha de nacimiento',
     line: 'Intentaste corregir el nombre o la fecha de nacimiento de tu hijo. La talla y el peso se corrigen en todos los planes; el nombre y la fecha de nacimiento, en el plan completo.',

@@ -28,6 +28,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/dataexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/family"
 	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/health"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
@@ -59,6 +60,8 @@ type Deps struct {
 	Cabinet *cabinet.Handler
 	// Growth: a child's measurements and the growth chart (specs/063).
 	Growth *growth.Handler
+	// IllnessLog: the log of temperature and symptoms during an illness (specs/082). Nil = the routes are not registered.
+	IllnessLog *illnesslog.Handler
 	// ChildProfile corrects a child's own data (specs/064).
 	ChildProfile *childprofile.Handler
 	// ChildRecord is a child's record sheet: allergies, blood type, conditions, pediatrician (specs/073).
@@ -377,6 +380,21 @@ func NewRouter(d Deps) *chi.Mux {
 		r.With(fullChild).Delete("/children/{childId}/growth-measurements/{measurementId}", d.Growth.DeleteMeasurement)
 		r.With(fullChild).Put("/children/{childId}/growth-reference", d.Growth.SetReference)
 		r.With(seesChild).Get("/children/{childId}/growth-chart", d.Growth.GetChart)
+		// Specs/082: the illness log of a child. Any plan; Mark reads and writes (a Caregiver writes down), and correcting or deleting an
+		// entry somebody else wrote needs Full (the repository decides). Never under /child-device.
+		if d.IllnessLog != nil {
+			r.With(seesChild).Get("/children/{childId}/illness-log", d.IllnessLog.List)
+			r.With(seesChild).Post("/children/{childId}/illness-log", d.IllnessLog.Create)
+			r.With(seesChild).Get("/children/{childId}/illness-log/chart", d.IllnessLog.Chart)
+			r.With(seesChild).Put("/children/{childId}/illness-log/{entryId}", d.IllnessLog.Update)
+			r.With(seesChild).Delete("/children/{childId}/illness-log/{entryId}", d.IllnessLog.Delete)
+			// The person's own log: the person reads and writes; a Tutor of their family only reads, and only while they share.
+			r.With(seesPerson).Get("/accounts/{accountId}/illness-log", d.IllnessLog.List)
+			r.With(seesPerson).Get("/accounts/{accountId}/illness-log/chart", d.IllnessLog.Chart)
+			r.With(fullPerson).Post("/accounts/{accountId}/illness-log", d.IllnessLog.Create)
+			r.With(fullPerson).Put("/accounts/{accountId}/illness-log/{entryId}", d.IllnessLog.Update)
+			r.With(fullPerson).Delete("/accounts/{accountId}/illness-log/{entryId}", d.IllnessLog.Delete)
+		}
 		// Specs/064: correcting the child's own data (names, birth date, height, weight) is Full; the service asks the paid plan
 		// for the identity. Never under /child-device.
 		r.With(fullChild).Put("/children/{childId}", d.ChildProfile.UpdateChild)

@@ -4078,6 +4078,363 @@ const docTemplate = `{
                 }
             }
         },
+        "/children/{childId}/illness-log": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Any plan. ` + "`" + `before` + "`" + ` is the previous page's ` + "`" + `nextCursor` + "`" + `; ` + "`" + `limit` + "`" + ` 1–100 (50 by default); ` + "`" + `consultationId` + "`" + ` keeps the linked ones.\nNothing here qualifies a value.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "illness-log"
+                ],
+                "summary": "The illness log: temperatures, symptoms and notes written down, newest first",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor of the previous page",
+                        "name": "before",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the entries linked to this consultation",
+                        "name": "consultationId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogList"
+                        }
+                    },
+                    "400": {
+                        "description": "A bad cursor, limit or consultation id",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session has no access to this child",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "A date and hour (not in the future, not before the birth) and at least one of: a temperature in °C with one decimal\n(30.0–45.0, a check of the capture and not a threshold), symptoms of the catalog, or a note (≤ 500). Every plan.\n422 ` + "`" + `illness_log_limit_exceeded` + "`" + ` past 5000 entries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "illness-log"
+                ],
+                "summary": "Write an entry down",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The entry",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogEntry"
+                        }
+                    },
+                    "400": {
+                        "description": "An invalid field (` + "`" + `details` + "`" + `: field and code) or a malformed body",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session has no access to this child",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "The cap of entries (illness_log_limit_exceeded)",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/children/{childId}/illness-log/chart": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The plan is decided first: without the paid plan, 422 ` + "`" + `freemium_consultation_limit_exceeded` + "`" + ` with reason ` + "`" + `illness_chart` + "`" + `\nand no data. ` + "`" + `from` + "`" + `/` + "`" + `to` + "`" + ` (RFC 3339) are the visible period, at most 400 days when both are sent; with neither, every\ntemperature. Only what was written: nothing computed, no reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "illness-log"
+                ],
+                "summary": "The temperatures written down, for the chart (paid plan)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start of the period (RFC 3339)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End of the period (RFC 3339)",
+                        "name": "to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogChart"
+                        }
+                    },
+                    "400": {
+                        "description": "A bad period",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Not the paid plan",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogPlanLimit"
+                        }
+                    }
+                }
+            }
+        },
+        "/children/{childId}/illness-log/{entryId}": {
+            "put": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The whole entry again plus ` + "`" + `expectedVersion` + "`" + `. Who can do everything corrects any entry; a Caregiver (or a Tutor of a\nlapsed family) only the ones they wrote (403 ` + "`" + `illness_log_forbidden` + "`" + `). Another version: 409 ` + "`" + `illness_log_conflict` + "`" + `\nwith ` + "`" + `currentVersion` + "`" + `. Saving the same thing changes nothing. Every plan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "illness-log"
+                ],
+                "summary": "Correct an entry",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Entry UUID",
+                        "name": "entryId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The entry",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogEntry"
+                        }
+                    },
+                    "400": {
+                        "description": "An invalid field or a malformed body",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Somebody else's entry (illness_log_forbidden)",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such entry for this subject",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Another version is saved (illness_log_conflict)",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Body ` + "`" + `{expectedVersion}` + "`" + `. Same permissions and conflicts as the correction. Every plan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "illness-log"
+                ],
+                "summary": "Delete an entry for real",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Entry UUID",
+                        "name": "entryId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The version the screen saw",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogDelete"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Somebody else's entry (illness_log_forbidden)",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such entry for this subject",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Another version is saved (illness_log_conflict)",
+                        "schema": {
+                            "$ref": "#/definitions/IllnessLogErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/children/{childId}/overview": {
             "get": {
                 "security": [
@@ -7867,6 +8224,19 @@ const docTemplate = `{
                     "type": "string",
                     "example": "birth_date_conflict"
                 },
+                "illnessLogCount": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "illnessLogEntries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "2022-03-12"
+                    ]
+                },
                 "measurementCount": {
                     "type": "integer",
                     "example": 2
@@ -8213,6 +8583,10 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 2
                 },
+                "illnessLogEntries": {
+                    "type": "integer",
+                    "example": 3
+                },
                 "measurements": {
                     "type": "integer",
                     "example": 1
@@ -8271,6 +8645,10 @@ const docTemplate = `{
                 "devicesRemoved": {
                     "type": "integer",
                     "example": 1
+                },
+                "illnessLogEntries": {
+                    "type": "integer",
+                    "example": 3
                 },
                 "measurements": {
                     "type": "integer",
@@ -9441,6 +9819,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/ExportConsultation"
                     }
                 },
+                "illnessLog": {
+                    "description": "IllnessLog is the log's entries of the period, newest first, without canEdit; null when it wasn't asked for (specs/082).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ExportIllnessEntry"
+                    }
+                },
                 "nextAppointment": {
                     "$ref": "#/definitions/ExportAppointment"
                 },
@@ -9561,6 +9946,82 @@ const docTemplate = `{
                 "to": {
                     "type": "string",
                     "example": "2026-10-24"
+                }
+            }
+        },
+        "ExportIllnessConsultation": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-02"
+                },
+                "doctorName": {
+                    "type": "string",
+                    "example": "Dra. Pérez"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "ExportIllnessEntry": {
+            "type": "object",
+            "properties": {
+                "consultation": {
+                    "$ref": "#/definitions/ExportIllnessConsultation"
+                },
+                "correctedAt": {
+                    "type": "string"
+                },
+                "correctedByName": {
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "createdByName": {
+                    "type": "string",
+                    "example": "Ana"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "measureSite": {
+                    "type": "string",
+                    "example": "axillary"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "recordedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "symptoms": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ExportIllnessSymptom"
+                    }
+                },
+                "temperature": {
+                    "type": "number",
+                    "example": 38.5
+                },
+                "utcOffsetMinutes": {
+                    "type": "integer",
+                    "example": -360
+                }
+            }
+        },
+        "ExportIllnessSymptom": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "cough"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Tos"
                 }
             }
         },
@@ -9692,6 +10153,11 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "consultations": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "illnessLog": {
+                    "description": "IllnessLog asks for the illness log of the period (specs/082); omitted means true. Like record, alone it isn't enough.",
                     "type": "boolean",
                     "example": true
                 },
@@ -10522,6 +10988,227 @@ const docTemplate = `{
                         "Amoxicilina 250 mg",
                         "Paracetamol"
                     ]
+                }
+            }
+        },
+        "IllnessLogChart": {
+            "type": "object",
+            "properties": {
+                "first": {
+                    "type": "string"
+                },
+                "last": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/IllnessLogChartPoint"
+                    }
+                }
+            }
+        },
+        "IllnessLogChartPoint": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "measureSite": {
+                    "type": "string"
+                },
+                "recordedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "temperature": {
+                    "type": "number",
+                    "example": 38.5
+                },
+                "utcOffsetMinutes": {
+                    "type": "integer",
+                    "example": -360
+                }
+            }
+        },
+        "IllnessLogConsultation": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-02"
+                },
+                "doctorName": {
+                    "type": "string",
+                    "example": "Dra. Pérez"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                }
+            }
+        },
+        "IllnessLogDelete": {
+            "type": "object",
+            "properties": {
+                "expectedVersion": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "IllnessLogEntry": {
+            "type": "object",
+            "properties": {
+                "canEdit": {
+                    "type": "boolean"
+                },
+                "consultation": {
+                    "$ref": "#/definitions/IllnessLogConsultation"
+                },
+                "correctedAt": {
+                    "type": "string"
+                },
+                "correctedByName": {
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:11:00Z"
+                },
+                "createdByName": {
+                    "type": "string",
+                    "example": "Ana"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "measureSite": {
+                    "type": "string",
+                    "example": "axillary"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "recordedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "symptoms": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/IllnessLogSymptom"
+                    }
+                },
+                "temperature": {
+                    "type": "number",
+                    "example": 38.5
+                },
+                "utcOffsetMinutes": {
+                    "type": "integer",
+                    "example": -360
+                },
+                "version": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "IllnessLogErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "not_found"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "IllnessLogInput": {
+            "type": "object",
+            "properties": {
+                "consultationId": {
+                    "type": "string"
+                },
+                "expectedVersion": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "measureSite": {
+                    "type": "string",
+                    "example": "axillary"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "recordedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "symptomCodes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "temperature": {
+                    "type": "number",
+                    "example": 38.5
+                },
+                "utcOffsetMinutes": {
+                    "type": "integer",
+                    "example": -360
+                }
+            }
+        },
+        "IllnessLogList": {
+            "type": "object",
+            "properties": {
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/IllnessLogEntry"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 12
+                }
+            }
+        },
+        "IllnessLogPlanLimit": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "freemium_consultation_limit_exceeded"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string",
+                    "example": "illness_chart"
+                }
+            }
+        },
+        "IllnessLogSymptom": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "cough"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Tos"
                 }
             }
         },

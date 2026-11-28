@@ -27,7 +27,7 @@ for (const design of designs) {
       await expect(today.getByRole('button', { name: 'Realizado: Pararse a estirar' })).toBeVisible()
 
       const index = main.getByRole('navigation', { name: 'Secciones' })
-      await expect(index.getByRole('link')).toHaveText(['Consultas', 'Suplementos', 'Actividades'])
+      await expect(index.getByRole('link')).toHaveText(['Consultas', 'Suplementos', 'Actividades', 'Bitácora'])
       await index.getByRole('link', { name: 'Actividades' }).click()
       await expect(main.getByRole('region', { name: 'Mis actividades' })).toBeInViewport()
       await expect(main.getByRole('region', { name: 'Mis actividades' }).getByRole('link').filter({ hasText: 'Pararse a estirar' })).toBeVisible()

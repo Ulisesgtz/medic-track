@@ -13,6 +13,8 @@ export interface MergeCounts {
   vaccines: number
   cardPhotos: number
   measurements: number
+  /** specs/082: the illness log's entries; a server that predates it doesn't send them. */
+  illnessLogEntries?: number
   supplements: number
   activities: number
   activeDevices: number
@@ -71,6 +73,7 @@ export interface MergePairPreview extends PairIds {
     vaccines: number
     cardPhotos: number
     measurements: number
+    illnessLogEntries?: number
     supplements: number
     activities: number
     record: boolean

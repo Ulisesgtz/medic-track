@@ -4,7 +4,7 @@ import { RECORD, bloodLabel, updatedLine } from '../../childRecord/recordText'
 import { DOC } from '../exportText'
 import { photoCount } from '../photos'
 import type { ExportData, ExportRecord, ExportRequest } from '../types'
-import { activeTreatmentLines, ageText, appointmentWhen, coverCount, coverRows, day, fullName, showsRecord } from './model'
+import { activeTreatmentLines, ageText, appointmentWhen, coverCount, coverRows, day, fullName, showsIllnessLog, showsRecord } from './model'
 import type { PageIndex, SectionKey } from './pageLog'
 import { COLOR, px, s } from './styles'
 
@@ -37,6 +37,7 @@ export function Cover({ request, data, now, index, symptomNames }: CoverProps) {
   const contents: { key: SectionKey | 'record'; label: string }[] = []
   if (record) contents.push({ key: 'record', label: DOC.contentsRecord })
   if (request.sections.consultations && data.consultations.length > 0) contents.push({ key: 'consultations', label: DOC.contentsConsultations })
+  if (showsIllnessLog(request, data)) contents.push({ key: 'illness', label: DOC.contentsIllnessLog })
   if (request.sections.vaccinations && data.vaccinations.length > 0) contents.push({ key: 'card', label: DOC.contentsCard })
   if (request.sections.photos && photoCount(data.photos) > 0) contents.push({ key: 'annex', label: DOC.contentsAnnex })
 

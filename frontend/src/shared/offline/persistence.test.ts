@@ -165,6 +165,9 @@ describe('subjects', () => {
     expect(subjectOfKey(['appointments', 'one', 'p1'])).toBeNull()
     expect(subjectOfKey(['consultation', 'k1'])).toBeNull()
     expect(subjectOfKey(['vaccinations', undefined])).toBeNull()
+    expect(subjectOfKey(['illness-log', 'c1', 'list', 'all'])).toBe('c1')
+    expect(subjectOfKey(['illness-log', 'person:a1', 'recent', 3])).toBe('person:a1')
+    expect(subjectOfKey(['illness-log', undefined])).toBeNull()
     expect(subjectOfKey(['routines', 'personal', undefined])).toBeNull()
   })
 

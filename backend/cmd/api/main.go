@@ -54,6 +54,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/family"
 	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/health"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
@@ -122,6 +123,8 @@ func main() {
 	growthService := growth.NewService(growth.NewRepository(pool))
 	growthService.SetReferenceEnabled(os.Getenv("WHO_GROWTH_REFERENCE_ENABLED") == "true")
 	growthHandler := growth.NewHandler(growthService, responder)
+	// The illness log of a child and of the person (specs/082).
+	illnessLogHandler := illnesslog.NewHandler(illnesslog.NewService(illnesslog.NewRepository(pool)), responder)
 	// The child's record sheet (specs/073); the PDF's cover reads it too.
 	childRecordRepo := childrecord.NewRepository(pool)
 	childRecordHandler := childrecord.NewHandler(childRecordRepo, responder)
@@ -130,7 +133,7 @@ func main() {
 	// Correcting a child's own data (specs/064).
 	childProfileHandler := childprofile.NewHandler(childprofile.NewService(childprofile.NewRepository(pool)), responder)
 	// The history's PDF (specs/050): one read-only answer with everything the document shows; the PDF is made on the phone.
-	historyExportHandler := historyexport.NewHandler(historyexport.NewService(historyexport.NewRepository(pool), consultationRepo, vaccinationRepo).WithRecords(childRecordRepo), responder)
+	historyExportHandler := historyexport.NewHandler(historyexport.NewService(historyexport.NewRepository(pool), consultationRepo, vaccinationRepo).WithRecords(childRecordRepo).WithIllnessLog(illnesslog.NewRepository(pool)), responder)
 
 	// Sharing with the family (specs/032): who can accept an invitation is decided by the session's verified e-mail.
 	familyService := family.NewService(family.NewRepository(pool), access.NewRepository(pool), family.EmailFunc(func(ctx context.Context, clerkUserID string) (string, error) {
@@ -308,6 +311,7 @@ func main() {
 		Vaccination:       vaccinationHandler,
 		Cabinet:           cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool)), responder),
 		Growth:            growthHandler,
+		IllnessLog:        illnessLogHandler,
 		ChildProfile:      childProfileHandler,
 		ChildRecord:       childRecordHandler,
 		ChildMerge:        childMergeHandler,

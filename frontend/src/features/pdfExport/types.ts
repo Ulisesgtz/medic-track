@@ -1,5 +1,6 @@
 import type { HistorySearchRequest } from '../consultations/historyCriteria'
 import type { ChildRecord } from '../childRecord/types'
+import type { IllnessEntry } from '../illnessLog/types'
 
 // specs/050: the request and the answer of `POST /children/{childId}/export` (contracts/api.md). The answer is only what is
 // already registered: the document never computes anything that judges it (Principio I).
@@ -13,6 +14,8 @@ export type ExportPeriod =
 export interface ExportSections {
   /** specs/073: «Incluir la ficha» (on by default; an absent value counts as on). */
   record?: boolean
+  /** specs/082: «Incluir la bitácora» (on by default; an absent value counts as on). */
+  illnessLog?: boolean
   consultations: boolean
   vaccinations: boolean
   photos: boolean
@@ -110,7 +113,12 @@ export interface ExportPhotos {
 /** The child's record as the export carries it (specs/073): the record without `canEdit` and `version`. */
 export type ExportRecord = Omit<ChildRecord, 'canEdit' | 'version' | 'exists'> & Partial<Pick<ChildRecord, 'exists' | 'canEdit' | 'version'>>
 
+/** An entry of the illness log as the export carries it (specs/082): the log's own entry without its version, creation date and `canEdit`. */
+export type ExportIllnessEntry = Omit<IllnessEntry, 'canEdit' | 'version' | 'createdAt'>
+
 export interface ExportData {
+  /** The illness log's entries of the period, the newest first; null when they weren't asked for (specs/082). */
+  illnessLog?: ExportIllnessEntry[] | null
   /** The record of the child, or null when there is none or it wasn't asked for. */
   record?: ExportRecord | null
   /** "person" for a person's own history (specs/058): `child` is then the person, with an empty birthDate, and there is no card. */

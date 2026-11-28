@@ -14,10 +14,12 @@ import {
   fileName,
   filtersText,
   fullName,
+  illnessRows,
   indication,
   localDay,
   periodText,
   sectionsText,
+  showsIllnessLog,
   showsRecord,
   statusLabels,
   vaccineGroups,
@@ -220,5 +222,57 @@ describe('the vaccination card', () => {
     expect(withIt({ ...rec, pediatrician: { name: ' ', phone: null, office: null } })).toBe(false)
     expect(withIt({ ...rec, bloodType: 'A+' } as never, { ...CASE_A.request.sections, record: false })).toBe(false)
     expect(sectionsText(CASE_A.request.sections, true)).toBe('Ficha · Consultas · Cartilla de vacunación · Fotos (anexo)')
+  })
+})
+
+// specs/082: the illness log in the document — rows as the family wrote them, in their writer's hour.
+const illness = (over: Partial<import('../types').ExportIllnessEntry> = {}): import('../types').ExportIllnessEntry => ({
+  id: 'i1',
+  recordedAt: '2026-10-23T09:10:00Z',
+  utcOffsetMinutes: -360,
+  temperature: 38.5,
+  measureSite: 'axillary',
+  symptoms: [{ code: 'cough', name: 'Tos' }, { code: 'vomit', name: 'Vómito' }],
+  note: 'vomitó una vez',
+  consultation: null,
+  createdByName: 'Ana',
+  correctedByName: null,
+  correctedAt: null,
+  ...over,
+})
+
+describe('the illness log rows', () => {
+  it('writes each entry the way it was written, in its writer’s own hour', () => {
+    expect(illnessRows([illness()])).toEqual([
+      { id: 'i1', when: '23 oct 2026', time: '03:10', temperature: '38.5 °C', site: 'Axilar', symptoms: 'Tos, Vómito', note: 'vomitó una vez', by: 'Ana', corrected: null },
+    ])
+  })
+
+  it('has a dash for what was not written and says who corrected it', () => {
+    const [row] = illnessRows([illness({ temperature: null, measureSite: null, symptoms: [], note: null, createdByName: null, correctedAt: '2026-10-24T10:00:00Z', correctedByName: 'Luis' })])
+    expect(row).toMatchObject({ temperature: '—', site: '—', symptoms: '—', note: '—', by: '—', corrected: 'Corregida el 24 oct 2026 por Luis' })
+  })
+
+  it('keeps the order of the answer (the newest first)', () => {
+    expect(illnessRows([illness({ id: 'a' }), illness({ id: 'b' })]).map((r) => r.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('showsIllnessLog and what the cover says of it', () => {
+  const asked = { ...CASE_A.request, sections: { ...CASE_A.request.sections, illnessLog: true } }
+  const withLog = { ...CASE_A.data, illnessLog: [illness()] }
+
+  it('is shown when asked and there is something', () => {
+    expect(showsIllnessLog(asked, withLog)).toBe(true)
+    expect(showsIllnessLog(asked, { ...CASE_A.data, illnessLog: [] })).toBe(false)
+    expect(showsIllnessLog(asked, { ...CASE_A.data, illnessLog: null })).toBe(false)
+    expect(showsIllnessLog(asked, CASE_A.data)).toBe(false)
+    expect(showsIllnessLog({ ...asked, sections: { ...asked.sections, illnessLog: false } }, withLog)).toBe(false)
+  })
+
+  it('goes in the sections and the count', () => {
+    expect(sectionsText(asked.sections, false, true)).toBe('Consultas · Bitácora · Cartilla de vacunación · Fotos (anexo)')
+    expect(coverCount(asked, withLog)).toContain('1 anotación de la bitácora')
+    expect(coverCount(asked, CASE_A.data)).not.toContain('bitácora')
   })
 })

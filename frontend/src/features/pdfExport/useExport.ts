@@ -41,7 +41,7 @@ interface UseExportOptions {
   symptomNames?: Record<string, string>
 }
 
-const nothingRegistered = (data: ExportData) => data.consultations.length === 0 && data.vaccinations.length === 0
+const nothingRegistered = (data: ExportData) => data.consultations.length === 0 && data.vaccinations.length === 0 && (data.illnessLog?.length ?? 0) === 0
 
 export function useExport({ childId, free = false, symptomNames }: UseExportOptions) {
   const { getToken } = useAuth()

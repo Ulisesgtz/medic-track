@@ -61,6 +61,7 @@ const childSelect = `
 	       (SELECT count(*) FROM vaccine_records x WHERE x.child_id = c.id),
 	       (SELECT count(*) FROM vaccine_card_photos x WHERE x.child_id = c.id),
 	       (SELECT count(*) FROM growth_measurements x WHERE x.child_id = c.id),
+	       (SELECT count(*) FROM illness_log_entries x WHERE x.child_id = c.id),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'supplement'),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'activity'),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'supplement' AND x.status = 'active'),
@@ -76,7 +77,7 @@ func scanChild(row pgx.Row) (*loaded, error) {
 	if err := row.Scan(&l.ID, &l.Hidden, &l.FirstName, &l.LastName, &l.BirthDate, &l.Height, &l.Weight, &l.GrowthReferenceSex, &l.CreatedAt,
 		&hasRecord, &blood, &note, &name, &phone, &office,
 		&l.Allergies, &l.Conditions,
-		&l.Counts.Consultations, &l.Counts.Vaccines, &l.Counts.CardPhotos, &l.Counts.Measurements,
+		&l.Counts.Consultations, &l.Counts.Vaccines, &l.Counts.CardPhotos, &l.Counts.Measurements, &l.Counts.IllnessLogEntries,
 		&l.Counts.Supplements, &l.Counts.Activities, &l.ActiveSupplements, &l.ActiveActivities, &l.Counts.ActiveDevices, &l.Photos); err != nil {
 		return nil, err
 	}
@@ -191,7 +192,7 @@ func (r *Repository) Options(ctx context.Context, actor uuid.UUID) (*Options, er
 func moveCounts(l *loaded, recordMoves bool) MoveCounts {
 	return MoveCounts{
 		Consultations: l.Counts.Consultations, Vaccines: l.Counts.Vaccines, CardPhotos: l.Counts.CardPhotos, Measurements: l.Counts.Measurements,
-		Supplements: l.Counts.Supplements, Activities: l.Counts.Activities, Record: recordMoves, DevicesRemoved: l.Counts.ActiveDevices,
+		IllnessLogEntries: l.Counts.IllnessLogEntries, Supplements: l.Counts.Supplements, Activities: l.Counts.Activities, Record: recordMoves, DevicesRemoved: l.Counts.ActiveDevices,
 	}
 }
 
@@ -376,6 +377,7 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 		{"vaccine_records", &moves.Vaccines},
 		{"vaccine_card_photos", &moves.CardPhotos},
 		{"growth_measurements", &moves.Measurements},
+		{"illness_log_entries", &moves.IllnessLogEntries},
 		{"child_device_links", nil},
 	} {
 		tag, err := tx.Exec(ctx, `UPDATE `+m.table+` SET child_id = $1, account_id = $2 WHERE child_id = $3`, dst.ID, familyID, src.ID)

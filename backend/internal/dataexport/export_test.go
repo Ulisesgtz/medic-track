@@ -37,7 +37,7 @@ var (
 )
 
 type family struct {
-	Owner, Tutor, Child, Other, OtherChild, Consultation, OwnConsultation, Medication, Routine, Cabinet, CardPhoto uuid.UUID
+	Owner, Tutor, Child, Other, OtherChild, Consultation, OwnConsultation, Medication, Routine, Cabinet, CardPhoto, IllnessEntry uuid.UUID
 }
 
 // seedFamily creates an owner with one child and a record of every kind, a Tutor who marked a dose, and another account
@@ -47,7 +47,7 @@ func seedFamily(t *testing.T, pool *pgxpool.Pool) family {
 	ctx := context.Background()
 	f := family{Owner: uuid.New(), Tutor: uuid.New(), Child: uuid.New(), Other: uuid.New(), OtherChild: uuid.New(),
 		Consultation: uuid.New(), OwnConsultation: uuid.New(), Medication: uuid.New(), Routine: uuid.New(), Cabinet: uuid.New(),
-		CardPhoto: uuid.New()}
+		CardPhoto: uuid.New(), IllnessEntry: uuid.New()}
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		_, err := pool.Exec(ctx, sql, args...)
@@ -81,6 +81,14 @@ func seedFamily(t *testing.T, pool *pgxpool.Pool) family {
 		f.CardPhoto, f.Child, f.Owner, pngBytes)
 	exec(`INSERT INTO growth_measurements (child_id, account_id, measured_on, weight_kg, created_by_account_id) VALUES ($1, $2, '2026-01-01', 12.5, $2)`,
 		f.Child, f.Owner)
+	// specs/082: an entry of the child's log (corrected by the Tutor, with a symptom), one of the owner's own and one of the other account
+	exec(`INSERT INTO illness_log_entries (id, account_id, child_id, recorded_at, utc_offset_minutes, temperature_tenths, measure_site, note,
+			created_by_account_id, corrected_by_account_id, corrected_at, version)
+		VALUES ($4, $1, $2, '2026-11-12 03:10+00', -360, 385, 'ear', 'vomitó', $1, $3, now(), 2),
+		       (gen_random_uuid(), $1, NULL, '2026-11-12 04:10+00', -360, NULL, NULL, 'propia', $1, NULL, NULL, 1),
+		       (gen_random_uuid(), $5, $6, '2026-11-12 05:10+00', -360, 400, NULL, 'no debe salir', $5, NULL, NULL, 1)`,
+		f.Owner, f.Child, f.Tutor, f.IllnessEntry, f.Other, f.OtherChild)
+	exec(`INSERT INTO illness_log_symptoms (entry_id, symptom_code) VALUES ($1, 'fever'), ($1, 'cough')`, f.IllnessEntry)
 	exec(`INSERT INTO child_merges (family_account_id, target_child_id, source_account_id, merged_by_account_id, counts)
 		VALUES ($1, $2, $3, $3, '{"consultations":2,"vaccines":9,"cardPhotos":1,"measurements":3,"supplements":1,"activities":0,"record":true,"devicesRemoved":1}')`,
 		f.Owner, f.Child, f.Tutor)
@@ -106,6 +114,8 @@ func seedFamily(t *testing.T, pool *pgxpool.Pool) family {
 			`DELETE FROM supplement_doses WHERE routine_id IN (SELECT id FROM supplement_routines WHERE account_id = ANY($1))`,
 			`DELETE FROM supplement_routines WHERE account_id = ANY($1)`,
 			`DELETE FROM medicine_cabinet_items WHERE account_id = ANY($1)`,
+			`DELETE FROM illness_log_symptoms WHERE entry_id IN (SELECT id FROM illness_log_entries WHERE account_id = ANY($1))`,
+			`DELETE FROM illness_log_entries WHERE account_id = ANY($1)`,
 			`DELETE FROM growth_measurements WHERE account_id = ANY($1)`,
 			`DELETE FROM vaccine_card_photos WHERE account_id = ANY($1)`,
 			`DELETE FROM vaccine_records WHERE account_id = ANY($1)`,
@@ -162,7 +172,7 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	}
 	require.Equal(t, map[string]int{
 		"hijos": 1, "consultas": 2, "medicamentos": 1, "tomas": 3, "citas": 1, "vacunas": 1, "fotos_de_la_cartilla": 1,
-		"crecimiento": 1, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
+		"crecimiento": 1, "bitacora": 2, "bitacora_sintomas": 2, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
 		"ficha": 1, "ficha_alergias": 2, "ficha_padecimientos": 1, "uniones": 1,
 	}, counts, "every kind, and nothing of the other account")
 
@@ -174,6 +184,7 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	require.Equal(t, "9", *column(t, unions, 0, "vacunas"))
 	require.Equal(t, "3", *column(t, unions, 0, "medidas"))
 	require.Equal(t, "sí", *column(t, unions, 0, "ficha"))
+	require.Nil(t, column(t, unions, 0, "anotaciones_de_la_bitacora"), "a union made before the log existed has no count of it")
 	require.Equal(t, "1", *column(t, unions, 0, "telefonos_quitados"))
 
 	require.Nil(t, column(t, table(t, e, "suplementos_y_actividades"), 0, "tipo_de_actividad"), "a supplement has no type")
@@ -207,6 +218,22 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	require.Equal(t, "medicamento", *column(t, allergies, 0, "tipo"))
 	require.Nil(t, column(t, allergies, 1, "tipo"))
 	require.Equal(t, "Asma", *column(t, table(t, e, "ficha_padecimientos"), 0, "nombre"))
+
+	// Specs/082: the illness log, the child's and the person's own, as it was written and never the other account's.
+	log := table(t, e, "bitacora")
+	require.Equal(t, "hijo", *column(t, log, 0, "de"))
+	require.Equal(t, "38.5", *column(t, log, 0, "temperatura_c"))
+	require.Equal(t, "oído", *column(t, log, 0, "lugar_de_toma"))
+	require.Equal(t, "vomitó", *column(t, log, 0, "nota"))
+	require.Equal(t, "Ana", *column(t, log, 0, "anotada_por"), "only the first name")
+	require.Equal(t, "Beto", *column(t, log, 0, "corregida_por"))
+	require.Contains(t, *column(t, log, 0, "fecha_y_hora"), "-06", "hours in Mexico City time")
+	require.Equal(t, "titular", *column(t, log, 1, "de"))
+	require.Nil(t, column(t, log, 1, "temperatura_c"))
+	require.Nil(t, column(t, log, 1, "corregida_por"))
+	symptoms := table(t, e, "bitacora_sintomas")
+	require.Equal(t, f.IllnessEntry.String(), *column(t, symptoms, 0, "anotacion_id"))
+	require.Equal(t, "Fiebre", *column(t, symptoms, 0, "sintoma"))
 }
 
 func TestCollect_FamilyChildrenLeavesOutTheOwnersOwnData(t *testing.T) {
@@ -219,6 +246,8 @@ func TestCollect_FamilyChildrenLeavesOutTheOwnersOwnData(t *testing.T) {
 		require.NotEqual(t, "botiquin", tb.Name, "the medicine cabinet is the owner's, not the children's")
 	}
 	require.Len(t, table(t, e, "ficha").Rows, 1, "the children's record sheets are included")
+	require.Len(t, table(t, e, "bitacora").Rows, 1, "the child's log, not her own")
+	require.Len(t, table(t, e, "bitacora_sintomas").Rows, 2)
 	require.Len(t, table(t, e, "consultas").Rows, 1, "not her own consultation")
 	require.Len(t, table(t, e, "suplementos_y_actividades").Rows, 1, "not her personal routine")
 	for _, p := range e.Photos {

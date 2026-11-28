@@ -50,25 +50,27 @@ type PairInput struct {
 
 // MoveCounts is what a union moves (and what child_merges keeps): numbers only.
 type MoveCounts struct {
-	Consultations  int  `json:"consultations" example:"2"`
-	Vaccines       int  `json:"vaccines" example:"9"`
-	CardPhotos     int  `json:"cardPhotos" example:"0"`
-	Measurements   int  `json:"measurements" example:"1"`
-	Supplements    int  `json:"supplements" example:"0"`
-	Activities     int  `json:"activities" example:"0"`
-	Record         bool `json:"record" example:"true"`
-	DevicesRemoved int  `json:"devicesRemoved" example:"1"`
+	Consultations     int  `json:"consultations" example:"2"`
+	Vaccines          int  `json:"vaccines" example:"9"`
+	CardPhotos        int  `json:"cardPhotos" example:"0"`
+	Measurements      int  `json:"measurements" example:"1"`
+	IllnessLogEntries int  `json:"illnessLogEntries" example:"3"`
+	Supplements       int  `json:"supplements" example:"0"`
+	Activities        int  `json:"activities" example:"0"`
+	Record            bool `json:"record" example:"true"`
+	DevicesRemoved    int  `json:"devicesRemoved" example:"1"`
 } // @name ChildMergeMoves
 
 // ChildCounts is what a child holds, as the pairing screen shows it.
 type ChildCounts struct {
-	Consultations int `json:"consultations" example:"2"`
-	Vaccines      int `json:"vaccines" example:"9"`
-	CardPhotos    int `json:"cardPhotos" example:"0"`
-	Measurements  int `json:"measurements" example:"1"`
-	Supplements   int `json:"supplements" example:"0"`
-	Activities    int `json:"activities" example:"0"`
-	ActiveDevices int `json:"activeDevices" example:"1"`
+	Consultations     int `json:"consultations" example:"2"`
+	Vaccines          int `json:"vaccines" example:"9"`
+	CardPhotos        int `json:"cardPhotos" example:"0"`
+	Measurements      int `json:"measurements" example:"1"`
+	IllnessLogEntries int `json:"illnessLogEntries" example:"3"`
+	Supplements       int `json:"supplements" example:"0"`
+	Activities        int `json:"activities" example:"0"`
+	ActiveDevices     int `json:"activeDevices" example:"1"`
 } // @name ChildMergeCounts
 
 // PediatricianView is the pediatrician of a sheet, as it was written.

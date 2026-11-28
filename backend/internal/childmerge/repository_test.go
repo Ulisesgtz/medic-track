@@ -42,7 +42,7 @@ type world struct {
 	doseTaken, dosePending  uuid.UUID
 	appointment, routine    uuid.UUID
 	vaccine, cardPhoto, msr uuid.UUID
-	link                    uuid.UUID
+	link, entry             uuid.UUID
 }
 
 func newAccountWith(t *testing.T, pool *pgxpool.Pool, first string, plan account.Plan, birth time.Time) (uuid.UUID, uuid.UUID, string) {
@@ -100,6 +100,11 @@ func newWorld(t *testing.T, role string, ownerPlan account.Plan) *world {
 	require.NoError(t, pool.QueryRow(ctx, `
 		INSERT INTO child_device_links (child_id, account_id, name, created_by_account_id, status, expires_at, redeemed_at, credential_hash)
 		VALUES ($1, $2, 'Teléfono', $2, 'active', now() + interval '1 day', now(), decode(md5(random()::text), 'hex')) RETURNING id`, w.lauraChild, w.laura).Scan(&w.link))
+	// and an entry of the illness log, linked to its consultation and corrected by Ana (specs/082)
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO illness_log_entries (account_id, child_id, recorded_at, utc_offset_minutes, temperature_tenths, measure_site,
+		consultation_id, created_by_account_id, corrected_by_account_id, corrected_at, version)
+		VALUES ($1, $2, now() - interval '1 day', -360, 385, 'axillary', $3, $1, $4, now(), 2) RETURNING id`, w.laura, w.lauraChild, w.consultation, w.ana).Scan(&w.entry))
+	exec(t, pool, `INSERT INTO illness_log_symptoms (entry_id, symptom_code) VALUES ($1, 'fever')`, w.entry)
 	return w
 }
 
@@ -122,11 +127,11 @@ func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 	repo := childmerge.NewRepository(w.pool)
 	moves, err := repo.Merge(ctx, w.laura, w.pair(nil))
 	require.NoError(t, err)
-	require.Equal(t, childmerge.MoveCounts{Consultations: 1, Vaccines: 1, CardPhotos: 1, Measurements: 1, Supplements: 1, Record: true, DevicesRemoved: 1}, *moves)
+	require.Equal(t, childmerge.MoveCounts{Consultations: 1, Vaccines: 1, CardPhotos: 1, Measurements: 1, IllnessLogEntries: 1, Supplements: 1, Record: true, DevicesRemoved: 1}, *moves)
 
 	// the child that remains holds the rows with the same ids, now in Ana's account
 	for table, id := range map[string]uuid.UUID{"consultations": w.consultation, "supplement_routines": w.routine, "vaccine_records": w.vaccine,
-		"vaccine_card_photos": w.cardPhoto, "growth_measurements": w.msr, "consultation_appointments": w.appointment, "child_device_links": w.link} {
+		"vaccine_card_photos": w.cardPhoto, "growth_measurements": w.msr, "illness_log_entries": w.entry, "consultation_appointments": w.appointment, "child_device_links": w.link} {
 		var child, acc uuid.UUID
 		require.NoError(t, w.pool.QueryRow(ctx, fmt.Sprintf(`SELECT child_id, account_id FROM %s WHERE id = $1`, table), id).Scan(&child, &acc), table)
 		require.Equal(t, w.anaChild, child, table)
@@ -136,6 +141,16 @@ func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 	require.NoError(t, w.pool.QueryRow(ctx, `SELECT child_id, account_id FROM consultation_symptoms WHERE consultation_id = $1`, w.consultation).Scan(&child, &acc))
 	require.Equal(t, w.anaChild, child)
 	require.Equal(t, w.ana, acc)
+
+	// the illness log entry keeps its authors, its correction and its linked consultation (specs/082)
+	var entryBy, correctedBy, linked uuid.UUID
+	var version int
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT created_by_account_id, corrected_by_account_id, consultation_id, version FROM illness_log_entries WHERE id = $1`, w.entry).Scan(&entryBy, &correctedBy, &linked, &version))
+	require.Equal(t, w.laura, entryBy)
+	require.Equal(t, w.ana, correctedBy)
+	require.Equal(t, w.consultation, linked)
+	require.Equal(t, 2, version)
+	require.Equal(t, 1, w.count(t, "illness_log_symptoms", "entry_id", w.entry))
 
 	// authors and marks untouched
 	var by *uuid.UUID
@@ -161,7 +176,7 @@ func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 	var counts []byte
 	var src, by2 uuid.UUID
 	require.NoError(t, w.pool.QueryRow(ctx, `SELECT counts, source_account_id, merged_by_account_id FROM child_merges WHERE target_child_id = $1`, w.anaChild).Scan(&counts, &src, &by2))
-	require.JSONEq(t, `{"consultations":1,"vaccines":1,"cardPhotos":1,"measurements":1,"supplements":1,"activities":0,"record":true,"devicesRemoved":1}`, string(counts))
+	require.JSONEq(t, `{"consultations":1,"vaccines":1,"cardPhotos":1,"measurements":1,"illnessLogEntries":1,"supplements":1,"activities":0,"record":true,"devicesRemoved":1}`, string(counts))
 	require.Equal(t, w.laura, src)
 	require.Equal(t, w.laura, by2)
 }
@@ -395,6 +410,7 @@ func TestOptions(t *testing.T) {
 	require.Len(t, opts.OwnChildren, 1)
 	require.True(t, opts.OwnChildren[0].Hidden, "hidden children are listed too")
 	require.Equal(t, 1, opts.OwnChildren[0].Counts.Consultations)
+	require.Equal(t, 1, opts.OwnChildren[0].Counts.IllnessLogEntries)
 	require.Equal(t, 1, opts.OwnChildren[0].Counts.ActiveDevices)
 	require.Equal(t, 1, opts.OwnChildren[0].Counts.Supplements)
 	require.Len(t, opts.FamilyChildren, 1)
@@ -435,6 +451,7 @@ func TestPreview_DifferencesMovesAndOverLimits(t *testing.T) {
 	p := got[0]
 	require.Equal(t, []string{"weight"}, p.Differences)
 	require.Equal(t, 1, p.Moves.Consultations)
+	require.Equal(t, 1, p.Moves.IllnessLogEntries, "the entries of the illness log move too (specs/082)")
 	require.True(t, p.Moves.Record)
 	require.Equal(t, 1, p.Moves.DevicesRemoved)
 	require.Equal(t, []childmerge.OverLimit{{Kind: "supplements", Resulting: 11, Limit: 10}}, p.OverLimits)

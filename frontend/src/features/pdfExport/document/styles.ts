@@ -212,6 +212,14 @@ export const s = StyleSheet.create({
   colNote: { width: px(150) },
   corrected: { fontSize: px(12.5), fontStyle: 'italic', color: COLOR.body, marginTop: px(2) },
 
+  // The illness log's table (specs/082): plain, no color.
+  illWhen: { width: px(92), marginRight: px(10), fontWeight: 700 },
+  illTemperature: { width: px(74), marginRight: px(10), fontWeight: 700 },
+  illSite: { width: px(58), marginRight: px(10) },
+  illSymptoms: { width: px(112), marginRight: px(10) },
+  illNote: { flex: 1, marginRight: px(10) },
+  illBy: { width: px(52) },
+
   // The prescription's thumbnail beside a consultation's head, and the annex.
   consultationTop: { flexDirection: 'row', justifyContent: 'space-between' },
   consultationTopMain: { flex: 1, marginRight: px(20) },

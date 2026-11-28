@@ -25,13 +25,18 @@ func (v ValidationErrors) Error() string {
 	return "invalid fields: " + strings.Join(fields, ", ")
 }
 
-// ConflictError is a new birth date after measurements or vaccinations already written down: nothing is saved and the parent is
+// ConflictError is a new birth date after measurements, vaccinations or illness log entries already written down: nothing is saved and the parent is
 // told how many and on which dates (YYYY-MM-DD, ascending, at most MaxConflictDates of each), to correct them first.
 type ConflictError struct {
 	MeasurementCount int
 	Measurements     []string
 	VaccinationCount int
 	Vaccinations     []string
+	// IllnessLogCount and IllnessLogEntries are the illness log entries (spec 082) whose local day is before the new date.
+	IllnessLogCount   int
+	IllnessLogEntries []string
 }
 
-func (c *ConflictError) Error() string { return "the new birth date is after records already written down" }
+func (c *ConflictError) Error() string {
+	return "the new birth date is after records already written down"
+}

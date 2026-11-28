@@ -6,7 +6,7 @@
 // The library calls a marker several times while it tries page breaks and once more, in order, when the layout is final (checked with
 // 4.9.0): the last call is the true page, so each one overwrites the one before.
 
-export type SectionKey = 'consultations' | 'card' | 'annex'
+export type SectionKey = 'consultations' | 'illness' | 'card' | 'annex'
 
 export interface PageSpan {
   first: number
@@ -46,7 +46,7 @@ export class PageLog {
 
   index(): PageIndex {
     const sections: PageIndex['sections'] = {}
-    for (const key of ['consultations', 'card', 'annex'] as SectionKey[]) {
+    for (const key of ['consultations', 'illness', 'card', 'annex'] as SectionKey[]) {
       const span = this.span(`section:${key}`)
       if (span) sections[key] = span
     }

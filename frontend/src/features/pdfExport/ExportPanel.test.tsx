@@ -38,7 +38,7 @@ vi.mock('./share', () => ({
 }))
 
 const child = { firstName: 'Mateo', lastName: 'Morales' }
-const all: ExportRequest = { period: { kind: 'all' }, sections: { record: true, consultations: true, vaccinations: true, photos: false } }
+const all: ExportRequest = { period: { kind: 'all' }, sections: { record: true, illnessLog: true, consultations: true, vaccinations: true, photos: false } }
 
 function useWeb(web: boolean) {
   vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: web, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
@@ -123,7 +123,7 @@ describe.each([
     await userEvent.click(screen.getByRole('radio', { name: /Usar los filtros/ }))
     await userEvent.click(screen.getByRole('switch', { name: 'Cartilla de vacunación' }))
     await userEvent.click(screen.getByRole('button', { name: 'Generar PDF' }))
-    expect(hook.generate).toHaveBeenCalledWith({ period: { kind: 'filters', filters }, sections: { record: true, consultations: true, vaccinations: false, photos: false } })
+    expect(hook.generate).toHaveBeenCalledWith({ period: { kind: 'filters', filters }, sections: { record: true, illnessLog: true, consultations: true, vaccinations: false, photos: false } })
     await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
     expect(screen.getByRole('switch', { name: 'Consultas' })).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('button', { name: 'Generar PDF' })).toBeDisabled()
@@ -146,6 +146,34 @@ describe.each([
     await userEvent.click(record)
     await userEvent.click(screen.getByRole('button', { name: 'Generar PDF' }))
     expect(hook.generate).toHaveBeenCalledWith({ ...all, sections: { ...all.sections, record: false } })
+  })
+
+  it('the illness log is on from the start and can be left out', async () => {
+    show()
+    const log = screen.getByRole('switch', { name: 'Incluir la bitácora' })
+    expect(log).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(log)
+    expect(log).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('button', { name: 'Generar PDF' }))
+    expect(hook.generate).toHaveBeenCalledWith({ ...all, sections: { ...all.sections, illnessLog: false } })
+  })
+
+  it('with only the illness log (or nothing) marked it says what is needed, and the button waits', async () => {
+    show()
+    expect(screen.queryByText(/para generar el PDF/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Cartilla de vacunación' }))
+    expect(screen.getByRole('switch', { name: 'Incluir la bitácora' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('Marca Consultas o Cartilla de vacunación para generar el PDF.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generar PDF' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    expect(screen.queryByText(/para generar el PDF/)).not.toBeInTheDocument()
+  })
+
+  it('a person’s own history names only the consultations', async () => {
+    show({ childId: { kind: 'person', accountId: 'a1' } })
+    await userEvent.click(screen.getByRole('switch', { name: 'Consultas' }))
+    expect(screen.getByText('Marca Consultas para generar el PDF.')).toBeInTheDocument()
   })
 
   it('a person’s own history has no record switch', () => {

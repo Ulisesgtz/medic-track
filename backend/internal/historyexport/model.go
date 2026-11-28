@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 )
 
 // Period kinds.
@@ -27,6 +28,8 @@ type Request struct {
 	Consultations, Vaccinations, Photos bool
 	// Record asks for the child's record sheet on the cover (specs/073; on by default in the request).
 	Record bool
+	// IllnessLog asks for the illness log of the period (specs/082; on by default in the request). Like Record it is not enough alone.
+	IllnessLog bool
 }
 
 // Filters are the history's criteria (specs/031), for «Usar los filtros del historial».
@@ -163,4 +166,6 @@ type Document struct {
 	Photos          *Photos
 	// Record is the child's record sheet, nil when it has none or wasn't asked for (specs/073).
 	Record *childrecord.Record
+	// IllnessLog is the entries of the period, newest first; nil when it wasn't asked for (specs/082), empty when there are none.
+	IllnessLog []illnesslog.Entry
 }

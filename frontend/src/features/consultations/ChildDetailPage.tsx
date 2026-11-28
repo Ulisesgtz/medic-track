@@ -18,6 +18,8 @@ import { MergedLine } from '../family/merge/MergedLine'
 import { ChildRecordSection } from '../childRecord/ChildRecordSection'
 import { RECORD } from '../childRecord/recordText'
 import { GrowthSection } from '../growth/GrowthSection'
+import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
+import { ILLNESS } from '../illnessLog/illnessLogText'
 import { GROWTH } from '../growth/growthText'
 import { RegistroCompacto } from '../supplements/RegistroCompacto'
 import { fetchChildOverview, fetchConsultations, ConsultationApiError } from './api'
@@ -31,6 +33,7 @@ const SECTIONS = [
   { id: 'consultas', label: CHILD.consultations },
   { id: 'suplementos', label: CHILD.supplements },
   { id: 'actividades', label: CHILD.activities },
+  { id: 'bitacora', label: ILLNESS.title },
   { id: 'cartilla', label: CHILD.cartilla },
   { id: 'crecimiento', label: GROWTH.title },
   { id: 'ficha', label: RECORD.title },
@@ -144,6 +147,7 @@ export function ChildDetailPage() {
       />
       <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} />
       <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} />
+      <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} />
       <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} />
       <GrowthSection childId={childId} variant={variant} />
       <ChildRecordSection childId={childId} variant={variant} />

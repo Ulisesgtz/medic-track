@@ -40,6 +40,7 @@ func TestMerge_AFailureAtAnyStepLeavesNothingMoved(t *testing.T) {
 		{"vaccines", "vaccine_records", "UPDATE", "NEW.child_id = '{T}'"},
 		{"card photos", "vaccine_card_photos", "UPDATE", "NEW.child_id = '{T}'"},
 		{"measurements", "growth_measurements", "UPDATE", "NEW.child_id = '{T}'"},
+		{"illness log", "illness_log_entries", "UPDATE", "NEW.child_id = '{T}'"},
 		{"phones moved", "child_device_links", "UPDATE", "NEW.child_id = '{T}'"},
 		{"phones removed", "child_device_links", "UPDATE", "NEW.status = 'revoked'"},
 		{"treatment extensions", "medication_extensions", "UPDATE", "NEW.medication_id = '{M}'"},
@@ -63,7 +64,7 @@ func TestMerge_AFailureAtAnyStepLeavesNothingMoved(t *testing.T) {
 
 			require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild))
 			for _, table := range []string{"consultations", "consultation_symptoms", "consultation_appointments", "vaccine_records", "vaccine_card_photos",
-				"growth_measurements", "supplement_routines", "child_device_links"} {
+				"growth_measurements", "illness_log_entries", "supplement_routines", "child_device_links"} {
 				require.Equal(t, 1, w.count(t, table, "child_id", w.lauraChild), table)
 				require.Equal(t, 0, w.count(t, table, "child_id", w.anaChild), table)
 			}

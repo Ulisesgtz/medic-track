@@ -20,6 +20,7 @@ import { sniffImageMimeType } from './imageMime'
 import { MedicationCard } from './MedicationCard'
 import { Notice } from '../../shared/ui/Notice'
 import { ConsultationAppointmentSection } from '../appointments/AppointmentSections'
+import { LinkedEntries } from '../illnessLog/LinkedEntries'
 import { PhotoViewer } from './PhotoViewer'
 import { SymptomChips } from './SymptomChips'
 import { CalendarLegendCard } from './CalendarLegendCard'
@@ -303,6 +304,8 @@ export function ConsultationDetailPage() {
   const appointment = <ConsultationAppointmentSection consultationId={consultation.id} subject={subject} />
   // A Tutor that sees somebody's own consultation chooses its reminders (specs/058); off until they turn them on.
   const reminders = consultation.myReminders !== undefined && <OwnRemindersCard consultationId={consultation.id} on={consultation.myReminders} />
+  // specs/082: what the family wrote in the log and linked to this consultation (nothing when there is none).
+  const linked = subject && <LinkedEntries consultationId={consultation.id} subject={subject} />
   const data = <ConsultationData key={consultation.id} consultation={consultation} desktop={isDesktop} onPhoto={() => setViewerOpen(true)} />
   const failed = appointmentFailed && <Notice tone="info">{DETAIL.appointmentFailed}</Notice>
   const viewer = viewerOpen && hasPhoto && <PhotoViewer src={photoSrc} onClose={() => setViewerOpen(false)} />
@@ -317,6 +320,7 @@ export function ConsultationDetailPage() {
           <aside className="sticky top-6 flex min-w-0 flex-col gap-4">
             {appointment}
             {reminders}
+            {linked}
             {data}
             {/* specs/022: the key of the treatment calendar, only in the web design. */}
             {hasCalendar && <CalendarLegendCard />}
@@ -334,6 +338,7 @@ export function ConsultationDetailPage() {
         {treatmentSection}
         {appointment}
         {reminders}
+        {linked}
         {data}
       </div>
       {viewer}

@@ -90,10 +90,12 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 	consultationsOf := `c.account_id = $1`
 	routinesOf := `r.account_id = $1`
 	appointmentsOf := `a.account_id = $1`
+	illnessOf := `e.account_id = $1`
 	if scope.ChildrenOnly {
 		consultationsOf += ` AND c.child_id IS NOT NULL`
 		routinesOf += ` AND r.child_id IS NOT NULL`
 		appointmentsOf += ` AND a.child_id IS NOT NULL`
+		illnessOf += ` AND e.child_id IS NOT NULL`
 	}
 
 	textTables := []struct {
@@ -134,6 +136,21 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 		{"crecimiento", `SELECT g.id::text, g.child_id::text, g.measured_on::text, g.weight_kg::text, g.height_cm::text, g.note
 			FROM growth_measurements g WHERE g.account_id = $1 ORDER BY g.measured_on, g.id`,
 			[]string{"id", "hijo_id", "fecha", "peso_kg", "talla_cm", "nota"}},
+		// Specs/082: the illness log, as it was written (hours in Mexico City time like every table), and its symptoms apart.
+		{"bitacora", `SELECT e.id::text, e.child_id::text, CASE WHEN e.child_id IS NULL THEN 'titular' ELSE 'hijo' END, e.recorded_at::text,
+				(e.temperature_tenths / 10.0)::numeric(4,1)::text,
+				CASE e.measure_site WHEN 'axillary' THEN 'axilar' WHEN 'oral' THEN 'oral' WHEN 'rectal' THEN 'rectal' WHEN 'ear' THEN 'oído' WHEN 'forehead' THEN 'frente' END,
+				e.note, e.consultation_id::text, cb.first_name, e.created_at::text, kb.first_name, e.corrected_at::text
+			FROM illness_log_entries e
+			LEFT JOIN accounts cb ON cb.id = e.created_by_account_id
+			LEFT JOIN accounts kb ON kb.id = e.corrected_by_account_id
+			WHERE ` + illnessOf + ` ORDER BY e.recorded_at, e.id`,
+			[]string{"id", "hijo_id", "de", "fecha_y_hora", "temperatura_c", "lugar_de_toma", "nota", "consulta_id", "anotada_por", "anotada_el",
+				"corregida_por", "corregida_el"}},
+		{"bitacora_sintomas", `SELECT e.id::text, s.name
+			FROM illness_log_symptoms l JOIN illness_log_entries e ON e.id = l.entry_id JOIN symptoms s ON s.code = l.symptom_code
+			WHERE ` + illnessOf + ` ORDER BY e.recorded_at, e.id, s.sort_order, s.code`,
+			[]string{"anotacion_id", "sintoma"}},
 		{"ficha", `SELECT r.child_id::text, CASE r.blood_type WHEN 'unknown' THEN 'No lo sé' ELSE r.blood_type END, r.general_note,
 				r.pediatrician_name, r.pediatrician_phone, r.pediatrician_office, r.updated_at::text, a.first_name
 			FROM child_records r LEFT JOIN accounts a ON a.id = r.updated_by_account_id
@@ -148,12 +165,12 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 			[]string{"id", "hijo_id", "orden", "nombre", "nota"}},
 		// Specs/074: the unions that gave a child the records of another one the person had registered by themselves. Numbers only.
 		{"uniones", `SELECT m.id::text, m.target_child_id::text, m.merged_at::text, a.first_name,
-				m.counts->>'consultations', m.counts->>'vaccines', m.counts->>'cardPhotos', m.counts->>'measurements',
+				m.counts->>'consultations', m.counts->>'vaccines', m.counts->>'cardPhotos', m.counts->>'measurements', m.counts->>'illnessLogEntries',
 				m.counts->>'supplements', m.counts->>'activities', CASE WHEN (m.counts->>'record')::boolean THEN 'sí' ELSE 'no' END,
 				m.counts->>'devicesRemoved'
 			FROM child_merges m LEFT JOIN accounts a ON a.id = m.merged_by_account_id
 			WHERE m.family_account_id = $1 ORDER BY m.merged_at, m.id`,
-			[]string{"id", "hijo_id", "unida_el", "unida_por", "consultas", "vacunas", "fotos_de_la_cartilla", "medidas", "suplementos",
+			[]string{"id", "hijo_id", "unida_el", "unida_por", "consultas", "vacunas", "fotos_de_la_cartilla", "medidas", "anotaciones_de_la_bitacora", "suplementos",
 				"actividades", "ficha", "telefonos_quitados"}},
 		{"suplementos_y_actividades", `SELECT r.id::text, r.child_id::text,
 				CASE r.kind WHEN 'supplement' THEN 'suplemento' ELSE 'actividad' END, aty.name, r.name, nullif(r.note, ''),

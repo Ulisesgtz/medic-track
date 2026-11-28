@@ -21,6 +21,8 @@ export interface BirthDateConflict {
   measurements: string[]
   vaccinationCount: number
   vaccinations: string[]
+  illnessLogCount: number
+  illnessLogEntries: string[]
 }
 
 type Kind = 'validation_error' | 'birth_date_conflict' | 'plan_required' | 'limit' | 'forbidden' | 'not_found' | 'unknown'
@@ -46,6 +48,8 @@ export function errorFor(status: number, body: ErrorBody): ChildProfileApiError 
       measurements: body.measurements ?? [],
       vaccinationCount: body.vaccinationCount ?? 0,
       vaccinations: body.vaccinations ?? [],
+      illnessLogCount: body.illnessLogCount ?? 0,
+      illnessLogEntries: body.illnessLogEntries ?? [],
     }
     return e
   }

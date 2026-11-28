@@ -29,6 +29,7 @@ export const COUNT_LABELS: Record<keyof MergeCounts, [string, string]> = {
   vaccines: ['vacuna', 'vacunas'],
   cardPhotos: ['foto de la cartilla', 'fotos de la cartilla'],
   measurements: ['medida', 'medidas'],
+  illnessLogEntries: ['anotación de la bitácora', 'anotaciones de la bitácora'],
   supplements: ['suplemento', 'suplementos'],
   activities: ['actividad', 'actividades'],
   activeDevices: ['teléfono del hijo', 'teléfonos del hijo'],
@@ -231,9 +232,9 @@ export const DONE = {
   merged: (names: string[]) => (names.length === 1 ? `Se unió ${names[0]}` : `Se unieron ${namesText(names)}`),
   mergedBody: (ownerFirstName: string, moves: MergePairPreview['moves'] | undefined) => {
     const parts = moves
-      ? (['consultations', 'vaccines', 'cardPhotos', 'measurements', 'supplements', 'activities'] as const)
-          .filter((k) => moves[k] > 0)
-          .map((k) => countText(k, moves[k]))
+      ? (['consultations', 'vaccines', 'cardPhotos', 'measurements', 'illnessLogEntries', 'supplements', 'activities'] as const)
+          .filter((k) => (moves[k] ?? 0) > 0)
+          .map((k) => countText(k, moves[k] as number))
       : []
     if (moves?.record) parts.push('su ficha')
     const list = parts.length === 0 ? '' : ` con sus ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`}`
