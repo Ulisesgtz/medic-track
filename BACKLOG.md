@@ -566,7 +566,7 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 - **Episodios de enfermedad** — agrupar las anotaciones en «Gripe de diciembre» con inicio y fin, para verlas por episodio y no solo por día. Hoy la lista es una sola línea de tiempo por persona y la liga opcional a una consulta es la única agrupación. Es una entidad nueva (la spec 082 la descartó por Principio V): se retoma si la familia la pide.
 - **La gráfica de temperatura en el PDF** — el PDF lleva las anotaciones del periodo (casilla «Incluir la bitácora»), pero no la gráfica. Dibujarla con `@react-pdf/renderer` (SVG) y que repita lo que ya está en la lista, sin líneas de referencia.
 - **Avisos para tomar la temperatura** — recordar «anotar la temperatura» cada cierto tiempo durante la enfermedad. Choca con el Principio I si el texto sugiere vigilar o actuar; si se hace, el aviso solo dice que es la hora que el padre eligió, como los de suplementos, y es por persona y apagable.
-- **Pendientes del dueño**: actualizar el **aviso de privacidad** (la bitácora guarda temperatura, síntomas y notas escritas por la familia, también en el PDF y en «Descargar todos mis datos»). La migración `0042` ya la aplicó el dueño en DEV.
+- ~~**Pendientes del dueño**: actualizar el aviso de privacidad~~ **Hecho** (2026-11-28): el borrador de `legal/aviso-de-privacidad.md` nombra la bitácora entre los datos de salud (temperatura, lugar de la toma, síntomas y notas) y entre lo que se corrige desde la app; los términos la nombran también. Sigue pendiente la revisión del abogado de todo el aviso. La migración `0042` ya la aplicó el dueño en DEV.
 
 ## Spec 080 — sitio público (ideas para después, anotado 2026-11-24)
 
