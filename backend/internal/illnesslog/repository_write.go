@@ -35,26 +35,31 @@ func mayChange(a Actor, author *uuid.UUID) bool {
 
 // sameEntry is whether what was sent is what is already saved: then correcting changes nothing and leaves no mark.
 func sameEntry(old *Entry, c Cleaned) bool {
-	if !old.RecordedAt.Truncate(time.Microsecond).Equal(c.RecordedAt.Truncate(time.Microsecond)) || old.UTCOffsetMinutes != c.UTCOffsetMinutes {
-		return false
+	return sameCore(old, c) && sameConsultation(old.Consultation, c.ConsultationID) && sameSymptoms(old.Symptoms, c.SymptomCodes)
+}
+
+func sameCore(old *Entry, c Cleaned) bool {
+	return old.RecordedAt.Truncate(time.Microsecond).Equal(c.RecordedAt.Truncate(time.Microsecond)) &&
+		old.UTCOffsetMinutes == c.UTCOffsetMinutes &&
+		equalPtr(old.TemperatureTenths, c.TemperatureTenths) && equalPtr(old.MeasureSite, c.MeasureSite) && equalPtr(old.Note, c.Note)
+}
+
+func sameConsultation(old *ConsultationRef, id *uuid.UUID) bool {
+	if old == nil || id == nil {
+		return old == nil && id == nil
 	}
-	if !equalPtr(old.TemperatureTenths, c.TemperatureTenths) || !equalPtr(old.MeasureSite, c.MeasureSite) || !equalPtr(old.Note, c.Note) {
-		return false
-	}
-	switch {
-	case old.Consultation == nil && c.ConsultationID != nil, old.Consultation != nil && c.ConsultationID == nil:
-		return false
-	case old.Consultation != nil && old.Consultation.ID != *c.ConsultationID:
-		return false
-	}
-	if len(old.Symptoms) != len(c.SymptomCodes) {
+	return old.ID == *id
+}
+
+func sameSymptoms(old []Symptom, codes []string) bool {
+	if len(old) != len(codes) {
 		return false
 	}
 	have := map[string]bool{}
-	for _, s := range old.Symptoms {
+	for _, s := range old {
 		have[s.Code] = true
 	}
-	for _, code := range c.SymptomCodes {
+	for _, code := range codes {
 		if !have[code] {
 			return false
 		}
@@ -88,6 +93,39 @@ func (r *Repository) Update(ctx context.Context, s Subject, actor Actor, id uuid
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	old, err := guardUpdate(ctx, tx, s, actor, id, expectedVersion, c)
+	if err != nil {
+		return nil, err
+	}
+	if sameEntry(old, c) {
+		if err := tx.Commit(ctx); err != nil {
+			return nil, fmt.Errorf("committing: %w", err)
+		}
+		return old, nil
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE illness_log_entries
+		SET recorded_at = $2, utc_offset_minutes = $3, temperature_tenths = $4, measure_site = $5, note = $6, consultation_id = $7,
+		    corrected_by_account_id = $8, corrected_at = now(), version = version + 1
+		WHERE id = $1`, id, c.RecordedAt, c.UTCOffsetMinutes, c.TemperatureTenths, c.MeasureSite, c.Note, c.ConsultationID, actor.AccountID); err != nil {
+		return nil, fmt.Errorf("correcting the entry: %w", err)
+	}
+	if err := replaceSymptoms(ctx, tx, id, c.SymptomCodes, symptomCodesOf(old)); err != nil {
+		return nil, err
+	}
+	e, err := readEntry(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("committing the correction: %w", err)
+	}
+	return e, nil
+}
+
+// guardUpdate locks the subject and the entry and decides whether this actor may correct it with this version and these values;
+// it returns the entry as it is saved.
+func guardUpdate(ctx context.Context, tx pgx.Tx, s Subject, actor Actor, id uuid.UUID, expectedVersion int, c Cleaned) (*Entry, error) {
 	accountID, birth, err := lockSubject(ctx, tx, s)
 	if err != nil {
 		return nil, err
@@ -108,45 +146,27 @@ func (r *Repository) Update(ctx context.Context, s Subject, actor Actor, id uuid
 	if err := checkConsultation(ctx, tx, s, accountID, c.ConsultationID); err != nil {
 		return nil, err
 	}
-	old, err := readEntry(ctx, tx, id)
-	if err != nil {
-		return nil, err
-	}
-	if sameEntry(old, c) {
-		if err := tx.Commit(ctx); err != nil {
-			return nil, fmt.Errorf("committing: %w", err)
-		}
-		return old, nil
-	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE illness_log_entries
-		SET recorded_at = $2, utc_offset_minutes = $3, temperature_tenths = $4, measure_site = $5, note = $6, consultation_id = $7,
-		    corrected_by_account_id = $8, corrected_at = now(), version = version + 1
-		WHERE id = $1`, id, c.RecordedAt, c.UTCOffsetMinutes, c.TemperatureTenths, c.MeasureSite, c.Note, c.ConsultationID, actor.AccountID); err != nil {
-		return nil, fmt.Errorf("correcting the entry: %w", err)
-	}
+	return readEntry(ctx, tx, id)
+}
+
+// replaceSymptoms swaps the entry's symptoms for the new ones; one the entry already had (kept) is accepted even if it was retired.
+func replaceSymptoms(ctx context.Context, tx pgx.Tx, id uuid.UUID, codes, kept []string) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM illness_log_symptoms WHERE entry_id = $1`, id); err != nil {
-		return nil, fmt.Errorf("replacing the symptoms: %w", err)
+		return fmt.Errorf("replacing the symptoms: %w", err)
 	}
-	if len(c.SymptomCodes) > 0 {
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO illness_log_symptoms (entry_id, symptom_code)
-			SELECT $1, s.code FROM symptoms s WHERE s.code = ANY($2) AND (s.active OR s.code = ANY($3))`, id, c.SymptomCodes, symptomCodesOf(old))
-		if err != nil {
-			return nil, fmt.Errorf("writing the symptoms: %w", err)
-		}
-		if int(tag.RowsAffected()) != len(c.SymptomCodes) {
-			return nil, badSymptoms
-		}
+	if len(codes) == 0 {
+		return nil
 	}
-	e, err := readEntry(ctx, tx, id)
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO illness_log_symptoms (entry_id, symptom_code)
+		SELECT $1, s.code FROM symptoms s WHERE s.code = ANY($2) AND (s.active OR s.code = ANY($3))`, id, codes, kept)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("writing the symptoms: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("committing the correction: %w", err)
+	if int(tag.RowsAffected()) != len(codes) {
+		return badSymptoms
 	}
-	return e, nil
+	return nil
 }
 
 // Delete removes an entry for real (its symptoms go with it). Who may and the version are decided with the entry locked.

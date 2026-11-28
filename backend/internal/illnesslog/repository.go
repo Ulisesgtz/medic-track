@@ -184,25 +184,10 @@ func (r *Repository) Create(ctx context.Context, s Subject, actor uuid.UUID, c C
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	accountID, birth, err := lockSubject(ctx, tx, s)
+	accountID, err := guardCreate(ctx, tx, s, c)
 	if err != nil {
 		return nil, err
 	}
-	if err := checkBirth(c, birth); err != nil {
-		return nil, err
-	}
-	where, arg := subjectWhere(s, 1)
-	var count int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM illness_log_entries e WHERE `+where, arg).Scan(&count); err != nil {
-		return nil, fmt.Errorf("counting the entries: %w", err)
-	}
-	if count >= MaxPerSubject {
-		return nil, ErrLimitExceeded
-	}
-	if err := checkConsultation(ctx, tx, s, accountID, c.ConsultationID); err != nil {
-		return nil, err
-	}
-
 	var id uuid.UUID
 	err = tx.QueryRow(ctx, `
 		INSERT INTO illness_log_entries (account_id, child_id, recorded_at, utc_offset_minutes, temperature_tenths, measure_site, note,
@@ -212,16 +197,8 @@ func (r *Repository) Create(ctx context.Context, s Subject, actor uuid.UUID, c C
 	if err != nil {
 		return nil, fmt.Errorf("writing the entry: %w", err)
 	}
-	if len(c.SymptomCodes) > 0 {
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO illness_log_symptoms (entry_id, symptom_code)
-			SELECT $1, s.code FROM symptoms s WHERE s.code = ANY($2) AND s.active`, id, c.SymptomCodes)
-		if err != nil {
-			return nil, fmt.Errorf("writing the symptoms: %w", err)
-		}
-		if int(tag.RowsAffected()) != len(c.SymptomCodes) {
-			return nil, badSymptoms
-		}
+	if err := replaceSymptoms(ctx, tx, id, c.SymptomCodes, []string{}); err != nil {
+		return nil, err
 	}
 	e, err := readEntry(ctx, tx, id)
 	if err != nil {
@@ -231,6 +208,27 @@ func (r *Repository) Create(ctx context.Context, s Subject, actor uuid.UUID, c C
 		return nil, fmt.Errorf("committing the entry: %w", err)
 	}
 	return e, nil
+}
+
+// guardCreate locks the subject and checks what Create needs before writing: the date against the birth, the cap and the linked
+// consultation. It returns the owner account.
+func guardCreate(ctx context.Context, tx pgx.Tx, s Subject, c Cleaned) (uuid.UUID, error) {
+	accountID, birth, err := lockSubject(ctx, tx, s)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := checkBirth(c, birth); err != nil {
+		return uuid.Nil, err
+	}
+	where, arg := subjectWhere(s, 1)
+	var count int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM illness_log_entries e WHERE `+where, arg).Scan(&count); err != nil {
+		return uuid.Nil, fmt.Errorf("counting the entries: %w", err)
+	}
+	if count >= MaxPerSubject {
+		return uuid.Nil, ErrLimitExceeded
+	}
+	return accountID, checkConsultation(ctx, tx, s, accountID, c.ConsultationID)
 }
 
 // List is a page of the subject's entries, the most recent first. The cursor is `recordedAt|id` (microseconds), base64url: it
@@ -257,27 +255,10 @@ func (r *Repository) List(ctx context.Context, s Subject, q ListQuery) (Page, er
 		args = append(args, at, id)
 		pageWhere += fmt.Sprintf(" AND (e.recorded_at, e.id) < ($%d, $%d)", len(args)-1, len(args))
 	}
-	limit := q.Limit
-	if limit < 1 || limit > MaxPageSize {
-		limit = DefaultPageSize
-	}
-	args = append(args, limit+1)
-	rows, err := r.pool.Query(ctx, entrySelect+` WHERE `+pageWhere+fmt.Sprintf(` ORDER BY e.recorded_at DESC, e.id DESC LIMIT $%d`, len(args)), args...)
+	limit := pageLimit(q.Limit)
+	entries, err := r.queryEntries(ctx, pageWhere, args, limit+1)
 	if err != nil {
-		return Page{}, fmt.Errorf("listing the entries: %w", err)
-	}
-	entries := []Entry{}
-	for rows.Next() {
-		e, err := scanEntry(rows)
-		if err != nil {
-			rows.Close()
-			return Page{}, fmt.Errorf("scanning an entry: %w", err)
-		}
-		entries = append(entries, e)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return Page{}, fmt.Errorf("listing the entries: %w", err)
+		return Page{}, err
 	}
 	page := Page{Total: total}
 	if len(entries) > limit {
@@ -291,6 +272,36 @@ func (r *Repository) List(ctx context.Context, s Subject, q ListQuery) (Page, er
 	}
 	page.Entries = entries
 	return page, nil
+}
+
+// pageLimit is the size asked for, or the default when it is missing or out of range.
+func pageLimit(asked int) int {
+	if asked < 1 || asked > MaxPageSize {
+		return DefaultPageSize
+	}
+	return asked
+}
+
+// queryEntries reads up to n entries (most recent first) that match the where clause.
+func (r *Repository) queryEntries(ctx context.Context, where string, args []any, n int) ([]Entry, error) {
+	args = append(args, n)
+	rows, err := r.pool.Query(ctx, entrySelect+` WHERE `+where+fmt.Sprintf(` ORDER BY e.recorded_at DESC, e.id DESC LIMIT $%d`, len(args)), args...)
+	if err != nil {
+		return nil, fmt.Errorf("listing the entries: %w", err)
+	}
+	defer rows.Close()
+	entries := []Entry{}
+	for rows.Next() {
+		e, err := scanEntry(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scanning an entry: %w", err)
+		}
+		entries = append(entries, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("listing the entries: %w", err)
+	}
+	return entries, nil
 }
 
 func encodeCursor(at time.Time, id uuid.UUID) string {

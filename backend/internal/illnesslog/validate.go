@@ -26,81 +26,131 @@ const (
 func Validate(in Input, now time.Time) (Cleaned, ValidationErrors) {
 	var errs ValidationErrors
 	var c Cleaned
-	add := func(field, code string) { errs = append(errs, httpx.FieldError{Field: field, Message: code}) }
-
-	if at, err := time.Parse(time.RFC3339, strings.TrimSpace(in.RecordedAt)); err != nil {
-		add("recordedAt", CodeInvalid)
-	} else if at.After(now.Add(clockSlack)) {
-		add("recordedAt", CodeFuture)
-	} else {
-		c.RecordedAt = at.UTC()
+	// check records the code of a field that failed; it says whether the field was fine.
+	check := func(field, code string) bool {
+		if code != "" {
+			errs = append(errs, httpx.FieldError{Field: field, Message: code})
+		}
+		return code == ""
 	}
-	if in.UTCOffsetMinutes < -840 || in.UTCOffsetMinutes > 840 {
-		add("utcOffsetMinutes", CodeInvalid)
-	} else {
+
+	at, code := parseRecordedAt(in.RecordedAt, now)
+	if check("recordedAt", code) {
+		c.RecordedAt = at
+	}
+	if check("utcOffsetMinutes", validateOffset(in.UTCOffsetMinutes)) {
 		c.UTCOffsetMinutes = in.UTCOffsetMinutes
 	}
+	c.TemperatureTenths = toTenths(in.Temperature, check)
+	c.MeasureSite = cleanSite(in.MeasureSite, in.Temperature != nil, check)
+	c.Note = cleanNote(in.Note, check)
+	c.SymptomCodes = cleanSymptoms(in.SymptomCodes, check)
+	c.ConsultationID = cleanConsultationID(in.ConsultationID, check)
 
-	if in.Temperature != nil {
-		v := *in.Temperature
-		tenths := math.Round(v * 10)
-		if math.IsNaN(v) || math.IsInf(v, 0) || math.Abs(v*10-tenths) > 1e-6 || tenths < minTenths || tenths > maxTenths {
-			add("temperature", CodeOutOfRange)
-		} else {
-			t := int(tenths)
-			c.TemperatureTenths = &t
-		}
+	// At least one of the three. A bad temperature already said what is wrong: don't also say «nothing written».
+	if in.Temperature == nil && c.Note == nil && len(c.SymptomCodes) == 0 && !hasField(errs, "note") && !hasField(errs, "symptomCodes") {
+		check("entry", CodeEmpty)
 	}
+	return c, errs
+}
 
-	if site := strings.TrimSpace(in.MeasureSite); site != "" {
-		switch {
-		case !validSite(site):
-			add("measureSite", CodeInvalid)
-		case in.Temperature == nil:
-			add("measureSite", CodeInvalid)
-		default:
-			c.MeasureSite = &site
-		}
-	}
+type checkFn func(field, code string) bool
 
-	note := strings.TrimSpace(in.Note)
+func parseRecordedAt(raw string, now time.Time) (time.Time, string) {
+	at, err := time.Parse(time.RFC3339, strings.TrimSpace(raw))
 	switch {
-	case note == "":
-	case utf8.RuneCountInString(note) > MaxNote:
-		add("note", CodeTooLong)
-	default:
-		c.Note = &note
+	case err != nil:
+		return time.Time{}, CodeInvalid
+	case at.After(now.Add(clockSlack)):
+		return time.Time{}, CodeFuture
 	}
+	return at.UTC(), ""
+}
 
+func validateOffset(minutes int) string {
+	if minutes < -840 || minutes > 840 {
+		return CodeInvalid
+	}
+	return ""
+}
+
+func toTenths(temp *float64, check checkFn) *int {
+	if temp == nil {
+		return nil
+	}
+	v := *temp
+	tenths := math.Round(v * 10)
+	if math.IsNaN(v) || math.IsInf(v, 0) || math.Abs(v*10-tenths) > 1e-6 || tenths < minTenths || tenths > maxTenths {
+		check("temperature", CodeOutOfRange)
+		return nil
+	}
+	t := int(tenths)
+	return &t
+}
+
+// cleanSite: a place only makes sense with a temperature, and only one of the known places.
+func cleanSite(raw string, hasTemperature bool, check checkFn) *string {
+	site := strings.TrimSpace(raw)
+	if site == "" {
+		return nil
+	}
+	if !check("measureSite", siteCode(site, hasTemperature)) {
+		return nil
+	}
+	return &site
+}
+
+func siteCode(site string, hasTemperature bool) string {
+	if !validSite(site) || !hasTemperature {
+		return CodeInvalid
+	}
+	return ""
+}
+
+func cleanNote(raw string, check checkFn) *string {
+	note := strings.TrimSpace(raw)
+	if note == "" {
+		return nil
+	}
+	if utf8.RuneCountInString(note) > MaxNote {
+		check("note", CodeTooLong)
+		return nil
+	}
+	return &note
+}
+
+// cleanSymptoms trims, drops repeats and refuses a blank code or more than maxCodes.
+func cleanSymptoms(raw []string, check checkFn) []string {
+	var out []string
 	seen := map[string]bool{}
-	for _, code := range in.SymptomCodes {
+	for _, code := range raw {
 		code = strings.TrimSpace(code)
 		if code == "" {
-			add("symptomCodes", CodeInvalid)
+			check("symptomCodes", CodeInvalid)
 			break
 		}
 		if !seen[code] {
 			seen[code] = true
-			c.SymptomCodes = append(c.SymptomCodes, code)
+			out = append(out, code)
 		}
 	}
-	if len(c.SymptomCodes) > maxCodes {
-		add("symptomCodes", CodeInvalid)
+	if len(out) > maxCodes {
+		check("symptomCodes", CodeInvalid)
 	}
+	return out
+}
 
-	if id := strings.TrimSpace(in.ConsultationID); id != "" {
-		if parsed, err := uuid.Parse(id); err != nil {
-			add("consultationId", CodeInvalid)
-		} else {
-			c.ConsultationID = &parsed
-		}
+func cleanConsultationID(raw string, check checkFn) *uuid.UUID {
+	id := strings.TrimSpace(raw)
+	if id == "" {
+		return nil
 	}
-
-	// At least one of the three. A bad temperature already said what is wrong: don't also say «nothing written».
-	if in.Temperature == nil && c.Note == nil && len(c.SymptomCodes) == 0 && !hasField(errs, "note") && !hasField(errs, "symptomCodes") {
-		add("entry", CodeEmpty)
+	parsed, err := uuid.Parse(id)
+	if err != nil {
+		check("consultationId", CodeInvalid)
+		return nil
 	}
-	return c, errs
+	return &parsed
 }
 
 func hasField(errs ValidationErrors, field string) bool {

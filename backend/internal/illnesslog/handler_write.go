@@ -154,7 +154,20 @@ func (h *Handler) Chart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actor := who(ctx)
-	var q ChartQuery
+	q, bad := parseChartQuery(r)
+	chart, err := h.service.Chart(ctx, subject, q)
+	if err == nil && len(bad) > 0 {
+		err = bad
+	}
+	if err != nil {
+		h.writeError(ctx, w, err, actor.AccountID, "Could not build the illness chart")
+		return
+	}
+	h.responder.WriteJSON(ctx, w, http.StatusOK, chartResponseOf(chart), actorPtr(actor.AccountID))
+}
+
+// parseChartQuery reads the period of the chart (`from` and `to`, RFC 3339); a missing bound is open.
+func parseChartQuery(r *http.Request) (ChartQuery, ValidationErrors) {
 	var bad ValidationErrors
 	parse := func(name string) *time.Time {
 		raw := r.URL.Query().Get(name)
@@ -169,15 +182,11 @@ func (h *Handler) Chart(w http.ResponseWriter, r *http.Request) {
 		t = t.UTC()
 		return &t
 	}
-	q.From, q.To = parse("from"), parse("to")
-	chart, err := h.service.Chart(ctx, subject, q)
-	if err == nil && len(bad) > 0 {
-		err = bad
-	}
-	if err != nil {
-		h.writeError(ctx, w, err, actor.AccountID, "Could not build the illness chart")
-		return
-	}
+	q := ChartQuery{From: parse("from"), To: parse("to")}
+	return q, bad
+}
+
+func chartResponseOf(chart Chart) chartResponse {
 	out := chartResponse{Points: make([]chartPointDoc, 0, len(chart.Points))}
 	for _, p := range chart.Points {
 		out.Points = append(out.Points, chartPointDoc{ID: p.ID.String(), RecordedAt: formatTime(p.RecordedAt),
@@ -191,5 +200,5 @@ func (h *Handler) Chart(w http.ResponseWriter, r *http.Request) {
 		l := formatTime(*chart.Last)
 		out.Last = &l
 	}
-	h.responder.WriteJSON(ctx, w, http.StatusOK, out, actorPtr(actor.AccountID))
+	return out
 }

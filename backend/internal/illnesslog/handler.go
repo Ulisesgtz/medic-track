@@ -194,22 +194,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actor := who(ctx)
-	q := ListQuery{Before: r.URL.Query().Get("before")}
-	var bad ValidationErrors
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n < 1 || n > MaxPageSize {
-			bad = append(bad, httpx.FieldError{Field: "limit", Message: CodeInvalid})
-		}
-		q.Limit = n
-	}
-	if raw := r.URL.Query().Get("consultationId"); raw != "" {
-		id, err := uuid.Parse(raw)
-		if err != nil {
-			bad = append(bad, httpx.FieldError{Field: "consultationId", Message: CodeInvalid})
-		}
-		q.ConsultationID = &id
-	}
+	q, bad := parseListQuery(r)
 	if len(bad) > 0 {
 		h.writeError(ctx, w, bad, actor.AccountID, "")
 		return
@@ -219,11 +204,37 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		h.writeError(ctx, w, err, actor.AccountID, "Could not list the illness log")
 		return
 	}
+	h.responder.WriteJSON(ctx, w, http.StatusOK, listResponseOf(page), actorPtr(actor.AccountID))
+}
+
+// parseListQuery reads the page asked for; each bad parameter is a fixed code that never repeats what was sent.
+func parseListQuery(r *http.Request) (ListQuery, ValidationErrors) {
+	values := r.URL.Query()
+	q := ListQuery{Before: values.Get("before")}
+	var bad ValidationErrors
+	if raw := values.Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > MaxPageSize {
+			bad = append(bad, httpx.FieldError{Field: "limit", Message: CodeInvalid})
+		}
+		q.Limit = n
+	}
+	if raw := values.Get("consultationId"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			bad = append(bad, httpx.FieldError{Field: "consultationId", Message: CodeInvalid})
+		}
+		q.ConsultationID = &id
+	}
+	return q, bad
+}
+
+func listResponseOf(page Page) listResponse {
 	out := listResponse{Entries: make([]entryResponse, 0, len(page.Entries)), NextCursor: page.NextCursor, Total: page.Total}
 	for _, e := range page.Entries {
 		out.Entries = append(out.Entries, toResponse(e))
 	}
-	h.responder.WriteJSON(ctx, w, http.StatusOK, out, actorPtr(actor.AccountID))
+	return out
 }
 
 // Create handles POST /children/{childId}/illness-log and POST /accounts/{accountId}/illness-log.
