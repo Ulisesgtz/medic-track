@@ -23,3 +23,7 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Herramientas de ub-mode (crapper, dryer, mutator): reportes y carpetas de trabajo
+.metrics/
+target/
