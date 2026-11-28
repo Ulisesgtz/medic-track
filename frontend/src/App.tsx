@@ -41,6 +41,9 @@ import { CabinetFormPage } from './features/medicineCabinet/CabinetFormPage'
 import { CabinetItemPage } from './features/medicineCabinet/CabinetItemPage'
 import { GrowthPage } from './features/growth/GrowthPage'
 import { GrowthFormPage } from './features/growth/GrowthFormPage'
+import { IllnessLogPage } from './features/illnessLog/IllnessLogPage'
+import { IllnessLogNewPage } from './features/illnessLog/IllnessLogNewPage'
+import { IllnessLogEditPage } from './features/illnessLog/IllnessLogEditPage'
 import { EditChildPage } from './features/childProfile/EditChildPage'
 import { EditChildRecordPage } from './features/childRecord/EditChildRecordPage'
 import { createQueryClient } from './shared/offline/offlineGuard'
@@ -187,6 +190,62 @@ function App() {
                     <RequireConnection>
                       <GrowthFormPage key="edit" />
                     </RequireConnection>
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/bitacora"
+                element={
+                  <RequireSession>
+                    <IllnessLogPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/bitacora/nueva"
+                element={
+                  <RequireSession>
+                    <IllnessLogNewPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/bitacora/:entryId/editar"
+                element={
+                  <RequireSession>
+                    <IllnessLogEditPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/bitacora"
+                element={
+                  <RequireSession>
+                    <IllnessLogPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/bitacora/nueva"
+                element={
+                  <RequireSession>
+                    <IllnessLogNewPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/bitacora/:entryId/editar"
+                element={
+                  <RequireSession>
+                    <IllnessLogEditPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/personas/:accountId/bitacora"
+                element={
+                  <RequireSession>
+                    <IllnessLogPage />
                   </RequireSession>
                 }
               />

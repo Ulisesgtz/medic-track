@@ -11,6 +11,8 @@ import { subjectAccessOf, subjectKey, type Subject } from '../../shared/subject'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useFamily } from '../family/useFamily'
 import { NextAppointmentCompact } from '../appointments/NextAppointmentCompact'
+import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
+import { ILLNESS } from '../illnessLog/illnessLogText'
 import { CHILD, activitiesDone, nameAtTime, summaryDoses } from '../childDetail/childDetailText'
 import { ConsultationsSection, DaySummaryView, TreatmentCard } from '../childDetail/ChildDetailParts'
 import { TodayCardView } from '../childDetail/ChildTodayCard'
@@ -33,6 +35,7 @@ const SECTIONS = [
   { id: 'consultas', label: CHILD.consultations },
   { id: 'suplementos', label: CHILD.supplements },
   { id: 'actividades', label: CHILD.activities },
+  { id: 'bitacora', label: ILLNESS.title },
 ]
 
 /** A supplement's doses as the doses «Hoy» marks (the same toggle as a child's supplement: by its routine). */
@@ -206,6 +209,7 @@ export function ProfilePage() {
       {how}
       <RegistroCompacto kind="supplement" personal sectionId="suplementos" variant={variant} />
       <RegistroCompacto kind="activity" personal sectionId="actividades" variant={variant} />
+      {me && <IllnessLogSection subject={me} canWrite variant={variant} />}
     </>
   )
   // Only with a family there is somebody to share with (specs/058, research R5): the person is invited to one (`account.family`)

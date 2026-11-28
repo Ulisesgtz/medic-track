@@ -181,7 +181,7 @@ describe('ChildDetailPage — phone (design A)', () => {
     const order = [title, today, treatment, index, consult, sups, acts, card, more]
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Cartilla', 'Crecimiento', 'Ficha'])
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora', 'Cartilla', 'Crecimiento', 'Ficha'])
     expect(treatment).toHaveTextContent('Amoxicilina +1 · termina el 04 nov')
   })
 

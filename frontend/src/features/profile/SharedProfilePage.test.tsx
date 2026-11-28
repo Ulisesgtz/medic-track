@@ -84,6 +84,27 @@ describe('SharedProfilePage', () => {
     })
   }
 
+  it('shows their log read only: «Ver toda la bitácora», never «Anotar»', async () => {
+    stubWeb(false)
+    api({
+      'GET /accounts/l1/illness-log': {
+        body: {
+          entries: [
+            { id: 'e1', recordedAt: '2026-10-05T09:10:00Z', utcOffsetMinutes: -360, temperature: 37.9, measureSite: null, symptoms: [], note: null, consultation: null,
+              createdByName: 'Luis', createdAt: '2026-10-05T09:11:00Z', correctedByName: null, correctedAt: null, version: 1, canEdit: false },
+          ],
+          nextCursor: null,
+          total: 1,
+        },
+      },
+    })
+    renderAt()
+    const section = await screen.findByRole('region', { name: 'Bitácora' })
+    expect(await within(section).findByText('37.9 °C')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Ver toda la bitácora' })).toHaveAttribute('href', '/personas/l1/bitacora')
+    expect(within(section).queryByRole('link', { name: 'Anotar' })).not.toBeInTheDocument()
+  })
+
   it('says so when the consultations are no longer shared', async () => {
     stubWeb(false)
     api({ 'GET /accounts/me': { body: account({ sharedProfiles: [] }) } })

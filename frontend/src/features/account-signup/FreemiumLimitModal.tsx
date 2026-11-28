@@ -20,6 +20,7 @@ export type PlanLimitReason =
   | 'own_consultations'
   | 'medicine_cabinet'
   | 'growth_chart'
+  | 'illness_chart'
   | 'child_identity'
 
 interface FreemiumLimitModalProps {
