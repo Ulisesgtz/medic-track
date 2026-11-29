@@ -3,13 +3,13 @@
 Guía para activar y usar los respaldos diarios de la base. El código está en `backend/cmd/backup` y
 `backend/internal/backup`; el diseño, en `specs/069-respaldos-base/`.
 
-> **Estado (2026-11-12): pendiente de activar.** Nada de esto corre todavía en DEV ni en producción. El primer paso
-> (Cloudflare R2) pide registrar un método de pago en Cloudflare, y el dueño lo hará cuando tenga sus datos a la mano.
-> Mientras tanto **no hay respaldos**. El pendiente está en `BACKLOG.md` («Respaldos de la base»).
+> **Estado (2026-11-29): activo en DEV.** El servicio `backup` corre en Railway todos los días a las 03:00 de Ciudad de
+> México y el primer respaldo quedó en R2 (`dev/2026-11-29T220405Z.dump.age`, 48 tablas). Falta: probar la comprobación
+> semanal, una restauración de prueba desde la computadora del dueño, `BACKUPS_ENABLED=true` en el API (paso 6), el aviso
+> de privacidad (paso 8) y, al lanzar, lo mismo en producción con `BACKUP_ENV=prod`.
 >
-> **Sin la infraestructura nada falla.** El código está en `develop` pero apagado: el servicio `backup` no existe, así que
-> nada corre cada noche, y el API no lee ni menciona los respaldos mientras no tenga **`BACKUPS_ENABLED=true`** (el
-> interruptor del paso 6). Tampoco hace falta aplicar la `0036` hasta activarlos.
+> **Sin la infraestructura nada falla.** Mientras el servicio `backup` no exista en un ambiente, nada corre cada noche ahí,
+> y el API no lee ni menciona los respaldos mientras no tenga **`BACKUPS_ENABLED=true`** (el interruptor del paso 6).
 >
 > No hace falta una base de datos nueva en Railway: las copias van a un bucket de R2 (otro proveedor) y en Railway solo se
 > agrega un **servicio** que corre cada noche. Si se creó una base Postgres para esto, no la usa nada y se puede borrar.
@@ -39,28 +39,35 @@ Guía para activar y usar los respaldos diarios de la base. El código está en 
 
    La segunda vez es la **de comprobación**: su línea `AGE-SECRET-KEY-1…` va directo a Railway (paso 4) y no se guarda en otro lado. La pública no hace falta: se deriva sola.
 3. **Migración `0036`** (`backup_runs`) en la base de DEV, con el mismo método de las anteriores (script de `node`/`pg`, no `psql`). Sin ella el respaldo falla al registrar la corrida; el API no la necesita.
-4. **El servicio `backup` en Railway.** En el proyecto: *New* → *GitHub Repo* → el mismo repositorio y la rama `develop`. En *Settings*:
-   - *Root Directory*: `/backend`;
-   - *Config-as-code* (*Railway Config File*): `/backend/railway.backup.json`. Eso fija `Dockerfile.backup`, el horario `0 9 * * *` y que no se reinicie al terminar;
-   - sin dominio público (no atiende peticiones).
+4. **El servicio `backup` en Railway** (no una base de datos). En el proyecto: *New* → *GitHub Repo* → el mismo repositorio. Railway ya **no** deja usar «Config as Code» (`railway.backup.json`) en un servicio nuevo: el campo acepta la ruta pero la ignora y construye el `Dockerfile` del API (la consola dice entonces `CLERK_SECRET_KEY is not set`). Todo se pone a mano:
+   - *Settings* → *Source*: rama `develop` (en producción, la que se despliegue) y *Root Directory* `/backend`;
+   - *Variables*: `RAILWAY_DOCKERFILE_PATH` = `backend/Dockerfile.backup` (la ruta **desde la raíz del repositorio**). *Settings* → *Build* debe decir entonces «Dockerfile Path: set via `RAILWAY_DOCKERFILE_PATH`»;
+   - *Settings* → *Deploy*: *Cron Schedule* `0 9 * * *`, *Restart Policy* `Never`, sin *Custom Start Command* ni *Healthcheck Path*;
+   - sin dominio público (no atiende peticiones). Con el horario puesto aparece la pestaña *Cron Runs*.
 
    Variables:
 
    | Variable | Valor |
    |---|---|
-   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (la referencia al Postgres del proyecto, por la red interna) |
+   | `RAILWAY_DOCKERFILE_PATH` | `backend/Dockerfile.backup` |
+   | `DATABASE_URL` | Una **referencia**: *New Variable* → escribe `${{` y elige *Postgres* → **`DATABASE_URL`** (no `DATABASE_PUBLIC_URL`). Queda `${{Postgres.DATABASE_URL}}` y el lienzo dibuja una línea de `backup` a `Postgres`; si arriba de las variables sigue el aviso «Trying to connect a database?», no quedó ligada |
    | `BACKUP_ENV` | `dev` (en producción, `prod`) |
-   | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Los del token de lectura y escritura del paso 1 |
+   | `R2_ACCOUNT_ID` | El *Account ID* de la página principal de R2 («Account Details»): solo el número, no la dirección `https://….r2.cloudflarestorage.com` |
+   | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Los del token de lectura y escritura del paso 1 (el «Token value» que también muestra Cloudflare **no** se usa) |
    | `R2_BUCKET` | Opcional; por omisión `peditrack-backups` |
-   | `BACKUP_OWNER_RECIPIENT` | Tu llave **pública** (`age1…`) |
-   | `BACKUP_CHECK_IDENTITY` | La llave **privada de comprobación** (`AGE-SECRET-KEY-1…`) |
+   | `BACKUP_OWNER_RECIPIENT` | Tu llave **pública** (`age1…`, la de la primera corrida de `keygen`) |
+   | `BACKUP_CHECK_IDENTITY` | La llave **privada de comprobación** (`AGE-SECRET-KEY-1…`, la de la segunda corrida) |
    | `BACKUP_CHECK_WEEKDAY` | Opcional: el día de la comprobación, 0 = domingo … 6 = sábado (por omisión 1, lunes) |
 
+   Después de cambiar variables o ajustes, despliega con la barra *Apply changes* / *Deploy* de arriba del lienzo, **no** con *Redeploy* de un despliegue del historial (repite la configuración de ese despliegue). En los *Build Logs* debe decir `load build definition from backend/Dockerfile.backup` y `postgres:18-alpine`.
+
    Si falta una variable, la corrida termina con código 2, la consola dice **cuáles** faltan (nunca sus valores) y queda una fila `job:backup` «The backup configuration is incomplete».
-5. **Probarlo.** En el servicio, *Deployments* → **Run now** (o espera a las 03:00). La consola dice «respaldo dev listo: dev/…, N MB, N tablas»; en R2 aparece el objeto y en `backup_runs` una fila `backup` `ok`. Para forzar la comprobación, cambia temporalmente `BACKUP_CHECK_WEEKDAY` al día de hoy y vuelve a correrlo.
+5. **Probarlo.** En el servicio, *Cron Runs* → **Run now** (o espera a las 03:00); la corrida se abre en *Recent Executions* → *Deploy Logs*. La consola dice «respaldo dev listo: dev/…, N MB, N tablas»; en R2 aparece el objeto y en `backup_runs` una fila `backup` `ok`. Para forzar la comprobación, cambia temporalmente `BACKUP_CHECK_WEEKDAY` al día de hoy **en UTC** (a las 18:00 de México ya es el día siguiente en UTC) y vuelve a correrlo; después borra la variable.
+
+   Si una corrida termina «Crashed» **sin texto en la consola**, la configuración estaba completa y falló un paso del respaldo: el paso queda en la base, no en la consola. Consulta `select kind, status, failure, started_at from backup_runs order by started_at desc limit 5;` y `select message, created_at from error_logs where endpoint = 'job:backup' order by created_at desc limit 5;`. Las dos vacías = no alcanzó la base (revisa la referencia de `DATABASE_URL`).
 6. **Encender el aviso en el resumen semanal.** En el servicio del **API** (`medic-track`, no en `backup`) agrega `BACKUPS_ENABLED=true`. Desde el siguiente lunes el correo de errores trae «Respaldos: último el … · comprobación el …», o «ninguno en los últimos 2 días» si el respaldo dejó de correr. Ponlo solo cuando los pasos 1 a 5 estén hechos: antes, la línea solo diría que no hay respaldos.
-6. **Una restauración de prueba** (abajo), para saber que tu llave abre las copias y cuánto tarda (debe ser menos de una hora).
-7. **Aviso de privacidad**: mencionar que hay copias cifradas de la base en Cloudflare R2.
+7. **Una restauración de prueba** (abajo), para saber que tu llave abre las copias y cuánto tarda (debe ser menos de una hora).
+8. **Aviso de privacidad**: mencionar que hay copias cifradas de la base en Cloudflare R2.
 
 ### Restaurar, paso a paso
 
