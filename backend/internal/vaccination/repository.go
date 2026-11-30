@@ -9,16 +9,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Repository runs the vaccination card's SQL. Inside a transaction only the transaction is used (never the pool): a request that
 // holds a connection and asks for a second one can starve the pool when several arrive at once (the lesson of specs/045).
 type Repository struct {
 	pool *pgxpool.Pool
+	// photos keeps the photos of the paper card in the bucket (specs/084); nil keeps them in the database.
+	photos *photos.Service
 }
 
 // NewRepository creates a Repository backed by the given pool.
 func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+// WithPhotos makes the photos of the card go to the bucket when it is configured, and be read from it (specs/084).
+func (r *Repository) WithPhotos(p *photos.Service) *Repository {
+	r.photos = p
+	return r
+}
 
 // recordSelect reads a dose with the catalog's name (or the parent's own) and the first names of who recorded and corrected it. The
 // e-mail is never read.

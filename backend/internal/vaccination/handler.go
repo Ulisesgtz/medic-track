@@ -13,6 +13,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Handler serves the vaccination card's routes. Every response goes through the Responder; the free text a parent wrote (their own
@@ -138,6 +139,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "photo_limit_exceeded", "message": "The child reached its limit of vaccination card photos", "reason": "vaccine_card", "limit": strconv.Itoa(MaxPhotosPerChild),
 		}, actorPtr(actor))
+	case errors.Is(err, photos.ErrStorageUnavailable):
+		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), actorPtr(actor))
 	case errors.Is(err, ErrPhotoNotFound):
 		h.responder.WriteJSON(ctx, w, http.StatusNotFound, map[string]string{"error": "photo_not_found", "message": "Photo not found"}, actorPtr(actor))
 	case errors.Is(err, ErrNotFound):
