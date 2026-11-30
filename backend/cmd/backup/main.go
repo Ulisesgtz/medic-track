@@ -6,6 +6,7 @@
 //	backup check                                           restore the latest copy in a disposable server and compare
 //	backup list                                            the copies of this environment
 //	backup restore --key <file> --object <key|latest>      restore by hand into the EMPTY database of BACKUP_RESTORE_TARGET
+//	backup restore-photos [--apply]                        after restoring the database: put back in the photos bucket what it names (specs/084)
 //	backup keygen                                          a new key pair (the private one only to this terminal)
 package main
 
@@ -24,6 +25,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/backup"
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 )
 
 func main() {
@@ -46,6 +48,8 @@ func main() {
 		code = withReader(ctx, list)
 	case "restore":
 		code = withReader(ctx, restore)
+	case "restore-photos":
+		code = withReader(ctx, restorePhotos)
 	default:
 		usage()
 		code = 2
@@ -164,12 +168,72 @@ func run(ctx context.Context, d deps) int {
 	} else if removed > 0 {
 		fmt.Printf("retención: %d copias viejas borradas\n", removed)
 	}
+	if copyPhotos(ctx, d) != 0 {
+		code = 1
+	}
 	if backup.IsCheckDay(time.Now(), d.cfg.CheckWeekday) {
 		if check(ctx, d) != 0 {
 			code = 1
 		}
 	}
 	return code
+}
+
+// copyPhotos copies the photos bucket to the backups bucket after the dump (specs/084). Without its read-only token the step is
+// skipped and the console says what is missing (never a value); a failure is already reported by the copier.
+func copyPhotos(ctx context.Context, d deps) int {
+	cfg, note := backup.LoadPhotosConfig(os.Getenv)
+	if !cfg.Available() {
+		fmt.Println(note)
+		return 0
+	}
+	source, err := objectstore.NewR2(d.cfg.R2AccountID, cfg.AccessKeyID, cfg.SecretKey, cfg.Bucket, objectstore.RetryPolicy{Tries: 3, Wait: 5 * time.Second})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "no se pudo preparar el almacenamiento de las fotos")
+		return 1
+	}
+	copier := &backup.PhotoCopier{Env: d.cfg.Env, Source: source, Dest: d.svc.Store, Copies: backup.NewPhotoRepository(d.pool), Reporter: d.svc.Reporter}
+	res, err := copier.CopyPhotos(ctx)
+	fmt.Printf("fotos: %d copiadas, %d ya no están en el bucket (su copia se conserva %d días), %d copias viejas borradas, %d fallaron\n",
+		res.Copied, res.Missing, backup.PhotoRetentionDays, res.Deleted, res.Failed)
+	if err != nil {
+		return 1
+	}
+	return 0
+}
+
+// restorePhotos puts back in the photos bucket what the (restored) database names and the bucket lacks, from the copies in the
+// backups bucket. It needs DATABASE_URL (the restored database) and the photos bucket with write access (PHOTOS_R2_*).
+func restorePhotos(ctx context.Context, d deps) int {
+	fs := flag.NewFlagSet("restore-photos", flag.ContinueOnError)
+	apply := fs.Bool("apply", false, "copiar de verdad (sin esta bandera solo se cuentan)")
+	if err := fs.Parse(os.Args[2:]); err != nil {
+		return 2
+	}
+	bucket, key, secret := strings.TrimSpace(os.Getenv("PHOTOS_R2_BUCKET")), strings.TrimSpace(os.Getenv("PHOTOS_R2_ACCESS_KEY_ID")), strings.TrimSpace(os.Getenv("PHOTOS_R2_SECRET_ACCESS_KEY"))
+	if d.pool == nil || bucket == "" || key == "" || secret == "" {
+		fmt.Fprintln(os.Stderr, "faltan DATABASE_URL (la base restaurada) o PHOTOS_R2_BUCKET, PHOTOS_R2_ACCESS_KEY_ID y PHOTOS_R2_SECRET_ACCESS_KEY (ver RESPALDOS.md)")
+		return 2
+	}
+	photos, err := objectstore.NewR2(d.cfg.R2AccountID, key, secret, bucket, objectstore.RetryPolicy{Tries: 3, Wait: 5 * time.Second})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "no se pudo preparar el almacenamiento de las fotos")
+		return 1
+	}
+	res, err := (&backup.PhotoRestorer{Env: d.cfg.Env, Photos: photos, Backup: d.svc.Store, Copies: backup.NewPhotoRepository(d.pool)}).Restore(ctx, *apply)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "se detuvo antes de terminar:", err.Error())
+		return 1
+	}
+	fmt.Printf("fotos que nombra la base: %d, ya estaban: %d, %s: %d, sin copia: %d, fallaron: %d\n",
+		res.InUse, res.Present, map[bool]string{true: "restauradas", false: "por restaurar"}[*apply], res.Restored, res.NoCopy, res.Failed)
+	if !*apply {
+		fmt.Println("modo de prueba: no se copió nada; para restaurarlas de verdad, repite con --apply")
+	}
+	if res.NoCopy > 0 || res.Failed > 0 {
+		return 1
+	}
+	return 0
 }
 
 func check(ctx context.Context, d deps) int {

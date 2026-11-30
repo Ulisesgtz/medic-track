@@ -27,6 +27,7 @@ const (
 	FailRestore   Failure = "restore"
 	FailVerify    Failure = "verify"
 	FailRecord    Failure = "record"
+	FailPhotos    Failure = "photos"
 )
 
 // messages are fixed: never the text of the original error, which can carry an address, a key or a bucket name (FR-014).
@@ -43,6 +44,7 @@ var messages = map[Failure]string{
 	FailRestore:   "The backup could not be restored for the weekly check",
 	FailVerify:    "The restored backup does not match its table counts",
 	FailRecord:    "The backup run could not be recorded in the database",
+	FailPhotos:    "The photos could not be copied to the backups storage",
 }
 
 // Message is the fixed text of a failure.
