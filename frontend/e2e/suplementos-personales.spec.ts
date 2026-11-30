@@ -86,7 +86,7 @@ for (const design of designs) {
       await expect(page.getByText(/Cada persona de la familia/)).toHaveCount(0)
       await expect(page.getByText('Agregado por')).toHaveCount(0)
       await expectNoHorizontalScroll(page)
-      const chip = page.getByRole('button', { name: 'Toma de 08:00', exact: true }).first()
+      const chip = page.getByRole('button', { name: /toma de 08:00$/i }).first()
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText(/^a las \d\d:\d\d$/).first()).toBeVisible()

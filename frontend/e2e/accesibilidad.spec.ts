@@ -4,19 +4,11 @@ import { designs, expect, seedAccount, seedChild, test } from './helpers'
 
 // Automatic accessibility pass (axe) over the main screens, in both designs. Requires the backend running locally.
 
-/**
- * Justified exclusion: the dose buttons of the consultation detail have the fixed name «Toma de 08:00» (the state goes in
- * `aria-pressed`, a design and test decision of specs/056 and 066) while the visible words are «Marcar» / «✓ 07:05 · por Ana»:
- * axe's `label-content-name-mismatch` (WCAG 2.5.3, level A) flags it. Changing the name touches the whole suite and is the
- * owner's call (see the report of bugfix/083); only this one element kind is left out of the pass.
- */
-const FIXED_DOSE_NAME = 'button[aria-label^="Toma de "]'
-
 /** Goes to the screen, waits for its h1 (so axe never reads a skeleton) and runs axe. */
 async function check(page: Page, path: string, label: string) {
   await page.goto(path)
   await expect(page.locator('h1').first()).toBeVisible()
-  await expectNoA11yViolations(page, label, { exclude: [FIXED_DOSE_NAME] })
+  await expectNoA11yViolations(page, label)
 }
 
 for (const design of designs) {

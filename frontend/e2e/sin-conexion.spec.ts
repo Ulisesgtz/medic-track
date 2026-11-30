@@ -82,21 +82,21 @@ test.describe('Sin conexión — app instalada en el teléfono (390 px)', () => 
     await page.goto(`/children/${childId}`)
     await expect(page.getByRole('heading', { name: 'Mateo' })).toBeVisible()
     await page.goto(`/consultations/${consultationId}`)
-    await expect(page.getByRole('button', { name: 'Toma de 08:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toBeVisible()
     await expect.poll(async () => (await keptKeys(page)).some((k) => k.includes('"consultation"'))).toBe(true)
 
     await context.setOffline(true)
     await page.reload()
     const banner = page.locator('[data-offline-banner]')
     await expect(banner).toHaveText(/^Sin conexión · datos de/)
-    await expect(page.getByRole('button', { name: 'Toma de 08:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toBeVisible()
 
     // The prescription was never kept.
     await page.getByRole('button', { name: /Datos de la consulta/ }).click()
     await expect(page.getByText('La foto necesita conexión.')).toBeVisible()
 
     // Marking doesn't paint nor send anything.
-    const dose = page.getByRole('button', { name: 'Toma de 08:00' })
+    const dose = page.getByRole('button', { name: /toma de 08:00$/i })
     const before = await dose.getAttribute('aria-pressed')
     await dose.click()
     await expect(page.getByText('Marcar necesita conexión. Tu marca no se guardó.')).toBeVisible()
@@ -145,7 +145,7 @@ test.describe('Sin conexión — app instalada en el teléfono (390 px)', () => 
     const { consultationId } = await seedChild(page)
     await page.goto(`/consultations/${consultationId}`)
     await serviceWorkerReady(page)
-    await expect(page.getByRole('button', { name: 'Toma de 08:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toBeVisible()
     await expect.poll(async () => (await keptKeys(page)).length).toBeGreaterThan(0)
 
     await page.goto('/home')
@@ -166,7 +166,7 @@ test.describe('Sin conexión — computadora (1280 px)', () => {
     const { consultationId } = await seedChild(page)
     await page.goto(`/consultations/${consultationId}`)
     await serviceWorkerReady(page)
-    await expect(page.getByRole('button', { name: 'Toma de 08:00' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toBeVisible()
     expect(await databaseExists(page)).toBe(false)
 
     await context.setOffline(true)

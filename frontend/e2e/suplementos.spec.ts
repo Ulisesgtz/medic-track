@@ -60,7 +60,7 @@ for (const design of designs) {
       await expect(page.getByRole('button', { name: 'Mes anterior' })).toHaveCount(0)
       await expect(page.getByText('0 de 1')).toBeVisible()
       await expectNoHorizontalScroll(page)
-      const chip = page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const chip = page.getByRole('button', { name: /toma de 08:00$/i })
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText(/por Ana, \d\d:\d\d/).first()).toBeVisible()
@@ -81,7 +81,7 @@ for (const design of designs) {
       await pickTime(page, 'Hora', '21:00')
       await page.getByRole('button', { name: 'Guardar cambios' }).click()
       await expect(page.locator('dd').filter({ hasText: '21:00' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Toma de 08:00', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toHaveAttribute('aria-pressed', 'true')
 
       // Pausing needs no confirmation; resuming brings it back.
       await page.getByRole('button', { name: 'Pausar' }).click()

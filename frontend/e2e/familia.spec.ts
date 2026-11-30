@@ -133,14 +133,14 @@ for (const design of designs) {
 
       // The invited Tutor marks the 08:00 dose.
       await guest.page.goto(`/consultations/${owner.consultationId}`)
-      const guestChip = guest.page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const guestChip = guest.page.getByRole('button', { name: /toma de 08:00$/i })
       await guestChip.click()
       await expect(guestChip).toHaveAttribute('aria-pressed', 'true')
       await expect(guestChip).toContainText(/\d{2}:\d{2} · por Luis/)
 
       // The owner sees it marked, and by whom.
       await page.goto(`/consultations/${owner.consultationId}`)
-      const ownerChip = page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const ownerChip = page.getByRole('button', { name: /toma de 08:00$/i })
       await expect(ownerChip).toHaveAttribute('aria-pressed', 'true')
       await expect(ownerChip).toContainText('por Luis')
 
@@ -221,7 +221,7 @@ for (const design of designs) {
 
       // Marking is for safety: it keeps working.
       await guest.page.goto(`/consultations/${owner.consultationId}`)
-      const chip = guest.page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const chip = guest.page.getByRole('button', { name: /toma de 08:00$/i })
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
 

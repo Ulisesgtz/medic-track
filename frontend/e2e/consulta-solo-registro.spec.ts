@@ -57,7 +57,7 @@ for (const design of designs) {
       await expect(page.getByRole('heading', { name: 'Amoxicilina' })).toBeVisible()
       await expect(page.getByText('c/8 h · 7 días', { exact: true })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Calendario del tratamiento' })).toHaveCount(0)
-      await expect(page.getByRole('button', { name: /^Toma de / })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Finalizar tratamiento' })).toHaveCount(0)
       if (design.isWeb) await expect(page.getByText('Tratamiento activo')).toHaveCount(0)
 
@@ -72,7 +72,7 @@ for (const design of designs) {
       // The normal consultation still has its doses and its calendar.
       await page.goto(`/consultations/${normal.id}`)
       await expect(page.getByRole('region', { name: 'Calendario del tratamiento' })).toBeVisible()
-      await expect(page.getByRole('button', { name: /^Toma de / }).first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /toma de \d\d:\d\d$/i }).first()).toBeVisible()
     })
 
     test('desmarcarla devuelve «Primera toma» con lo que ya estaba escrito', async ({ page }) => {

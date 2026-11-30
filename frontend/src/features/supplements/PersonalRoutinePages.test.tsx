@@ -112,7 +112,7 @@ describe('RoutineDetailPage — a personal supplement', () => {
     expect(screen.queryByRole('button', { name: 'Reanudar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Finalizar suplemento' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Toma de 14:00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /toma de 14:00$/i })).toBeEnabled()
   })
 
   it("words the cap of a paused personal supplement as the person's own", async () => {

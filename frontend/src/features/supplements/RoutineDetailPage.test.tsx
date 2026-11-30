@@ -110,7 +110,7 @@ describe('RoutineDetailPage · suplemento', () => {
   it('marks a dose of the day', async () => {
     const mock = api(active)
     renderDetail()
-    await setup().click(await screen.findByRole('button', { name: 'Toma de 14:00' }))
+    await setup().click(await screen.findByRole('button', { name: /toma de 14:00$/i }))
     await waitFor(() => expect(callsOf(mock)).toContain('PATCH /routines/r1/doses/b'))
   })
 
@@ -234,7 +234,7 @@ describe('RoutineDetailPage · suplemento', () => {
     await waitFor(() => expect(callsOf(mock)).toContain('PUT /routines/r1/my-reminders'))
     expect(JSON.parse(mock.mock.calls.find(([, init]) => init?.method === 'PUT')![1].body)).toEqual({ enabled: false })
     // The Caregiver can mark but not take back a mark that is not theirs.
-    expect(screen.getByRole('button', { name: 'Toma de 06:00' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /toma de 06:00$/i })).toBeDisabled()
   })
 
   it('shows the reminders as off when the person turned them off, and says if saving failed', async () => {
@@ -317,7 +317,7 @@ describe('RoutineDetailPage · actividad', () => {
     expect(screen.getByText('Desde el 1 oct 2026 · sin fecha de fin')).toBeInTheDocument()
     expect(screen.getByText('Ana, el 1 oct')).toBeInTheDocument()
     expect(screen.getByText('Agregada por')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Toma de/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /toma de \d\d:\d\d$/i })).not.toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Tus avisos de esta actividad' })).toBeInTheDocument()
   })
 

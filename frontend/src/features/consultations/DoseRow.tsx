@@ -40,7 +40,7 @@ interface DoseRowProps {
  * R7): the moment of the day, the hour and its state by the server's `status` — «por marcar» (amber), «sin registrar» (dashed,
  * never amber), «programada» (grey, a day still to come), «cancelada» (grey, hour struck through, no action) — and the toggle:
  * «Marcar», or «✓ 07:05 · por Ana» once marked; a mark the session can't take back carries a padlock and stays disabled. The
- * toggle keeps its fixed name («Toma de 08:00») with the state in `aria-pressed` and the rest in its description.
+ * toggle's name starts with what it shows (WCAG 2.5.3: «Marcar, toma de 08:00» / «✓ 07:05 · por Ana, toma de 08:00») and ends in «toma de 08:00»; the state stays in `aria-pressed`.
  */
 export function DoseRow({ consultationId, dose, canManage, group, future, variant, medicationName }: DoseRowProps) {
   const mutation = useDoseToggle(consultationId, dose.id, { name: medicationName, scheduledAt: dose.scheduledAt })
@@ -78,7 +78,7 @@ export function DoseRow({ consultationId, dose, canManage, group, future, varian
       <button
         type="button"
         aria-pressed={dose.taken}
-        aria-label={`Toma de ${time}`}
+        aria-label={`${dose.taken ? takenLine(dose.takenBy, dose.scheduledAt) : DETAIL.mark}, toma de ${time}`}
         aria-describedby={state ? stateId : undefined}
         disabled={locked}
         title={locked ? 'Solo quien la marcó o un Tutor puede quitar esta marca' : undefined}

@@ -27,7 +27,7 @@ for (const design of designs) {
     test('en el detalle de la consulta la toma cambia al tocarla, dice «guardando…» y termina con quien la marcó', async ({ page }) => {
       const { consultationId } = await seedChild(page)
       await page.goto(`/consultations/${consultationId}`)
-      const dose = page.getByRole('button', { name: 'Toma de 08:00' })
+      const dose = page.getByRole('button', { name: /toma de 08:00$/i })
       await expect(dose).toHaveAttribute('aria-pressed', 'false')
 
       await slowDoses(page, 3000)
@@ -44,7 +44,7 @@ for (const design of designs) {
     test('sin conexión la toma vuelve atrás y lo dice; con conexión se guarda y el aviso se va', async ({ page }) => {
       const { consultationId } = await seedChild(page)
       await page.goto(`/consultations/${consultationId}`)
-      const dose = page.getByRole('button', { name: 'Toma de 08:00' })
+      const dose = page.getByRole('button', { name: /toma de 08:00$/i })
       await expect(dose).toHaveAttribute('aria-pressed', 'false')
 
       await offlineDoses(page)
@@ -59,24 +59,24 @@ for (const design of designs) {
       await expect(dose).toHaveText(/por Ana$/)
       await expect(notice).toHaveCount(0)
       await page.reload()
-      await expect(page.getByRole('button', { name: 'Toma de 08:00' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: /toma de 08:00$/i })).toHaveAttribute('aria-pressed', 'true')
     })
 
     test('con una conexión lenta se marcan cinco tomas seguidas sin esperar y las cinco quedan guardadas', async ({ page }) => {
       const { consultationId } = await seedChild(page, { frequencyHours: 4 })
       await page.goto(`/consultations/${consultationId}`)
       const times = ['00:00', '04:00', '08:00', '12:00', '16:00']
-      await expect(page.getByRole('button', { name: 'Toma de 00:00' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /toma de 00:00$/i })).toBeVisible()
 
       await slowDoses(page, 3000)
-      for (const time of times) await page.getByRole('button', { name: `Toma de ${time}` }).click()
-      for (const time of times) await expect(page.getByRole('button', { name: `Toma de ${time}` })).toHaveAttribute('aria-pressed', 'true')
+      for (const time of times) await page.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') }).click()
+      for (const time of times) await expect(page.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') })).toHaveAttribute('aria-pressed', 'true')
 
       await page.unroute(DOSE_PATCH)
-      for (const time of times) await expect(page.getByRole('button', { name: `Toma de ${time}` })).toHaveText(/por Ana$/, { timeout: 10_000 })
+      for (const time of times) await expect(page.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') })).toHaveText(/por Ana$/, { timeout: 10_000 })
       await page.reload()
-      for (const time of times) await expect(page.getByRole('button', { name: `Toma de ${time}` })).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByRole('button', { name: 'Toma de 20:00' })).toHaveAttribute('aria-pressed', 'false')
+      for (const time of times) await expect(page.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: /toma de 20:00$/i })).toHaveAttribute('aria-pressed', 'false')
     })
 
     test('en «Hoy» del hijo la toma cambia al tocarla y vuelve atrás si no se guardó', async ({ page }) => {

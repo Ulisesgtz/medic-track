@@ -58,7 +58,7 @@ for (const design of designs) {
       await expect(page.getByText(/^Terminado el/).first()).toBeVisible()
 
       // specs/056: a canceled dose has no action — its hour struck through and «cancelada».
-      await expect(page.getByRole('button', { name: 'Toma de 23:59' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /toma de 23:59$/i })).toHaveCount(0)
       await expect(page.getByText('cancelada', { exact: true }).first()).toBeVisible()
       await expect(page.getByText('23:59', { exact: true }).first()).toHaveClass(/line-through/)
     })
@@ -71,7 +71,7 @@ for (const design of designs) {
       await expect(page.getByText(/^Terminado el/).first()).toBeVisible()
 
       // 00:00 of the first day came before the end: it keeps its state and can be marked.
-      const first = page.getByRole('button', { name: 'Toma de 00:00' })
+      const first = page.getByRole('button', { name: /toma de 00:00$/i })
       await expect(first).toBeEnabled()
       await first.click()
       await expect(first).toHaveAttribute('aria-pressed', 'true')

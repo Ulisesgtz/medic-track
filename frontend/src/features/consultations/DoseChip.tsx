@@ -16,7 +16,7 @@ interface DoseChipViewProps {
 
 /**
  * One dose as a time chip, by the status the server sends (specs/013): "08:00 ✓" taken, amber while it's "por marcar", grey while
- * it hasn't come, and "sin registrar" (dashed border and those words). A toggle with a fixed name ("Toma de 08:00"), marked only in
+ * it hasn't come, and "sin registrar" (dashed border and those words). A toggle whose name starts with its visible text and ends in "toma de 08:00" (WCAG 2.5.3), marked in
  * aria-pressed. Since specs/056 only a supplement routine's doses use it (`RoutineDoseChip`); a medication's are `DoseRow`.
  */
 export function DoseChipView({ dose, canManage, pending, onToggle, own = false }: DoseChipViewProps) {
@@ -37,7 +37,7 @@ export function DoseChipView({ dose, canManage, pending, onToggle, own = false }
     <button
       type="button"
       aria-pressed={dose.taken}
-      aria-label={`Toma de ${time}`}
+      aria-label={`${time}${dose.taken ? ' ✓' : ''}, toma de ${time}`}
       aria-describedby={described ? stateId : undefined}
       disabled={pending || canceled || locked}
       title={locked ? 'Solo quien la marcó o un Tutor puede quitar esta marca' : undefined}
