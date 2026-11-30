@@ -294,12 +294,16 @@ func TestAPI_WithoutASecretTheNoticeIsAcceptedAndTheProviderIsStillAsked(t *test
 
 // Closed with the real provider: no secret configured means no notice can be valid, so none is accepted (and nothing applied).
 func TestAPI_WithTheRealProviderAndNoSecretNoNoticeIsAcceptedNotEvenASignedOne(t *testing.T) {
-	real := fakeConfig
-	real.Driver = payments.DriverMercadoPago // the provider object stays the in-memory one: only the handler's rule is under test
-	a := newAPI(t, real, nil)
+	// The service runs (fake config: the charge is available) while the handler is given the real driver with no secret.
+	a := newAPI(t, fakeConfig, nil)
 	id, pid := a.contract(t)
 	_, err := a.fake.Approve(pid, fixedNow.AddDate(1, 0, 0))
 	require.NoError(t, err)
+	real := fakeConfig
+	real.Driver = payments.DriverMercadoPago
+	r := chi.NewRouter()
+	r.Post("/payments/webhooks/mercadopago", payments.NewHandler(a.svc, httpx.NewResponder(a.logs), real).Webhook)
+	a.router = r
 
 	for name, headers := range map[string]map[string]string{
 		"unsigned":                nil,
