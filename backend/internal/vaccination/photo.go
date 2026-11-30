@@ -200,3 +200,6 @@ func (s *Service) GetPhoto(ctx context.Context, childID, id uuid.UUID) ([]byte, 
 func (s *Service) DeletePhoto(ctx context.Context, childID, id uuid.UUID) error {
 	return s.repo.DeletePhoto(ctx, childID, id)
 }
+
+// photoUnavailableDoc is the 503 of the photo storage, for the API docs (specs/084).
+type photoUnavailableDoc = photos.UnavailableDoc

@@ -90,6 +90,7 @@ func (h *Handler) ListPhotos(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401		{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403		{object}	errorDoc	"The session can't save photos for this child"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer; nothing was saved"
 //	@Router			/children/{childId}/vaccine-card-photos [post]
 func (h *Handler) AddPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -128,6 +129,7 @@ func (h *Handler) AddPhoto(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401		{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403		{object}	errorDoc	"The session has no access to this child"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/children/{childId}/vaccine-card-photos/{photoId} [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

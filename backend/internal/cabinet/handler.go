@@ -218,6 +218,7 @@ func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session can't change this cabinet"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a photo: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/medicine-cabinet [post]
 func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -292,6 +293,7 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session can't change this cabinet"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a photo: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId} [put]
 func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -357,6 +359,7 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session is not in this family"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -372,3 +375,6 @@ func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	h.responder.WriteJSON(ctx, w, http.StatusOK, photoResponse{PhotoBase64: base64.StdEncoding.EncodeToString(photo)}, actorPtr(actor))
 }
+
+// photoUnavailableDoc is the 503 of the photo storage, for the API docs (specs/084).
+type photoUnavailableDoc = photos.UnavailableDoc

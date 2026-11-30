@@ -62,6 +62,7 @@ type updateConsultationRequest struct {
 //	@Security		ClerkSession
 //	@Failure		401				{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session can't edit this consultation"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a new photo: the photo storage did not answer; nothing was saved"
 //	@Router			/consultations/{consultationId} [put]
 func (h *Handler) UpdateConsultation(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)

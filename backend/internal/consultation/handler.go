@@ -441,6 +441,7 @@ type createConsultationRequest struct {
 //	@Security		ClerkSession
 //	@Failure		401		{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving: the photo storage did not answer; nothing was saved"
 //	@Router			/children/{childId}/consultations [post]
 func (h *Handler) CreateConsultation(w http.ResponseWriter, r *http.Request) {
 	childID, err := uuid.Parse(chi.URLParam(r, "childId"))

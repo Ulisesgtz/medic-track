@@ -579,6 +579,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/PlanLimitResponse"
                         }
+                    },
+                    "503": {
+                        "description": "Saving: the photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_consultation.photoUnavailableDoc"
+                        }
                     }
                 }
             }
@@ -1354,6 +1360,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/CabinetErrorResponse"
                         }
+                    },
+                    "503": {
+                        "description": "Saving a photo: the photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_cabinet.photoUnavailableDoc"
+                        }
                     }
                 }
             }
@@ -1487,6 +1499,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/CabinetErrorResponse"
                         }
+                    },
+                    "503": {
+                        "description": "Saving a photo: the photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_cabinet.photoUnavailableDoc"
+                        }
                     }
                 }
             },
@@ -1595,6 +1613,12 @@ const docTemplate = `{
                         "description": "No such medicine or it has no photo",
                         "schema": {
                             "$ref": "#/definitions/CabinetErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "The photo storage did not answer",
+                        "schema": {
+                            "$ref": "#/definitions/internal_cabinet.photoUnavailableDoc"
                         }
                     }
                 }
@@ -3231,6 +3255,12 @@ const docTemplate = `{
                         "description": "Free plan: another treatment is still active, or recordOnly (specs/030)",
                         "schema": {
                             "$ref": "#/definitions/PlanLimitResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Saving: the photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_consultation.photoUnavailableDoc"
                         }
                     }
                 }
@@ -5167,6 +5197,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/VaccineCardPhotoLimitResponse"
                         }
+                    },
+                    "503": {
+                        "description": "The photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_vaccination.photoUnavailableDoc"
+                        }
                     }
                 }
             }
@@ -5224,6 +5260,12 @@ const docTemplate = `{
                         "description": "No such photo for this child",
                         "schema": {
                             "$ref": "#/definitions/VaccinationErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "The photo storage did not answer",
+                        "schema": {
+                            "$ref": "#/definitions/internal_vaccination.photoUnavailableDoc"
                         }
                     }
                 }
@@ -5462,6 +5504,12 @@ const docTemplate = `{
                         "description": "Free plan: another treatment is active, or the photo limit (photo_limit_exceeded)",
                         "schema": {
                             "$ref": "#/definitions/PlanLimitResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Saving a new photo: the photo storage did not answer; nothing was saved",
+                        "schema": {
+                            "$ref": "#/definitions/internal_consultation.photoUnavailableDoc"
                         }
                     }
                 }
@@ -5937,6 +5985,12 @@ const docTemplate = `{
                         "description": "No consultation exists for this id",
                         "schema": {
                             "$ref": "#/definitions/ConsultationNotFoundResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "The photo storage did not answer",
+                        "schema": {
+                            "$ref": "#/definitions/internal_consultation.photoUnavailableDoc"
                         }
                     }
                 }
@@ -9260,6 +9314,11 @@ const docTemplate = `{
                 },
                 "photoBase64": {
                     "type": "string"
+                },
+                "photoUnavailable": {
+                    "description": "PhotoUnavailable is true when the photo is saved but could not be fetched this time (specs/084); photoBase64 is empty.",
+                    "type": "boolean",
+                    "example": false
                 },
                 "recordOnly": {
                     "description": "RecordOnly: saved only as a record (specs/024) — its medications have no start time and no doses.",
@@ -13001,6 +13060,19 @@ const docTemplate = `{
                 "KindAtTime"
             ]
         },
+        "internal_cabinet.photoUnavailableDoc": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "photo_storage_unavailable"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "The photo storage did not respond; nothing was saved"
+                }
+            }
+        },
         "internal_catalog.countryResponse": {
             "type": "object",
             "properties": {
@@ -13150,6 +13222,19 @@ const docTemplate = `{
                 "startTime": {
                     "type": "string",
                     "example": "08:00"
+                }
+            }
+        },
+        "internal_consultation.photoUnavailableDoc": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "photo_storage_unavailable"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "The photo storage did not respond; nothing was saved"
                 }
             }
         },
@@ -13349,6 +13434,19 @@ const docTemplate = `{
                 "message": {
                     "type": "string",
                     "example": "One or more fields are invalid"
+                }
+            }
+        },
+        "internal_vaccination.photoUnavailableDoc": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "photo_storage_unavailable"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "The photo storage did not respond; nothing was saved"
                 }
             }
         }

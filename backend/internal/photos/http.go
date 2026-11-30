@@ -8,3 +8,9 @@ func UnavailableBody() map[string]string {
 		"message": "The photo storage did not respond; nothing was saved",
 	}
 }
+
+// UnavailableDoc documents UnavailableBody for the API docs.
+type UnavailableDoc struct {
+	Error   string `json:"error" example:"photo_storage_unavailable"`
+	Message string `json:"message" example:"The photo storage did not respond; nothing was saved"`
+} // @name PhotoStorageUnavailableResponse

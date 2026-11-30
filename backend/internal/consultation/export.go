@@ -111,6 +111,7 @@ type photoResponse struct {
 //	@Security		ClerkSession
 //	@Failure		401				{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session does not own this resource"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/consultations/{consultationId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "consultationId"))

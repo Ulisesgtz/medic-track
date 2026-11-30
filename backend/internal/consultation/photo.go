@@ -21,3 +21,6 @@ func (s storedPhoto) ref() *photos.Ref {
 	}
 	return &photos.Ref{Object: *s.object, Size: *s.size, Type: *s.kind}
 }
+
+// photoUnavailableDoc is the 503 of the photo storage, for the API docs (specs/084).
+type photoUnavailableDoc = photos.UnavailableDoc

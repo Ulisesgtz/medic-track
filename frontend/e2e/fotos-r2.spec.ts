@@ -71,7 +71,7 @@ for (const design of designs) {
 
       // And the medicine's box.
       await page.goto(`/botiquin/${item.id}`)
-      await expect(page.getByAltText('Foto de la caja')).toHaveAttribute('src', new RegExp(`^data:image/[a-z]+;base64,${PNG_BASE64.replace(/\+/g, '\+')}$`))
+      await expect(page.getByAltText('Foto de la caja')).toHaveAttribute('src', new RegExp(`^data:image/[a-z]+;base64,${PNG_BASE64.replace(/\+/g, '\\+')}$`))
     })
 
     test('with the bucket down a consultation is not saved, says so, and saves when it is back', async ({ page }) => {

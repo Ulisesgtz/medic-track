@@ -1113,6 +1113,11 @@ definitions:
         type: string
       photoBase64:
         type: string
+      photoUnavailable:
+        description: PhotoUnavailable is true when the photo is saved but could not
+          be fetched this time (specs/084); photoBase64 is empty.
+        example: false
+        type: boolean
       recordOnly:
         description: 'RecordOnly: saved only as a record (specs/024) — its medications
           have no start time and no doses.'
@@ -3843,6 +3848,15 @@ definitions:
     x-enum-varnames:
     - KindBefore
     - KindAtTime
+  internal_cabinet.photoUnavailableDoc:
+    properties:
+      error:
+        example: photo_storage_unavailable
+        type: string
+      message:
+        example: The photo storage did not respond; nothing was saved
+        type: string
+    type: object
   internal_catalog.countryResponse:
     properties:
       code:
@@ -3958,6 +3972,15 @@ definitions:
         type: string
       startTime:
         example: "08:00"
+        type: string
+    type: object
+  internal_consultation.photoUnavailableDoc:
+    properties:
+      error:
+        example: photo_storage_unavailable
+        type: string
+      message:
+        example: The photo storage did not respond; nothing was saved
         type: string
     type: object
   internal_consultation.updateDoseRequest:
@@ -4098,6 +4121,15 @@ definitions:
         type: string
       message:
         example: One or more fields are invalid
+        type: string
+    type: object
+  internal_vaccination.photoUnavailableDoc:
+    properties:
+      error:
+        example: photo_storage_unavailable
+        type: string
+      message:
+        example: The photo storage did not respond; nothing was saved
         type: string
     type: object
 info:
@@ -4474,6 +4506,10 @@ paths:
           description: Not on the paid plan (own_consultations), or the photo cap
           schema:
             $ref: '#/definitions/PlanLimitResponse'
+        "503":
+          description: 'Saving: the photo storage did not answer; nothing was saved'
+          schema:
+            $ref: '#/definitions/internal_consultation.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Register a person's own consultation
@@ -5000,6 +5036,11 @@ paths:
           description: Free plan (reason medicine_cabinet) or cabinet_limit_exceeded
           schema:
             $ref: '#/definitions/CabinetErrorResponse'
+        "503":
+          description: 'Saving a photo: the photo storage did not answer; nothing
+            was saved'
+          schema:
+            $ref: '#/definitions/internal_cabinet.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Add a medicine to the family's cabinet
@@ -5120,6 +5161,11 @@ paths:
           description: No such medicine in this cabinet
           schema:
             $ref: '#/definitions/CabinetErrorResponse'
+        "503":
+          description: 'Saving a photo: the photo storage did not answer; nothing
+            was saved'
+          schema:
+            $ref: '#/definitions/internal_cabinet.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Correct a medicine
@@ -5157,6 +5203,10 @@ paths:
           description: No such medicine or it has no photo
           schema:
             $ref: '#/definitions/CabinetErrorResponse'
+        "503":
+          description: The photo storage did not answer
+          schema:
+            $ref: '#/definitions/internal_cabinet.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: The photo of a medicine's box
@@ -6300,6 +6350,10 @@ paths:
             (specs/030)'
           schema:
             $ref: '#/definitions/PlanLimitResponse'
+        "503":
+          description: 'Saving: the photo storage did not answer; nothing was saved'
+          schema:
+            $ref: '#/definitions/internal_consultation.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Register a new medical consultation
@@ -7618,6 +7672,10 @@ paths:
           description: The child already has 10 photos
           schema:
             $ref: '#/definitions/VaccineCardPhotoLimitResponse'
+        "503":
+          description: The photo storage did not answer; nothing was saved
+          schema:
+            $ref: '#/definitions/internal_vaccination.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Save a photo of the paper card
@@ -7688,6 +7746,10 @@ paths:
           description: No such photo for this child
           schema:
             $ref: '#/definitions/VaccinationErrorResponse'
+        "503":
+          description: The photo storage did not answer
+          schema:
+            $ref: '#/definitions/internal_vaccination.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: One photo of the paper card
@@ -7824,6 +7886,11 @@ paths:
             (photo_limit_exceeded)'
           schema:
             $ref: '#/definitions/PlanLimitResponse'
+        "503":
+          description: 'Saving a new photo: the photo storage did not answer; nothing
+            was saved'
+          schema:
+            $ref: '#/definitions/internal_consultation.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: Edit a saved consultation
@@ -8149,6 +8216,10 @@ paths:
           description: No consultation exists for this id
           schema:
             $ref: '#/definitions/ConsultationNotFoundResponse'
+        "503":
+          description: The photo storage did not answer
+          schema:
+            $ref: '#/definitions/internal_consultation.photoUnavailableDoc'
       security:
       - ClerkSession: []
       summary: The prescription photo of a consultation
