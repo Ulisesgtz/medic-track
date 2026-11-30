@@ -18,6 +18,7 @@ function problemOf(error: unknown): NoticeProblem {
   return 'unread'
 }
 
+/** One reminder per id: a screen that gets another id starts over (the page keys it by the id). */
 export function useDoseNotice(id: string) {
   const queryClient = useQueryClient()
   const [payload, setPayload] = useState<ReminderPayload | null | undefined>(undefined)
@@ -28,10 +29,6 @@ export function useDoseNotice(id: string) {
 
   useEffect(() => {
     let current = true
-    setPayload(undefined)
-    setState(null)
-    setProblem(null)
-    setMarkError(null)
     void takeNoticeOnce(id).then(async (found) => {
       if (!current) return
       const usable = found?.actionToken ? found : null

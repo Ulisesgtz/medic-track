@@ -39,9 +39,8 @@ function Body({ view, variant, notes }: { view: NoticeView; variant: 'phone' | '
   )
 }
 
-export function DoseNoticePage() {
+function NoticeScreen({ id }: { id: string }) {
   const variant = useIsDesktop() ? 'desktop' : 'phone'
-  const id = useLocation().hash.slice(1)
   const notice = useDoseNotice(id)
   const view = noticeView(notice)
   const notes = [view.message, notice.markError].filter((note): note is string => Boolean(note))
@@ -86,4 +85,10 @@ export function DoseNoticePage() {
       <div className="mt-auto">{button && <StickyActionBar variant="phone">{button}</StickyActionBar>}</div>
     </main>
   )
+}
+
+/** Another reminder tapped while this one is open changes the hash: the screen starts over with it. */
+export function DoseNoticePage() {
+  const id = useLocation().hash.slice(1)
+  return <NoticeScreen key={id} id={id} />
 }
