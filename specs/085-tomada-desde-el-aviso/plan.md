@@ -102,3 +102,9 @@ aviso) y la pantalla es una carpeta nueva del frontend.
 ## Seguimiento de Complejidad
 
 Sin violaciones de la constitución que justificar.
+
+## Desviaciones aprobadas por el dueño (2026-11-30)
+
+1. La pantalla `/toma` usa un encabezado propio sin «←» (`PageHeader` siempre la lleva).
+2. «Ir al inicio» y «Abrir PediTrack» llevan a `/home` (`/` manda a `/signup`; `/home` lleva al teléfono del hijo a `/hijo/hoy`).
+3. Textos nuevos: «No pudimos revisar esta toma.» y «No pudimos marcar la toma. Inténtalo otra vez.».
