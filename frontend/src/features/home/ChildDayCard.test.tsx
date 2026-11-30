@@ -70,7 +70,7 @@ function renderCard(variant: 'phone' | 'desktop' = 'phone', index = 0) {
   )
 }
 
-const card = async () => (await screen.findByRole('link', { name: 'Ver detalle de Mateo' })).closest('article')!
+const card = async () => (await screen.findByRole('link', { name: /^Ver detalle de Mateo/ })).closest('article')!
 
 beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, getToken: async () => 't' } as unknown as ReturnType<typeof useAuth>)
@@ -188,7 +188,7 @@ describe('ChildDayCard', () => {
   it('the web card has the design’s bigger avatar, and the second child is green', async () => {
     stub()
     renderCard('desktop', 1)
-    const link = await screen.findByRole('link', { name: 'Ver detalle de Mateo' })
+    const link = await screen.findByRole('link', { name: /^Ver detalle de Mateo/ })
     expect(link.querySelector('[aria-hidden]')).toHaveClass('h-12', 'bg-confirmed')
   })
 })

@@ -149,9 +149,9 @@ export function ChildDayCard({ child, variant, index }: { child: Child; variant:
     <article className={`flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-surface ${shadow} ${border}`}>
       <Link
         to={`/children/${child.id}`}
-        aria-label={cardLabel(child.firstName)}
         className={`flex flex-col gap-2.5 text-inherit no-underline ${desktop ? 'px-5 pt-5 pb-2 hover:bg-canvas' : 'px-4 pt-4 pb-1.5'}`}
       >
+        <span className="sr-only">{cardLabel(child.firstName)}. </span>
         <span className={`flex items-center ${desktop ? 'gap-3.5' : 'gap-3'}`}>
           <span
             aria-hidden="true"

@@ -168,6 +168,9 @@ describe('WelcomeDisclaimer', () => {
       const title = screen.getByRole('heading', { name: 'Antes de empezar' })
       const button = screen.getByRole('button', { name: 'Entendido' })
       expect(title).toHaveFocus()
+      // The scrolling text is a tab stop of its own (a keyboard can scroll it), between the title and the button.
+      await userEvent.tab()
+      expect(button).not.toHaveFocus()
       await userEvent.tab()
       expect(button).toHaveFocus()
       await userEvent.tab()

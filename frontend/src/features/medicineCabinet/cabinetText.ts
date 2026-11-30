@@ -170,5 +170,5 @@ export function fromConsultation(
   }
 }
 
-/** «Agregar Amoxicilina al botiquín» (the shortcut's accessible name). */
-export const shortcutName = (medication: string) => `Agregar ${medication} al botiquín`
+/** «Agregar al botiquín: Amoxicilina» (the visible words come first, WCAG 2.5.3; the shortcut's accessible name). */
+export const shortcutName = (medication: string) => `${CABINET.shortcut}: ${medication}`

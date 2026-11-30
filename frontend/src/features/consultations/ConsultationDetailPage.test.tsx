@@ -169,7 +169,7 @@ describe('ConsultationDetailPage', () => {
       expect(screen.queryByRole('heading', { name: 'Síntomas' })).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Notas previas a la consulta' })).not.toBeInTheDocument()
       // The lists left are the calendar's (specs/019, both named); the symptom chips' list is unnamed.
-      expect(screen.queryAllByRole('list').filter((l) => !l.getAttribute('aria-label'))).toHaveLength(0)
+      expect(screen.queryAllByRole('list').filter((l) => !l.getAttribute('aria-label') && !l.closest('[role="group"]'))).toHaveLength(0)
     })
 
     it("shows an earlier consultation's old symptoms text, whole, as its notes (FR-013)", async () => {

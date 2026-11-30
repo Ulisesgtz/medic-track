@@ -97,7 +97,7 @@ describe('AccountMenu', () => {
   it('the initials open the name, the plan and «Cerrar sesión»; Escape closes it and the focus goes back', async () => {
     const user = userEvent.setup()
     renderIn(<AccountMenu account={ana} variant="phone" />)
-    const button = screen.getByRole('button', { name: 'Menú de cuenta' })
+    const button = screen.getByRole('button', { name: /Menú de cuenta$/ })
     expect(button).toHaveTextContent('AM')
     await user.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
@@ -116,7 +116,7 @@ describe('AccountMenu', () => {
         <AccountMenu account={rosa} variant="sidebar" />
       </>,
     )
-    const button = screen.getByRole('button', { name: 'Menú de cuenta' })
+    const button = screen.getByRole('button', { name: /Menú de cuenta$/ })
     expect(button).toHaveTextContent('Rosa Luna')
     expect(button).toHaveTextContent('Plan completo')
     await user.click(button)
