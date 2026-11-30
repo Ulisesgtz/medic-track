@@ -36,6 +36,8 @@ export function loadLocalEnv() {
   process.env.CLERK_PUBLISHABLE_KEY ??= process.env.VITE_CLERK_PUBLISHABLE_KEY ?? frontend.VITE_CLERK_PUBLISHABLE_KEY
   process.env.VITE_CLERK_PUBLISHABLE_KEY ??= process.env.CLERK_PUBLISHABLE_KEY
   process.env.CLERK_SECRET_KEY ??= backend.CLERK_SECRET_KEY
+  // The reminder screen's E2E signs the action tokens the way the API does (specs/085): the same secret the API under test runs with.
+  process.env.REMINDER_ACTION_SECRET ??= backend.REMINDER_ACTION_SECRET
 }
 
 function secretKey() {

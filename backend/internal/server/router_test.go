@@ -440,6 +440,16 @@ func TestRouter_TheReminderActionIsPublicButNeedsItsToken(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"invalid_action_token"`)
 }
 
+// specs/085: the state of the dose of a reminder is public like «Tomada», with the same token and the same silent 403.
+func TestRouter_TheReminderStatusIsPublicButNeedsItsToken(t *testing.T) {
+	w := newWorld(t)
+	require.Equal(t, http.StatusBadRequest, w.do(t, http.MethodPost, "/reminders/actions/status", "", `{}`).Code)
+	rec := w.do(t, http.MethodPost, "/reminders/actions/status", "", `{"token":"forged.token"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	require.Contains(t, rec.Body.String(), `"invalid_action_token"`)
+	require.NotContains(t, rec.Body.String(), "forged.token", "the token never comes back")
+}
+
 func TestRouter_TheCatalogStaysPublic(t *testing.T) {
 	w := newWorld(t)
 	require.Equal(t, http.StatusOK, w.do(t, http.MethodGet, "/catalog/countries", "", "").Code)

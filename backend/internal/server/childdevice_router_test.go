@@ -33,6 +33,7 @@ var phoneRoutes = map[string]bool{
 var publicRoutes = map[string]bool{
 	"POST /child-device/redeem":           true,
 	"POST /reminders/actions/taken":       true,
+	"POST /reminders/actions/status":      true,
 	"POST /payments/webhooks/mercadopago": true,
 }
 

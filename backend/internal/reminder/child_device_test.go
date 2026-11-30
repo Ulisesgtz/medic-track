@@ -266,8 +266,8 @@ func TestTomada_OfAChildPhoneMarksInTheChildsNameWhileItIsStillLinked(t *testing
 	token := func(doseID uuid.UUID) string {
 		return reminder.SignActionToken(testConfig.ActionSecret, doseID, device.ID, now.Add(time.Hour))
 	}
-	require.NoError(t, svc.MarkTakenWithToken(context.Background(), token(dose)))
-	require.NoError(t, svc.MarkTakenWithToken(context.Background(), token(sup)))
+	require.NoError(t, markWithToken(svc, context.Background(), token(dose)))
+	require.NoError(t, markWithToken(svc, context.Background(), token(sup)))
 
 	var byAccount, byDevice *uuid.UUID
 	require.NoError(t, pool.QueryRow(context.Background(), `SELECT taken_by_account_id, taken_by_child_device_id FROM doses WHERE id = $1`, dose).Scan(&byAccount, &byDevice))
@@ -278,7 +278,7 @@ func TestTomada_OfAChildPhoneMarksInTheChildsNameWhileItIsStillLinked(t *testing
 	require.Equal(t, link, *byDevice)
 
 	// Marking again changes nothing and is not an error.
-	require.NoError(t, svc.MarkTakenWithToken(context.Background(), token(dose)))
+	require.NoError(t, markWithToken(svc, context.Background(), token(dose)))
 }
 
 func TestTomada_OfAChildPhoneIsRefusedForAnotherChildsDoseAndOnceRemoved(t *testing.T) {
@@ -294,13 +294,13 @@ func TestTomada_OfAChildPhoneIsRefusedForAnotherChildsDoseAndOnceRemoved(t *test
 		return reminder.SignActionToken(testConfig.ActionSecret, doseID, device.ID, now.Add(time.Hour))
 	}
 
-	require.ErrorIs(t, svc.MarkTakenWithToken(context.Background(), token(others)), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markWithToken(svc, context.Background(), token(others)), reminder.ErrInvalidActionToken)
 	require.False(t, doseTaken(t, pool, others))
-	require.ErrorIs(t, svc.MarkTakenWithToken(context.Background(), token(uuid.New())), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markWithToken(svc, context.Background(), token(uuid.New())), reminder.ErrInvalidActionToken)
 
 	_, err := pool.Exec(context.Background(), `UPDATE child_device_links SET status = 'revoked', revoked_at = now(), credential_hash = NULL WHERE id = $1`, link)
 	require.NoError(t, err)
-	require.ErrorIs(t, svc.MarkTakenWithToken(context.Background(), token(mine)), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markWithToken(svc, context.Background(), token(mine)), reminder.ErrInvalidActionToken)
 	require.False(t, doseTaken(t, pool, mine), "a removed phone marks nothing")
 }
 
@@ -353,7 +353,7 @@ func TestChildDevices_DatabaseFailures(t *testing.T) {
 	require.Error(t, err)
 	_, err = repo.ClaimDueChildDevices(ctx, time.Now(), window)
 	require.Error(t, err)
-	require.Error(t, repo.MarkTakenByAction(ctx, uuid.New(), uuid.New()))
+	require.Error(t, markTaken(repo, ctx, uuid.New(), uuid.New()))
 }
 
 func TestService_ChildDevicesNeedThePushKeysAndAKnownPushService(t *testing.T) {

@@ -3981,6 +3981,44 @@ definitions:
         example: unavailable
         type: string
     type: object
+  internal_reminder.DoseState:
+    properties:
+      kind:
+        enum:
+        - medication
+        - supplement
+        - activity
+        example: medication
+        type: string
+      mine:
+        description: Mine is true when the device that got the reminder (its account,
+          or the child's phone) is who marked it.
+        example: false
+        type: boolean
+      scheduledAt:
+        example: "2026-12-01T14:00:00Z"
+        type: string
+      status:
+        enum:
+        - pending
+        - due
+        - taken
+        - unregistered
+        - canceled
+        example: due
+        type: string
+      takenBy:
+        $ref: '#/definitions/internal_reminder.TakenBy'
+    type: object
+  internal_reminder.TakenBy:
+    properties:
+      at:
+        example: "2026-12-01T14:01:00Z"
+        type: string
+      name:
+        example: Luis
+        type: string
+    type: object
   internal_reminder.actionRequest:
     properties:
       token:
@@ -8760,13 +8798,13 @@ paths:
       summary: Notice of the payment provider
       tags:
       - payments
-  /reminders/actions/taken:
+  /reminders/actions/status:
     post:
       consumes:
       - application/json
       description: |-
-        Public (no session). The token names one dose and the device that received it; it
-        only works while that device is on and belongs to the dose's account, and for 24 h.
+        Public (no session). Same token as «Tomada». Says only the state of that dose, when it is, and who marked it:
+        never the medication, the child or the consultation.
       parameters:
       - description: The reminder's action token
         in: body
@@ -8774,15 +8812,56 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/internal_reminder.actionRequest'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_reminder.DoseState'
         "400":
           description: Missing token or malformed JSON
           schema:
             $ref: '#/definitions/internal_reminder.validationErrorDoc'
         "403":
           description: Invalid, expired or no longer valid token
+          schema:
+            $ref: '#/definitions/internal_reminder.errorDoc'
+      summary: Read the state of the dose of a reminder
+      tags:
+      - reminders
+  /reminders/actions/taken:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Public (no session). The token names one dose and the device that received it; it
+        only works while that device is on and belongs to the dose's account, and for 24 h.
+        Answers with the state of the dose after the mark; if someone marked it first, theirs stays (`mine: false`).
+      parameters:
+      - description: The reminder's action token
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/internal_reminder.actionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_reminder.DoseState'
+        "400":
+          description: Missing token or malformed JSON
+          schema:
+            $ref: '#/definitions/internal_reminder.validationErrorDoc'
+        "403":
+          description: Invalid, expired or no longer valid token
+          schema:
+            $ref: '#/definitions/internal_reminder.errorDoc'
+        "409":
+          description: The dose was canceled by ending its treatment
           schema:
             $ref: '#/definitions/internal_reminder.errorDoc'
       summary: Mark a dose as taken from its reminder

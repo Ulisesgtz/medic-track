@@ -162,16 +162,30 @@ func (s *Service) DeactivateDevice(ctx context.Context, accountID uuid.UUID, end
 	return s.repo.DeactivateDevice(ctx, accountID, endpoint)
 }
 
-// MarkTakenWithToken marks the dose named by a reminder's "Tomada" token.
-func (s *Service) MarkTakenWithToken(ctx context.Context, token string) error {
+// verifiedAction checks the token of a reminder's action and names the dose and the device it is for.
+func (s *Service) verifiedAction(token string) (doseID, deviceID uuid.UUID, err error) {
 	if strings.TrimSpace(token) == "" {
-		return ValidationErrors{{Field: "token", Message: "is required"}}
+		return uuid.Nil, uuid.Nil, ValidationErrors{{Field: "token", Message: "is required"}}
 	}
-	doseID, deviceID, err := VerifyActionToken(s.config.ActionSecret, token, s.now())
+	return VerifyActionToken(s.config.ActionSecret, token, s.now())
+}
+
+// MarkTakenWithToken marks the dose named by a reminder's "Tomada" token and returns its state afterwards (specs/085).
+func (s *Service) MarkTakenWithToken(ctx context.Context, token string) (DoseState, error) {
+	doseID, deviceID, err := s.verifiedAction(token)
 	if err != nil {
-		return err
+		return DoseState{}, err
 	}
-	return s.repo.MarkTakenByAction(ctx, doseID, deviceID)
+	return s.repo.MarkTakenByAction(ctx, doseID, deviceID, s.now())
+}
+
+// ActionStatus reads the state of the dose named by a reminder's token (specs/085): what the screen of a tapped reminder needs.
+func (s *Service) ActionStatus(ctx context.Context, token string) (DoseState, error) {
+	doseID, deviceID, err := s.verifiedAction(token)
+	if err != nil {
+		return DoseState{}, err
+	}
+	return s.repo.DoseStateByAction(ctx, doseID, deviceID, s.now())
 }
 
 func (s *Service) validEndpoint(endpoint string) bool {

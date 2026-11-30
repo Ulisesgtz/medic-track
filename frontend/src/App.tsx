@@ -29,6 +29,7 @@ import { EditConsultationPage } from './features/consultations/EditConsultationP
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { RequireSession } from './features/auth/RequireSession'
+import { DoseNoticePage } from './features/doseNotice/DoseNoticePage'
 import { useClearCacheOnUserChange } from './features/auth/useClearCacheOnUserChange'
 import { SsoCallbackPage } from './features/auth/SsoCallbackPage'
 import { MessagePage } from './shared/ui/MessagePage'
@@ -474,6 +475,8 @@ function App() {
                 routes is also in CHILD_PAGES of vite.config.ts, so its HTML names the child's manifest (the installed app starts at /hijo). */}
               <Route path="/hijo" element={<RedeemPage />} />
               <Route path="/hijo/hoy" element={<ChildTodayPage />} />
+              {/* specs/085: the screen of a tapped dose reminder; public: the reminder's own token is its permission. */}
+              <Route path="/toma" element={<DoseNoticePage />} />
               <Route path="/" element={<Navigate to="/signup" replace />} />
               {/* The plans (specs/034): every "Ver el plan completo" lands here. */}
               <Route

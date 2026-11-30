@@ -31,6 +31,7 @@ func newRouter(t *testing.T, config reminder.Config) (http.Handler, *reminder.Re
 	r.Post("/accounts/{accountId}/reminder-devices", h.RegisterDevice)
 	r.Post("/accounts/{accountId}/reminder-devices/remove", h.RemoveDevice)
 	r.Post("/reminders/actions/taken", h.MarkTaken)
+	r.Post("/reminders/actions/status", h.ActionStatus)
 	return r, repo
 }
 
@@ -131,8 +132,8 @@ func TestHandler_MarkTaken(t *testing.T) {
 	token := reminder.SignActionToken(testConfig.ActionSecret, dose, device.ID, time.Now().Add(time.Hour))
 
 	rec := call(t, router, http.MethodPost, "/reminders/actions/taken", `{"token":"`+token+`"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
-	require.Empty(t, rec.Body.String(), "it reads nothing back")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"status":"taken"`)
 	require.True(t, doseTaken(t, pool, dose))
 
 	for name, c := range map[string]struct {
@@ -162,6 +163,7 @@ func TestHandler_DatabaseErrorsAreOpaque500s(t *testing.T) {
 	r := chi.NewRouter()
 	r.Post("/accounts/{accountId}/reminder-devices/remove", h.RemoveDevice)
 	r.Post("/reminders/actions/taken", h.MarkTaken)
+	r.Post("/reminders/actions/status", h.ActionStatus)
 
 	rec := call(t, r, http.MethodPost, "/accounts/"+uuid.NewString()+"/reminder-devices/remove", `{"endpoint":"e"}`)
 	require.Equal(t, http.StatusInternalServerError, rec.Code)

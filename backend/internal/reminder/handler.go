@@ -1,6 +1,7 @@
 package reminder
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -27,6 +28,9 @@ func NewHandler(service *Service, responder *httpx.Responder) *Handler {
 
 // maxRequestBodyBytes: a push subscription is well under 1 KiB.
 const maxRequestBodyBytes = 16 << 10 // 16 KiB
+
+// maxActionBodyBytes: the body of the token endpoints is one token.
+const maxActionBodyBytes = 4 << 10 // 4 KiB
 
 type configResponse struct {
 	Available      bool    `json:"available" example:"true"`
@@ -188,26 +192,52 @@ func (h *Handler) RemoveDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 // MarkTaken handles POST /reminders/actions/taken — public, no session: the "Tomada" button of a
-// reminder, sent by the service worker with the token that came in that reminder.
+// reminder (and the screen of a tapped reminder, specs/085), sent with the token that came in that reminder.
 //
 //	@Summary		Mark a dose as taken from its reminder
 //	@Description	Public (no session). The token names one dose and the device that received it; it
 //	@Description	only works while that device is on and belongs to the dose's account, and for 24 h.
+//	@Description	Answers with the state of the dose after the mark; if someone marked it first, theirs stays (`mine: false`).
 //	@Tags			reminders
 //	@Accept			json
-//	@Param			payload	body	actionRequest	true	"The reminder's action token"
-//	@Success		204
-//	@Failure		400	{object}	validationErrorDoc	"Missing token or malformed JSON"
-//	@Failure		403	{object}	errorDoc			"Invalid, expired or no longer valid token"
+//	@Produce		json
+//	@Param			payload	body		actionRequest		true	"The reminder's action token"
+//	@Success		200		{object}	DoseState
+//	@Failure		400		{object}	validationErrorDoc	"Missing token or malformed JSON"
+//	@Failure		403		{object}	errorDoc			"Invalid, expired or no longer valid token"
+//	@Failure		409		{object}	errorDoc			"The dose was canceled by ending its treatment"
 //	@Router			/reminders/actions/taken [post]
 func (h *Handler) MarkTaken(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	h.action(w, r, h.service.MarkTakenWithToken, "Could not mark the dose")
+}
+
+// ActionStatus handles POST /reminders/actions/status — public, no session: the state of the dose of a reminder, for the screen
+// that opens when its body is tapped (specs/085). The token only travels in the body.
+//
+//	@Summary		Read the state of the dose of a reminder
+//	@Description	Public (no session). Same token as «Tomada». Says only the state of that dose, when it is, and who marked it:
+//	@Description	never the medication, the child or the consultation.
+//	@Tags			reminders
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		actionRequest		true	"The reminder's action token"
+//	@Success		200		{object}	DoseState
+//	@Failure		400		{object}	validationErrorDoc	"Missing token or malformed JSON"
+//	@Failure		403		{object}	errorDoc			"Invalid, expired or no longer valid token"
+//	@Router			/reminders/actions/status [post]
+func (h *Handler) ActionStatus(w http.ResponseWriter, r *http.Request) {
+	h.action(w, r, h.service.ActionStatus, "Could not read the dose")
+}
+
+// action is what both token endpoints share: decode the token, run the service and answer with the dose's state.
+func (h *Handler) action(w http.ResponseWriter, r *http.Request, run func(context.Context, string) (DoseState, error), internalMessage string) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxActionBodyBytes)
 	var req actionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusBadRequest, "validation_error", "Malformed JSON body", nil)
 		return
 	}
-	err := h.service.MarkTakenWithToken(r.Context(), req.Token)
+	state, err := run(r.Context(), req.Token)
 	if errs, isValidation := IsValidationError(err); isValidation {
 		h.responder.WriteJSON(r.Context(), w, http.StatusBadRequest, validationBody(errs), nil)
 		return
@@ -217,11 +247,14 @@ func (h *Handler) MarkTaken(w http.ResponseWriter, r *http.Request) {
 		// Public endpoint: not logged (specs/037), a bad token is something anyone can send.
 		h.responder.WriteJSONErrorUnlogged(w, http.StatusForbidden, "invalid_action_token", "This reminder can no longer mark the dose")
 		return
+	case errors.Is(err, ErrDoseNotMarkable):
+		h.responder.WriteJSONError(r.Context(), w, http.StatusConflict, "dose_not_markable", "This dose can no longer be marked", nil)
+		return
 	case err != nil:
-		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not mark the dose", nil)
+		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", internalMessage, nil)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	h.responder.WriteJSON(r.Context(), w, http.StatusOK, state, nil)
 }
 
 // linkID is the child phone behind the request, as the phone's middleware found it.
