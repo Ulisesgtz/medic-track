@@ -30,7 +30,7 @@ describe('DoseChipView (specs/013)', () => {
   it('is named after its time and shows the check once taken', () => {
     renderChip(dose('taken', true))
 
-    const chip = screen.getByRole('button', { name: 'Toma de 08:00' })
+    const chip = screen.getByRole('button', { name: /toma de 08:00$/i })
     expect(chip).toHaveTextContent('08:00 ✓')
     expect(chip).toHaveAttribute('aria-pressed', 'true')
   })
@@ -54,7 +54,7 @@ describe('DoseChipView (specs/013)', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderChip(dose('due'))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Toma de 08:00' }))
+    await userEvent.click(screen.getByRole('button', { name: /toma de 08:00$/i }))
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toContain('/consultations/c1/doses/d-due')
@@ -70,7 +70,7 @@ describe('DoseChipView, who marked it (specs/032)', () => {
   it('says who marked it and when, under the time, and keeps its fixed name', () => {
     renderChip(taken({ name: 'Ana', at: at(8) }))
 
-    const chip = screen.getByRole('button', { name: 'Toma de 08:00' })
+    const chip = screen.getByRole('button', { name: /toma de 08:00$/i })
     expect(chip).toHaveTextContent('08:00 ✓')
     expect(chip).toHaveTextContent('por Ana, 08:00')
     expect(chip).toHaveAccessibleDescription('Marcada por Ana, 08:00')
@@ -79,7 +79,7 @@ describe('DoseChipView, who marked it (specs/032)', () => {
   it('says nothing about who when the dose has no author (marked before the family could share)', () => {
     renderChip(taken(null))
 
-    const chip = screen.getByRole('button', { name: 'Toma de 08:00' })
+    const chip = screen.getByRole('button', { name: /toma de 08:00$/i })
     expect(chip).not.toHaveTextContent('por ')
     expect(chip).not.toHaveAccessibleDescription()
   })
@@ -100,26 +100,26 @@ describe('DoseChipView, taking a mark back (specs/032)', () => {
 
   it('locks a mark from somebody else for a Caregiver, with the reason', () => {
     renderChip(marked(false), false)
-    const chip = screen.getByRole('button', { name: 'Toma de 08:00' })
+    const chip = screen.getByRole('button', { name: /toma de 08:00$/i })
     expect(chip).toBeDisabled()
     expect(chip).toHaveAttribute('title', 'Solo quien la marcó o un Tutor puede quitar esta marca')
   })
 
   it('locks a mark from before the family could share (no author) for a Caregiver', () => {
     renderChip(dose('taken', true), false)
-    expect(screen.getByRole('button', { name: 'Toma de 08:00' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /toma de 08:00$/i })).toBeDisabled()
   })
 
   it('lets the author take their own mark back', () => {
     renderChip(marked(true), false)
-    expect(screen.getByRole('button', { name: 'Toma de 08:00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /toma de 08:00$/i })).toBeEnabled()
   })
 
   it('lets who can do everything take any mark back, and everybody mark an unmarked dose', () => {
     const tutor = renderChip(marked(false), true)
-    expect(screen.getByRole('button', { name: 'Toma de 08:00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /toma de 08:00$/i })).toBeEnabled()
     tutor.unmount()
     renderChip(dose('due'), false)
-    expect(screen.getByRole('button', { name: 'Toma de 08:00' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /toma de 08:00$/i })).toBeEnabled()
   })
 })

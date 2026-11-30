@@ -154,7 +154,7 @@ describe('HomePage', () => {
       })
     renderHome()
 
-    expect(await screen.findByRole('link', { name: 'Ver detalle de Luis' })).toHaveAttribute('href', '/children/child-1')
+    expect(await screen.findByRole('link', { name: /^Ver detalle de Luis/ })).toHaveAttribute('href', '/children/child-1')
   })
 
   it('signs out and clears the query cache when "Cerrar sesión" is clicked (phone)', async () => {
@@ -259,7 +259,7 @@ describe('HomePage', () => {
       stubApi(account, { doses: [dose(false), dose(true)] })
       renderHome()
 
-      const card = (await screen.findByRole('link', { name: 'Ver detalle de Mateo' })).closest('article')!
+      const card = (await screen.findByRole('link', { name: /^Ver detalle de Mateo/ })).closest('article')!
       expect(await within(card).findByText('2 tomas hoy · 1 por marcar')).toBeInTheDocument()
       expect(within(card).getByText('1 por marcar')).toBeInTheDocument()
       expect(within(card).queryByText('Suplementos')).not.toBeInTheDocument()
@@ -296,7 +296,7 @@ describe('HomePage', () => {
       })
       renderHome()
 
-      await screen.findByRole('link', { name: 'Ver detalle de Sofía' })
+      await screen.findByRole('link', { name: /^Ver detalle de Sofía/ })
       const links = screen.getAllByRole('link', { name: /^Ver detalle de/ })
       expect(links[0].querySelector('[aria-hidden]')).toHaveClass('bg-action')
       expect(links[1].querySelector('[aria-hidden]')).toHaveClass('bg-confirmed')
@@ -362,7 +362,7 @@ describe('HomePage', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Tus hijos' })).toBeInTheDocument()
       const main = screen.getByRole('main')
       expect(within(main).getByRole('button', { name: /Agregar hijo/ })).toHaveTextContent('Tu plan incluye un hijo')
-      expect(await within(main).findByRole('link', { name: 'Ver detalle de Luis' })).toHaveAttribute('href', '/children/k1')
+      expect(await within(main).findByRole('link', { name: /^Ver detalle de Luis/ })).toHaveAttribute('href', '/children/k1')
       expect(screen.getByRole('navigation', { name: 'Tus hijos' })).toBeInTheDocument()
     })
 
@@ -384,7 +384,7 @@ describe('HomePage', () => {
       stubApi(account([kid('k1', 'Luis')]))
       renderDesktopHome()
 
-      await screen.findByRole('link', { name: 'Ver detalle de Luis' })
+      await screen.findByRole('link', { name: /^Ver detalle de Luis/ })
       await user.click(within(screen.getByRole('main')).getByRole('button', { name: /Agregar hijo/ }))
 
       expect(await screen.findByText('Intentaste agregar a otro hijo. El plan gratuito incluye uno.')).toBeInTheDocument()
@@ -445,7 +445,7 @@ describe('HomePage, family (specs/032)', () => {
   ])('does not offer %s to add a child, but still shows the shared child', async (_who, account) => {
     stubApi(account)
     renderHome()
-    expect(await screen.findByRole('link', { name: 'Ver detalle de Mía' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Ver detalle de Mía/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Agregar hijo/ })).not.toBeInTheDocument()
     expect(screen.queryByText('El plan gratuito incluye un hijo.')).not.toBeInTheDocument()
   })
@@ -492,7 +492,7 @@ describe('HomePage, family (specs/032)', () => {
 
       const guide = await screen.findByRole('region', { name: 'Primeros pasos' })
       const greeting = screen.getByText('Hola, Ana')
-      const day = await screen.findByRole('link', { name: 'Ver detalle de Luis' })
+      const day = await screen.findByRole('link', { name: /^Ver detalle de Luis/ })
       expect(greeting.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(guide.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.queryByRole('button', { name: /Primeros pasos/ })).not.toBeInTheDocument()

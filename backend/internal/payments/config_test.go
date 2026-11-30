@@ -51,13 +51,19 @@ func TestConfig_AvailableNeedsWhatEachDriverNeeds(t *testing.T) {
 	require.False(t, deployed.Available())
 	require.Contains(t, deployed.Missing()[0], "localhost")
 
-	real := configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token"}))
+	real := configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "MERCADOPAGO_WEBHOOK_SECRET": "s"}))
 	require.Equal(t, []string{"PAYMENTS_WEBHOOK_URL (https)"}, real.Missing())
-	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "PAYMENTS_WEBHOOK_URL": "http://api.example.com/x"}))
+	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "MERCADOPAGO_WEBHOOK_SECRET": "s", "PAYMENTS_WEBHOOK_URL": "http://api.example.com/x"}))
 	require.False(t, real.Available(), "the address of the notices must be https")
-	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "PAYMENTS_WEBHOOK_URL": "https://api.example.com/payments/webhooks/mercadopago"}))
+	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "MERCADOPAGO_WEBHOOK_SECRET": "s", "PAYMENTS_WEBHOOK_URL": "https://api.example.com/payments/webhooks/mercadopago"}))
 	require.True(t, real.Available())
-	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "PAYMENTS_WEBHOOK_URL": "https://api.example.com/x"}))
+	// Closed by default: the real provider without the notice secret does not turn the charge on.
+	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_ACCESS_TOKEN": "token", "PAYMENTS_WEBHOOK_URL": "https://api.example.com/payments/webhooks/mercadopago"}))
+	require.False(t, real.Available())
+	require.Equal(t, []string{"MERCADOPAGO_WEBHOOK_SECRET"}, real.Missing())
+	// The fake of the E2E needs no secret.
+	require.True(t, configFrom(env(map[string]string{"PAYMENTS_DRIVER": "fake", "FRONTEND_ORIGIN": "http://localhost:5173"})).Available())
+	real = configFrom(env(map[string]string{"FRONTEND_ORIGIN": "https://dev.pedi-track.com", "MERCADOPAGO_WEBHOOK_SECRET": "s", "PAYMENTS_WEBHOOK_URL": "https://api.example.com/x"}))
 	require.Equal(t, []string{"MERCADOPAGO_ACCESS_TOKEN"}, real.Missing())
 }
 

@@ -122,7 +122,9 @@ export function MedicationCard({ consultationId, medication, number, variant, da
           <div aria-hidden="true" className="h-px bg-hint-edge" />
           {day && doses.length === 0 && <p className="text-[15px] text-muted">{DETAIL.noDayDoses}</p>}
           {groups.map((group) => (
-            <ul key={group.key} role="group" aria-label={`${group.label}, ${medication.name}, ${dayName}`} className="flex flex-col">
+            <div key={group.key} role="group" aria-label={`${group.label}, ${medication.name}, ${dayName}`}>
+              {/* The list inside the group: an <li> needs a list parent, and `role="group"` on the <ul> took that away. */}
+              <ul className="flex flex-col">
               {group.doses.map((dose, i) => (
                 <DoseRow
                   medicationName={medication.name}
@@ -135,7 +137,8 @@ export function MedicationCard({ consultationId, medication, number, variant, da
                   variant={variant}
                 />
               ))}
-            </ul>
+              </ul>
+            </div>
           ))}
         </>
       )}

@@ -33,6 +33,9 @@ func NewHandler(service *Service, responder *httpx.Responder) *Handler {
 // research.md), plus room for the rest of the payload.
 const maxRequestBodyBytes = 11 << 20 // 11 MiB
 
+// maxSmallBodyBytes caps the bodies that are a number or two (extend a treatment): nothing in them needs more.
+const maxSmallBodyBytes = 4 << 10 // 4 KiB
+
 type doseResponse struct {
 	ID          string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
 	ScheduledAt string `json:"scheduledAt" example:"2026-01-15T08:00:00Z"`
@@ -960,6 +963,7 @@ func (h *Handler) ExtendTreatment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxSmallBodyBytes)
 	var req extendTreatmentRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusBadRequest, "validation_error", "Malformed JSON body", nil)

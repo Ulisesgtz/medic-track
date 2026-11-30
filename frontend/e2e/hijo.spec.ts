@@ -96,13 +96,13 @@ for (const design of designs) {
       await expect(childChip).toHaveAttribute('aria-pressed', 'true')
 
       await page.goto(`/consultations/${owner.consultationId}`)
-      const tutorChip = page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const tutorChip = page.getByRole('button', { name: /toma de 08:00$/i })
       await expect(tutorChip).toHaveAttribute('aria-pressed', 'true')
       await expect(tutorChip).toContainText('por Mateo')
 
       // The Tutor marks the 16:00 dose; the child sees it marked and cannot undo it.
-      await page.getByRole('button', { name: 'Toma de 16:00', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Toma de 16:00', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await page.getByRole('button', { name: /toma de 16:00$/i }).click()
+      await expect(page.getByRole('button', { name: /toma de 16:00$/i })).toHaveAttribute('aria-pressed', 'true')
       await phone.page.reload()
       const locked = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 16:00', exact: true })
       await expect(locked).toHaveAttribute('aria-pressed', 'true')

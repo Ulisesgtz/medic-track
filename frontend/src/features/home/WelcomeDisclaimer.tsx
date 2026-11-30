@@ -111,7 +111,8 @@ function DisclaimerDialog({ account }: { account: Account }) {
             Antes de empezar
           </h2>
         </div>
-        <div className={`flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto ${desktop ? 'px-8 pt-3.5 pb-2' : 'px-[22px] pt-3 pb-1'}`}>
+        {/* tabIndex: a scrolling region must be reachable with the keyboard (axe: scrollable-region-focusable). */}
+        <div tabIndex={0} className={`flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto ${desktop ? 'px-8 pt-3.5 pb-2' : 'px-[22px] pt-3 pb-1'}`}>
           <p className={para}>
             PediTrack es una bitácora <strong className="text-ink">informativa y de seguimiento</strong>: guarda lo que tu pediatra
             indica y te ayuda a llevar el registro, pero <strong className="text-ink">no sustituye una consulta médica</strong> ni

@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
@@ -479,4 +481,19 @@ func TestHandler_CreateConsultation_PhotoThatIsNotAnImage(t *testing.T) {
 	})
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "photoBase64")
+}
+
+// The extend body is a single number: an oversized one is refused before it is read (400, as every other handler of the
+// package answers when MaxBytesReader trips), not decoded.
+func TestHandler_ExtendTreatment_BodyOverTheCapIsRefused(t *testing.T) {
+	router, _ := routerWithPool(t)
+	body := `{"doses":2,"padding":"` + strings.Repeat("x", 8<<10) + `"}`
+
+	req := httptest.NewRequest(http.MethodPost, "/consultations/"+uuid.NewString()+"/medications/"+uuid.NewString()+"/extend", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	require.Contains(t, rec.Body.String(), "Malformed JSON body")
 }

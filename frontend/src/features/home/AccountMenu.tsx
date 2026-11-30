@@ -94,7 +94,6 @@ export function AccountMenu({ account, variant }: { account: Account; variant: V
       <button
         ref={button}
         type="button"
-        aria-label={HOME.menu}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
@@ -105,8 +104,8 @@ export function AccountMenu({ account, variant }: { account: Account; variant: V
         }
       >
         {sidebar ? (
-          <>
-            <span aria-hidden="true" className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-white">
+          <span aria-hidden="true" className="contents">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-white">
               {initials}
             </span>
             <span className="flex min-w-0 flex-col">
@@ -115,10 +114,12 @@ export function AccountMenu({ account, variant }: { account: Account; variant: V
               </span>
               <span className="text-[12px] text-bright-soft">{planLabel(account)}</span>
             </span>
-          </>
+          </span>
         ) : (
-          initials
+          <span aria-hidden="true">{initials}</span>
         )}
+        {/* The name stays «Menú de cuenta»; an aria-label that left out the visible words failed axe's label-content-name-mismatch. */}
+        <span className="sr-only">{HOME.menu}</span>
       </button>
       {open && (
         <MenuPanel

@@ -29,7 +29,7 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     await expect(main.getByRole('heading', { level: 3, name: 'Tomas de hoy' })).toBeVisible()
     await expect(main.getByRole('heading', { level: 3, name: 'Amoxicilina' })).toBeVisible()
     await expect(main.getByText('c/8 h · 1 día · primera toma 00:00')).toBeVisible()
-    for (const time of ['00:00', '08:00', '16:00']) await expect(main.getByRole('button', { name: `Toma de ${time}` })).toBeVisible()
+    for (const time of ['00:00', '08:00', '16:00']) await expect(main.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') })).toBeVisible()
 
     // The data come after the treatment, folded, with their summary; opening them shows the notes.
     const data = main.getByRole('region', { name: 'Datos de la consulta' })
@@ -49,9 +49,9 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     const { consultationId } = await seedChild(page)
     await page.goto(`/consultations/${consultationId}`)
 
-    await expect(page.getByRole('group', { name: 'Mañana' }).getByRole('button', { name: 'Toma de 08:00' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'Tarde' }).getByRole('button', { name: 'Toma de 16:00' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'Noche' }).getByRole('button', { name: 'Toma de 00:00' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Mañana' }).getByRole('button', { name: /toma de 08:00$/i })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Tarde' }).getByRole('button', { name: /toma de 16:00$/i })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Noche' }).getByRole('button', { name: /toma de 00:00$/i })).toBeVisible()
   })
 
   test('«Ver mes» abre el mes y «Ver semana» vuelve a la semana', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     await expect(page.getByText('0 de 3 tomas')).toBeVisible()
     await expect(bar).toHaveAttribute('aria-valuenow', '0')
 
-    await page.getByRole('button', { name: 'Toma de 16:00' }).click()
+    await page.getByRole('button', { name: /toma de 16:00$/i }).click()
 
     await expect(page.getByText('1 de 3 tomas')).toBeVisible()
     await expect(bar).toHaveAttribute('aria-valuenow', '1')
@@ -83,7 +83,7 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     const { consultationId } = await seedChild(page)
     await page.goto(`/consultations/${consultationId}`)
     // 16:00: never "sin registrar" during its own day (its next dose is at midnight), whatever time the suite runs.
-    const toggle = page.getByRole('button', { name: 'Toma de 16:00' })
+    const toggle = page.getByRole('button', { name: /toma de 16:00$/i })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(toggle).toHaveText('Marcar')
 
@@ -93,12 +93,12 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     await expect(toggle).toHaveClass(/bg-confirmed-soft/)
 
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Toma de 16:00' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: /toma de 16:00$/i })).toHaveAttribute('aria-pressed', 'true')
 
     // The session's own mark is taken back with the same button.
-    await page.getByRole('button', { name: 'Toma de 16:00' }).click()
-    await expect(page.getByRole('button', { name: 'Toma de 16:00' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByRole('button', { name: 'Toma de 16:00' })).toHaveText('Marcar')
+    await page.getByRole('button', { name: /toma de 16:00$/i }).click()
+    await expect(page.getByRole('button', { name: /toma de 16:00$/i })).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: /toma de 16:00$/i })).toHaveText('Marcar')
   })
 
   test('«Ver receta completa» y la miniatura abren la foto en un visor y se cierra con Cerrar o Escape', async ({ page }) => {

@@ -292,6 +292,31 @@ func TestAPI_WithoutASecretTheNoticeIsAcceptedAndTheProviderIsStillAsked(t *test
 	require.Equal(t, "active", status)
 }
 
+// Closed with the real provider: no secret configured means no notice can be valid, so none is accepted (and nothing applied).
+func TestAPI_WithTheRealProviderAndNoSecretNoNoticeIsAcceptedNotEvenASignedOne(t *testing.T) {
+	// The service runs (fake config: the charge is available) while the handler is given the real driver with no secret.
+	a := newAPI(t, fakeConfig, nil)
+	id, pid := a.contract(t)
+	_, err := a.fake.Approve(pid, fixedNow.AddDate(1, 0, 0))
+	require.NoError(t, err)
+	real := fakeConfig
+	real.Driver = payments.DriverMercadoPago
+	r := chi.NewRouter()
+	r.Post("/payments/webhooks/mercadopago", payments.NewHandler(a.svc, httpx.NewResponder(a.logs), real).Webhook)
+	a.router = r
+
+	for name, headers := range map[string]map[string]string{
+		"unsigned":                nil,
+		"signed with some secret": signed(webhookSecret, pid, "req-1", fixedNow),
+	} {
+		code, raw := a.notice(t, "subscription_preapproval", pid, headers)
+		require.Equal(t, http.StatusUnauthorized, code, name)
+		require.Contains(t, raw, "invalid_signature", name)
+	}
+	status, _ := a.subOf(t, id)
+	require.Equal(t, "pending", status, "nothing was applied")
+}
+
 func TestAPI_ANoticeWhoseIdAndTopicComeInTheBody(t *testing.T) {
 	a := newAPI(t, fakeConfig, nil)
 	id, pid := a.contract(t)

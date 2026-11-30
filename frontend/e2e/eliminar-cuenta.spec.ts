@@ -85,7 +85,7 @@ for (const design of designs) {
 
       // The Tutor still marks a dose.
       await guest.page.goto(`/consultations/${owner.consultationId}`)
-      const chip = guest.page.getByRole('button', { name: 'Toma de 08:00', exact: true })
+      const chip = guest.page.getByRole('button', { name: /toma de 08:00$/i })
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
 

@@ -61,7 +61,7 @@ for (const design of designs) {
       await allowClerkOn(page)
       const owner = await seedChild(page)
       await page.goto(`/consultations/${owner.consultationId}`)
-      await page.getByRole('link', { name: 'Agregar Amoxicilina al botiquín' }).click()
+      await page.getByRole('link', { name: 'Agregar al botiquín: Amoxicilina' }).click()
       await expect(page.getByText('Desde la consulta del')).toBeVisible()
       await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Amoxicilina')
       await page.getByLabel('Cantidad').fill('1')

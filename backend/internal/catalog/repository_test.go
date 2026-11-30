@@ -270,6 +270,6 @@ func TestRepository_ListActivityTypes_IncludesTheRetired(t *testing.T) {
 	types, err := repo.ListActivityTypes(ctx)
 
 	require.NoError(t, err)
-	last := types[len(types)-1]
-	require.Equal(t, catalog.ActivityType{Code: retired, Name: "Retirada", Active: false}, last)
+	// Searched by code, not taken as the last one: a leftover row of an interrupted run on a shared database may sort after it.
+	require.Contains(t, types, catalog.ActivityType{Code: retired, Name: "Retirada", Active: false})
 }

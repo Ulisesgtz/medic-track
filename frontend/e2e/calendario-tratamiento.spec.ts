@@ -96,11 +96,11 @@ for (const design of designs) {
       await cal.getByRole('button', { name: new RegExp(`^${longDay(day)} · 1 Amoxicilina \\(sin dar\\), fin de 2 Paracetamol`) }).click()
 
       await expect(page.getByRole('heading', { name: `Tomas del ${longDay(day)}` })).toBeVisible()
-      await expect(amoxicilina.getByRole('button', { name: /^Toma de/ })).toHaveCount(3)
-      await expect(paracetamol.getByRole('button', { name: /^Toma de/ })).toHaveCount(3)
+      await expect(amoxicilina.getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(3)
+      await expect(paracetamol.getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(3)
       await expect(page.getByText('0 de 21 tomas')).toBeVisible()
 
-      const dose = amoxicilina.getByRole('button', { name: 'Toma de 08:00' })
+      const dose = amoxicilina.getByRole('button', { name: /toma de 08:00$/i })
       await dose.click()
 
       await expect(dose).toHaveAttribute('aria-pressed', 'true')
@@ -118,7 +118,7 @@ for (const design of designs) {
       await cal.getByRole('button', { name: new RegExp(`^${longDay(day)} · 1 Amoxicilina`) }).click()
 
       await expect(page.getByRole('article').filter({ hasText: 'Paracetamol' }).getByText('Este día no tiene tomas.')).toBeVisible()
-      await expect(page.getByRole('article').filter({ hasText: 'Amoxicilina' }).getByRole('button', { name: /^Toma de/ })).toHaveCount(3)
+      await expect(page.getByRole('article').filter({ hasText: 'Amoxicilina' }).getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(3)
     })
 
     test('un día fuera del tratamiento dice que no hay tomas', async ({ page }) => {

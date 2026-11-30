@@ -168,7 +168,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     expect(screen.queryByRole('list', { name: 'Tomas del día' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Tomas de/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Toma de|, 08:00$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /toma de \d\d:\d\d$|, 08:00$/i })).not.toBeInTheDocument()
   })
 
   it('a day outside every range can be chosen too (the cards then say there are no doses)', async () => {

@@ -159,7 +159,7 @@ describe('AddToCabinetLink', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    const link = screen.getByRole('link', { name: 'Agregar Amoxicilina al botiquín' })
+    const link = screen.getByRole('link', { name: 'Agregar al botiquín: Amoxicilina' })
     expect(link).toHaveAttribute('href', '/botiquin/nuevo')
     await userEvent.setup().click(link)
     expect(screen.getByText('FORM')).toBeInTheDocument()

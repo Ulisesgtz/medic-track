@@ -34,14 +34,14 @@ for (const design of designs) {
       const { consultationId } = await seedNoonConsultation(page)
       await page.goto(`/consultations/${consultationId}`)
 
-      const old = page.getByRole('button', { name: 'Toma de 00:00' })
+      const old = page.getByRole('button', { name: /toma de 00:00$/i })
       // specs/056: each dose is a row — «sin registrar» dashed (never amber), «por marcar» amber, and the toggle «Marcar».
       await expect(old).toHaveAccessibleDescription('Sin registrar')
       await expect(old).toHaveText('Marcar')
       const rows = page.getByRole('listitem')
       await expect(rows.filter({ has: old }).getByText('sin registrar', { exact: true })).toHaveClass(/border-dashed/)
-      await expect(rows.filter({ has: page.getByRole('button', { name: 'Toma de 08:00' }) }).getByText('por marcar', { exact: true })).toHaveClass(/bg-pending-soft/)
-      await expect(rows.filter({ has: page.getByRole('button', { name: 'Toma de 16:00' }) }).getByText('por marcar', { exact: true })).toHaveCount(0)
+      await expect(rows.filter({ has: page.getByRole('button', { name: /toma de 08:00$/i }) }).getByText('por marcar', { exact: true })).toHaveClass(/bg-pending-soft/)
+      await expect(rows.filter({ has: page.getByRole('button', { name: /toma de 16:00$/i }) }).getByText('por marcar', { exact: true })).toHaveCount(0)
 
       // specs/014: the dose "sin registrar" is told apart in the progress and does not count.
       await expect(page.getByText('0 de 3 tomas · 1 sin registrar')).toBeVisible()

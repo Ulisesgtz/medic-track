@@ -444,7 +444,7 @@ func (p *payerSpy) CreateSubscription(ctx context.Context, req payments.CreateRe
 func TestSubscribe_TheTestPayerEmailReplacesTheAccountsOnlyWhenItIsConfiguredAndNotWithTheFake(t *testing.T) {
 	pool := testPool(t)
 	repo := newRepo(t, pool)
-	real := payments.Config{Driver: payments.DriverMercadoPago, AccessToken: "t", WebhookURL: "https://api.example.com/hook", FrontendOrigin: "https://dev.example.com", GraceDays: 7, PriceMXN: 499}
+	real := payments.Config{Driver: payments.DriverMercadoPago, AccessToken: "t", WebhookSecret: "s", WebhookURL: "https://api.example.com/hook", FrontendOrigin: "https://dev.example.com", GraceDays: 7, PriceMXN: 499}
 
 	// Without the variable: the account's own e-mail goes to the provider.
 	id := newAccount(t, pool, "Ana", account.PlanFree)

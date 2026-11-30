@@ -55,7 +55,7 @@ for (const design of designs) {
       await expect(page.getByText('c/8 h · 3 días · primera toma 08:00')).toBeVisible()
 
       // The treatment spans 3 days: the other days are reached through the treatment calendar (specs/019).
-      const chips = page.getByRole('button', { name: /^Toma de / })
+      const chips = page.getByRole('button', { name: /toma de \d\d:\d\d$/i })
       await expect(chips.first()).toBeVisible()
       await expect(page.getByRole('region', { name: 'Calendario del tratamiento' })).toBeVisible()
 
@@ -138,7 +138,7 @@ for (const design of designs) {
       await page.getByRole('button', { name: 'Guardar consulta' }).click()
       await expect(page).toHaveURL(/\/consultations\/(?!new)/)
       // With its start time, the doses exist: every chip of the schedule is there.
-      await expect(page.getByRole('button', { name: /^Toma de / }).first()).toBeVisible()
+      await expect(page.getByRole('button', { name: /toma de \d\d:\d\d$/i }).first()).toBeVisible()
     })
 
     test('agregar y quitar medicamentos', async ({ page }) => {
