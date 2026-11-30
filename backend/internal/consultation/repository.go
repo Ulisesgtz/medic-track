@@ -10,12 +10,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 )
 
 // Repository persists Consultation, Medication and Dose records.
 type Repository struct {
 	pool *pgxpool.Pool
+	// photos keeps the photos in the bucket (specs/084); nil keeps them in the database.
+	photos *photos.Service
 	// now is the clock each dose's Status is read with (specs/013): the server's, so every device sees the same.
 	now func() time.Time
 }
@@ -23,6 +26,12 @@ type Repository struct {
 // NewRepository creates a consultation Repository backed by the given pool.
 func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool, now: time.Now}
+}
+
+// WithPhotos makes the repository read photos from the bucket as well as from the database (specs/084).
+func (r *Repository) WithPhotos(p *photos.Service) *Repository {
+	r.photos = p
+	return r
 }
 
 // querier is satisfied by both *pgxpool.Pool and pgx.Tx, so helpers like
@@ -243,15 +252,22 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 	if err := checkPhotoCap(ctx, tx, c.AccountID, c); err != nil {
 		return err
 	}
-	if c.Photo == nil {
-		c.Photo = []byte{} // the column is NOT NULL: "no photo" is an empty one
+	stored := c.Photo
+	if stored == nil || c.PhotoRef != nil {
+		stored = []byte{} // the column is NOT NULL: "no photo", or one that lives in the bucket, is an empty one
+	}
+	var object, kind *string
+	var size *int
+	if ref := c.PhotoRef; ref != nil {
+		object, size, kind = &ref.Object, &ref.Size, &ref.Type
 	}
 	err := tx.QueryRow(ctx, `
-		INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, notes, record_only, utc_offset_minutes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, notes, record_only, utc_offset_minutes,
+		                           photo_object, photo_size, photo_type)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING id, created_at
-	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.ConsultDate, c.Photo, c.Notes, c.RecordOnly,
-		offsetMinutes(c.ScheduleLocation, c.ConsultDate),
+	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.ConsultDate, stored, c.Notes, c.RecordOnly,
+		offsetMinutes(c.ScheduleLocation, c.ConsultDate), object, size, kind,
 	).Scan(&c.ID, &c.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("inserting consultation: %w", err)
@@ -388,15 +404,15 @@ func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string,
 func checkPhotoCap(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, c *Consultation) error {
 	var kept int
 	err := tx.QueryRow(ctx, `
-		SELECT count(*) FROM consultations co WHERE co.account_id = $1 AND octet_length(co.photo) > 0
+		SELECT count(*) FROM consultations co WHERE co.account_id = $1 AND `+photos.HasPhotoSQL("co")+`
 	`, accountID).Scan(&kept)
 	if err != nil {
 		return fmt.Errorf("counting the account's photos: %w", err)
 	}
 	switch {
-	case len(c.Photo) > 0 && kept >= MaxPhotosPerAccount:
+	case c.hasPhotoInput() && kept >= MaxPhotosPerAccount:
 		return ErrPhotoLimit
-	case len(c.Photo) == 0 && kept < MaxPhotosPerAccount:
+	case !c.hasPhotoInput() && kept < MaxPhotosPerAccount:
 		return ValidationErrors{{Field: "photoBase64", Message: "prescription photo is required"}}
 	}
 	return nil
@@ -460,16 +476,28 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	if !withPhoto {
 		photo = "''::bytea"
 	}
+	var stored storedPhoto
 	err := r.pool.QueryRow(ctx, `
 		SELECT coalesce(child_id, '00000000-0000-0000-0000-000000000000'::uuid), account_id, doctor_name, consult_date, `+photo+`,
-		       notes, created_at, record_only, edited_at, (SELECT first_name FROM accounts WHERE id = edited_by_account_id)
+		       notes, created_at, record_only, edited_at, (SELECT first_name FROM accounts WHERE id = edited_by_account_id),
+		       photo_object, photo_size, photo_type
 		FROM consultations WHERE id = $1
-	`, id).Scan(&c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Photo, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.EditedAt, &c.EditedBy)
+	`, id).Scan(&c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Photo, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.EditedAt, &c.EditedBy,
+		&stored.object, &stored.size, &stored.kind)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrConsultationNotFound
 		}
 		return nil, fmt.Errorf("querying consultation: %w", err)
+	}
+	if ref := stored.ref(); ref != nil {
+		c.PhotoRef = ref
+		if withPhoto {
+			// A photo in the bucket that cannot be fetched is not a failure of the detail: it goes out without it, and says so.
+			if c.Photo, err = r.photos.Load(ctx, *ref); err != nil {
+				c.Photo, c.PhotoUnavailable = nil, true
+			}
+		}
 	}
 
 	if c.Symptoms, err = symptomsOf(ctx, r.pool, id); err != nil {

@@ -15,6 +15,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Handler exposes the consultation HTTP endpoints.
@@ -126,7 +127,9 @@ type consultationDetailResponse struct {
 	DoctorName  string `json:"doctorName" example:"Dra. López"`
 	ConsultDate string `json:"consultDate" example:"2026-01-15"`
 	PhotoBase64 string `json:"photoBase64"`
-	Notes       string `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
+	// PhotoUnavailable is true when the photo is saved but could not be fetched this time (specs/084); photoBase64 is empty.
+	PhotoUnavailable bool   `json:"photoUnavailable,omitempty" example:"false"`
+	Notes            string `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
 	// Symptoms are the marked symptoms in catalog order, retired ones included.
 	Symptoms    []catalog.SymptomResponse `json:"symptoms"`
 	Medications []medicationResponse      `json:"medications"`
@@ -550,6 +553,8 @@ func (h *Handler) writeCreateConsultationError(ctx context.Context, w http.Respo
 		}}, "One or more fields are invalid"), nil)
 	case errors.As(err, &planErr):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, planLimitBody(planErr.Reason), nil)
+	case errors.Is(err, photos.ErrStorageUnavailable):
+		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), nil)
 	case errors.Is(err, ErrPhotoLimit):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error":   "photo_limit_exceeded",
@@ -1069,18 +1074,19 @@ func toConsultationDetailResponse(c *Consultation, actor uuid.UUID) consultation
 		symptoms = append(symptoms, catalog.NewSymptomResponse(sym))
 	}
 	return consultationDetailResponse{
-		ID:          c.ID.String(),
-		ChildID:     childIDOf(c),
-		AccountID:   c.AccountID.String(),
-		DoctorName:  c.DoctorName,
-		ConsultDate: c.ConsultDate.Format("2006-01-02"),
-		PhotoBase64: base64.StdEncoding.EncodeToString(c.Photo),
-		Notes:       c.Notes,
-		Symptoms:    symptoms,
-		Medications: medications,
-		RecordOnly:  c.RecordOnly,
-		CreatedAt:   c.CreatedAt.UTC().Format(time.RFC3339Nano),
-		Edited:      toEditedResponse(c),
+		ID:               c.ID.String(),
+		ChildID:          childIDOf(c),
+		AccountID:        c.AccountID.String(),
+		DoctorName:       c.DoctorName,
+		ConsultDate:      c.ConsultDate.Format("2006-01-02"),
+		PhotoBase64:      base64.StdEncoding.EncodeToString(c.Photo),
+		PhotoUnavailable: c.PhotoUnavailable,
+		Notes:            c.Notes,
+		Symptoms:         symptoms,
+		Medications:      medications,
+		RecordOnly:       c.RecordOnly,
+		CreatedAt:        c.CreatedAt.UTC().Format(time.RFC3339Nano),
+		Edited:           toEditedResponse(c),
 	}
 }
 
