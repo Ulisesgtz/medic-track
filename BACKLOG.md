@@ -41,6 +41,34 @@ hizo en la spec 051.
 - **Aprobar las desviaciones del mock de Familia** (spec 032): la lista está en `specs/032-compartir-con-familia/familia-mock-desviaciones.md`.
 - **Aprobar las desviaciones del mock de unir hijos** (spec 074): la lista está en `specs/074-unir-hijo-duplicado/referencia/desviaciones.md`.
 
+## Lanzamiento a producción (pendiente, anotado 2026-11-29)
+
+Lo que falta para salir a producción, reunido el 2026-11-29. La revisión final (seguridad, `govulncheck` y `axe` en las E2E)
+se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda pendiente.
+
+**Código**
+- **Migraciones automáticas**: el API aplica las migraciones al arrancar (o revisa el esquema y se niega a arrancar si falta
+  una) y un paso del CI avisa en el PR que agrega una migración. Detalle en «Despliegue» › «Proteger el orden migración → despliegue».
+- **Rotar las llaves de DEV** que se mostraron en un chat (Postgres, `CLERK_SECRET_KEY`, `VAPID_*`, `REMINDER_ACTION_SECRET`,
+  `OPS_API_KEY`); las de producción se generan nuevas.
+- **`LANZAMIENTO.md`**: una sola lista ordenada, con casillas, para el día del lanzamiento.
+
+**Configuración del dueño** (pasos en `DEPLOY.md`, «Qué falta para producción» y «Sitio público y producción»)
+- Railway de producción: proyecto aparte con su Postgres, `FRONTEND_ORIGIN`, `CLERK_AUTHORIZED_PARTIES`,
+  `PAYMENTS_WEBHOOK_URL` y claves VAPID nuevas.
+- Clerk de producción (`pk_live_`/`sk_live_`) con Google OAuth propio para `app.pedi-track.com`.
+- Mercado Pago: el webhook de producción.
+- Respaldos: en DEV la comprobación semanal, la restauración de prueba (`RESTAURAR-PRUEBA.local.md`, solo en el equipo del
+  dueño), `BACKUPS_ENABLED=true` y borrar la base `peditrack-backups`; luego producción con `BACKUP_ENV=prod` (`RESPALDOS.md`).
+- Sitio y dominio: Pages `peditrack-site`, `app.pedi-track.com`, DNS y la regla de `www`, Better Stack y Search Console.
+- Merge `develop → master` (es lo que despliega).
+
+**Legal**
+- Actualizar el aviso de privacidad con lo que dejaron pendiente las specs 046, 047, 058, 067, 069 (R2), 070, 072 y 082.
+- Completar los corchetes `[ ]` de `legal/*.md` y la revisión del abogado (`legal/estado.json`).
+- Verificación de exención de COFEPRIS y registro de marca en el IMPI (ver «Producto / Legal»).
+- Aprobar las desviaciones de los mocks (arriba).
+
 ## Próximo a trabajar (decidido 2026-09-28)
 
 El usuario va a empezar con estos. Propuesta de agrupación en specs: **A** (síntomas y notas, independiente — hecho) y **B**
