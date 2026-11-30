@@ -1,4 +1,4 @@
-package backup
+package objectstore
 
 import (
 	"bytes"
@@ -21,10 +21,11 @@ import (
 
 // fakeS3 is the smallest S3 the client needs: multipart upload, get/head, list (v2) and delete, all in one bucket.
 type fakeS3 struct {
-	mu      sync.Mutex
-	objects map[string][]byte
-	parts   map[string]map[int][]byte
-	failAll bool
+	mu       sync.Mutex
+	objects  map[string][]byte
+	parts    map[string]map[int][]byte
+	failAll  bool
+	failNext int // the next N requests answer 500
 }
 
 func newFakeS3() *fakeS3 {
@@ -34,6 +35,11 @@ func newFakeS3() *fakeS3 {
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.failNext > 0 {
+		f.failNext--
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	if f.failAll {
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = io.WriteString(w, `<Error><Code>InternalError</Code><Message>boom</Message></Error>`)
@@ -122,53 +128,68 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func fakeStore(t *testing.T) (*R2Store, *fakeS3) {
+func fakeStore(t *testing.T) (*R2, *fakeS3) {
 	t.Helper()
 	fake := newFakeS3()
 	srv := httptest.NewTLSServer(fake)
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
-	s, err := newS3Store(u.Host, "AK", "SK", "peditrack-backups", srv.Client().Transport)
+	s, err := newS3(u.Host, "AK", "SK", "peditrack-backups", RetryPolicy{Tries: 3, Wait: time.Millisecond}, srv.Client().Transport)
 	require.NoError(t, err)
-	s.wait = time.Millisecond
 	return s, fake
 }
 
-func TestR2Store_PutGetListDelete(t *testing.T) {
+func put(t *testing.T, s Store, key, body string) {
+	t.Helper()
+	require.NoError(t, s.Put(context.Background(), key, strings.NewReader(body), int64(len(body))))
+}
+
+func TestR2_PutGetStatListDelete(t *testing.T) {
 	s, fake := fakeStore(t)
 	ctx := context.Background()
 
-	size, err := s.Put(ctx, "dev/2026-11-12T090000Z.dump.age", "dev", strings.NewReader("age-encryption.org/v1 …"))
-	require.NoError(t, err)
-	require.EqualValues(t, len("age-encryption.org/v1 …"), size)
-	_, err = s.Put(ctx, "prod/2026-11-12T090000Z.dump.age", "prod", strings.NewReader("p"))
-	require.NoError(t, err)
+	put(t, s, "dev/a", "age-encryption.org/v1 …")
+	require.NoError(t, s.Put(ctx, "dev/streamed", strings.NewReader("streamed"), -1, WithMetadata(map[string]string{"env": "dev"})))
+	put(t, s, "prod/b", "p")
 
 	list, err := s.List(ctx, "dev/")
 	require.NoError(t, err)
-	require.Equal(t, []Object{{Key: "dev/2026-11-12T090000Z.dump.age", Size: size}}, list)
+	require.Equal(t, []Object{{Key: "dev/a", Size: int64(len("age-encryption.org/v1 …"))}, {Key: "dev/streamed", Size: 8}}, list)
 
-	r, err := s.Get(ctx, "dev/2026-11-12T090000Z.dump.age")
+	info, err := s.Stat(ctx, "dev/streamed")
+	require.NoError(t, err)
+	require.EqualValues(t, 8, info.Size)
+	_, err = s.Stat(ctx, "dev/none")
+	require.ErrorIs(t, err, ErrNotFound)
+
+	r, err := s.Get(ctx, "dev/a")
 	require.NoError(t, err)
 	b, _ := io.ReadAll(r)
 	_ = r.Close()
 	require.Equal(t, "age-encryption.org/v1 …", string(b))
 
 	_, err = s.Get(ctx, "dev/none")
-	require.Error(t, err)
+	require.ErrorIs(t, err, ErrNotFound)
 
-	require.NoError(t, s.Delete(ctx, "dev/2026-11-12T090000Z.dump.age"))
+	require.NoError(t, s.Delete(ctx, "dev/a"))
+	require.NoError(t, s.Delete(ctx, "dev/streamed"))
 	list, err = s.List(ctx, "dev/")
 	require.NoError(t, err)
 	require.Empty(t, list)
 
 	fake.failAll = true
-	_, err = s.Put(ctx, "dev/x", "dev", strings.NewReader("x"))
+	err = s.Put(ctx, "dev/x", strings.NewReader("x"), 1)
 	require.Error(t, err)
 	require.NotContains(t, err.Error(), "boom", "the storage's own text never comes back")
 	_, err = s.List(ctx, "")
 	require.Error(t, err)
 	require.Error(t, s.Delete(ctx, "dev/x"))
+	_, err = s.Stat(ctx, "dev/x")
+	require.Error(t, err)
+	require.NotErrorIs(t, err, ErrNotFound, "a storage failure is not a missing object")
+	_, err = s.Get(ctx, "dev/x")
+	require.Error(t, err)
+	require.NotErrorIs(t, err, ErrNotFound)
 }
 
 func TestSleepCtx(t *testing.T) {
@@ -178,12 +199,106 @@ func TestSleepCtx(t *testing.T) {
 	require.False(t, sleepCtx(ctx, time.Hour))
 }
 
-func TestR2Store_GetGivesUpWhenCanceled(t *testing.T) {
-	s, _ := fakeStore(t)
-	s.wait = time.Hour
+func TestR2_GetGivesUpWhenCanceled(t *testing.T) {
+	s, fake := fakeStore(t)
+	fake.failAll = true
+	s.policy.Wait = time.Hour
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := s.Get(ctx, "dev/none")
 	require.Error(t, err)
 	require.False(t, errors.Is(err, context.Canceled), "a fixed message, not the client's error")
 }
+
+func TestR2_RetriesADownloadThatFailedOnce(t *testing.T) {
+	s, fake := fakeStore(t)
+	put(t, s, "p/x", "hello")
+	fake.failNext = 1
+	r, err := s.Get(context.Background(), "p/x")
+	require.NoError(t, err)
+	_ = r.Close()
+}
+
+func TestR2Endpoint(t *testing.T) {
+	require.Equal(t, "acc.r2.cloudflarestorage.com", R2Endpoint("acc"))
+	s, err := NewR2("acc", "AK", "SK", "bucket", RetryPolicy{})
+	require.NoError(t, err)
+	require.Equal(t, 1, s.policy.Tries, "at least one try")
+}
+
+func TestCopy(t *testing.T) {
+	ctx := context.Background()
+	src, dst := NewMemoryStore(), NewMemoryStore()
+	src.SetObject("p/a", []byte("sealed"))
+	require.NoError(t, Copy(ctx, dst, src, "p/a", "photos/dev/p/a"))
+	b, ok := dst.Bytes("photos/dev/p/a")
+	require.True(t, ok)
+	require.Equal(t, "sealed", string(b))
+	require.ErrorIs(t, Copy(ctx, dst, src, "p/none", "x"), ErrNotFound)
+	src.FailGet = errors.New("boom")
+	require.Error(t, Copy(ctx, dst, src, "p/a", "y"))
+	src.FailGet = nil
+	dst.FailPut = errors.New("boom")
+	require.Error(t, Copy(ctx, dst, src, "p/a", "z"))
+}
+
+func TestMemoryStore(t *testing.T) {
+	ctx := context.Background()
+	m := NewMemoryStore()
+	put(t, m, "dev/a", "abc")
+	m.SetObject("prod/b", []byte("x"))
+	list, err := m.List(ctx, "dev/")
+	require.NoError(t, err)
+	require.Equal(t, []Object{{Key: "dev/a", Size: 3}}, list)
+	info, err := m.Stat(ctx, "dev/a")
+	require.NoError(t, err)
+	require.EqualValues(t, 3, info.Size)
+	_, err = m.Stat(ctx, "nope")
+	require.ErrorIs(t, err, ErrNotFound)
+	r, err := m.Get(ctx, "dev/a")
+	require.NoError(t, err)
+	b, _ := io.ReadAll(r)
+	require.Equal(t, "abc", string(b))
+	_, err = m.Get(ctx, "nope")
+	require.ErrorIs(t, err, ErrNotFound)
+	require.NoError(t, m.Delete(ctx, "dev/a"))
+	_, ok := m.Bytes("dev/a")
+	require.False(t, ok)
+
+	boom := errors.New("boom")
+	m.FailPut, m.FailGet, m.FailStat, m.FailList, m.FailDelete = boom, boom, boom, boom, boom
+	require.ErrorIs(t, m.Put(ctx, "dev/c", strings.NewReader("abc"), 3), boom)
+	_, ok = m.Bytes("dev/c")
+	require.False(t, ok, "a failed upload leaves nothing")
+	_, err = m.Get(ctx, "prod/b")
+	require.ErrorIs(t, err, boom)
+	_, err = m.Stat(ctx, "prod/b")
+	require.ErrorIs(t, err, boom)
+	_, err = m.List(ctx, "")
+	require.ErrorIs(t, err, boom)
+	require.ErrorIs(t, m.Delete(ctx, "prod/b"), boom)
+	require.Error(t, m.Put(ctx, "dev/d", errReader{}, 3))
+}
+
+func TestMemoryStore_Down(t *testing.T) {
+	ctx := context.Background()
+	m := NewMemoryStore()
+	put(t, m, "a", "x")
+	m.SetDown(true)
+	require.True(t, m.IsDown())
+	require.ErrorIs(t, m.Put(ctx, "b", strings.NewReader("x"), 1), ErrDown)
+	_, err := m.Get(ctx, "a")
+	require.ErrorIs(t, err, ErrDown)
+	_, err = m.Stat(ctx, "a")
+	require.ErrorIs(t, err, ErrDown)
+	_, err = m.List(ctx, "")
+	require.ErrorIs(t, err, ErrDown)
+	require.ErrorIs(t, m.Delete(ctx, "a"), ErrDown)
+	m.SetDown(false)
+	_, err = m.Get(ctx, "a")
+	require.NoError(t, err)
+}
+
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }

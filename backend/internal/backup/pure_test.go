@@ -2,7 +2,6 @@ package backup
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"io"
 	"strings"
@@ -245,52 +244,11 @@ func TestIsCheckDay(t *testing.T) {
 	require.False(t, IsCheckDay(time.Date(2026, 11, 16, 2, 0, 0, 0, time.UTC), 1))
 }
 
-func TestMemoryStore(t *testing.T) {
-	ctx := context.Background()
-	m := NewMemoryStore()
-	n, err := m.Put(ctx, "dev/a", "dev", strings.NewReader("abc"))
-	require.NoError(t, err)
-	require.EqualValues(t, 3, n)
-	m.SetObject("prod/b", []byte("x"))
-	list, err := m.List(ctx, "dev/")
-	require.NoError(t, err)
-	require.Equal(t, []Object{{Key: "dev/a", Size: 3}}, list)
-	r, err := m.Get(ctx, "dev/a")
-	require.NoError(t, err)
-	b, _ := io.ReadAll(r)
-	require.Equal(t, "abc", string(b))
-	_, err = m.Get(ctx, "nope")
-	require.ErrorIs(t, err, ErrNotFound)
-	require.NoError(t, m.Delete(ctx, "dev/a"))
-	_, ok := m.Bytes("dev/a")
-	require.False(t, ok)
-
-	boom := errors.New("boom")
-	m.FailPut, m.FailGet, m.FailList, m.FailDelete = boom, boom, boom, boom
-	_, err = m.Put(ctx, "dev/c", "dev", strings.NewReader("abc"))
-	require.ErrorIs(t, err, boom)
-	_, ok = m.Bytes("dev/c")
-	require.False(t, ok, "a failed upload leaves nothing")
-	_, err = m.Get(ctx, "prod/b")
-	require.ErrorIs(t, err, boom)
-	_, err = m.List(ctx, "")
-	require.ErrorIs(t, err, boom)
-	require.ErrorIs(t, m.Delete(ctx, "prod/b"), boom)
-	_, err = m.Put(ctx, "dev/d", "dev", iotestErrReader{})
-	require.Error(t, err)
-}
-
-type iotestErrReader struct{}
-
-func (iotestErrReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }
-
-func TestR2Endpoint(t *testing.T) {
-	require.Equal(t, "acc.r2.cloudflarestorage.com", R2Endpoint("acc"))
+func TestNewR2Store(t *testing.T) {
 	cfg, err := LoadConfig(env(validVars(t)))
 	require.NoError(t, err)
-	s, err := NewR2Store(cfg)
+	_, err = NewR2Store(cfg)
 	require.NoError(t, err)
-	require.Equal(t, DefaultBucket, s.bucket)
 }
 
 func TestStepError(t *testing.T) {

@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 )
 
 // --- fakes
@@ -194,7 +196,7 @@ func lockOK(context.Context) (func(), bool, error) { return func() {}, true, nil
 type harness struct {
 	svc      *Service
 	runs     *fakeRuns
-	store    *MemoryStore
+	store    *objectstore.MemoryStore
 	dumper   *fakeDumper
 	restorer *fakeRestorer
 	rec      *recorder
@@ -210,7 +212,7 @@ func newHarness(t *testing.T) *harness {
 	counts := map[string]int64{"accounts": 3, "doses": 40}
 	h := &harness{
 		runs:     newFakeRuns(),
-		store:    NewMemoryStore(),
+		store:    objectstore.NewMemoryStore(),
 		dumper:   &fakeDumper{content: "PGDMP… Mateo amoxicilina", counts: counts},
 		restorer: &fakeRestorer{got: map[string]int64{"accounts": 3, "doses": 40}},
 		rec:      &recorder{},

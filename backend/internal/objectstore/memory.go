@@ -1,20 +1,26 @@
-package backup
+package objectstore
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"sort"
 	"strings"
 	"sync"
 )
 
-// MemoryStore keeps the copies in memory: for tests and the local integration run. Like R2, a failed upload leaves nothing.
+// ErrDown is what a MemoryStore answers while it is set down.
+var ErrDown = errors.New("storage is down")
+
+// MemoryStore keeps the objects in memory: for tests, the local integration run and PHOTOS_DRIVER=memory. Like R2, a failed
+// upload leaves nothing.
 type MemoryStore struct {
 	mu      sync.Mutex
 	objects map[string][]byte
-	// FailPut, FailGet, FailList and FailDelete make the next calls fail (tests).
-	FailPut, FailGet, FailList, FailDelete error
+	down    bool
+	// FailPut, FailGet, FailStat, FailList and FailDelete make the next calls fail (tests).
+	FailPut, FailGet, FailStat, FailList, FailDelete error
 }
 
 // NewMemoryStore is an empty store.
@@ -22,21 +28,41 @@ func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{objects: map[string][]byte{}}
 }
 
-func (m *MemoryStore) Put(_ context.Context, key, _ string, r io.Reader) (int64, error) {
+// SetDown makes every call fail (true) or work again (false): the "storage down" of the tests.
+func (m *MemoryStore) SetDown(down bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.down = down
+}
+
+// IsDown tells whether the store is set down.
+func (m *MemoryStore) IsDown() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.down
+}
+
+func (m *MemoryStore) Put(_ context.Context, key string, r io.Reader, _ int64, _ ...PutOption) error {
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return 0, err
+		return err
+	}
+	if m.IsDown() {
+		return ErrDown
 	}
 	if m.FailPut != nil {
-		return 0, m.FailPut
+		return m.FailPut
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.objects[key] = data
-	return int64(len(data)), nil
+	return nil
 }
 
 func (m *MemoryStore) Get(_ context.Context, key string) (io.ReadCloser, error) {
+	if m.IsDown() {
+		return nil, ErrDown
+	}
 	if m.FailGet != nil {
 		return nil, m.FailGet
 	}
@@ -49,7 +75,26 @@ func (m *MemoryStore) Get(_ context.Context, key string) (io.ReadCloser, error) 
 	return io.NopCloser(bytes.NewReader(data)), nil
 }
 
+func (m *MemoryStore) Stat(_ context.Context, key string) (Object, error) {
+	if m.IsDown() {
+		return Object{}, ErrDown
+	}
+	if m.FailStat != nil {
+		return Object{}, m.FailStat
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	data, ok := m.objects[key]
+	if !ok {
+		return Object{}, ErrNotFound
+	}
+	return Object{Key: key, Size: int64(len(data))}, nil
+}
+
 func (m *MemoryStore) List(_ context.Context, prefix string) ([]Object, error) {
+	if m.IsDown() {
+		return nil, ErrDown
+	}
 	if m.FailList != nil {
 		return nil, m.FailList
 	}
@@ -66,6 +111,9 @@ func (m *MemoryStore) List(_ context.Context, prefix string) ([]Object, error) {
 }
 
 func (m *MemoryStore) Delete(_ context.Context, key string) error {
+	if m.IsDown() {
+		return ErrDown
+	}
 	if m.FailDelete != nil {
 		return m.FailDelete
 	}

@@ -9,6 +9,8 @@ import (
 
 	"filippo.io/age"
 	"github.com/google/uuid"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 )
 
 // Runs is what the service needs of backup_runs (*Repository).
@@ -31,7 +33,7 @@ type Service struct {
 	Recipients []age.Recipient
 	Check      age.Identity
 	Runs       Runs
-	Store      Store
+	Store      objectstore.Store
 	Dumper     Dumper
 	Restorer   Restorer
 	Reporter   *Reporter
@@ -112,7 +114,8 @@ func (s *Service) RunBackup(ctx context.Context) (*Result, error) {
 	}()
 
 	src := &sourceReader{r: pr}
-	size, putErr := s.Store.Put(ctx, key, s.Env, src)
+	putErr := s.Store.Put(ctx, key, src, -1, objectstore.WithMetadata(map[string]string{"env": s.Env}))
+	size := src.n
 	_ = pr.CloseWithError(errors.New("upload ended"))
 	out := <-done
 
@@ -314,10 +317,12 @@ func (s *Service) newestObject(ctx context.Context) (string, error) {
 type sourceReader struct {
 	r      io.Reader
 	failed bool
+	n      int64 // bytes read: the size of the copy
 }
 
 func (s *sourceReader) Read(p []byte) (int, error) {
 	n, err := s.r.Read(p)
+	s.n += int64(n)
 	if err != nil && !errors.Is(err, io.EOF) {
 		s.failed = true
 	}

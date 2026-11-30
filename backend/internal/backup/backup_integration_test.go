@@ -17,6 +17,8 @@ import (
 
 	"filippo.io/age"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 )
 
 func TestIntegration_BackupAndRestoreForReal(t *testing.T) {
@@ -27,7 +29,7 @@ func TestIntegration_BackupAndRestoreForReal(t *testing.T) {
 	require.NoError(t, err)
 	check, err := age.GenerateX25519Identity()
 	require.NoError(t, err)
-	store := NewMemoryStore()
+	store := objectstore.NewMemoryStore()
 	tmp := t.TempDir()
 	rec := &recorder{}
 
