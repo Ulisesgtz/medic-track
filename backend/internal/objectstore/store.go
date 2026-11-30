@@ -18,8 +18,9 @@ import (
 
 // Object is one object in the storage.
 type Object struct {
-	Key  string
-	Size int64
+	Key      string
+	Size     int64
+	Modified time.Time // when it was last written; zero when the storage did not say
 }
 
 // ErrNotFound is what a store answers for a key it does not have.
@@ -161,7 +162,7 @@ func (s *R2) List(ctx context.Context, prefix string) ([]Object, error) {
 		if o.Err != nil {
 			return nil, fmt.Errorf("listing the objects")
 		}
-		out = append(out, Object{Key: o.Key, Size: o.Size})
+		out = append(out, Object{Key: o.Key, Size: o.Size, Modified: o.LastModified})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out, nil

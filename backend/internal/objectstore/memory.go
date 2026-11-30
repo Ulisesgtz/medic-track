@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // ErrDown is what a MemoryStore answers while it is set down.
@@ -16,16 +17,19 @@ var ErrDown = errors.New("storage is down")
 // MemoryStore keeps the objects in memory: for tests, the local integration run and PHOTOS_DRIVER=memory. Like R2, a failed
 // upload leaves nothing.
 type MemoryStore struct {
-	mu      sync.Mutex
-	objects map[string][]byte
-	down    bool
+	mu       sync.Mutex
+	objects  map[string][]byte
+	modified map[string]time.Time
+	down     bool
+	// Now is the clock stamped on what is written (tests set it); time.Now when nil.
+	Now func() time.Time
 	// FailPut, FailGet, FailStat, FailList and FailDelete make the next calls fail (tests).
 	FailPut, FailGet, FailStat, FailList, FailDelete error
 }
 
 // NewMemoryStore is an empty store.
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{objects: map[string][]byte{}}
+	return &MemoryStore{objects: map[string][]byte{}, modified: map[string]time.Time{}}
 }
 
 // SetDown makes every call fail (true) or work again (false): the "storage down" of the tests.
@@ -56,6 +60,7 @@ func (m *MemoryStore) Put(_ context.Context, key string, r io.Reader, _ int64, _
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.objects[key] = data
+	m.modified[key] = m.now()
 	return nil
 }
 
@@ -103,7 +108,7 @@ func (m *MemoryStore) List(_ context.Context, prefix string) ([]Object, error) {
 	var out []Object
 	for k, v := range m.objects {
 		if strings.HasPrefix(k, prefix) {
-			out = append(out, Object{Key: k, Size: int64(len(v))})
+			out = append(out, Object{Key: k, Size: int64(len(v)), Modified: m.modified[k]})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
@@ -120,6 +125,7 @@ func (m *MemoryStore) Delete(_ context.Context, key string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.objects, key)
+	delete(m.modified, key)
 	return nil
 }
 
@@ -136,4 +142,20 @@ func (m *MemoryStore) SetObject(key string, data []byte) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.objects[key] = data
+	m.modified[key] = m.now()
+}
+
+// SetModified changes when an object was written (tests of the sweep).
+func (m *MemoryStore) SetModified(key string, at time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.modified[key] = at
+}
+
+// now is called with the lock held.
+func (m *MemoryStore) now() time.Time {
+	if m.Now != nil {
+		return m.Now()
+	}
+	return time.Now()
 }

@@ -249,7 +249,10 @@ func TestMemoryStore(t *testing.T) {
 	m.SetObject("prod/b", []byte("x"))
 	list, err := m.List(ctx, "dev/")
 	require.NoError(t, err)
-	require.Equal(t, []Object{{Key: "dev/a", Size: 3}}, list)
+	require.Len(t, list, 1)
+	require.Equal(t, "dev/a", list[0].Key)
+	require.EqualValues(t, 3, list[0].Size)
+	require.False(t, list[0].Modified.IsZero(), "it says when it was written")
 	info, err := m.Stat(ctx, "dev/a")
 	require.NoError(t, err)
 	require.EqualValues(t, 3, info.Size)
@@ -278,6 +281,19 @@ func TestMemoryStore(t *testing.T) {
 	require.ErrorIs(t, err, boom)
 	require.ErrorIs(t, m.Delete(ctx, "prod/b"), boom)
 	require.Error(t, m.Put(ctx, "dev/d", errReader{}, 3))
+}
+
+func TestMemoryStore_ModifiedFollowsItsClock(t *testing.T) {
+	m := NewMemoryStore()
+	when := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+	m.Now = func() time.Time { return when }
+	put(t, m, "a", "x")
+	m.SetObject("b", []byte("y"))
+	m.SetModified("b", when.Add(-48*time.Hour))
+	list, err := m.List(context.Background(), "")
+	require.NoError(t, err)
+	require.Equal(t, when, list[0].Modified)
+	require.Equal(t, when.Add(-48*time.Hour), list[1].Modified)
 }
 
 func TestMemoryStore_Down(t *testing.T) {

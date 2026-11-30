@@ -7,20 +7,23 @@ import "bytes"
 
 // LooksLike reports whether the bytes start like an image the app accepts: JPEG, PNG, GIF, WebP or HEIC/HEIF (what an iPhone can
 // produce).
-func LooksLike(b []byte) bool {
+func LooksLike(b []byte) bool { return Kind(b) != "" }
+
+// Kind names the format of an accepted image by its signature: "jpeg", "png", "gif", "webp" or "heic"; empty when it is none.
+func Kind(b []byte) string {
 	switch {
-	case bytes.HasPrefix(b, []byte{0xff, 0xd8, 0xff}): // JPEG
-		return true
-	case bytes.HasPrefix(b, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}): // PNG
-		return true
-	case bytes.HasPrefix(b, []byte("GIF87a")) || bytes.HasPrefix(b, []byte("GIF89a")): // GIF
-		return true
-	case len(b) >= 12 && bytes.Equal(b[0:4], []byte("RIFF")) && bytes.Equal(b[8:12], []byte("WEBP")): // WebP
-		return true
-	case len(b) >= 12 && bytes.Equal(b[4:8], []byte("ftyp")) && isHeifBrand(b[8:12]): // HEIC / HEIF
-		return true
+	case bytes.HasPrefix(b, []byte{0xff, 0xd8, 0xff}):
+		return "jpeg"
+	case bytes.HasPrefix(b, []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}):
+		return "png"
+	case bytes.HasPrefix(b, []byte("GIF87a")) || bytes.HasPrefix(b, []byte("GIF89a")):
+		return "gif"
+	case len(b) >= 12 && bytes.Equal(b[0:4], []byte("RIFF")) && bytes.Equal(b[8:12], []byte("WEBP")):
+		return "webp"
+	case len(b) >= 12 && bytes.Equal(b[4:8], []byte("ftyp")) && isHeifBrand(b[8:12]):
+		return "heic"
 	}
-	return false
+	return ""
 }
 
 func isHeifBrand(brand []byte) bool {
