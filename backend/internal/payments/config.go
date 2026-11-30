@@ -84,6 +84,11 @@ func (c Config) Missing() []string {
 	if c.AccessToken == "" {
 		missing = append(missing, "MERCADOPAGO_ACCESS_TOKEN")
 	}
+	// Closed by default: with the real provider a notice is only believed with a valid signature, so without the secret the
+	// charge does not turn on (the «Pronto» button stays), exactly as without the token.
+	if c.WebhookSecret == "" {
+		missing = append(missing, "MERCADOPAGO_WEBHOOK_SECRET")
+	}
 	if u, err := url.Parse(c.WebhookURL); err != nil || u.Scheme != "https" || u.Host == "" {
 		missing = append(missing, "PAYMENTS_WEBHOOK_URL (https)")
 	}

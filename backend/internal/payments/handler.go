@@ -283,7 +283,9 @@ func (h *Handler) Webhook(w http.ResponseWriter, r *http.Request) {
 		topic = body.Topic
 	}
 
-	if h.cfg.WebhookSecret != "" {
+	// Closed: with the real provider a notice without a valid signature is never accepted, and with no secret configured none
+	// can be valid. Only the in-memory fake of the E2E (no secret, localhost) takes unsigned notices.
+	if h.cfg.WebhookSecret != "" || !h.cfg.Fake() {
 		if err := VerifySignature(h.cfg.WebhookSecret, r.Header.Get("x-signature"), r.Header.Get("x-request-id"), q.Get("data.id"), h.service.now()); err != nil {
 			h.responder.WriteJSONErrorUnlogged(w, http.StatusUnauthorized, "invalid_signature", "Invalid signature")
 			return

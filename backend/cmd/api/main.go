@@ -219,9 +219,6 @@ func main() {
 			if paymentsConfig.TestPayerEmail != "" {
 				log.Print("MERCADOPAGO_TEST_PAYER_EMAIL is set: every payment is created for that test buyer. Use it only with Mercado Pago TEST credentials, never in production")
 			}
-			if paymentsConfig.WebhookSecret == "" {
-				log.Print("MERCADOPAGO_WEBHOOK_SECRET is empty: notices are accepted without a signature (the resource is always re-read from the provider); set it before charging for real")
-			}
 		}
 		paymentsService = payments.NewService(payments.NewRepository(pool, family.NewRepository(pool)), provider, paymentsConfig)
 		paymentsService.SetReporter(jobreport.New(errorLogRepo, "payments"))
@@ -232,7 +229,7 @@ func main() {
 			paymentsHandler = paymentsHandler.WithFake(fakeProvider)
 		}
 	} else {
-		log.Printf("payments not available: missing %v", paymentsConfig.Missing())
+		log.Printf("cobro no activo: falta %s", strings.Join(paymentsConfig.Missing(), ", "))
 	}
 
 	// Deleting an account (specs/070): asking cancels the subscription first (if the charge is configured), the account is
