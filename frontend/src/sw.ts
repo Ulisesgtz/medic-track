@@ -19,10 +19,10 @@ import {
   buildNotification,
   focusOrOpen,
   markTaken,
+  openNotice,
   MARK_FAILED,
   parsePayload,
   TAKEN_ACTION,
-  targetUrl,
   UNKNOWN_REMINDER,
   type ReminderPayload,
 } from './features/reminders/notification'
@@ -91,5 +91,6 @@ self.addEventListener('notificationclick', (event) => {
     )
     return
   }
-  event.waitUntil(focusOrOpen(self.clients, self.location.origin, targetUrl(payload)))
+  // specs/085: the body of a dose's reminder opens that dose's own screen; an appointment's goes where it always did.
+  event.waitUntil(openNotice(payload, { storage: self.caches, clients: self.clients, origin: self.location.origin }))
 })

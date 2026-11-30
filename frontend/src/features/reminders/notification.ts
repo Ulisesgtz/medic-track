@@ -1,5 +1,6 @@
 import { formatTime } from '../../shared/date'
 import { longDayText } from '../appointments/appointmentText'
+import { saveNotice } from '../doseNotice/noticeStore'
 
 /**
  * What the backend pushes for a dose reminder (specs/011-recordatorios-push,
@@ -175,6 +176,28 @@ export async function focusOrOpen(clients: ClientsLike, origin: string, path: st
     }
   }
   await clients.openWindow(origin + path)
+}
+
+/**
+ * What tapping the BODY of a reminder does (specs/085). A dose's reminder (it carries the token that marks it) is kept for the screen
+ * of that dose, in a cache of its own under a random id, and `/toma#<id>` opens: nothing about the dose or the token goes in the
+ * address. An appointment's reminder, or one with no token, goes where it always did (`targetUrl`) — also when the cache fails, so
+ * a tap never does nothing.
+ */
+export async function openNotice(
+  payload: ReminderPayload,
+  deps: { storage: Pick<CacheStorage, 'open'>; clients: ClientsLike; origin: string; now?: number },
+): Promise<void> {
+  if (payload.doseId && payload.actionToken) {
+    try {
+      const id = await saveNotice(deps.storage, payload, deps.now)
+      await focusOrOpen(deps.clients, deps.origin, `/toma#${id}`)
+      return
+    } catch {
+      // Falls through to the consultation, routine or home it used to open.
+    }
+  }
+  await focusOrOpen(deps.clients, deps.origin, targetUrl(payload))
 }
 
 /**

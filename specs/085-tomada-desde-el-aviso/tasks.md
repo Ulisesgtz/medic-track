@@ -22,15 +22,15 @@ description: "Tareas de la spec 085: «Tomada» al tocar el aviso"
 
 Sin migración ni dependencias nuevas.
 
-- [ ] T001 Agregar `DoseState` en `backend/internal/reminder/model.go`: `Status` (`pending`|`due`|`taken`|`unregistered`|`canceled`), `Kind` (`medication`|`supplement`|`activity`), `ScheduledAt`, `TakenBy *{Name, At}`, `Mine bool`, con su JSON (`status`, `kind`, `scheduledAt`, `takenBy`, `mine`) como `contracts/api.md`; nunca medicamento, hijo, consulta ni rutina.
+- [X] T001 Agregar `DoseState` en `backend/internal/reminder/model.go`: `Status` (`pending`|`due`|`taken`|`unregistered`|`canceled`), `Kind` (`medication`|`supplement`|`activity`), `ScheduledAt`, `TakenBy *{Name, At}`, `Mine bool`, con su JSON (`status`, `kind`, `scheduledAt`, `takenBy`, `mine`) como `contracts/api.md`; nunca medicamento, hijo, consulta ni rutina.
 
 ---
 
 ## Fase 2: Fundamental (bloquea todas las historias)
 
-- [ ] T002 Crear `DoseStateByAction(ctx, doseID, deviceID)` en `backend/internal/reminder/repository.go` (+ `repository_test.go`): resuelve la dosis igual que `MarkTakenByAction` (teléfono del hijo en `child_device.go`, dosis de consulta con nivel Mark, consulta propia, suplemento del hijo, rutina personal) y devuelve el estado derivado con el reloj del servidor (reglas de las specs 013 y 016: cancelada si el medicamento tiene `ended_at` anterior a la hora de la toma, sin registrar si ya llegó la siguiente), el nombre de pila del autor (cuenta o teléfono del hijo) y `mine` (autor = la cuenta o el teléfono del dispositivo). Sin acceso → `ErrActionForbidden` (el mismo que hoy da 403).
-- [ ] T003 Cambiar `MarkTakenByAction` en `backend/internal/reminder/repository.go` y `child_device.go` (+ pruebas): rechazar una toma **cancelada** con `ErrDoseNotMarkable` (una `unregistered` sí se marca); devolver el `DoseState` después de marcar (la primera marca gana; si ya estaba marcada por otra persona, su autor con `mine: false`).
-- [ ] T004 Exponer en `backend/internal/reminder/service.go` (+ `service_test.go`) `ActionStatus(ctx, token)` y el nuevo retorno de `MarkTaken…`, verificando el token con `VerifyActionToken` (24 h).
+- [X] T002 Crear `DoseStateByAction(ctx, doseID, deviceID)` en `backend/internal/reminder/repository.go` (+ `repository_test.go`): resuelve la dosis igual que `MarkTakenByAction` (teléfono del hijo en `child_device.go`, dosis de consulta con nivel Mark, consulta propia, suplemento del hijo, rutina personal) y devuelve el estado derivado con el reloj del servidor (reglas de las specs 013 y 016: cancelada si el medicamento tiene `ended_at` anterior a la hora de la toma, sin registrar si ya llegó la siguiente), el nombre de pila del autor (cuenta o teléfono del hijo) y `mine` (autor = la cuenta o el teléfono del dispositivo). Sin acceso → `ErrActionForbidden` (el mismo que hoy da 403).
+- [X] T003 Cambiar `MarkTakenByAction` en `backend/internal/reminder/repository.go` y `child_device.go` (+ pruebas): rechazar una toma **cancelada** con `ErrDoseNotMarkable` (una `unregistered` sí se marca); devolver el `DoseState` después de marcar (la primera marca gana; si ya estaba marcada por otra persona, su autor con `mine: false`).
+- [X] T004 Exponer en `backend/internal/reminder/service.go` (+ `service_test.go`) `ActionStatus(ctx, token)` y el nuevo retorno de `MarkTaken…`, verificando el token con `VerifyActionToken` (24 h).
 
 **Punto de control**: `go test ./internal/reminder/...` pasa.
 
@@ -38,15 +38,15 @@ Sin migración ni dependencias nuevas.
 
 ## Fase 3: Historia 1 - Marcar la toma tocando el aviso (P1) 🎯 MVP
 
-- [ ] T005 [US1] En `backend/internal/reminder/handler.go` (+ `handler_test.go`): `ActionStatus` (`POST /reminders/actions/status`, cuerpo `{token}` con `MaxBytesReader` de 4 KiB, `200` con `DoseState`, `400 invalid_body`, `403 invalid_action_token` con `WriteJSONErrorUnlogged`); `ActionTaken` pasa de `204` a `200` con `DoseState` y agrega `409 dose_not_markable`. Todo por `*httpx.Responder`.
-- [ ] T006 [US1] Registrar `POST /reminders/actions/status` en `backend/internal/server/router.go` junto a `taken`, **con el limitador estricto** (+ prueba en `router_test.go`: pública, sin sesión, token inválido = 403 sin fila en `error_logs`).
-- [ ] T007 [P] [US1] Crear `frontend/src/features/doseNotice/doseNoticeText.ts` (+ prueba de redacción: sin «olvid», «tarde», «debes», «atrasad»): todos los textos de `contracts/ui.md` («Toma programada», «Actividad programada», «Tomada», «Realizado», «Ver detalle», «Marcada a las HH:MM», «Ya está marcada · por …, HH:MM», «Esta toma ya no está disponible.», «Este aviso ya venció.», «No encontramos este aviso.», «Revisando la toma…»).
-- [ ] T008 [P] [US1] Crear `frontend/src/features/doseNotice/noticeStore.ts` (+ prueba con un `CacheStorage` falso): `NOTICE_CACHE = 'peditrack-notice'`, `saveNotice(caches, payload, now)` → id aleatorio base64url de 16 bytes, borra las entradas de más de 24 h; `takeNotice(caches, id)` → lee el payload y **borra** la entrada; nada fuera del teléfono.
-- [ ] T009 [P] [US1] Crear `frontend/src/features/doseNotice/api.ts` (+ prueba): `fetchDoseState(token)` y `markFromNotice(token)` con `POST` al API (el token solo en el cuerpo), por el `fetch` instalado (así sin conexión lanza `OfflineError`).
-- [ ] T010 [US1] Agregar `openNotice(payload, deps)` en `frontend/src/features/reminders/notification.ts` (+ prueba con cachés y clientes falsos): si el aviso tiene `doseId` y `actionToken` → `saveNotice` y `focusOrOpen(clients, origin, '/toma#<id>')`; si no (citas, sin token) → `targetUrl(payload)` como hoy.
-- [ ] T011 [US1] Cambiar `frontend/src/sw.ts`: el toque al **cuerpo** llama `openNotice`; la acción «taken» sigue igual (FR-006).
-- [ ] T012 [US1] Crear `frontend/src/features/doseNotice/DoseNoticePage.tsx` (+ prueba): lee `#id` con `takeNotice`, pide `fetchDoseState`, y muestra la tabla de estados de `contracts/ui.md` en **dos diseños** con `useIsDesktop` (teléfono: tarjeta y `StickyActionBar` con el botón; web: tarjeta de 480 px centrada), `PageHeader` sin «←», foco inicial en el título, resultado en `role="status"`, «Tomada»/«Realizado» según `kind`, detalle (medicamento · hijo) solo si `kind === 'detailed'` en el payload. Al marcar con éxito invalida las consultas `consultation`, `overview`, `routines`, `routine` y `child-device` de TanStack. «Ver detalle» → `targetUrl(payload)`; «Ir al inicio»/«Abrir PediTrack» → `/`. Sistema visual (`design-tokens.md`), sin colores literales.
-- [ ] T013 [US1] Registrar la ruta pública `/toma` en `frontend/src/App.tsx` (fuera de `RequireSession`, como `/hijo/hoy`) con su prueba de rutas.
+- [X] T005 [US1] En `backend/internal/reminder/handler.go` (+ `handler_test.go`): `ActionStatus` (`POST /reminders/actions/status`, cuerpo `{token}` con `MaxBytesReader` de 4 KiB, `200` con `DoseState`, `400 invalid_body`, `403 invalid_action_token` con `WriteJSONErrorUnlogged`); `ActionTaken` pasa de `204` a `200` con `DoseState` y agrega `409 dose_not_markable`. Todo por `*httpx.Responder`.
+- [X] T006 [US1] Registrar `POST /reminders/actions/status` en `backend/internal/server/router.go` junto a `taken`, **con el limitador estricto** (+ prueba en `router_test.go`: pública, sin sesión, token inválido = 403 sin fila en `error_logs`).
+- [X] T007 [P] [US1] Crear `frontend/src/features/doseNotice/doseNoticeText.ts` (+ prueba de redacción: sin «olvid», «tarde», «debes», «atrasad»): todos los textos de `contracts/ui.md` («Toma programada», «Actividad programada», «Tomada», «Realizado», «Ver detalle», «Marcada a las HH:MM», «Ya está marcada · por …, HH:MM», «Esta toma ya no está disponible.», «Este aviso ya venció.», «No encontramos este aviso.», «Revisando la toma…»).
+- [X] T008 [P] [US1] Crear `frontend/src/features/doseNotice/noticeStore.ts` (+ prueba con un `CacheStorage` falso): `NOTICE_CACHE = 'peditrack-notice'`, `saveNotice(caches, payload, now)` → id aleatorio base64url de 16 bytes, borra las entradas de más de 24 h; `takeNotice(caches, id)` → lee el payload y **borra** la entrada; nada fuera del teléfono.
+- [X] T009 [P] [US1] Crear `frontend/src/features/doseNotice/api.ts` (+ prueba): `fetchDoseState(token)` y `markFromNotice(token)` con `POST` al API (el token solo en el cuerpo), por el `fetch` instalado (así sin conexión lanza `OfflineError`).
+- [X] T010 [US1] Agregar `openNotice(payload, deps)` en `frontend/src/features/reminders/notification.ts` (+ prueba con cachés y clientes falsos): si el aviso tiene `doseId` y `actionToken` → `saveNotice` y `focusOrOpen(clients, origin, '/toma#<id>')`; si no (citas, sin token) → `targetUrl(payload)` como hoy.
+- [X] T011 [US1] Cambiar `frontend/src/sw.ts`: el toque al **cuerpo** llama `openNotice`; la acción «taken» sigue igual (FR-006).
+- [X] T012 [US1] Crear `frontend/src/features/doseNotice/DoseNoticePage.tsx` (+ prueba): lee `#id` con `takeNotice`, pide `fetchDoseState`, y muestra la tabla de estados de `contracts/ui.md` en **dos diseños** con `useIsDesktop` (teléfono: tarjeta y `StickyActionBar` con el botón; web: tarjeta de 480 px centrada), `PageHeader` sin «←», foco inicial en el título, resultado en `role="status"`, «Tomada»/«Realizado» según `kind`, detalle (medicamento · hijo) solo si `kind === 'detailed'` en el payload. Al marcar con éxito invalida las consultas `consultation`, `overview`, `routines`, `routine` y `child-device` de TanStack. «Ver detalle» → `targetUrl(payload)`; «Ir al inicio»/«Abrir PediTrack» → `/`. Sistema visual (`design-tokens.md`), sin colores literales.
+- [X] T013 [US1] Registrar la ruta pública `/toma` en `frontend/src/App.tsx` (fuera de `RequireSession`, como `/hijo/hoy`) con su prueba de rutas.
 
 **Punto de control**: una toma sin marcar se marca desde `/toma#<id>` en los dos anchos.
 
@@ -54,15 +54,15 @@ Sin migración ni dependencias nuevas.
 
 ## Fase 4: Historia 2 - La toma ya cambió (P1)
 
-- [ ] T014 [US2] Pruebas de `DoseNoticePage` para cada estado: ya marcada por mí (`mine`), por otra persona (sin botón), cancelada y `409`, `403` (vencido), sin entrada del aviso, y marcada entre que se abrió y se tocó (`200` con `mine: false` → «Ya está marcada · por …»).
-- [ ] T015 [US2] Sin conexión: el botón muestra `MARK_NEEDS_CONNECTION` (spec 067) y no pinta la marca; prueba con `OfflineError`.
+- [X] T014 [US2] Pruebas de `DoseNoticePage` para cada estado: ya marcada por mí (`mine`), por otra persona (sin botón), cancelada y `409`, `403` (vencido), sin entrada del aviso, y marcada entre que se abrió y se tocó (`200` con `mine: false` → «Ya está marcada · por …»).
+- [X] T015 [US2] Sin conexión: el botón muestra `MARK_NEEDS_CONNECTION` (spec 067) y no pinta la marca; prueba con `OfflineError`.
 
 ---
 
 ## Fase 5: Historia 3 - Teléfono del hijo y computadora (P2)
 
-- [ ] T016 [US3] Pruebas Go del teléfono del hijo en `status` y `taken` (autor = el teléfono, «por Mateo»; solo sus tomas).
-- [ ] T017 [US3] Prueba de `openNotice` con `scope: 'child'` (abre `/toma#…` y «Ver detalle» lleva a `/hijo/hoy`) y de que `/toma` funciona con la credencial del hijo y sin sesión de Clerk.
+- [X] T016 [US3] Pruebas Go del teléfono del hijo en `status` y `taken` (autor = el teléfono, «por Mateo»; solo sus tomas).
+- [X] T017 [US3] Prueba de `openNotice` con `scope: 'child'` (abre `/toma#…` y «Ver detalle» lleva a `/hijo/hoy`) y de que `/toma` funciona con la credencial del hijo y sin sesión de Clerk.
 
 ---
 
