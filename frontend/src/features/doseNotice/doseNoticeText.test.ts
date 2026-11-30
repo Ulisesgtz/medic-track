@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { markLabel, NOTICE } from './doseNoticeText'
 
 function allTexts(): string[] {
-  return Object.values(NOTICE).flatMap((value) => (typeof value === 'function' ? [value('08:02'), value('Luis', '08:01'), value('', '08:01')] : [value]))
+  const { markedAt, markedBy, ...fixed } = NOTICE
+  return [...Object.values(fixed), markedAt('08:02'), markedBy('Luis', '08:01'), markedBy('', '08:01')]
 }
 
 describe('doseNoticeText', () => {
