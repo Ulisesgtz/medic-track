@@ -329,6 +329,9 @@ func main() {
 	// (run `swag init` from backend/ after changing any of them — see
 	// backend/CLAUDE.md).
 	// Only on a developer's machine, or when SWAGGER_ENABLED=true: a deployed API does not describe itself (specs/037).
+	if warning := server.AuthorizedPartiesWarning(os.Getenv("FRONTEND_ORIGIN"), os.Getenv("CLERK_AUTHORIZED_PARTIES")); warning != "" {
+		log.Print(warning)
+	}
 	if server.SwaggerEnabled(os.Getenv("SWAGGER_ENABLED"), os.Getenv("FRONTEND_ORIGIN")) {
 		r.Get("/swagger/*", httpSwagger.WrapHandler)
 	}
