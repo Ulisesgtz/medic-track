@@ -16,6 +16,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // FamilyOwnerResolver finds, for a Clerk user, the owner of the family they are an active member of when that owner asked
@@ -46,7 +47,15 @@ type Handler struct {
 	responder   *httpx.Responder
 	pool        *pgxpool.Pool
 	familyOwner FamilyOwnerResolver
-	now         func() time.Time
+	// photos reads the photos that live in the bucket (specs/084); nil when they are all in the database.
+	photos *photos.Service
+	now    func() time.Time
+}
+
+// WithPhotos makes the export read the photos that live in the bucket.
+func (h *Handler) WithPhotos(p *photos.Service) *Handler {
+	h.photos = p
+	return h
 }
 
 // NewHandler creates the Handler. familyOwner may be nil until the family export is wired.
@@ -139,22 +148,32 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request, scope Scope, acco
 // photo reads one photo of the scope's account (the account is part of the query: a photo of another account is never read).
 func (h *Handler) photo(accountID uuid.UUID) PhotoSource {
 	return func(ctx context.Context, p Photo) ([]byte, error) {
-		var sql string
+		var table string
 		switch p.Kind {
 		case "recetas":
-			sql = `SELECT photo FROM consultations WHERE id = $1 AND account_id = $2`
+			table = "consultations"
 		case "cartilla":
-			sql = `SELECT photo FROM vaccine_card_photos WHERE id = $1 AND account_id = $2`
+			table = "vaccine_card_photos"
 		case "botiquin":
-			sql = `SELECT photo FROM medicine_cabinet_items WHERE id = $1 AND account_id = $2`
+			table = "medicine_cabinet_items"
 		default:
 			return nil, fmt.Errorf("unknown photo kind")
 		}
 		var b []byte
-		err := h.pool.QueryRow(ctx, sql, p.ID, accountID).Scan(&b)
+		var object, kind *string
+		var size *int
+		err := h.pool.QueryRow(ctx, `SELECT photo, photo_object, photo_size, photo_type FROM `+table+` WHERE id = $1 AND account_id = $2`,
+			p.ID, accountID).Scan(&b, &object, &size, &kind)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrPhotoGone
 		}
-		return b, err
+		if err != nil {
+			return nil, err
+		}
+		if object != nil && size != nil && kind != nil {
+			// From the bucket; if it does not answer the ZIP stops like any other read failure (Responder.Stream).
+			return h.photos.Load(ctx, photos.Ref{Object: *object, Size: *size, Type: *kind})
+		}
+		return b, nil
 	}
 }

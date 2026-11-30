@@ -386,3 +386,47 @@ func TestPurge_KnowsEveryTable(t *testing.T) {
 	sort.Strings(missing)
 	require.Empty(t, missing, "these tables hang from an account but Purge doesn't know them: add their step to purgeSteps")
 }
+
+// specs/084: the objects of the photos the account kept in the bucket are queued for deletion by the same transaction that
+// deletes its rows, and nothing of the other family's is.
+func TestPurge_QueuesTheObjectsOfItsPhotosInTheSameTransaction(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+	keys := []string{"p/" + uuid.NewString(), "p/" + uuid.NewString(), "p/" + uuid.NewString()}
+	theirs := "p/" + uuid.NewString()
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM photo_object_deletions WHERE object_key = ANY($1)`, append(keys, theirs))
+		_, _ = pool.Exec(ctx, `UPDATE consultations SET photo_object = NULL, photo_size = NULL, photo_type = NULL WHERE id = $1`, w.XConsultation)
+	})
+	for _, q := range []struct{ sql string }{
+		{`UPDATE consultations SET photo = ''::bytea, photo_object = $2, photo_size = 1, photo_type = 'jpeg' WHERE account_id = $1 AND child_id IS NULL`},
+		{`UPDATE vaccine_card_photos SET photo = ''::bytea, photo_object = $2, photo_size = 1, photo_type = 'jpeg' WHERE account_id = $1`},
+		{`UPDATE medicine_cabinet_items SET photo = NULL, photo_object = $2, photo_size = 1, photo_type = 'jpeg' WHERE account_id = $1`},
+	} {
+		key := keys[0]
+		switch {
+		case strings.Contains(q.sql, "vaccine_card_photos"):
+			key = keys[1]
+		case strings.Contains(q.sql, "medicine_cabinet_items"):
+			key = keys[2]
+		}
+		_, err := pool.Exec(ctx, q.sql, w.A, key)
+		require.NoError(t, err)
+	}
+	_, err := pool.Exec(ctx, `UPDATE consultations SET photo = ''::bytea, photo_object = $2, photo_size = 1, photo_type = 'jpeg' WHERE id = $1`, w.XConsultation, theirs)
+	require.NoError(t, err)
+
+	purge(t, pool, w.A)
+
+	var queued []string
+	rows, err := pool.Query(ctx, `SELECT object_key FROM photo_object_deletions WHERE object_key = ANY($1)`, append(keys, theirs))
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var k string
+		require.NoError(t, rows.Scan(&k))
+		queued = append(queued, k)
+	}
+	require.ElementsMatch(t, keys, queued, "its three photos are queued; the other family's stays untouched")
+}
