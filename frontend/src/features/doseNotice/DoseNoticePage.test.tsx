@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { MARK_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { OfflineError } from '../../shared/offline/connectivity'
 import type { ReminderPayload } from '../reminders/notification'
@@ -16,7 +16,8 @@ let desktop = false
 vi.mock('../../shared/ui/useIsDesktop', () => ({ useIsDesktop: () => desktop }))
 
 let notice: ReminderPayload | null = null
-vi.mock('./noticeStore', () => ({ takeNoticeOnce: vi.fn(async () => notice) }))
+let noticeById: Record<string, ReminderPayload | null> | null = null
+vi.mock('./noticeStore', () => ({ takeNoticeOnce: vi.fn(async (id: string) => (noticeById ? (noticeById[id] ?? null) : notice)) }))
 
 const at = (hour: number, minute = 0) => new Date(2026, 11, 1, hour, minute).toISOString()
 const reminder = (extra: Partial<ReminderPayload> = {}): ReminderPayload => ({
@@ -53,6 +54,7 @@ function api(status: DoseState | number, taken?: DoseState | number | Error) {
 beforeEach(() => {
   desktop = false
   notice = reminder()
+  noticeById = null
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', fetchMock)
@@ -186,5 +188,32 @@ describe('DoseNoticePage designs', () => {
     await screen.findByRole('button', { name: 'Tomada' })
     expect(phone.container.querySelector('main')?.className).toContain('max-w-[430px]')
     expect(phone.container.querySelector('section')?.className).not.toContain('max-w-[480px]')
+  })
+})
+
+describe('DoseNoticePage with another reminder tapped', () => {
+  it('starts over with the new one when the address changes while it is open', async () => {
+    const first = 'A'.repeat(22)
+    const second = 'B'.repeat(22)
+    noticeById = { [first]: reminder({ medication: 'Amoxicilina' }), [second]: reminder({ medication: 'Ibuprofeno', actionToken: 'tok-2' }) }
+    api(dose())
+    function Tap() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(`/toma#${second}`)}>otro aviso</button>
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/toma#${first}`]}>
+          <Tap />
+          <Routes>
+            <Route path="/toma" element={<DoseNoticePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Amoxicilina · Mateo')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'otro aviso' }))
+    expect(await screen.findByText('Ibuprofeno · Mateo')).toBeInTheDocument()
+    expect(screen.queryByText('Amoxicilina · Mateo')).not.toBeInTheDocument()
   })
 })

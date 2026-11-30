@@ -223,6 +223,12 @@ func TestHandler_ActionStatus(t *testing.T) {
 	} {
 		require.Equal(t, c.status, call(t, router, http.MethodPost, "/reminders/actions/status", c.body).Code, name)
 	}
+
+	// A refused token is something anyone can send: it is never written to error_logs (specs/037), and no row has the token.
+	var refused int
+	require.NoError(t, pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM error_logs WHERE endpoint LIKE '%/reminders/actions/status' AND http_status = 403 AND created_at > now() - interval '1 minute'`).Scan(&refused))
+	require.Zero(t, refused)
 }
 
 func TestHandler_MarkTaken_AnswersTheStateAndRefusesACanceledDose(t *testing.T) {
