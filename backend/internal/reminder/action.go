@@ -51,6 +51,11 @@ func (r *Repository) resolveActionDose(ctx context.Context, doseID, deviceID uui
 	} else if ok {
 		return r.resolveChildPhoneDose(ctx, doseID, linkID)
 	}
+	return r.resolveAccountDose(ctx, doseID, deviceID)
+}
+
+// resolveAccountDose handles the device of an account: the dose of a child's consultation or routine, or a person's own.
+func (r *Repository) resolveAccountDose(ctx context.Context, doseID, deviceID uuid.UUID) (actionDose, error) {
 	accountID, childID, err := r.doseAndDevice(ctx, doseID, deviceID, `
 		SELECT rd.account_id, ch.id
 		FROM reminder_devices rd, doses d
@@ -216,9 +221,15 @@ func (r *Repository) readDoseState(ctx context.Context, a actionDose, doseID uui
 // stateOf is the pure part: the dose as the device that got the reminder sees it.
 func stateOf(row doseRow, a actionDose, now time.Time) DoseState {
 	state := DoseState{Status: row.status(now), Kind: row.kind, ScheduledAt: row.scheduledAt.UTC()}
-	if !row.taken {
-		return state
+	if row.taken {
+		state.TakenBy = row.takenBy()
+		state.Mine = row.markedBy(a)
 	}
+	return state
+}
+
+// takenBy is who marked the dose and when; empty when the author is gone (an account that was deleted, specs/070).
+func (row doseRow) takenBy() *TakenBy {
 	takenBy := &TakenBy{}
 	if row.byName != nil {
 		takenBy.Name = *row.byName
@@ -226,10 +237,15 @@ func stateOf(row doseRow, a actionDose, now time.Time) DoseState {
 	if row.takenAt != nil {
 		takenBy.At = row.takenAt.UTC()
 	}
-	state.TakenBy = takenBy
-	state.Mine = (row.byAccount != nil && a.accountID != uuid.Nil && *row.byAccount == a.accountID) ||
-		(row.byPhone != nil && a.linkID != uuid.Nil && *row.byPhone == a.linkID)
-	return state
+	return takenBy
+}
+
+// markedBy is whether the account (or the child's phone) that acts is the one that marked the dose.
+func (row doseRow) markedBy(a actionDose) bool {
+	if a.accountID != uuid.Nil && row.byAccount != nil {
+		return *row.byAccount == a.accountID
+	}
+	return a.linkID != uuid.Nil && row.byPhone != nil && *row.byPhone == a.linkID
 }
 
 // Who marked a dose: the first name of the account, or of the child whose phone marked it.

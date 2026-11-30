@@ -57,13 +57,9 @@ function withoutDose(message: string, link: NoticeLink): NoticeView {
   return { title: NOTICE.titleDose, time: '', line: '', message, mark: null, links: [link] }
 }
 
-export function noticeView({ payload, state, problem }: NoticeFacts): NoticeView {
-  if (payload === null) return withoutDose(NOTICE.notFound, OPEN)
-  if (problem === 'expired') return withoutDose(NOTICE.expired, OPEN)
-  if (payload === undefined) return { ...withoutDose(NOTICE.checking, OPEN), links: [] }
-
-  const kind = kindOf(payload, state)
-  const view: NoticeView = {
+/** What the reminder says by itself: when, which dose (or that there is one) and where «Ver detalle» goes. */
+function baseView(payload: ReminderPayload, kind: string): NoticeView {
+  return {
     title: kind === 'activity' ? NOTICE.titleActivity : NOTICE.titleDose,
     time: formatTime(payload.scheduledAt),
     line: lineOf(payload, kind),
@@ -71,8 +67,28 @@ export function noticeView({ payload, state, problem }: NoticeFacts): NoticeView
     mark: null,
     links: [{ label: NOTICE.detail, to: targetUrl(payload) }],
   }
-  if (problem === 'unavailable' || state?.status === 'canceled') return { ...view, message: NOTICE.unavailable, links: [HOME] }
+}
+
+const isUnavailable = (state: DoseState | null, problem: NoticeProblem | null) => problem === 'unavailable' || state?.status === 'canceled'
+
+/** The message of a dose that can still be marked: nothing, or that it is being read, or that it could not be. */
+function pendingMessage(state: DoseState | null, problem: NoticeProblem | null): string {
+  if (problem === 'unread') return NOTICE.unread
+  return state ? '' : NOTICE.checking
+}
+
+/** The dose of a reminder that is here, with what its state adds: a message and the actions that still make sense. */
+function doseView(payload: ReminderPayload, state: DoseState | null, problem: NoticeProblem | null): NoticeView {
+  const kind = kindOf(payload, state)
+  const view = baseView(payload, kind)
+  if (isUnavailable(state, problem)) return { ...view, message: NOTICE.unavailable, links: [HOME] }
   if (state?.status === 'taken') return { ...view, message: takenMessage(state), links: state.mine ? [...view.links, HOME] : view.links }
-  const message = problem === 'unread' ? NOTICE.unread : state ? '' : NOTICE.checking
-  return { ...view, message, mark: state || problem ? markLabel(kind) : null }
+  return { ...view, message: pendingMessage(state, problem), mark: state || problem ? markLabel(kind) : null }
+}
+
+export function noticeView({ payload, state, problem }: NoticeFacts): NoticeView {
+  if (payload === null) return withoutDose(NOTICE.notFound, OPEN)
+  if (payload === undefined) return { ...withoutDose(NOTICE.checking, OPEN), links: [] }
+  if (problem === 'expired') return withoutDose(NOTICE.expired, OPEN)
+  return doseView(payload, state, problem)
 }

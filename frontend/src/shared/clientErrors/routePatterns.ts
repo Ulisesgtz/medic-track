@@ -58,6 +58,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/familia/unir',
   '/hijo',
   '/hijo/hoy',
+  // specs/085: the screen of a tapped dose reminder; the id is in the hash, never in the path.
+  '/toma',
   '/',
   '/planes',
   '/cuenta',
