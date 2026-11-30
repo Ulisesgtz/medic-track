@@ -40,8 +40,7 @@ por esa persona a esa hora, igual que si se hubiera marcado en el detalle.
 3. **Dado** la pantalla de la toma, **Cuando** el padre toca «Ver detalle», **Entonces** va a donde iba antes el aviso (el detalle
    de la consulta, del suplemento, de la actividad o `/hijo/hoy`).
 4. **Dado** un aviso en modo genérico (sin detalle, spec 011), **Cuando** se abre la pantalla, **Entonces** muestra solo lo que
-   ese modo permite («Hay una toma programada · 08:00») y no el medicamento ni el hijo, salvo que el padre ya tenga sesión abierta
-   en ese teléfono y la app pueda pedirlos al servidor.
+   ese modo permite («Hay una toma programada · 08:00») y no el medicamento ni el hijo, aunque haya sesión (plan, R7).
 
 ---
 
@@ -86,8 +85,8 @@ marcando sin abrir nada.
 ### Casos Límite
 
 - **Sin conexión al tocar «Tomada»**: la pantalla dice «Marcar necesita conexión.» (spec 067) y no muestra la toma como marcada.
-- **El aviso es viejo** (más de 24 h, el permiso del aviso ya venció): la pantalla no marca con el aviso; si hay sesión, marca con
-  la sesión; si no, ofrece «Abrir PediTrack».
+- **El aviso es viejo** (más de 24 h, el permiso del aviso ya venció): la pantalla dice «Este aviso ya venció.» y ofrece «Abrir
+  PediTrack»; no marca con la sesión (plan, R6).
 - **La app no tenía sesión abierta en ese teléfono** (se cerró sesión después de activar los avisos): los avisos de esa cuenta ya
   no deberían llegar (spec 011); si llega uno, la pantalla marca solo con el permiso del propio aviso y no muestra más datos que el
   aviso.
@@ -103,8 +102,8 @@ marcando sin abrir nada.
 
 - **FR-001**: Tocar el cuerpo del aviso de una toma de medicamento, suplemento o actividad MUST abrir una pantalla de **esa toma**,
   en el teléfono de los padres, en el teléfono del hijo y en la computadora.
-- **FR-002**: La pantalla MUST mostrar «Toma programada» (o «Actividad programada»), la hora y, solo si el aviso es con detalle o la
-  persona tiene sesión, el nombre y el hijo; y una sola acción principal: «Tomada» (medicamento y suplemento) o «Realizado»
+- **FR-002**: La pantalla MUST mostrar «Toma programada» (o «Actividad programada»), la hora y, solo si el aviso es con detalle,
+  el nombre y el hijo; y una sola acción principal: «Tomada» (medicamento y suplemento) o «Realizado»
   (actividad), más «Ver detalle».
 - **FR-003**: «Tomada»/«Realizado» MUST marcar la toma con las mismas reglas que la acción del aviso (spec 011) y que el detalle
   (spec 066): una sola marca por toma, la primera gana, queda el autor y la hora, y se ve al instante en todas las pantallas.
@@ -141,8 +140,8 @@ marcando sin abrir nada.
 
 - Safari en iPhone no muestra botones de acción en las notificaciones de una app web instalada; por eso la solución es la pantalla
   al tocar el aviso y no un botón dentro del aviso.
-- El permiso que ya trae el aviso (24 h, solo marca esa toma) basta para marcar desde la pantalla sin sesión; no se crea un permiso
-  nuevo. Con sesión abierta, la app puede usar la sesión para leer el estado y los datos de la toma.
+- El permiso que ya trae el aviso (24 h, solo marca esa toma) basta para leer el estado y marcar desde la pantalla, con o sin
+  sesión; no se crea un permiso nuevo.
 - Leer el estado de la toma con el permiso del aviso (sin sesión) devuelve solo lo mínimo para FR-004: marcada o no, por quién
   (nombre de pila) y a qué hora; nunca el medicamento ni el hijo.
 - El texto «Tomada» se conserva (es el del botón del aviso desde la spec 011); en actividades, «Realizado».
