@@ -33,6 +33,17 @@ describe('CabinetItemPage', () => {
     expect(within(viewer).getByRole('img')).toBeInTheDocument()
   })
 
+  it('says the photo could not be loaded when the storage does not answer (specs/084)', async () => {
+    stubApi({
+      'GET /accounts/me': { body: account() },
+      'GET /accounts/a1/medicine-cabinet/m1': { body: item({ hasPhoto: true }) },
+      'GET /accounts/a1/medicine-cabinet/m1/photo': { status: 503, body: { error: 'photo_storage_unavailable' } },
+    })
+    renderAt(PATH, <CabinetItemPage />, ROUTE)
+    expect(await screen.findByText('No se pudo cargar la foto.')).toBeInTheDocument()
+    expect(screen.queryByAltText('Foto de la caja')).not.toBeInTheDocument()
+  })
+
   it('removes after the neutral confirmation, and says when it could not', async () => {
     stubWeb(true)
     const mock = stubApi({

@@ -21,6 +21,7 @@ import {
 } from '../appointments/appointmentValues'
 import { blobToBase64, shrinkPhoto } from './shrinkPhoto'
 import { Notice } from '../../shared/ui/Notice'
+import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 import { createConsultation, updateConsultation, ConsultationApiError, type CreateConsultationPayload } from './api'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
@@ -559,7 +560,9 @@ export function ConsultationForm({
   const missing = submitCount > 0 && (Object.keys(errors).length > 0 || (photoMissing && !photoFile && !photoLimit))
   // A conflict of an edit is the page's to say (it reloads the saved consultation).
   const conflict = mutation.error instanceof ConsultationApiError && (mutation.error.kind === 'edit_conflict' || mutation.error.kind === 'medication_has_marks')
-  const statusText = mutation.isError && !conflict && !(mutation.error instanceof ConsultationApiError && mutation.error.kind === 'photo_limit_exceeded')
+  // The photo storage not answering is said apart, in a neutral notice (specs/084); nothing typed or chosen is lost.
+  const photoStorageDown = mutation.error instanceof ConsultationApiError && mutation.error.kind === 'photo_storage_unavailable'
+  const statusText = mutation.isError && !conflict && !photoStorageDown && !(mutation.error instanceof ConsultationApiError && mutation.error.kind === 'photo_limit_exceeded')
     ? mutation.error instanceof ConsultationApiError && mutation.error.kind === 'symptom_not_available'
       ? 'Uno de los síntomas que elegiste ya no está disponible. Revisa la lista e intenta de nuevo.'
       : edit
@@ -731,10 +734,15 @@ export function ConsultationForm({
       {mutation.isPending ? 'Guardando…' : edit ? EDIT_TEXT.save : 'Guardar consulta'}
     </button>
   )
-  const photoLimitNotice = photoLimit && (
-    <Notice tone="info">
-      Tu cuenta ya guarda 100 recetas con foto, el máximo. Puedes guardar esta consulta sin foto; todo lo ya guardado se queda como está.
-    </Notice>
+  const photoLimitNotice = (
+    <>
+      {photoLimit && (
+        <Notice tone="info">
+          Tu cuenta ya guarda 100 recetas con foto, el máximo. Puedes guardar esta consulta sin foto; todo lo ya guardado se queda como está.
+        </Notice>
+      )}
+      {photoStorageDown && <Notice tone="info">{PHOTO_STORAGE_TEXT.save}</Notice>}
+    </>
   )
   const status = (
     <p

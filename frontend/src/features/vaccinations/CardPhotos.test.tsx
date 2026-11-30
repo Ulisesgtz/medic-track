@@ -96,6 +96,16 @@ describe('CardPhotos', () => {
     expect(await screen.findByText(photoLimitText(10))).toBeInTheDocument()
   })
 
+  it('when the photo storage does not answer it says so in a neutral notice and saves nothing (specs/084)', async () => {
+    const user = userEvent.setup()
+    stubApi({ account: account(), doses: [], writes: { [`POST ${PHOTOS}`]: { status: 503, body: { error: 'photo_storage_unavailable' } } } })
+    const { container } = show()
+    await screen.findByText(TEXT.photos.empty)
+    await pick(user, container)
+    expect(await screen.findByText('No se pudo guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText(TEXT.photos.saveError)).not.toBeInTheDocument()
+  })
+
   it('says it could not save, without blaming', async () => {
     const user = userEvent.setup()
     stubApi({ account: account(), doses: [], writes: { [`POST ${PHOTOS}`]: { status: 500 } } })

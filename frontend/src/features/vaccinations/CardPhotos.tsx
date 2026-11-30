@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import type { Vaccine } from '../../shared/catalog/api'
 import { useVaccines } from '../../shared/catalog/useCatalog'
 import { Notice } from '../../shared/ui/Notice'
+import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 import { PhotoViewer } from '../consultations/PhotoViewer'
 import { sniffImageMimeType } from '../consultations/imageMime'
 import { blobToBase64, shrinkPhoto } from '../consultations/shrinkPhoto'
@@ -76,7 +77,7 @@ export function CardPhotos({ childId, birthDate, canEdit }: CardPhotosProps) {
   const openerRef = useRef<HTMLElement | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<VaccinePhotoMeta | null>(null)
-  const [failure, setFailure] = useState<'limit' | 'save' | 'shrink' | null>(null)
+  const [failure, setFailure] = useState<'limit' | 'save' | 'storage' | 'shrink' | null>(null)
   const [reading, setReading] = useState(false)
   const [readDone, setReadDone] = useState(false)
   const [proposalOf, setProposalOf] = useState<string | null>(null)
@@ -100,7 +101,13 @@ export function CardPhotos({ childId, birthDate, canEdit }: CardPhotosProps) {
       await upload.mutateAsync(await blobToBase64(small))
       if (small === file) setFailure('shrink')
     } catch (error) {
-      setFailure(error instanceof VaccinationApiError && error.kind === 'photo_limit' ? 'limit' : 'save')
+      setFailure(
+        error instanceof VaccinationApiError && error.kind === 'photo_limit'
+          ? 'limit'
+          : error instanceof VaccinationApiError && error.kind === 'photo_storage'
+            ? 'storage'
+            : 'save',
+      )
     }
     await read
     setReading(false)
@@ -120,6 +127,7 @@ export function CardPhotos({ childId, birthDate, canEdit }: CardPhotosProps) {
       {photos.isError && <Notice tone="error">{TEXT.photos.loadError}</Notice>}
       {failure === 'limit' && <Notice tone="info">{photoLimitText(limit)}</Notice>}
       {failure === 'save' && <Notice tone="error">{TEXT.photos.saveError}</Notice>}
+      {failure === 'storage' && <Notice tone="info">{PHOTO_STORAGE_TEXT.save}</Notice>}
       {failure === 'shrink' && <Notice tone="info">{TEXT.photos.notShrunk}</Notice>}
 
       {canEdit && (

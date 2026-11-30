@@ -90,6 +90,8 @@ describe('the failures', () => {
     expect(v.details).toEqual([{ field: 'appliedOn', message: 'm' }])
     expect((await failure(409, { error: 'duplicate_vaccination' })).kind).toBe('duplicate')
     expect((await failure(422, { error: 'photo_limit_exceeded', reason: 'vaccine_card' })).kind).toBe('photo_limit')
+    expect((await failure(503, { error: 'photo_storage_unavailable' })).kind).toBe('photo_storage')
+    expect((await failure(503, {})).kind).toBe('unknown')
     expect((await failure(404, {})).kind).toBe('not_found')
     expect((await failure(403, {})).kind).toBe('forbidden')
     expect((await failure(500, {})).kind).toBe('unknown')

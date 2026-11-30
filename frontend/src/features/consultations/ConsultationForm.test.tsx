@@ -965,6 +965,32 @@ describe('ConsultationForm, photo limit (specs/043)', () => {
     expect(body.doctorName).toBe('Dra. López')
   })
 
+  it('when the photo storage does not answer it says so neutrally, saves nothing and keeps what was typed and chosen (specs/084)', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'photo_storage_unavailable', message: 'The photo storage did not respond; nothing was saved' }) })
+      .mockResolvedValueOnce({ ok: true, status: 201, json: async () => created })
+    vi.stubGlobal('fetch', fetchMock)
+    const { onSuccess } = renderForm('phone')
+
+    await fillValid(user)
+    await user.click(screen.getByRole('button', { name: 'Guardar consulta' }))
+
+    expect(await screen.findByText('No se pudo guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Doctor')).toHaveValue('Dra. López')
+    // Not the server's English text, and no red line under the button.
+    expect(screen.queryByText(/photo storage did not respond/)).not.toBeInTheDocument()
+    expect(document.querySelector('.text-red-700')).toBeNull()
+
+    // Trying again sends the same photo and goes through.
+    await user.click(screen.getByRole('button', { name: 'Guardar consulta' }))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith('c1', false))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string).photoBase64).toBe(JSON.parse(fetchMock.mock.calls[0][1].body as string).photoBase64)
+    expect(screen.queryByText('No se pudo guardar. Intenta de nuevo.')).not.toBeInTheDocument()
+  })
+
   it('once the limit is known, a form with no photo at all can be saved', async () => {
     const user = userEvent.setup()
     const fetchMock = vi

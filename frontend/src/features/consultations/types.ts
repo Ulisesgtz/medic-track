@@ -86,6 +86,8 @@ export interface ConsultationDetail {
   photoBase64: string
   /** Only on the phone's offline copy (specs/067): the prescription was there and wasn't kept (FR-010). Never from the server. */
   photoOmitted?: boolean
+  /** The photo is saved but the storage did not answer this time (specs/084): photoBase64 is empty. Absent otherwise. */
+  photoUnavailable?: boolean
   notes: string
   /** The marked symptoms in catalog order, retired ones included ([] when none). */
   symptoms: Symptom[]

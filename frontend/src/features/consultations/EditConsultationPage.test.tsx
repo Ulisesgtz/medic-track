@@ -143,6 +143,20 @@ describe('EditConsultationPage', () => {
     expect(fetchMock.mock.calls.filter(([url, init]) => String(url).endsWith('/consultations/c1') && !init?.method).length).toBeGreaterThan(1)
   })
 
+  it('when the photo storage does not answer it says so neutrally and keeps the form as it is (specs/084)', async () => {
+    const user = userEvent.setup()
+    stubApi({ put: { status: 503, body: { error: 'photo_storage_unavailable', message: 'The photo storage did not respond; nothing was saved' } } })
+    renderPage()
+    const doctor = await screen.findByLabelText('Doctor')
+    await user.clear(doctor)
+    await user.type(doctor, 'Otro')
+    await user.click(screen.getByRole('button', { name: EDIT_TEXT.save }))
+
+    expect(await screen.findByText('No se pudo guardar. Intenta de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText(EDIT_TEXT.conflict)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Doctor')).toHaveValue('Otro')
+  })
+
   it('a refetch in the background never hands the open form a newer version', async () => {
     const user = userEvent.setup()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

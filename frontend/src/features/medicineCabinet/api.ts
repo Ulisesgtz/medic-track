@@ -1,11 +1,12 @@
 import { ApiError, type ValidationErrorDetail } from '../../shared/apiError'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
+import { PHOTO_STORAGE_ERROR } from '../../shared/photoStorage'
 import type { CabinetInput, CabinetItem, CabinetList } from './types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
 /** The errors of the cabinet's routes. The name, strength and note only ever travel in bodies. */
-export class CabinetApiError extends ApiError<'plan_required' | 'limit' | 'validation_error' | 'not_found' | 'forbidden' | 'unknown'> {}
+export class CabinetApiError extends ApiError<'plan_required' | 'limit' | 'photo_storage' | 'validation_error' | 'not_found' | 'forbidden' | 'unknown'> {}
 
 interface ErrorBody {
   error?: string
@@ -21,6 +22,7 @@ function errorFor(status: number, body: ErrorBody, fallback: string): CabinetApi
   if (status === 400 && body.error === 'validation_error') return new CabinetApiError('validation_error', message, body.details)
   if (status === 422 && body.error === 'freemium_consultation_limit_exceeded') return new CabinetApiError('plan_required', message)
   if (status === 422 && body.error === 'cabinet_limit_exceeded') return new CabinetApiError('limit', message)
+  if (status === 503 && body.error === PHOTO_STORAGE_ERROR) return new CabinetApiError('photo_storage', message)
   return new CabinetApiError('unknown', message)
 }
 
