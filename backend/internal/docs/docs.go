@@ -6880,10 +6880,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/reminders/actions/status": {
+            "post": {
+                "description": "Public (no session). Same token as «Tomada». Says only the state of that dose, when it is, and who marked it:\nnever the medication, the child or the consultation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reminders"
+                ],
+                "summary": "Read the state of the dose of a reminder",
+                "parameters": [
+                    {
+                        "description": "The reminder's action token",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.actionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.DoseState"
+                        }
+                    },
+                    "400": {
+                        "description": "Missing token or malformed JSON",
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.validationErrorDoc"
+                        }
+                    },
+                    "403": {
+                        "description": "Invalid, expired or no longer valid token",
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.errorDoc"
+                        }
+                    }
+                }
+            }
+        },
         "/reminders/actions/taken": {
             "post": {
-                "description": "Public (no session). The token names one dose and the device that received it; it\nonly works while that device is on and belongs to the dose's account, and for 24 h.",
+                "description": "Public (no session). The token names one dose and the device that received it; it\nonly works while that device is on and belongs to the dose's account, and for 24 h.\nAnswers with the state of the dose after the mark; if someone marked it first, theirs stays (` + "`" + `mine: false` + "`" + `).",
                 "consumes": [
+                    "application/json"
+                ],
+                "produces": [
                     "application/json"
                 ],
                 "tags": [
@@ -6902,8 +6951,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.DoseState"
+                        }
                     },
                     "400": {
                         "description": "Missing token or malformed JSON",
@@ -6913,6 +6965,12 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Invalid, expired or no longer valid token",
+                        "schema": {
+                            "$ref": "#/definitions/internal_reminder.errorDoc"
+                        }
+                    },
+                    "409": {
+                        "description": "The dose was canceled by ending its treatment",
                         "schema": {
                             "$ref": "#/definitions/internal_reminder.errorDoc"
                         }
@@ -13123,6 +13181,56 @@ const docTemplate = `{
                 "status": {
                     "type": "string",
                     "example": "unavailable"
+                }
+            }
+        },
+        "internal_reminder.DoseState": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "medication",
+                        "supplement",
+                        "activity"
+                    ],
+                    "example": "medication"
+                },
+                "mine": {
+                    "description": "Mine is true when the device that got the reminder (its account, or the child's phone) is who marked it.",
+                    "type": "boolean",
+                    "example": false
+                },
+                "scheduledAt": {
+                    "type": "string",
+                    "example": "2026-12-01T14:00:00Z"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "due",
+                        "taken",
+                        "unregistered",
+                        "canceled"
+                    ],
+                    "example": "due"
+                },
+                "takenBy": {
+                    "$ref": "#/definitions/internal_reminder.TakenBy"
+                }
+            }
+        },
+        "internal_reminder.TakenBy": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string",
+                    "example": "2026-12-01T14:01:00Z"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Luis"
                 }
             }
         },
