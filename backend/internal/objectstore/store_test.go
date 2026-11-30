@@ -318,3 +318,23 @@ func TestMemoryStore_Down(t *testing.T) {
 type errReader struct{}
 
 func (errReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }
+
+func TestMemoryStore_DownOnlyForAContextThatAsksForIt(t *testing.T) {
+	m := NewMemoryStore()
+	put(t, m, "a", "x")
+	down := WithDown(context.Background())
+
+	require.ErrorIs(t, m.Put(down, "b", strings.NewReader("x"), 1), ErrDown)
+	_, err := m.Get(down, "a")
+	require.ErrorIs(t, err, ErrDown)
+	_, err = m.Stat(down, "a")
+	require.ErrorIs(t, err, ErrDown)
+	_, err = m.List(down, "")
+	require.ErrorIs(t, err, ErrDown)
+	require.ErrorIs(t, m.Delete(down, "a"), ErrDown)
+
+	// Anything else, at the same moment, finds the bucket as it was.
+	_, err = m.Get(context.Background(), "a")
+	require.NoError(t, err)
+	require.False(t, m.IsDown())
+}

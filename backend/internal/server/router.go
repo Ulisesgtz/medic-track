@@ -128,6 +128,9 @@ func NewRouter(d Deps) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	if d.PhotoStorageTest != nil {
+		r.Use(d.PhotoStorageTest.Middleware) // PHOTOS_DRIVER=memory only: a request can find the photo bucket down (specs/084)
+	}
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{d.FrontendOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"},

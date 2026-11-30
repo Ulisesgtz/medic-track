@@ -25,6 +25,20 @@ func NewMemoryControl(store objectstore.Store, responder *httpx.Responder) *Memo
 	return &MemoryControl{store: mem, responder: responder}
 }
 
+// TestHeader makes the requests that carry it find the bucket down (and only those), so one E2E test can see the 503 without
+// the tests running beside it noticing.
+const TestHeader = "X-Test-Photo-Storage"
+
+// Middleware puts the bucket down for the requests that ask for it with TestHeader: down.
+func (c *MemoryControl) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(TestHeader) == "down" {
+			r = r.WithContext(objectstore.WithDown(r.Context()))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // Set handles POST /photos/fake-storage/{state}: state is "down" or "up".
 func (c *MemoryControl) Set(w http.ResponseWriter, r *http.Request) {
 	switch chi.URLParam(r, "state") {

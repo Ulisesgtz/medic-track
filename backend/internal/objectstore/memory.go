@@ -14,6 +14,12 @@ import (
 // ErrDown is what a MemoryStore answers while it is set down.
 var ErrDown = errors.New("storage is down")
 
+type downKey struct{}
+
+// WithDown marks a context so a MemoryStore answers «down» to what is done with it, and only to that: a test can put the bucket
+// down for one request while the rest of the run goes on (specs/084, the E2E of the 503).
+func WithDown(ctx context.Context) context.Context { return context.WithValue(ctx, downKey{}, true) }
+
 // MemoryStore keeps the objects in memory: for tests, the local integration run and PHOTOS_DRIVER=memory. Like R2, a failed
 // upload leaves nothing.
 type MemoryStore struct {
@@ -46,12 +52,12 @@ func (m *MemoryStore) IsDown() bool {
 	return m.down
 }
 
-func (m *MemoryStore) Put(_ context.Context, key string, r io.Reader, _ int64, _ ...PutOption) error {
+func (m *MemoryStore) Put(ctx context.Context, key string, r io.Reader, _ int64, _ ...PutOption) error {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return err
 	}
-	if m.IsDown() {
+	if m.IsDown() || ctx.Value(downKey{}) != nil {
 		return ErrDown
 	}
 	if m.FailPut != nil {
@@ -64,8 +70,8 @@ func (m *MemoryStore) Put(_ context.Context, key string, r io.Reader, _ int64, _
 	return nil
 }
 
-func (m *MemoryStore) Get(_ context.Context, key string) (io.ReadCloser, error) {
-	if m.IsDown() {
+func (m *MemoryStore) Get(ctx context.Context, key string) (io.ReadCloser, error) {
+	if m.IsDown() || ctx.Value(downKey{}) != nil {
 		return nil, ErrDown
 	}
 	if m.FailGet != nil {
@@ -80,8 +86,8 @@ func (m *MemoryStore) Get(_ context.Context, key string) (io.ReadCloser, error) 
 	return io.NopCloser(bytes.NewReader(data)), nil
 }
 
-func (m *MemoryStore) Stat(_ context.Context, key string) (Object, error) {
-	if m.IsDown() {
+func (m *MemoryStore) Stat(ctx context.Context, key string) (Object, error) {
+	if m.IsDown() || ctx.Value(downKey{}) != nil {
 		return Object{}, ErrDown
 	}
 	if m.FailStat != nil {
@@ -96,8 +102,8 @@ func (m *MemoryStore) Stat(_ context.Context, key string) (Object, error) {
 	return Object{Key: key, Size: int64(len(data))}, nil
 }
 
-func (m *MemoryStore) List(_ context.Context, prefix string) ([]Object, error) {
-	if m.IsDown() {
+func (m *MemoryStore) List(ctx context.Context, prefix string) ([]Object, error) {
+	if m.IsDown() || ctx.Value(downKey{}) != nil {
 		return nil, ErrDown
 	}
 	if m.FailList != nil {
@@ -115,8 +121,8 @@ func (m *MemoryStore) List(_ context.Context, prefix string) ([]Object, error) {
 	return out, nil
 }
 
-func (m *MemoryStore) Delete(_ context.Context, key string) error {
-	if m.IsDown() {
+func (m *MemoryStore) Delete(ctx context.Context, key string) error {
+	if m.IsDown() || ctx.Value(downKey{}) != nil {
 		return ErrDown
 	}
 	if m.FailDelete != nil {

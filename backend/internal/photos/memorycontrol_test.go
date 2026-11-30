@@ -39,3 +39,21 @@ func TestMemoryControl_PutsTheBucketDownAndUp(t *testing.T) {
 
 	require.Nil(t, photos.NewMemoryControl(nil, nil), "only a memory bucket has a control")
 }
+
+func TestMemoryControl_AHeaderPutsTheBucketDownForThatRequestOnly(t *testing.T) {
+	store := objectstore.NewMemoryStore()
+	ctl := photos.NewMemoryControl(store, httpx.NewResponder(nullRecorder{}))
+	var seen error
+	handler := ctl.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, seen = store.List(r.Context(), "")
+	}))
+
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req.Header.Set(photos.TestHeader, "down")
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+	require.ErrorIs(t, seen, objectstore.ErrDown)
+
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/x", nil))
+	require.NoError(t, seen, "a request without the header finds it up")
+	require.False(t, store.IsDown())
+}
