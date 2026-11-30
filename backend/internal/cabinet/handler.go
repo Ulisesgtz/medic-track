@@ -14,6 +14,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Handler serves the medicine cabinet's routes (specs/062). Every response goes through the Responder; the name, strength and
@@ -160,6 +161,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "freemium_consultation_limit_exceeded", "message": "The medicine cabinet is part of the paid plan", "reason": "medicine_cabinet",
 		}, actorPtr(actor))
+	case errors.Is(err, photos.ErrStorageUnavailable):
+		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), actorPtr(actor))
 	case errors.Is(err, ErrLimit):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "cabinet_limit_exceeded", "message": "The family reached its limit of medicines", "limit": strconv.Itoa(MaxItems),
