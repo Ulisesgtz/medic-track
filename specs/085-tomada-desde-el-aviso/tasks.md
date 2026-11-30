@@ -68,9 +68,9 @@ Sin migración ni dependencias nuevas.
 
 ## Fase 6: Pulido y transversal
 
-- [ ] T018 Crear `frontend/e2e/toma-desde-el-aviso.spec.ts` (390 y 1280 px): siembra una consulta con una toma por llegar y un `reminder_devices` con SQL (helper `pg` de las E2E), firma el token con `REMINDER_ACTION_SECRET` del entorno de E2E (HMAC igual que `actiontoken.go`), escribe la entrada en `peditrack-notice` desde la página y abre `/toma#<id>`: marcar → «Marcada a las …» y el detalle de la consulta la muestra marcada; otra cuenta marcó antes → «Ya está marcada · por …»; tratamiento finalizado → «Esta toma ya no está disponible.»; token vencido → «Este aviso ya venció.»; `expectNoA11yViolations`. Que `scripts/e2e-local.sh` pase `REMINDER_ACTION_SECRET` al API y a las pruebas si no lo hace.
-- [ ] T019 Correr `go test ./... -cover`, `npx vitest run --coverage`, `scripts/e2e-local.sh e2e/toma-desde-el-aviso.spec.ts` (y `E2E_PROJECT=webkit`), y las E2E de recordatorios existentes; crapper/dryer/mutator (ub-mode) sobre lo tocado.
-- [ ] T020 Actualizar `CLAUDE.md` (spec 085), `backend/CLAUDE.md` (endpoint `status`, `taken` con 200/409) y `frontend/CLAUDE.md` (`features/doseNotice/`, ruta `/toma`, `openNotice`); en `BACKLOG.md` la prueba del dueño en un iPhone real (SC-004).
+- [X] T018 Crear `frontend/e2e/toma-desde-el-aviso.spec.ts` (390 y 1280 px): siembra una consulta con una toma por llegar y un `reminder_devices` con SQL (helper `pg` de las E2E), firma el token con `REMINDER_ACTION_SECRET` del entorno de E2E (HMAC igual que `actiontoken.go`), escribe la entrada en `peditrack-notice` desde la página y abre `/toma#<id>`: marcar → «Marcada a las …» y el detalle de la consulta la muestra marcada; otra cuenta marcó antes → «Ya está marcada · por …»; tratamiento finalizado → «Esta toma ya no está disponible.»; token vencido → «Este aviso ya venció.»; `expectNoA11yViolations`. Que `scripts/e2e-local.sh` pase `REMINDER_ACTION_SECRET` al API y a las pruebas si no lo hace.
+- [X] T019 Correr `go test ./... -cover`, `npx vitest run --coverage`, `scripts/e2e-local.sh e2e/toma-desde-el-aviso.spec.ts` (y `E2E_PROJECT=webkit`), y las E2E de recordatorios existentes; crapper/dryer/mutator (ub-mode) sobre lo tocado.
+- [X] T020 Actualizar `CLAUDE.md` (spec 085), `backend/CLAUDE.md` (endpoint `status`, `taken` con 200/409) y `frontend/CLAUDE.md` (`features/doseNotice/`, ruta `/toma`, `openNotice`); en `BACKLOG.md` la prueba del dueño en un iPhone real (SC-004).
 
 ---
 
