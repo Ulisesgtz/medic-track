@@ -28,20 +28,17 @@ type Sweeper struct {
 	Now      func() time.Time
 }
 
-func (s *Sweeper) now() time.Time {
-	if s.Now != nil {
-		return s.Now()
-	}
-	return time.Now()
-}
-
 // Sweep lists the bucket and queues the orphans older than OrphanAge. It returns how many it queued.
 func (s *Sweeper) Sweep(ctx context.Context) (int, error) {
 	objects, err := s.Store.List(ctx, ObjectPrefix)
 	if err != nil {
 		return 0, fmt.Errorf("listing the photo objects")
 	}
-	cutoff := s.now().Add(-OrphanAge)
+	now := time.Now
+	if s.Now != nil {
+		now = s.Now
+	}
+	cutoff := now().Add(-OrphanAge)
 	var old []string
 	for _, o := range objects {
 		if !o.Modified.IsZero() && o.Modified.Before(cutoff) {

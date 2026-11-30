@@ -136,7 +136,7 @@ func (s *R2) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 		if isMissing(err) {
 			return nil, ErrNotFound
 		}
-		if !sleepCtx(ctx, s.policy.Wait) {
+		if !Sleep(ctx, s.policy.Wait) {
 			break
 		}
 	}
@@ -184,7 +184,8 @@ func isMissing(err error) bool {
 	return resp.Code == "NoSuchKey" || resp.Code == "NotFound" || resp.StatusCode == http.StatusNotFound
 }
 
-func sleepCtx(ctx context.Context, d time.Duration) bool {
+// Sleep waits d and says true, or says false as soon as ctx ends.
+func Sleep(ctx context.Context, d time.Duration) bool {
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {

@@ -58,13 +58,6 @@ type PhotoResult struct {
 	Copied, Missing, Deleted, Failed int
 }
 
-func (c *PhotoCopier) now() time.Time {
-	if c.Now != nil {
-		return c.Now()
-	}
-	return time.Now()
-}
-
 // CopyPhotos makes the copy and applies the 183 days. A photo that cannot be copied is counted and tried again the next day; the
 // run reports one fixed failure at the end. If the photos bucket cannot be listed nothing is marked as missing: a failed listing
 // is not an empty bucket.
@@ -82,53 +75,68 @@ func (c *PhotoCopier) CopyPhotos(ctx context.Context) (PhotoResult, error) {
 	if err != nil {
 		return fail()
 	}
-	now := c.now()
+	clock := time.Now
+	if c.Now != nil {
+		clock = c.Now
+	}
+	now := clock()
 	present := make(map[string]bool, len(listed))
 	for _, o := range listed {
 		present[o.Key] = true
-		prev, seen := known[o.Key]
-		switch {
-		case !seen:
-			if err := c.copyOne(ctx, o.Key, now); err != nil {
-				res.Failed++
-				continue
-			}
-			res.Copied++
-		case prev.MissingSince != nil:
-			// It is in the photos bucket again (a restore): it is not missing any more.
-			if err := c.Copies.MarkCopied(ctx, o.Key, prev.CopiedAt); err != nil {
-				res.Failed++
-			}
-		}
+		c.copyNew(ctx, o.Key, known, now, &res)
 	}
 	for key, prev := range known {
-		if present[key] {
-			continue
-		}
-		if prev.MissingSince == nil {
-			if err := c.Copies.MarkMissing(ctx, key, now); err != nil {
-				res.Failed++
-				continue
-			}
-			res.Missing++
-			continue
-		}
-		if now.Sub(*prev.MissingSince) > PhotoRetentionDays*24*time.Hour {
-			if err := c.Dest.Delete(ctx, PhotoPrefix(c.Env)+key); err != nil {
-				res.Failed++
-				continue
-			}
-			if err := c.Copies.Forget(ctx, key); err != nil {
-				res.Failed++
-				continue
-			}
-			res.Deleted++
+		if !present[key] {
+			c.retire(ctx, key, prev, now, &res)
 		}
 	}
 	if res.Failed > 0 {
 		return fail()
 	}
 	return res, nil
+}
+
+// copyNew copies a photo of the bucket that was never copied, or says a missing one is back.
+func (c *PhotoCopier) copyNew(ctx context.Context, key string, known map[string]PhotoCopy, now time.Time, res *PhotoResult) {
+	prev, seen := known[key]
+	switch {
+	case !seen:
+		if err := c.copyOne(ctx, key, now); err != nil {
+			res.Failed++
+			return
+		}
+		res.Copied++
+	case prev.MissingSince != nil:
+		// It is in the photos bucket again (a restore): it is not missing any more.
+		if err := c.Copies.MarkCopied(ctx, key, prev.CopiedAt); err != nil {
+			res.Failed++
+		}
+	}
+}
+
+// retire handles a copied photo that is no longer in the photos bucket: it is marked missing the first time and its copy goes
+// once it has been missing for more than PhotoRetentionDays.
+func (c *PhotoCopier) retire(ctx context.Context, key string, prev PhotoCopy, now time.Time, res *PhotoResult) {
+	if prev.MissingSince == nil {
+		if err := c.Copies.MarkMissing(ctx, key, now); err != nil {
+			res.Failed++
+			return
+		}
+		res.Missing++
+		return
+	}
+	if now.Sub(*prev.MissingSince) <= PhotoRetentionDays*24*time.Hour {
+		return
+	}
+	if err := c.Dest.Delete(ctx, PhotoPrefix(c.Env)+key); err != nil {
+		res.Failed++
+		return
+	}
+	if err := c.Copies.Forget(ctx, key); err != nil {
+		res.Failed++
+		return
+	}
+	res.Deleted++
 }
 
 func (c *PhotoCopier) copyOne(ctx context.Context, key string, now time.Time) error {
@@ -166,31 +174,51 @@ func (r *PhotoRestorer) Restore(ctx context.Context, apply bool) (RestoreResult,
 			return res, ctx.Err()
 		}
 		res.InUse++
-		if _, err := r.Photos.Stat(ctx, key); err == nil {
+		switch r.restoreOne(ctx, key, apply) {
+		case restorePresent:
 			res.Present++
-			continue
-		} else if !errors.Is(err, objectstore.ErrNotFound) {
+		case restoreDone:
+			res.Restored++
+		case restoreNoCopy:
+			res.NoCopy++
+		default:
 			res.Failed++
-			continue
 		}
-		copyKey := PhotoPrefix(r.Env) + key
-		if _, err := r.Backup.Stat(ctx, copyKey); err != nil {
-			if errors.Is(err, objectstore.ErrNotFound) {
-				res.NoCopy++
-			} else {
-				res.Failed++
-			}
-			continue
-		}
-		if apply {
-			if err := objectstore.Copy(ctx, r.Photos, r.Backup, copyKey, key); err != nil {
-				res.Failed++
-				continue
-			}
-		}
-		res.Restored++
 	}
 	return res, nil
+}
+
+type restoreOutcome int
+
+const (
+	restorePresent restoreOutcome = iota
+	restoreDone
+	restoreNoCopy
+	restoreFailed
+)
+
+// restoreOne looks for a photo in the photos bucket and, if it is not there, in the copies.
+func (r *PhotoRestorer) restoreOne(ctx context.Context, key string, apply bool) restoreOutcome {
+	_, err := r.Photos.Stat(ctx, key)
+	if err == nil {
+		return restorePresent
+	}
+	if !errors.Is(err, objectstore.ErrNotFound) {
+		return restoreFailed
+	}
+	copyKey := PhotoPrefix(r.Env) + key
+	if _, err := r.Backup.Stat(ctx, copyKey); err != nil {
+		if errors.Is(err, objectstore.ErrNotFound) {
+			return restoreNoCopy
+		}
+		return restoreFailed
+	}
+	if apply {
+		if err := objectstore.Copy(ctx, r.Photos, r.Backup, copyKey, key); err != nil {
+			return restoreFailed
+		}
+	}
+	return restoreDone
 }
 
 // PhotoRepository is PhotoCopies over the database.
@@ -220,27 +248,22 @@ func (r *PhotoRepository) Known(ctx context.Context) (map[string]PhotoCopy, erro
 }
 
 func (r *PhotoRepository) MarkCopied(ctx context.Context, key string, at time.Time) error {
-	_, err := r.pool.Exec(ctx, `
+	return r.exec(ctx, "recording a copied photo", `
 		INSERT INTO photo_backup_copies (object_key, copied_at) VALUES ($1, $2)
 		ON CONFLICT (object_key) DO UPDATE SET missing_since = NULL`, key, at)
-	if err != nil {
-		return fmt.Errorf("recording a copied photo: %w", err)
-	}
-	return nil
 }
 
 func (r *PhotoRepository) MarkMissing(ctx context.Context, key string, at time.Time) error {
-	_, err := r.pool.Exec(ctx, `UPDATE photo_backup_copies SET missing_since = $2 WHERE object_key = $1 AND missing_since IS NULL`, key, at)
-	if err != nil {
-		return fmt.Errorf("marking a photo as missing: %w", err)
-	}
-	return nil
+	return r.exec(ctx, "marking a photo as missing", `UPDATE photo_backup_copies SET missing_since = $2 WHERE object_key = $1 AND missing_since IS NULL`, key, at)
 }
 
 func (r *PhotoRepository) Forget(ctx context.Context, key string) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM photo_backup_copies WHERE object_key = $1`, key)
-	if err != nil {
-		return fmt.Errorf("forgetting a photo: %w", err)
+	return r.exec(ctx, "forgetting a photo", `DELETE FROM photo_backup_copies WHERE object_key = $1`, key)
+}
+
+func (r *PhotoRepository) exec(ctx context.Context, what, sql string, args ...any) error {
+	if _, err := r.pool.Exec(ctx, sql, args...); err != nil {
+		return fmt.Errorf("%s: %w", what, err)
 	}
 	return nil
 }

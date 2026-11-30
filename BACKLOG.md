@@ -174,6 +174,7 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
   guarda la foto de la receta como `bytea` directamente en Postgres (ver research.md), por
   simplicidad y porque no hay infraestructura de archivos decidida todavía. Revisar migrar a un
   object storage (S3/GCS) si el volumen de fotos crece lo suficiente para justificarlo.
+  **Hecho en la spec 084** (bucket de R2 cifrado; quedan por quitar las columnas `photo`, ver «Quitar las columnas `photo`»).
 - **Helper compartido para "UUID malformado en la ruta → 404"** — el patrón de parsear un UUID de
   la ruta y tratar un error de parseo igual que un recurso no encontrado se repite ya 6 veces entre
   `internal/account` y `internal/consultation` sin ningún helper común. No se centralizó
@@ -413,8 +414,10 @@ Nada urge con los usuarios de hoy; revisarlo antes de abrir al público:
   pagos y la retención corren dentro de cada copia del API. El reclamo de tomas y el digest ya son seguros entre copias
   (`FOR UPDATE SKIP LOCKED`, lease); revisar uno por uno los demás antes de subir réplicas, o moverlos a un solo
   proceso trabajador.
-- **Fotos en Postgres** (`bytea`: recetas, cartilla, botiquín): con muchas cuentas engordan la base, los respaldos y la
-  memoria; es el punto «Almacenamiento de fotos de recetas en object storage» de la sección Backend (S3/R2).
+- **Quitar las columnas `photo` (bytea)** de `consultations`, `vaccine_card_photos` y `medicine_cabinet_items` y la lectura doble (spec 084):
+  una migración posterior, **solo cuando producción esté mudada y comprobada** (`go run ./cmd/photos migrate` sin pendientes y una
+  restauración de prueba con `backup restore-photos`). Mientras tanto la app sirve de donde esté la foto. Pendiente del dueño: el aviso de
+  privacidad (R2 guarda también las fotos, cifradas, y su copia) y activar las variables en DEV y producción.
 - **Envío de avisos push**: hoy 8 envíos a la vez por copia; con muchas tomas a la misma hora (08:00) los avisos se
   atrasan. Medirlo en la prueba de carga y subir la concurrencia o repartirlo.
 - **Correo**: Resend gratis manda 100 al día (el tope compartido de `internal/mailer` es 95 para invitaciones); con más

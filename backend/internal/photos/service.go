@@ -106,7 +106,7 @@ func (s *Service) fetch(ctx context.Context, name string) ([]byte, error) {
 		if b, err = s.fetchOnce(ctx, name); err == nil {
 			return b, nil
 		}
-		if errors.Is(err, objectstore.ErrNotFound) || !sleep(ctx, s.retryWait) {
+		if errors.Is(err, objectstore.ErrNotFound) || !objectstore.Sleep(ctx, s.retryWait) {
 			break
 		}
 	}
@@ -144,15 +144,4 @@ func (s *Service) Discard(ctx context.Context, name string) {
 func Enqueue(ctx context.Context, db Execer, name string) error {
 	_, err := db.Exec(ctx, `INSERT INTO photo_object_deletions (object_key) VALUES ($1) ON CONFLICT DO NOTHING`, name)
 	return err
-}
-
-func sleep(ctx context.Context, d time.Duration) bool {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-t.C:
-		return true
-	}
 }

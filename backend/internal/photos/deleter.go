@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
@@ -44,46 +45,68 @@ func (d *Deleter) Tick(ctx context.Context) (deleted, failed int, err error) {
 		return 0, 0, fmt.Errorf("opening the deletions transaction")
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	rows, err := tx.Query(ctx, `
-		SELECT object_key, attempts FROM photo_object_deletions
-		WHERE due_at <= now() ORDER BY due_at LIMIT $1 FOR UPDATE SKIP LOCKED`, DeleterBatch)
+	jobs, err := due(ctx, tx)
 	if err != nil {
-		return 0, 0, fmt.Errorf("reading the deletions queue")
-	}
-	type job struct {
-		key      string
-		attempts int
-	}
-	var jobs []job
-	for rows.Next() {
-		var j job
-		if err := rows.Scan(&j.key, &j.attempts); err != nil {
-			rows.Close()
-			return 0, 0, fmt.Errorf("reading the deletions queue")
-		}
-		jobs = append(jobs, j)
-	}
-	rows.Close()
-	if rows.Err() != nil {
-		return 0, 0, fmt.Errorf("reading the deletions queue")
+		return 0, 0, err
 	}
 	for _, j := range jobs {
-		if err := d.Store.Delete(ctx, j.key); err != nil {
-			failed++
-			_, err = tx.Exec(ctx, `UPDATE photo_object_deletions SET attempts = attempts + 1,
-				due_at = now() + make_interval(secs => $2) WHERE object_key = $1`, j.key, retryWait(j.attempts).Seconds())
-		} else {
-			deleted++
-			_, err = tx.Exec(ctx, `DELETE FROM photo_object_deletions WHERE object_key = $1`, j.key)
+		gone := d.Store.Delete(ctx, j.key) == nil
+		if err := settle(ctx, tx, j, gone); err != nil {
+			return 0, 0, err
 		}
-		if err != nil {
-			return 0, 0, fmt.Errorf("updating the deletions queue")
+		if gone {
+			deleted++
+		} else {
+			failed++
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, 0, fmt.Errorf("closing the deletions transaction")
 	}
 	return deleted, failed, nil
+}
+
+type deletion struct {
+	key      string
+	attempts int
+}
+
+// due claims the objects whose turn has come, locked so another copy of the API does not take the same ones.
+func due(ctx context.Context, tx pgx.Tx) ([]deletion, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT object_key, attempts FROM photo_object_deletions
+		WHERE due_at <= now() ORDER BY due_at LIMIT $1 FOR UPDATE SKIP LOCKED`, DeleterBatch)
+	if err != nil {
+		return nil, fmt.Errorf("reading the deletions queue")
+	}
+	defer rows.Close()
+	var jobs []deletion
+	for rows.Next() {
+		var j deletion
+		if err := rows.Scan(&j.key, &j.attempts); err != nil {
+			return nil, fmt.Errorf("reading the deletions queue")
+		}
+		jobs = append(jobs, j)
+	}
+	if rows.Err() != nil {
+		return nil, fmt.Errorf("reading the deletions queue")
+	}
+	return jobs, nil
+}
+
+// settle takes a deleted object out of the queue, or leaves a failed one in it with a longer wait.
+func settle(ctx context.Context, tx pgx.Tx, j deletion, gone bool) error {
+	var err error
+	if gone {
+		_, err = tx.Exec(ctx, `DELETE FROM photo_object_deletions WHERE object_key = $1`, j.key)
+	} else {
+		_, err = tx.Exec(ctx, `UPDATE photo_object_deletions SET attempts = attempts + 1,
+			due_at = now() + make_interval(secs => $2) WHERE object_key = $1`, j.key, retryWait(j.attempts).Seconds())
+	}
+	if err != nil {
+		return fmt.Errorf("updating the deletions queue")
+	}
+	return nil
 }
 
 // retryWait is how long a failed delete waits: 30 s, then double, up to MaxRetryWait.

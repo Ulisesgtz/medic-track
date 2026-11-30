@@ -130,18 +130,28 @@ func migrate(args []string, stdout, stderr io.Writer) int {
 
 	mover := &photos.Mover{Pool: s.pool, Svc: s.svc, Account: only}
 	if !*apply {
-		reps, err := mover.Count(ctx)
-		if err != nil {
-			fmt.Fprintln(stderr, err.Error())
-			return 1
-		}
-		for _, r := range reps {
-			fmt.Fprintf(stdout, "%s: %d fotos siguen en la base\n", r.Table, r.Pending)
-		}
-		fmt.Fprintln(stdout, "modo de prueba: no se movió nada; para moverlas de verdad, repite con --apply")
-		return 0
+		return countPending(ctx, mover, stdout, stderr)
 	}
-	reps, err := mover.Migrate(ctx, *batch)
+	return moveAll(ctx, mover, *batch, stdout, stderr)
+}
+
+// countPending is migrate without --apply: how many photos are still in the database, per table.
+func countPending(ctx context.Context, mover *photos.Mover, stdout, stderr io.Writer) int {
+	reps, err := mover.Count(ctx)
+	if err != nil {
+		fmt.Fprintln(stderr, err.Error())
+		return 1
+	}
+	for _, r := range reps {
+		fmt.Fprintf(stdout, "%s: %d fotos siguen en la base\n", r.Table, r.Pending)
+	}
+	fmt.Fprintln(stdout, "modo de prueba: no se movió nada; para moverlas de verdad, repite con --apply")
+	return 0
+}
+
+// moveAll is migrate --apply.
+func moveAll(ctx context.Context, mover *photos.Mover, batch int, stdout, stderr io.Writer) int {
+	reps, err := mover.Migrate(ctx, batch)
 	for _, r := range reps {
 		fmt.Fprintf(stdout, "%s: %d movidas, %d siguen en la base, %d fallaron, %d cambiaron mientras tanto\n", r.Table, r.Migrated, r.Pending, r.Failed, r.Changed)
 	}

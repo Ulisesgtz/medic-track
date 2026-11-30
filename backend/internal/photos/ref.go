@@ -12,20 +12,16 @@ type Ref struct {
 
 // HasPhotoSQL is the condition «this row has a photo» for the tables whose `photo` is never NULL (consultations and the
 // vaccination card photos: «none» is an empty bytea), with the alias of the table (or "").
-func HasPhotoSQL(alias string) string {
-	p := prefix(alias)
-	return fmt.Sprintf("(%sphoto_object IS NOT NULL OR octet_length(%sphoto) > 0)", p, p)
-}
+func HasPhotoSQL(alias string) string { return hasPhoto(alias, "octet_length(%sphoto) > 0") }
 
 // HasCabinetPhotoSQL is the same for the medicine cabinet, whose `photo` is NULL when there is none.
-func HasCabinetPhotoSQL(alias string) string {
-	p := prefix(alias)
-	return fmt.Sprintf("(%sphoto_object IS NOT NULL OR %sphoto IS NOT NULL)", p, p)
-}
+func HasCabinetPhotoSQL(alias string) string { return hasPhoto(alias, "%sphoto IS NOT NULL") }
 
-func prefix(alias string) string {
-	if alias == "" {
-		return ""
+// hasPhoto: in the bucket, or still in the database (bytesCond, with the table's prefix in its %s).
+func hasPhoto(alias, bytesCond string) string {
+	p := ""
+	if alias != "" {
+		p = alias + "."
 	}
-	return alias + "."
+	return fmt.Sprintf("(%sphoto_object IS NOT NULL OR "+bytesCond+")", p, p)
 }

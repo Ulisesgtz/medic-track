@@ -34,22 +34,27 @@ func (s *Service) reseal(ctx context.Context, name string, apply bool) (needs bo
 	if !apply {
 		return true, nil
 	}
+	return true, s.rewrite(ctx, name, plain)
+}
+
+// rewrite encrypts plain under the first identity, uploads it under the same name and reads it back to be sure.
+func (s *Service) rewrite(ctx context.Context, name string, plain []byte) error {
 	fresh, err := Seal(plain, s.recipient)
 	if err != nil {
-		return true, ErrStorageUnavailable
+		return ErrStorageUnavailable
 	}
 	if err := s.store.Put(ctx, name, bytes.NewReader(fresh), int64(len(fresh))); err != nil {
-		return true, ErrStorageUnavailable
+		return ErrStorageUnavailable
 	}
 	back, err := s.fetch(ctx, name)
 	if err != nil {
-		return true, ErrStorageUnavailable
+		return ErrStorageUnavailable
 	}
 	check, err := Open(back, []age.Identity{s.ids[0]})
 	if err != nil || !bytes.Equal(check, plain) {
-		return true, ErrStorageUnavailable
+		return ErrStorageUnavailable
 	}
-	return true, nil
+	return nil
 }
 
 // Rekeyer encrypts again, under the first identity of the list, every photo that is still under an older one: add the new

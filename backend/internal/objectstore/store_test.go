@@ -192,11 +192,11 @@ func TestR2_PutGetStatListDelete(t *testing.T) {
 	require.NotErrorIs(t, err, ErrNotFound)
 }
 
-func TestSleepCtx(t *testing.T) {
-	require.True(t, sleepCtx(context.Background(), time.Millisecond))
+func TestSleep(t *testing.T) {
+	require.True(t, Sleep(context.Background(), time.Millisecond))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	require.False(t, sleepCtx(ctx, time.Hour))
+	require.False(t, Sleep(ctx, time.Hour))
 }
 
 func TestR2_GetGivesUpWhenCanceled(t *testing.T) {
