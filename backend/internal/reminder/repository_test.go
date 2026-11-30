@@ -232,16 +232,16 @@ func TestRepository_MarkTakenByAction(t *testing.T) {
 	device := f.device(t, repo, uniqueEndpoint())
 	otherDevice := other.device(t, repo, uniqueEndpoint())
 
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, dose, otherDevice.ID), reminder.ErrInvalidActionToken, "a device of another account")
+	require.ErrorIs(t, markTaken(repo, ctx, dose, otherDevice.ID), reminder.ErrInvalidActionToken, "a device of another account")
 	require.False(t, doseTaken(t, pool, dose))
 
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, device.ID))
+	require.NoError(t, markTaken(repo, ctx, dose, device.ID))
 	require.True(t, doseTaken(t, pool, dose))
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, device.ID), "idempotent")
+	require.NoError(t, markTaken(repo, ctx, dose, device.ID), "idempotent")
 
 	require.NoError(t, repo.DeactivateByID(ctx, device.ID))
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, dose, device.ID), reminder.ErrInvalidActionToken, "device turned off")
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, uuid.New(), device.ID), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markTaken(repo, ctx, dose, device.ID), reminder.ErrInvalidActionToken, "device turned off")
+	require.ErrorIs(t, markTaken(repo, ctx, uuid.New(), device.ID), reminder.ErrInvalidActionToken)
 }
 
 func TestRepository_ConnectionErrors(t *testing.T) {
@@ -255,7 +255,7 @@ func TestRepository_ConnectionErrors(t *testing.T) {
 	require.Error(t, err)
 	_, err = repo.ActiveDevicesFor(ctx, uuid.New(), time.Now())
 	require.Error(t, err)
-	err = repo.MarkTakenByAction(ctx, uuid.New(), uuid.New())
+	err = markTaken(repo, ctx, uuid.New(), uuid.New())
 	require.Error(t, err)
 	require.NotErrorIs(t, err, reminder.ErrInvalidActionToken)
 }
@@ -285,7 +285,7 @@ func TestRepository_MarkTakenByAction_MarksOnBehalfOfTheDevicesPerson(t *testing
 	tutor := owner.addMember(t, pool, "tutor", "active", nil)
 	dose := owner.dose(t, pool, time.Now(), false)
 
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, caregiver.device(t, repo, uniqueEndpoint()).ID))
+	require.NoError(t, markTaken(repo, ctx, dose, caregiver.device(t, repo, uniqueEndpoint()).ID))
 
 	require.True(t, doseTaken(t, pool, dose))
 	author, at := doseAuthor(t, pool, dose)
@@ -294,7 +294,7 @@ func TestRepository_MarkTakenByAction_MarksOnBehalfOfTheDevicesPerson(t *testing
 	require.NotNil(t, at)
 
 	// A second tap, from another person's device, changes nothing: the first mark keeps its author.
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, tutor.device(t, repo, uniqueEndpoint()).ID))
+	require.NoError(t, markTaken(repo, ctx, dose, tutor.device(t, repo, uniqueEndpoint()).ID))
 	again, _ := doseAuthor(t, pool, dose)
 	require.Equal(t, caregiver.accountID, *again)
 }
@@ -305,7 +305,7 @@ func TestRepository_MarkTakenByAction_TheOwnersDeviceStillMarksAsTheOwner(t *tes
 	owner := newFamily(t, pool, nil)
 	dose := owner.dose(t, pool, time.Now(), false)
 
-	require.NoError(t, repo.MarkTakenByAction(context.Background(), dose, owner.device(t, repo, uniqueEndpoint()).ID))
+	require.NoError(t, markTaken(repo, context.Background(), dose, owner.device(t, repo, uniqueEndpoint()).ID))
 
 	author, _ := doseAuthor(t, pool, dose)
 	require.NotNil(t, author)
@@ -322,7 +322,7 @@ func TestRepository_MarkTakenByAction_APersonWhoLostTheAccessCannotMark(t *testi
 	dose := owner.dose(t, pool, time.Now(), false)
 
 	for _, p := range []family{left, removed} {
-		require.ErrorIs(t, repo.MarkTakenByAction(context.Background(), dose, p.device(t, repo, uniqueEndpoint()).ID), reminder.ErrInvalidActionToken)
+		require.ErrorIs(t, markTaken(repo, context.Background(), dose, p.device(t, repo, uniqueEndpoint()).ID), reminder.ErrInvalidActionToken)
 	}
 	require.False(t, doseTaken(t, pool, dose))
 }
@@ -335,7 +335,7 @@ func TestRepository_MarkTakenByAction_AChildRoleMemberMarksTheirOwnChildsDose(t 
 	kid := owner.addMember(t, pool, "child", "active", nil)
 	dose := owner.dose(t, pool, time.Now(), false)
 
-	require.NoError(t, repo.MarkTakenByAction(context.Background(), dose, kid.device(t, repo, uniqueEndpoint()).ID))
+	require.NoError(t, markTaken(repo, context.Background(), dose, kid.device(t, repo, uniqueEndpoint()).ID))
 
 	author, _ := doseAuthor(t, pool, dose)
 	require.Equal(t, kid.accountID, *author)

@@ -193,12 +193,12 @@ func TestService_MarkTakenWithToken(t *testing.T) {
 	dose := f.dose(t, pool, now, false)
 	ctx := context.Background()
 
-	_, ok := reminder.IsValidationError(svc.MarkTakenWithToken(ctx, ""))
+	_, ok := reminder.IsValidationError(markWithToken(svc, ctx, ""))
 	require.True(t, ok)
-	require.ErrorIs(t, svc.MarkTakenWithToken(ctx, "forged.token"), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markWithToken(svc, ctx, "forged.token"), reminder.ErrInvalidActionToken)
 
 	token := reminder.SignActionToken(testConfig.ActionSecret, dose, device.ID, now.Add(time.Hour))
-	require.NoError(t, svc.MarkTakenWithToken(ctx, token))
+	require.NoError(t, markWithToken(svc, ctx, token))
 	require.True(t, doseTaken(t, pool, dose))
 }
 

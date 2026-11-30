@@ -91,20 +91,20 @@ func TestMarkTakenByAction_APersonalDoseIsMarkedOnlyFromTheOwnersDevice(t *testi
 	dose := supplementDose(t, pool, owner.personalRoutine(t, pool), now.Add(-time.Minute), false)
 
 	// A person of the same family has no part in it.
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, dose, tutorDevice.ID), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markTaken(repo, ctx, dose, tutorDevice.ID), reminder.ErrInvalidActionToken)
 	taken, _ := supplementTaken(t, pool, dose)
 	require.False(t, taken)
 
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, ownerDevice.ID))
+	require.NoError(t, markTaken(repo, ctx, dose, ownerDevice.ID))
 	taken, by := supplementTaken(t, pool, dose)
 	require.True(t, taken)
 	require.NotNil(t, by)
 	require.Equal(t, owner.accountID, *by)
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, ownerDevice.ID), "idempotent")
+	require.NoError(t, markTaken(repo, ctx, dose, ownerDevice.ID), "idempotent")
 
 	// An off device and an unknown dose are refused like anywhere else.
 	other := supplementDose(t, pool, owner.personalRoutine(t, pool), now, false)
 	require.NoError(t, repo.DeactivateByID(ctx, ownerDevice.ID))
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, other, ownerDevice.ID), reminder.ErrInvalidActionToken)
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, uuid.New(), tutorDevice.ID), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markTaken(repo, ctx, other, ownerDevice.ID), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markTaken(repo, ctx, uuid.New(), tutorDevice.ID), reminder.ErrInvalidActionToken)
 }

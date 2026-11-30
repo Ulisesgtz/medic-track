@@ -168,6 +168,7 @@ func NewRouter(d Deps) *chi.Mux {
 	// The "Tomada" button of a reminder, sent by the service worker, which has no session: the
 	// signed action token is the only thing it accepts, and it names a single dose (specs/011).
 	r.With(strict).Post("/reminders/actions/taken", d.Reminder.MarkTaken)
+	r.With(strict).Post("/reminders/actions/status", d.Reminder.ActionStatus)
 
 	// A child's phone opens its link here: public (it has no session yet), strictly limited, and the same 404 for every failure (specs/047).
 	if d.ChildDevice != nil {

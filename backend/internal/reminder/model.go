@@ -102,7 +102,27 @@ var (
 	// expired, device inactive or not the dose's account. One error on purpose, so a caller
 	// learns nothing about which one it was.
 	ErrInvalidActionToken = errors.New("invalid action token")
+	// ErrDoseNotMarkable: the dose of the reminder was canceled by ending its treatment (specs/016): it can't be marked any more.
+	ErrDoseNotMarkable = errors.New("dose can no longer be marked")
 )
+
+// TakenBy says who marked a dose and when: the first name of the account (or of the child of the phone that marked it).
+type TakenBy struct {
+	Name string    `json:"name" example:"Luis"`
+	At   time.Time `json:"at" example:"2026-12-01T14:01:00Z"`
+}
+
+// DoseState is what the screen of a tapped reminder (specs/085) may know about ITS dose: the state derived with the server's
+// clock (specs/013, 016), what kind of dose it is and who marked it. Never the medication, the child, the consultation or the
+// routine: whoever holds the reminder's token learns no more than the reminder already said.
+type DoseState struct {
+	Status      string    `json:"status" enums:"pending,due,taken,unregistered,canceled" example:"due"`
+	Kind        string    `json:"kind" enums:"medication,supplement,activity" example:"medication"`
+	ScheduledAt time.Time `json:"scheduledAt" example:"2026-12-01T14:00:00Z"`
+	TakenBy     *TakenBy  `json:"takenBy"`
+	// Mine is true when the device that got the reminder (its account, or the child's phone) is who marked it.
+	Mine bool `json:"mine" example:"false"`
+}
 
 // FieldError is a request field that failed validation (the API-wide shape, httpx).
 type FieldError = httpx.FieldError

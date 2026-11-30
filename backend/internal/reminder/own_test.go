@@ -46,7 +46,7 @@ func TestOwn_AChildPhoneIsNeverRemindedNorMarksTheParentsOwnDose(t *testing.T) {
 		require.NotEqual(t, own, d.DoseID, "a phone of a child reminded of the parent's own dose")
 	}
 
-	err = repo.MarkTakenByAction(ctx, own, device.ID)
+	err = markTaken(repo, ctx, own, device.ID)
 	require.ErrorIs(t, err, reminder.ErrInvalidActionToken)
 	require.False(t, doseTaken(t, pool, own))
 }
@@ -144,17 +144,17 @@ func TestOwn_TomadaFromTheOwnersOrASharedTutorsDevice(t *testing.T) {
 
 	_, dose := f.ownDose(t, pool, now.Add(-5*time.Minute))
 	// Not shared: the Tutor's device can't.
-	require.ErrorIs(t, repo.MarkTakenByAction(ctx, dose, tutorDevice.ID), reminder.ErrInvalidActionToken)
+	require.ErrorIs(t, markTaken(repo, ctx, dose, tutorDevice.ID), reminder.ErrInvalidActionToken)
 	require.False(t, doseTaken(t, pool, dose))
 	// The owner's can, as the owner.
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose, owner.ID))
+	require.NoError(t, markTaken(repo, ctx, dose, owner.ID))
 	author, _ := doseAuthor(t, pool, dose)
 	require.Equal(t, f.accountID, *author)
 
 	// Shared: the Tutor's can, as the Tutor.
 	shareOwn(t, pool, f.accountID, true)
 	_, dose2 := f.ownDose(t, pool, now.Add(-4*time.Minute))
-	require.NoError(t, repo.MarkTakenByAction(ctx, dose2, tutorDevice.ID))
+	require.NoError(t, markTaken(repo, ctx, dose2, tutorDevice.ID))
 	author, _ = doseAuthor(t, pool, dose2)
 	require.Equal(t, tutor.accountID, *author)
 }

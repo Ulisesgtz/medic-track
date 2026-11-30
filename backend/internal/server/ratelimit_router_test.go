@@ -53,3 +53,29 @@ func TestRouter_RateLimits(t *testing.T) {
 	require.NotEqual(t, http.StatusTooManyRequests, status(http.MethodGet, "/catalog/countries"))
 	require.Equal(t, http.StatusTooManyRequests, status(http.MethodGet, "/catalog/countries"))
 }
+
+// specs/085: reading the state of a reminder's dose is as strictly limited as marking it (the same token, the same public route).
+func TestRouter_TheReminderStatusHasTheStrictLimit(t *testing.T) {
+	responder := httpx.NewResponder(limitRecorder{})
+	router := server.NewRouter(server.Deps{
+		Responder:       responder,
+		FrontendOrigin:  "http://localhost:5173",
+		RequireSession:  func(next http.Handler) http.Handler { return next },
+		RateLimit:       ratelimit.Middleware(ratelimit.New(50, time.Minute), responder, 1),
+		StrictRateLimit: ratelimit.Middleware(ratelimit.New(2, time.Minute), responder, 1),
+	})
+	status := func() int {
+		req := httptest.NewRequest(http.MethodPost, "/reminders/actions/status", nil)
+		req.RemoteAddr = "10.0.0.1:1234"
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+		rec := httptest.NewRecorder()
+		func() {
+			defer func() { _ = recover() }()
+			router.ServeHTTP(rec, req)
+		}()
+		return rec.Code
+	}
+	require.NotEqual(t, http.StatusTooManyRequests, status())
+	require.NotEqual(t, http.StatusTooManyRequests, status())
+	require.Equal(t, http.StatusTooManyRequests, status())
+}

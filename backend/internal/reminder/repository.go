@@ -2,12 +2,10 @@ package reminder
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -190,119 +188,4 @@ func (r *Repository) ActiveDevicesFor(ctx context.Context, accountID uuid.UUID, 
 		return nil, fmt.Errorf("iterating reminder devices: %w", err)
 	}
 	return devices, nil
-}
-
-// MarkTakenByAction marks a dose taken from the "Tomada" button of a reminder, on behalf of the account of the DEVICE that
-// received it (specs/032): that person is the author the others see ("por Ana"), and they must still have access to the
-// dose's child (at least to see and mark) — someone who left or was removed can't mark any more. ErrInvalidActionToken if
-// the device is off or unknown, the dose doesn't exist or the access is gone. Marking an already marked dose is a success
-// that changes nothing (the first mark keeps its author). The dose may be a medication's or, if there is no such one, a
-// supplement routine's (specs/033).
-func (r *Repository) MarkTakenByAction(ctx context.Context, doseID, deviceID uuid.UUID) error {
-	if linkID, ok, err := r.childLinkOf(ctx, deviceID); err != nil {
-		return err
-	} else if ok {
-		return r.markTakenByChildDevice(ctx, doseID, deviceID, linkID)
-	}
-	table := "doses"
-	accountID, childID, err := r.doseAndDevice(ctx, doseID, deviceID, `
-		SELECT rd.account_id, ch.id
-		FROM reminder_devices rd, doses d
-		JOIN medications m ON m.id = d.medication_id
-		JOIN consultations c ON c.id = m.consultation_id
-		JOIN children ch ON ch.id = c.child_id
-		WHERE d.id = $1 AND rd.id = $2 AND rd.active AND rd.account_id IS NOT NULL`)
-	if errors.Is(err, pgx.ErrNoRows) {
-		// A dose of a person's own consultation (specs/058) has no child: its own access rule.
-		if done, err := r.markOwnConsultationTaken(ctx, doseID, deviceID); done || err != nil {
-			return err
-		}
-		table = "supplement_doses"
-		accountID, childID, err = r.doseAndDevice(ctx, doseID, deviceID, `
-			SELECT rd.account_id, ch.id
-			FROM reminder_devices rd, supplement_doses d
-			JOIN supplement_routines sr ON sr.id = d.routine_id
-			JOIN children ch ON ch.id = sr.child_id
-			WHERE d.id = $1 AND rd.id = $2 AND rd.active AND rd.account_id IS NOT NULL`)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		// A person's own routine (specs/033, part 3) has no child: the device must be the owner's own.
-		return r.markOwnSupplementTaken(ctx, doseID, deviceID)
-	}
-	if err != nil {
-		return fmt.Errorf("finding the dose and the device: %w", err)
-	}
-
-	level, err := access.NewRepository(r.pool).OfAccountOnChild(ctx, accountID, childID)
-	if err != nil {
-		return fmt.Errorf("checking access to the child: %w", err)
-	}
-	if !level.AtLeast(access.Mark) {
-		return ErrInvalidActionToken
-	}
-
-	// `table` is one of the two constants above, never input.
-	if _, err := r.pool.Exec(ctx, `
-		UPDATE `+table+` SET taken = true, taken_by_account_id = $2, taken_at = now()
-		WHERE id = $1 AND NOT taken
-	`, doseID, accountID); err != nil {
-		return fmt.Errorf("marking dose taken: %w", err)
-	}
-	return nil
-}
-
-func (r *Repository) doseAndDevice(ctx context.Context, doseID, deviceID uuid.UUID, query string) (accountID, childID uuid.UUID, err error) {
-	err = r.pool.QueryRow(ctx, query, doseID, deviceID).Scan(&accountID, &childID)
-	return accountID, childID, err
-}
-
-// markOwnConsultationTaken marks a dose of a person's own consultation (specs/058) from the "Tomada" button, as the account of
-// the device that got the reminder and only while it can still see and mark it (the person, or a Tutor while it is shared).
-// done is false when the dose is not one of an own consultation (the caller goes on looking).
-func (r *Repository) markOwnConsultationTaken(ctx context.Context, doseID, deviceID uuid.UUID) (done bool, err error) {
-	var accountID, consultationID uuid.UUID
-	err = r.pool.QueryRow(ctx, `
-		SELECT rd.account_id, c.id
-		FROM reminder_devices rd, doses d
-		JOIN medications m ON m.id = d.medication_id
-		JOIN consultations c ON c.id = m.consultation_id AND c.child_id IS NULL
-		WHERE d.id = $1 AND rd.id = $2 AND rd.active AND rd.account_id IS NOT NULL`, doseID, deviceID).Scan(&accountID, &consultationID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return true, fmt.Errorf("finding the dose and the device: %w", err)
-	}
-	level, err := access.NewRepository(r.pool).OfAccountOnConsultation(ctx, accountID, consultationID)
-	if err != nil {
-		return true, fmt.Errorf("checking access to the consultation: %w", err)
-	}
-	if !level.AtLeast(access.Mark) {
-		return true, ErrInvalidActionToken
-	}
-	if _, err := r.pool.Exec(ctx, `UPDATE doses SET taken = true, taken_by_account_id = $2, taken_at = now() WHERE id = $1 AND NOT taken`, doseID, accountID); err != nil {
-		return true, fmt.Errorf("marking dose taken: %w", err)
-	}
-	return true, nil
-}
-
-// markOwnSupplementTaken marks a dose of a person's own routine (no child) from the "Tomada" button: only the device of the routine's
-// owner can, and an unknown dose or device is the same ErrInvalidActionToken as anywhere else.
-func (r *Repository) markOwnSupplementTaken(ctx context.Context, doseID, deviceID uuid.UUID) error {
-	var accountID uuid.UUID
-	err := r.pool.QueryRow(ctx, `
-		SELECT rd.account_id
-		FROM reminder_devices rd, supplement_doses d
-		JOIN supplement_routines sr ON sr.id = d.routine_id AND sr.child_id IS NULL
-		WHERE d.id = $1 AND rd.id = $2 AND rd.active AND rd.account_id = sr.account_id`, doseID, deviceID).Scan(&accountID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrInvalidActionToken
-	}
-	if err != nil {
-		return fmt.Errorf("finding the dose and the device: %w", err)
-	}
-	if _, err := r.pool.Exec(ctx, `UPDATE supplement_doses SET taken = true, taken_by_account_id = $2, taken_at = now() WHERE id = $1 AND NOT taken`, doseID, accountID); err != nil {
-		return fmt.Errorf("marking dose taken: %w", err)
-	}
-	return nil
 }

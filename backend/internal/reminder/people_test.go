@@ -274,7 +274,7 @@ func TestService_Tick_TheTomadaOfOnePersonIsTheirsAndTheOthersSeeWhoMarked(t *te
 	// The tutor taps "Tomada" on THEIR notification: the dose is marked in their name.
 	tutorToken, _ := decode(t, sender.sentTo(tutorDevice.ID)[0].payload)["actionToken"].(string)
 	require.NotEmpty(t, tutorToken)
-	require.NoError(t, svc.MarkTakenWithToken(context.Background(), tutorToken))
+	require.NoError(t, markWithToken(svc, context.Background(), tutorToken))
 	author, at := doseAuthor(t, pool, dose)
 	require.NotNil(t, author)
 	require.Equal(t, tutor.accountID, *author)
@@ -282,7 +282,7 @@ func TestService_Tick_TheTomadaOfOnePersonIsTheirsAndTheOthersSeeWhoMarked(t *te
 
 	// The owner's own button, tapped later, changes nothing: the first mark keeps its author.
 	ownerToken, _ := decode(t, sender.sentTo(ownerDevice.ID)[0].payload)["actionToken"].(string)
-	require.NoError(t, svc.MarkTakenWithToken(context.Background(), ownerToken))
+	require.NoError(t, markWithToken(svc, context.Background(), ownerToken))
 	author, _ = doseAuthor(t, pool, dose)
 	require.Equal(t, tutor.accountID, *author)
 }
