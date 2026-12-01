@@ -135,9 +135,50 @@ Hace falta tu computadora con **Go** y las herramientas de **PostgreSQL 18** (`p
 - **Se filtró una llave** (la tuya o la de comprobación): quien la tenga **todavía necesita acceso a R2** para leer una copia. Cámbiala como arriba, rota también el token de R2 y, si sospechas que alguien tuvo las dos cosas, trátalo como un incidente de datos (aviso de privacidad / LFPDPPP).
 - **Perdiste las dos**: las copias existentes ya no se pueden abrir. Genera llaves nuevas; desde la siguiente corrida hay copias útiles.
 
+### Las fotos (spec 084): bucket aparte, cifradas, con su propia copia
+
+Desde la spec 084 las fotos de las recetas, de la cartilla y del botiquín **no viven en la base**: cada una se cifra en el API con **age** (llave del servidor, `PHOTO_AGE_IDENTITIES`) y se guarda como un objeto opaco `p/<uuid>` en un bucket de R2 **por ambiente** (`peditrack-photos-dev`, `peditrack-photos`); la base solo guarda su referencia. Por eso el respaldo de la base (arriba) **ya no las lleva** y tienen su **propia copia**: cada día, después del dump, el servicio `backup` copia el bucket de fotos tal cual (ya cifrado) a `peditrack-backups/photos/<ambiente>/p/<uuid>`; si una foto se borra, **su copia se conserva 183 días** (lo que dura la copia mensual más vieja de la base), así que restaurar cualquier copia de la base encuentra las fotos que nombra. El API **nunca** tiene acceso al bucket de respaldos, y el servicio `backup` solo **lee** el bucket de fotos.
+
+**Pasos del dueño (una vez por ambiente):**
+
+1. **Migración `0043`** (`photo_object`/`photo_size`/`photo_type` en las tres tablas, `photo_object_deletions` y `photo_backup_copies`) en la base de DEV, **antes** de desplegar el backend. Es aditiva: no cambia ningún dato.
+2. **Bucket y dos tokens de R2.** Crea `peditrack-photos-dev` (sin acceso público ni dominio) y dos tokens limitados a **ese** bucket: uno **Object Read & Write** (para el API) y uno **Object Read only** (para el servicio `backup`).
+3. **La llave de las fotos**, en tu computadora, desde `backend/`:
+
+   ```bash
+   go run ./cmd/photos keygen
+   ```
+
+   La línea `AGE-SECRET-KEY-1…` va a la variable `PHOTO_AGE_IDENTITIES` del **API** (nunca a la base, al bucket ni al repositorio) y **guarda una copia fuera de todo sistema** (gestor de contraseñas y una segunda ubicación segura, como la de los respaldos): **si se pierde, las fotos no se recuperan**. Se pueden poner varias separadas por comas: la **primera** cifra lo nuevo y **todas** abren; así se rota (abajo).
+4. **Variables.** En el **API**: `R2_ACCOUNT_ID` (la misma), `PHOTOS_R2_BUCKET`, `PHOTOS_R2_ACCESS_KEY_ID`, `PHOTOS_R2_SECRET_ACCESS_KEY` (el token de lectura y escritura) y `PHOTO_AGE_IDENTITIES`. En el servicio **`backup`**: `PHOTOS_SOURCE_BUCKET` (el mismo bucket), `PHOTOS_READ_ACCESS_KEY_ID` y `PHOTOS_READ_SECRET_ACCESS_KEY` (el token de solo lectura). **Sin** las del API todo sigue en la base como hoy (la consola dice cuáles faltan, nunca un valor); sin las de `backup` solo falta la copia de las fotos. `PHOTOS_DRIVER=memory` es solo para las pruebas y el desarrollo (se niega con un `FRONTEND_ORIGIN` que no sea `localhost`): **nunca en DEV ni en producción**.
+5. **Probar.** Guarda una consulta con foto: se ve igual que antes y en R2 aparece `p/<uuid>`; si lo descargas desde el panel de Cloudflare **no abre como imagen** (está cifrado).
+6. **Mudar las fotos que ya están en la base.** Desde `backend/`, con las mismas variables del API y `DATABASE_URL`:
+
+   ```bash
+   go run ./cmd/photos migrate                 # solo cuenta, no mueve nada
+   go run ./cmd/photos migrate --apply --account <id>  # (opcional) una corrida chica, de una sola cuenta
+   go run ./cmd/photos migrate --apply         # mueve todo; se puede interrumpir y volver a correr
+   ```
+
+   Cada foto se sube, se **vuelve a bajar, descifrar y comparar (SHA-256)** y solo entonces se vacía de la base; mientras tanto la app sirve de donde esté. Al terminar, otra corrida debe decir 0 pendientes. Si algo «falló» (el almacén no respondió o los bytes no eran una imagen reconocible) esa foto sigue en la base, intacta. **Las columnas `photo` de las tres tablas se quedan** (vacías) hasta que producción esté mudada y comprobada: quitarlas es una migración posterior (`BACKLOG.md`).
+7. **La copia.** Corre **Run now** en el servicio `backup`: en la consola aparece «fotos: N copiadas…» y en `peditrack-backups` los objetos `photos/dev/p/…`.
+8. **Una restauración de prueba** de las fotos (abajo).
+9. **Aviso de privacidad**: Cloudflare R2 guarda también las fotos, **cifradas** (y su copia), no solo los respaldos de la base.
+
+**Restaurar las fotos.** Después de restaurar la base (arriba, pasos 1 a 6), en una computadora con las variables de R2 de los respaldos (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_ENV`; solo lectura basta) y las del bucket de fotos **con escritura** (`PHOTOS_R2_BUCKET`, `PHOTOS_R2_ACCESS_KEY_ID`, `PHOTOS_R2_SECRET_ACCESS_KEY`), con `DATABASE_URL` apuntando a la base **restaurada**:
+
+```bash
+go run ./cmd/backup restore-photos            # cuenta: cuántas fotos nombra la base, cuántas ya están, cuántas se restaurarían, cuántas no tienen copia
+go run ./cmd/backup restore-photos --apply    # las copia de photos/<ambiente>/ al bucket de fotos
+```
+
+Termina con código 1 si alguna **no tiene copia** (más de 183 días borrada) o falló. No necesita tu llave de los respaldos: las fotos se copian cifradas, y el API las abre con `PHOTO_AGE_IDENTITIES`.
+
+**Rotar la llave de las fotos.** Pon la llave nueva **al inicio** de `PHOTO_AGE_IDENTITIES` (separada por coma de la vieja) y despliega; corre `go run ./cmd/photos rekey` (cuenta) y luego `--apply` (cifra de nuevo, con el mismo nombre, y comprueba leyéndola); cuando todo diga «ya con la llave nueva» y **ninguna falló**, retira la vieja. Si se **filtra** la llave: es un incidente de datos (aviso de privacidad / LFPDPPP); rótala así y rota también los tokens de R2.
+
 ### Espacio y costo
 
-Una copia comprimida y cifrada de DEV pesa hoy decenas de MB (la base local de pruebas, 70 MB); con 17 copias como máximo se mantiene muy por debajo de los **10 GB gratuitos** de R2, y R2 no cobra la salida de datos. El uso se ve en Cloudflare → *R2* → *peditrack-backups* → *Metrics*. Las fotos (`bytea`) son lo que más pesa: si la base crece mucho, ver «Fotos en Postgres» en `BACKLOG.md`. En Railway el servicio `backup` solo cobra los minutos que corre cada noche.
+Una copia comprimida y cifrada de DEV pesa hoy decenas de MB (la base local de pruebas, 70 MB); con 17 copias como máximo se mantiene muy por debajo de los **10 GB gratuitos** de R2, y R2 no cobra la salida de datos. El uso se ve en Cloudflare → *R2* → *peditrack-backups* → *Metrics*. Las fotos (`bytea`) eran lo que más pesaba: desde la spec 084 viven en su propio bucket (arriba) y el respaldo de la base ya no las lleva. El bucket de fotos y su copia cuestan alrededor de 1.7 USD al mes cada uno con 10,000 familias (unos 120 GB; R2 da 10 GB gratis y no cobra la salida). En Railway el servicio `backup` solo cobra los minutos que corre cada noche.
 
 ### Si algo falla
 

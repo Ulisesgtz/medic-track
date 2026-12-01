@@ -106,6 +106,17 @@ describe('CabinetFormPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar')
   })
 
+  it('when the photo storage does not answer it says so neutrally and keeps what was typed (specs/084)', async () => {
+    const user = userEvent.setup()
+    api({ 'POST /accounts/a1/medicine-cabinet': { status: 503, body: { error: 'photo_storage_unavailable', message: 'The photo storage did not respond; nothing was saved' } } })
+    renderAt(NEW, <CabinetFormPage />, NEW)
+    await screen.findByLabelText('Nombre')
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Guardar en el botiquín' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar. Intenta de nuevo.')
+    expect(screen.getByLabelText('Nombre')).not.toHaveValue('')
+  })
+
   it('a photo is read in the phone and only proposes the empty fields, never the quantity', async () => {
     const mock = api()
     const { rerender } = renderAt(NEW, <CabinetFormPage />, NEW)

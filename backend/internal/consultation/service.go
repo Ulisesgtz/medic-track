@@ -2,11 +2,14 @@ package consultation
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strconv"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // startTimeFormat matches a 24-hour "HH:MM" string (e.g. "08:00", "23:59").
@@ -141,7 +144,11 @@ func (s *Service) CreateConsultation(ctx context.Context, childID uuid.UUID, inp
 	if err != nil {
 		return nil, err
 	}
+	if err := s.savePhoto(ctx, c); err != nil {
+		return nil, err
+	}
 	if err := s.repo.Create(ctx, childID, c); err != nil {
+		s.discardPhoto(ctx, c.PhotoRef)
 		return nil, err
 	}
 	return c, nil
@@ -154,10 +161,38 @@ func (s *Service) CreateOwnConsultation(ctx context.Context, accountID uuid.UUID
 	if err != nil {
 		return nil, err
 	}
+	if err := s.savePhoto(ctx, c); err != nil {
+		return nil, err
+	}
 	if err := s.repo.CreateOwn(ctx, accountID, c); err != nil {
+		s.discardPhoto(ctx, c.PhotoRef)
 		return nil, err
 	}
 	return c, nil
+}
+
+// savePhoto uploads the photo to the bucket BEFORE the transaction that records it (specs/084): if the bucket does not answer
+// nothing is saved (photos.ErrStorageUnavailable). Without the bucket configured the photo stays in the database as before.
+func (s *Service) savePhoto(ctx context.Context, c *Consultation) error {
+	if !s.repo.photos.Enabled() || len(c.Photo) == 0 {
+		return nil
+	}
+	ref, err := s.repo.photos.Save(ctx, c.Photo)
+	if errors.Is(err, photos.ErrNotAnImage) {
+		return ValidationErrors{{Field: "photoBase64", Message: "photo must be a JPEG, PNG, GIF, WebP or HEIC image"}}
+	}
+	if err != nil {
+		return err
+	}
+	c.PhotoRef = &ref
+	return nil
+}
+
+// discardPhoto queues the object of a photo whose consultation was not saved.
+func (s *Service) discardPhoto(ctx context.Context, ref *photos.Ref) {
+	if ref != nil {
+		s.repo.photos.Discard(ctx, ref.Object)
+	}
 }
 
 // consultationFrom validates a new consultation and builds it, with the start times dropped when it is only a record.

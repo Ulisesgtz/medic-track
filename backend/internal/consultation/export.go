@@ -11,6 +11,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // What the history's PDF (specs/050) needs from this package: the paid plan's rule under its own reason, the consultation read
@@ -77,12 +79,17 @@ func (r *Repository) GetByIDWithoutPhoto(ctx context.Context, id uuid.UUID) (*Co
 // Photo is the consultation's prescription photo; empty if it was saved without one. ErrConsultationNotFound if it doesn't exist.
 func (r *Repository) Photo(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	var photo []byte
-	err := r.pool.QueryRow(ctx, `SELECT photo FROM consultations WHERE id = $1`, id).Scan(&photo)
+	var stored storedPhoto
+	err := r.pool.QueryRow(ctx, `SELECT photo, photo_object, photo_size, photo_type FROM consultations WHERE id = $1`, id).
+		Scan(&photo, &stored.object, &stored.size, &stored.kind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrConsultationNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("reading the prescription photo: %w", err)
+	}
+	if ref := stored.ref(); ref != nil {
+		return r.photos.Load(ctx, *ref) // photos.ErrStorageUnavailable when the bucket does not answer
 	}
 	return photo, nil
 }
@@ -104,6 +111,7 @@ type photoResponse struct {
 //	@Security		ClerkSession
 //	@Failure		401				{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session does not own this resource"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/consultations/{consultationId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "consultationId"))
@@ -114,6 +122,10 @@ func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	photo, err := h.service.Photo(r.Context(), id)
 	if errors.Is(err, ErrConsultationNotFound) {
 		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, consultationNotFoundBody(), nil)
+		return
+	}
+	if errors.Is(err, photos.ErrStorageUnavailable) {
+		h.responder.WriteJSON(r.Context(), w, http.StatusServiceUnavailable, photos.UnavailableBody(), nil)
 		return
 	}
 	if err != nil {

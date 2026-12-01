@@ -165,6 +165,8 @@ describe('api', () => {
       [400, { error: 'validation_error', details: [{ field: 'name', message: 'm' }] }, 'validation_error'],
       [422, { error: 'freemium_consultation_limit_exceeded', reason: 'medicine_cabinet' }, 'plan_required'],
       [422, { error: 'cabinet_limit_exceeded' }, 'limit'],
+      [503, { error: 'photo_storage_unavailable' }, 'photo_storage'],
+      [503, {}, 'unknown'],
       [500, {}, 'unknown'],
     ]
     for (const [status, body, kind] of kinds) {

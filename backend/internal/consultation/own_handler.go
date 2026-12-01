@@ -93,6 +93,7 @@ func (h *Handler) ListOwnConsultations(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401			{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session is not this person"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/consultations [post]
 func (h *Handler) CreateOwnConsultation(w http.ResponseWriter, r *http.Request) {
 	accountID, ok := h.accountParam(w, r)

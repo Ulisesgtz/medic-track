@@ -1,4 +1,5 @@
 import { ApiError, type ValidationErrorDetail } from '../../shared/apiError'
+import { PHOTO_STORAGE_ERROR } from '../../shared/photoStorage'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
 import { apiBase, type SubjectRef } from '../../shared/subject'
 import type { HistorySearchRequest } from './historyCriteria'
@@ -10,7 +11,7 @@ export type { ValidationErrorDetail }
 
 /** Discriminated error thrown by this feature's api functions. */
 export class ConsultationApiError extends ApiError<
-  'child_not_found' | 'consultation_not_found' | 'dose_not_found' | 'medication_not_found' | 'nothing_to_extend' | 'validation_error' | 'symptom_not_available' | 'plan_limit_active_treatment' | 'plan_limit_record_only' | 'plan_limit_history_search' | 'plan_limit_own_consultations' | 'photo_limit_exceeded' | 'edit_conflict' | 'medication_has_marks' | 'unknown'
+  'child_not_found' | 'consultation_not_found' | 'dose_not_found' | 'medication_not_found' | 'nothing_to_extend' | 'validation_error' | 'symptom_not_available' | 'plan_limit_active_treatment' | 'plan_limit_record_only' | 'plan_limit_history_search' | 'plan_limit_own_consultations' | 'photo_limit_exceeded' | 'photo_storage_unavailable' | 'edit_conflict' | 'medication_has_marks' | 'unknown'
 > {}
 
 // contracts/get-consultations.md — a child's, or a person's own (specs/058: a `Subject` of kind person).
@@ -92,6 +93,10 @@ export async function createConsultation(
   if (res.status === 400) {
     throw new ConsultationApiError('validation_error', body.message ?? 'Validation error', body.details)
   }
+  if (res.status === 503 && body.error === PHOTO_STORAGE_ERROR) {
+    // The photo storage did not answer (specs/084): nothing was saved.
+    throw new ConsultationApiError('photo_storage_unavailable', body.message ?? 'The photo storage did not respond')
+  }
   if (res.status === 422 && body.error === 'photo_limit_exceeded') {
     // The account keeps as many prescription photos as it can (specs/043): save without one.
     throw new ConsultationApiError('photo_limit_exceeded', body.message ?? 'The account reached its limit of photos')
@@ -157,6 +162,9 @@ export async function updateConsultation(
   }
   if (res.status === 400) {
     throw new ConsultationApiError('validation_error', body.message ?? 'Validation error', body.details)
+  }
+  if (res.status === 503 && body.error === PHOTO_STORAGE_ERROR) {
+    throw new ConsultationApiError('photo_storage_unavailable', body.message ?? 'The photo storage did not respond')
   }
   if (res.status === 422 && body.error === 'photo_limit_exceeded') {
     throw new ConsultationApiError('photo_limit_exceeded', body.message ?? 'The account reached its limit of photos')

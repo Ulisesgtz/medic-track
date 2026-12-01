@@ -90,6 +90,14 @@ describe('createConsultation', () => {
     expect(err.kind).toBe('child_not_found')
   })
 
+  it('throws photo_storage_unavailable on the 503 of the photo storage, and unknown on another 503 (specs/084)', async () => {
+    const send = () => createConsultation('child-1', { doctorName: 'X', consultDate: '2026-01-15', photoBase64: 'x', utcOffsetMinutes: 0, medications: [medicationPayload] }, 'tok').catch((e) => e)
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'photo_storage_unavailable' }) } as Response)
+    expect((await send()).kind).toBe('photo_storage_unavailable')
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) } as Response)
+    expect((await send()).kind).toBe('unknown')
+  })
+
   it('throws validation_error on 400', async () => {
     vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ details: [{ field: 'doctorName', message: 'required' }] }) } as Response)
 

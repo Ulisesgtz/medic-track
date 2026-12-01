@@ -200,6 +200,8 @@ jobs:
           MAIL_DRIVER: discard
           # The payment provider is the in-memory fake (specs/045): the E2E suite pays on its stand-in page, nothing reaches Mercado Pago.
           PAYMENTS_DRIVER: fake
+          # The photos live in an in-memory bucket (specs/084): the E2E suite saves and sees them, and puts the bucket down to see the 503.
+          PHOTOS_DRIVER: memory
           # The API refuses to start without it (specs/008). Repository secret: the *test* (sk_test_) key of the Clerk development instance.
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
 

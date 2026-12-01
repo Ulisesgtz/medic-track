@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Consultation represents a single medical visit for a child. It is never deleted; since specs/051 it can be edited
@@ -22,6 +23,11 @@ type Consultation struct {
 	DoctorName  string
 	ConsultDate time.Time
 	Photo       []byte
+	// PhotoRef is where the photo lives when it is in the bucket (specs/084): set when creating (Photo keeps the bytes for the
+	// answer) and when reading a consultation whose photo was moved.
+	PhotoRef *photos.Ref
+	// PhotoUnavailable: the photo is in the bucket and it could not be fetched; the detail goes out without it.
+	PhotoUnavailable bool
 	// Notes is the parent's free text before the visit ("notas previas a la
 	// consulta"); consultations saved before specs/012 keep their old
 	// symptoms text here.
@@ -51,6 +57,9 @@ type Consultation struct {
 	// medications themselves aren't loaded.
 	MedicationCount int
 }
+
+// hasPhotoInput says the consultation being saved brings a photo, in bytes or already in the bucket.
+func (c *Consultation) hasPhotoInput() bool { return len(c.Photo) > 0 || c.PhotoRef != nil }
 
 // IsOwn says the consultation is a person's own, not a child's (specs/058).
 func (c *Consultation) IsOwn() bool { return c.ChildID == uuid.Nil }

@@ -13,6 +13,7 @@ import { fieldCabinet, fieldCabinetProposed } from '../../shared/ui/formStyles'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { CabinetApiError } from './api'
+import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 import { cabinetAccess } from './cabinetAccess'
 import { EMPTY_VALUES, applyProposal, isDirty, toInput, validate, valuesOf, yearOptions, type CabinetErrors, type CabinetValues, type ProposedField } from './cabinetForm'
 import { CABINET, MONTHS, fromConsultation, unitLabel } from './cabinetText'
@@ -145,6 +146,7 @@ export function CabinetFormPage() {
       onError: (e) => {
         if (e instanceof CabinetApiError && e.kind === 'plan_required') setPlanOpen(true)
         else if (e instanceof CabinetApiError && e.kind === 'limit') setNotice(CABINET.limitReached)
+        else if (e instanceof CabinetApiError && e.kind === 'photo_storage') setNotice(PHOTO_STORAGE_TEXT.save)
         else if (e instanceof CabinetApiError && e.kind === 'validation_error' && e.details?.length) {
           const fromServer: CabinetErrors = {}
           for (const d of e.details) fromServer[d.field as keyof CabinetErrors] = d.message

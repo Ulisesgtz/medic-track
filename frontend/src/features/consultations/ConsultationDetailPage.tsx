@@ -33,6 +33,7 @@ import type { ConsultationDetail } from './types'
 import { OfflineMissing } from '../../shared/offline/OfflineMissing'
 import { needsConnection } from '../../shared/offline/queryView'
 import { PHOTO_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
+import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 
 const card = 'rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
 const chip = 'rounded-full text-[13px] font-extrabold'
@@ -73,7 +74,7 @@ function ConsultationData({
       >
         <span className="flex flex-1 flex-col gap-0.5">
           <span className={`font-extrabold text-ink ${desktop ? 'text-[16px]' : 'text-[17px]'}`}>{DETAIL.data}</span>
-          {!desktop && <span className="text-[14px] text-body">{dataSummary(hasPhoto || consultation.photoOmitted === true, consultation.symptoms.length, hasNotes)}</span>}
+          {!desktop && <span className="text-[14px] text-body">{dataSummary(hasPhoto || consultation.photoOmitted === true || consultation.photoUnavailable === true, consultation.symptoms.length, hasNotes)}</span>}
         </span>
         <span aria-hidden="true" className={`text-[20px] font-extrabold text-action transition-transform ${open ? 'rotate-90' : ''}`}>
           ›
@@ -102,6 +103,9 @@ function ConsultationData({
           ) : consultation.photoOmitted ? (
             // specs/067: the copy kept on the phone has no photo; the photo itself needs the connection.
             <p className="pt-3 text-[15px] text-muted">{PHOTO_NEEDS_CONNECTION}</p>
+          ) : consultation.photoUnavailable ? (
+            // specs/084: the photo is saved; the storage did not answer.
+            <p className="pt-3 text-[15px] text-muted">{PHOTO_STORAGE_TEXT.load}</p>
           ) : (
             <p className="pt-3 text-[15px] text-muted">{DETAIL.noPhoto}</p>
           )}

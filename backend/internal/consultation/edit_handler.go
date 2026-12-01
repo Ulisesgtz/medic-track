@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 type updateMedicationRequest struct {
@@ -30,10 +31,10 @@ type updateConsultationRequest struct {
 	DoctorName      string `json:"doctorName" example:"Dra. López"`
 	ConsultDate     string `json:"consultDate" example:"2026-10-18"`
 	// PhotoBase64 replaces the prescription photo; empty or omitted leaves it as it is.
-	PhotoBase64      string                    `json:"photoBase64"`
-	Notes            string                    `json:"notes" example:"La fiebre empezó el domingo"`
-	SymptomCodes     []string                  `json:"symptomCodes" example:"fever,cough"`
-	Medications      []updateMedicationRequest `json:"medications"`
+	PhotoBase64  string                    `json:"photoBase64"`
+	Notes        string                    `json:"notes" example:"La fiebre empezó el domingo"`
+	SymptomCodes []string                  `json:"symptomCodes" example:"fever,cough"`
+	Medications  []updateMedicationRequest `json:"medications"`
 	// UTCOffsetMinutes is the editing device's UTC offset. It is only used for a consultation that has no zone of its own
 	// yet; one that has keeps reading its start times in its own zone.
 	UTCOffsetMinutes int `json:"utcOffsetMinutes" example:"-360"`
@@ -61,6 +62,7 @@ type updateConsultationRequest struct {
 //	@Security		ClerkSession
 //	@Failure		401				{object}	sessionErrorResponseDoc	"No valid Clerk session"
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session can't edit this consultation"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a new photo: the photo storage did not answer; nothing was saved"
 //	@Router			/consultations/{consultationId} [put]
 func (h *Handler) UpdateConsultation(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
@@ -164,6 +166,8 @@ func (h *Handler) writeUpdateConsultationError(ctx context.Context, w http.Respo
 		}, nil)
 	case errors.As(err, &planErr):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, planLimitBody(planErr.Reason), nil)
+	case errors.Is(err, photos.ErrStorageUnavailable):
+		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), nil)
 	case errors.Is(err, ErrPhotoLimit):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error":   "photo_limit_exceeded",

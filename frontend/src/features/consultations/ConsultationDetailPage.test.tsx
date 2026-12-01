@@ -143,6 +143,15 @@ describe('ConsultationDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Abrir la foto de la receta en tamaño completo' })).not.toBeInTheDocument()
     })
 
+    it('a photo that is saved but could not be fetched says so, and not that there is none (specs/084)', async () => {
+      stubApi(consultation({ photoBase64: '', photoUnavailable: true }))
+      renderPage()
+
+      await openData()
+      expect(screen.getByText('No se pudo cargar la foto.')).toBeInTheDocument()
+      expect(screen.queryByText('Esta consulta se guardó sin foto.')).not.toBeInTheDocument()
+    })
+
     it('the phone’s offline copy, kept without its photo, says the photo needs a connection (specs/067)', async () => {
       stubApi(consultation({ photoBase64: '', photoOmitted: true }))
       renderPage()

@@ -43,8 +43,8 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
-	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
+	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
 	"github.com/Ulisesgtz/medic-track/backend/internal/clienterror"
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
@@ -54,15 +54,17 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/family"
 	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
-	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/health"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/jobreport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/mailer"
+	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ops"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
 	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/platform"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ratelimit"
 	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
@@ -100,7 +102,29 @@ func main() {
 	accountService := account.NewService(accountRepo)
 	accountHandler := account.NewHandler(accountService, responder)
 
-	consultationRepo := consultation.NewRepository(pool)
+	// The photos of the prescriptions, the vaccination card and the medicine cabinet live encrypted in a bucket when it is
+	// configured (specs/084); without it they stay in the database as before, and the console says what is missing (never a value).
+	photoSettings, err := photos.LoadConfig(os.Getenv)
+	if err != nil {
+		log.Fatalf("photos: %v", err)
+	}
+	var photoService *photos.Service
+	var photoControl *photos.MemoryControl
+	if photoSettings.Enabled {
+		var photoStore objectstore.Store
+		if photoService, photoStore, err = photoSettings.Config.Open(pool); err != nil {
+			log.Fatalf("photos: %v", err)
+		}
+		photoControl = photos.NewMemoryControl(photoStore, responder)
+		log.Printf("fotos cifradas en el bucket: %s", photoSettings.Config)
+		photoReporter := jobreport.New(errorLogRepo, "photos")
+		go (&photos.Deleter{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.DeleterInterval)
+		go (&photos.Sweeper{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.SweepInterval)
+	} else {
+		log.Print(photoSettings.Note)
+	}
+
+	consultationRepo := consultation.NewRepository(pool).WithPhotos(photoService)
 	consultationService := consultation.NewService(consultationRepo)
 	consultationHandler := consultation.NewHandler(consultationService, responder)
 
@@ -116,7 +140,7 @@ func main() {
 	// The next appointment of a consultation (specs/033, part 2): plan and one-scheduled-per-consultation under the owner's lock.
 	appointmentHandler := appointment.NewHandler(appointment.NewService(appointment.NewRepository(pool)), responder)
 	// The child's vaccination card (specs/046): the doses a parent records by hand and the photos of the paper card.
-	vaccinationRepo := vaccination.NewRepository(pool)
+	vaccinationRepo := vaccination.NewRepository(pool).WithPhotos(photoService)
 	vaccinationHandler := vaccination.NewHandler(vaccination.NewService(vaccinationRepo), responder)
 	// The growth record (specs/063). The WHO curves are drawn only with WHO_GROWTH_REFERENCE_ENABLED=true: WHO's terms ask for
 	// written permission before using its tables in a paid product (specs/063, research R1).
@@ -292,6 +316,7 @@ func main() {
 	// The root router puts /healthz before the API's own (no console log, CORS or limit) and mounts the API at "/".
 	r := server.NewHandler(server.Deps{
 		Health:            healthHandler,
+		PhotoStorageTest:  photoControl,
 		ClientErrors:      clientErrorsHandler,
 		ClientErrorsLimit: clientErrorsMW,
 		RateLimit:         generalMW,
@@ -306,7 +331,7 @@ func main() {
 		ChildDevice:       childDeviceHandler,
 		Appointment:       appointmentHandler,
 		Vaccination:       vaccinationHandler,
-		Cabinet:           cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool)), responder),
+		Cabinet:           cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool).WithPhotos(photoService)), responder),
 		Growth:            growthHandler,
 		IllnessLog:        illnessLogHandler,
 		ChildProfile:      childProfileHandler,
@@ -315,7 +340,7 @@ func main() {
 		HistoryExport:     historyExportHandler,
 		AccountDeletion:   accountdeletion.NewHandler(deletionService, responder),
 		DeletionRepo:      deletionRepo,
-		DataExport:        dataexport.NewHandler(responder, pool, dataexport.NewFamilyOwnerResolver(pool)),
+		DataExport:        dataexport.NewHandler(responder, pool, dataexport.NewFamilyOwnerResolver(pool)).WithPhotos(photoService),
 		Payments:          paymentsHandler,
 		Ops:               opsHandler,
 		OpsKey:            opsKey,

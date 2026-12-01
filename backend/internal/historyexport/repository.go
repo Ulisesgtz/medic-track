@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // ErrChildNotFound is a child that doesn't exist.
@@ -126,7 +128,7 @@ func (r *Repository) withPhoto(ctx context.Context, ids []uuid.UUID) (map[uuid.U
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := r.pool.Query(ctx, `SELECT id FROM consultations WHERE id = ANY($1) AND octet_length(photo) > 0`, ids)
+	rows, err := r.pool.Query(ctx, `SELECT id FROM consultations WHERE id = ANY($1) AND `+photos.HasPhotoSQL(""), ids)
 	if err != nil {
 		return nil, fmt.Errorf("looking for the photos: %w", err)
 	}

@@ -1,5 +1,6 @@
 import { ApiError, type ValidationErrorDetail } from '../../shared/apiError'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
+import { PHOTO_STORAGE_ERROR } from '../../shared/photoStorage'
 import type { VaccinationInput, VaccinationList, Vaccination, VaccinePhotoList, VaccinePhotoMeta } from './types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
@@ -13,6 +14,8 @@ export class VaccinationApiError extends ApiError<
   | 'duplicate'
   /** The child already keeps the 10 photos of the card (422 `reason: "vaccine_card"`). */
   | 'photo_limit'
+  /** The photo storage did not answer (503 `photo_storage_unavailable`, specs/084): nothing was saved. */
+  | 'photo_storage'
   | 'not_found'
   | 'forbidden'
   | 'unknown'
@@ -32,6 +35,7 @@ function errorFor(status: number, body: ErrorBody, fallback: string): Vaccinatio
   if (status === 400 && body.error === 'validation_error') return new VaccinationApiError('validation_error', message, body.details)
   if (status === 409 && body.error === 'duplicate_vaccination') return new VaccinationApiError('duplicate', message)
   if (status === 422 && body.error === 'photo_limit_exceeded') return new VaccinationApiError('photo_limit', message)
+  if (status === 503 && body.error === PHOTO_STORAGE_ERROR) return new VaccinationApiError('photo_storage', message)
   return new VaccinationApiError('unknown', message)
 }
 

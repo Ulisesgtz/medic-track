@@ -42,8 +42,13 @@ func (s *Service) Create(ctx context.Context, accountID, actor uuid.UUID, in Inp
 	if len(errs) > 0 {
 		return Item{}, errs
 	}
-	id, err := s.repo.Create(ctx, accountID, actor, clean, photo)
+	saved, err := s.savePhoto(ctx, photo)
 	if err != nil {
+		return Item{}, err
+	}
+	id, err := s.repo.Create(ctx, accountID, actor, clean, saved)
+	if err != nil {
+		s.discard(ctx, saved)
 		return Item{}, err
 	}
 	return s.repo.Get(ctx, accountID, id)
@@ -58,15 +63,40 @@ func (s *Service) Update(ctx context.Context, accountID, itemID, actor uuid.UUID
 	} else if photoBase64 != nil {
 		photo, perrs := DecodePhoto(*photoBase64)
 		errs = append(errs, perrs...)
-		change = PhotoChange{Photo: photo}
+		change = PhotoChange{Photo: Photo{Bytes: photo}}
 	}
 	if len(errs) > 0 {
 		return Item{}, errs
 	}
+	var err error
+	if change.Photo, err = s.savePhoto(ctx, change.Photo.Bytes); err != nil {
+		return Item{}, err
+	}
 	if err := s.repo.Update(ctx, accountID, itemID, actor, clean, change); err != nil {
+		s.discard(ctx, change.Photo)
 		return Item{}, err
 	}
 	return s.repo.Get(ctx, accountID, itemID)
+}
+
+// savePhoto uploads the photo to the bucket BEFORE the transaction that records it (specs/084): if the bucket does not answer
+// nothing is saved (photos.ErrStorageUnavailable). Without the bucket configured, or without a photo, nothing is uploaded.
+func (s *Service) savePhoto(ctx context.Context, raw []byte) (Photo, error) {
+	if !s.repo.photos.Enabled() || len(raw) == 0 {
+		return Photo{Bytes: raw}, nil
+	}
+	ref, err := s.repo.photos.Save(ctx, raw)
+	if err != nil {
+		return Photo{}, err
+	}
+	return Photo{Bytes: raw, Ref: &ref}, nil
+}
+
+// discard queues the object of a photo whose medicine was not saved.
+func (s *Service) discard(ctx context.Context, p Photo) {
+	if p.Ref != nil {
+		s.repo.photos.Discard(ctx, p.Ref.Object)
+	}
 }
 
 // Delete removes a medicine.

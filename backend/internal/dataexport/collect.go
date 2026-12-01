@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 )
 
@@ -110,7 +111,7 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 				(SELECT string_agg(s.name, ', ' ORDER BY s.sort_order) FROM consultation_symptoms cs JOIN symptoms s ON s.code = cs.symptom_code
 					WHERE cs.consultation_id = c.id),
 				nullif(c.notes, ''), CASE WHEN c.record_only THEN 'sí' ELSE 'no' END,
-				CASE WHEN octet_length(c.photo) > 0 THEN 'fotos/recetas/' || c.id::text ELSE NULL END,
+				CASE WHEN ` + photos.HasPhotoSQL("c") + ` THEN 'fotos/recetas/' || c.id::text ELSE NULL END,
 				c.created_at::text
 			FROM consultations c WHERE ` + consultationsOf + ` ORDER BY c.consult_date, c.created_at, c.id`,
 			[]string{"id", "hijo_id", "de", "doctor", "fecha", "sintomas", "notas", "solo_registro", "foto", "registrada_el"}},
@@ -191,7 +192,7 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 		}{"botiquin", `SELECT b.id::text, b.name, nullif(b.strength, ''), b.quantity::text,
 				CASE b.unit WHEN 'box' THEN 'cajas' WHEN 'tablet' THEN 'tabletas' WHEN 'bottle' THEN 'frascos' ELSE 'ml' END,
 				b.expires_year::text || '-' || lpad(b.expires_month::text, 2, '0') || COALESCE('-' || lpad(b.expires_day::text, 2, '0'), ''),
-				nullif(b.note, ''), CASE WHEN b.photo IS NOT NULL THEN 'fotos/botiquin/' || b.id::text ELSE NULL END
+				nullif(b.note, ''), CASE WHEN ` + photos.HasCabinetPhotoSQL("b") + ` THEN 'fotos/botiquin/' || b.id::text ELSE NULL END
 			FROM medicine_cabinet_items b WHERE b.account_id = $1 ORDER BY lower(b.name), b.id`,
 			[]string{"id", "nombre", "concentracion", "cantidad", "unidad", "caducidad", "nota", "foto"}})
 	}
@@ -216,14 +217,14 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 	e.Tables = insertAfter(e.Tables, "medicamentos", doses)
 	e.Tables = insertAfter(e.Tables, "suplementos_y_actividades", routineDoses)
 
-	photos, err := readPhotos(ctx, q, consultationsOf, scope)
+	files, err := readPhotos(ctx, q, consultationsOf, scope)
 	if err != nil {
 		return nil, err
 	}
-	e.Photos = photos
+	e.Photos = files
 	// The CSVs name each photo without its extension until it is known: add it now.
 	ext := map[string]string{}
-	for _, p := range photos {
+	for _, p := range files {
 		ext["fotos/"+p.Kind+"/"+p.ID.String()] = p.Ext
 	}
 	for _, t := range e.Tables {
@@ -346,15 +347,16 @@ func readRoutineDoses(ctx context.Context, q Querier, routinesOf string, id uuid
 
 // readPhotos lists the photos of the scope with the first bytes of each (to name its extension), never the whole image.
 func readPhotos(ctx context.Context, q Querier, consultationsOf string, scope Scope) ([]Photo, error) {
-	sql := `SELECT 'recetas', c.id, substring(c.photo FROM 1 FOR 16) FROM consultations c
-			WHERE ` + consultationsOf + ` AND octet_length(c.photo) > 0
+	// The format of a photo that lives in the bucket is photo_type (no need to fetch it); of one still in the database, its head.
+	sql := `SELECT 'recetas', c.id, substring(c.photo FROM 1 FOR 16), c.photo_type FROM consultations c
+			WHERE ` + consultationsOf + ` AND ` + photos.HasPhotoSQL("c") + `
 		UNION ALL
-		SELECT 'cartilla', p.id, substring(p.photo FROM 1 FOR 16) FROM vaccine_card_photos p WHERE p.account_id = $1`
+		SELECT 'cartilla', p.id, substring(p.photo FROM 1 FOR 16), p.photo_type FROM vaccine_card_photos p WHERE p.account_id = $1`
 	if !scope.ChildrenOnly {
 		sql += `
 		UNION ALL
-		SELECT 'botiquin', b.id, substring(b.photo FROM 1 FOR 16) FROM medicine_cabinet_items b
-			WHERE b.account_id = $1 AND b.photo IS NOT NULL`
+		SELECT 'botiquin', b.id, substring(b.photo FROM 1 FOR 16), b.photo_type FROM medicine_cabinet_items b
+			WHERE b.account_id = $1 AND ` + photos.HasCabinetPhotoSQL("b")
 	}
 	rows, err := q.Query(ctx, sql, scope.AccountID)
 	if err != nil {
@@ -365,13 +367,29 @@ func readPhotos(ctx context.Context, q Querier, consultationsOf string, scope Sc
 	for rows.Next() {
 		var p Photo
 		var head []byte
-		if err := rows.Scan(&p.Kind, &p.ID, &head); err != nil {
+		var kind *string
+		if err := rows.Scan(&p.Kind, &p.ID, &head, &kind); err != nil {
 			return nil, fmt.Errorf("listing the photos: %w", err)
 		}
 		p.Ext = Extension(head)
+		if kind != nil {
+			p.Ext = extensionOfType(*kind)
+		}
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// extensionOfType is the file extension of a stored photo_type.
+func extensionOfType(kind string) string {
+	switch kind {
+	case "jpeg":
+		return "jpg"
+	case "png", "gif", "webp", "heic":
+		return kind
+	default:
+		return "bin"
+	}
 }
 
 // Extension names an image by its first bytes (the formats internal/imagecheck accepts). Anything else is "bin".

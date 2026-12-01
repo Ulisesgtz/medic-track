@@ -8,15 +8,25 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Repository reads and writes the medicine cabinet. Inside a transaction every statement runs on the tx, never on the pool.
 type Repository struct {
 	pool *pgxpool.Pool
+	// photos keeps the photos in the bucket (specs/084); nil keeps them in the database.
+	photos *photos.Service
 }
 
 // NewRepository creates a cabinet Repository.
 func NewRepository(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
+
+// WithPhotos makes the photos go to the bucket when it is configured, and be read from it (specs/084).
+func (r *Repository) WithPhotos(p *photos.Service) *Repository {
+	r.photos = p
+	return r
+}
 
 // fold lower-cases a SQL text and drops its Spanish accents, so the list is alphabetical whatever was typed («Ácido» with the A).
 // The upper-case ones are listed too because lower() depends on the database locale.
@@ -24,9 +34,9 @@ func fold(expr string) string {
 	return "translate(lower(" + expr + "), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunaeiouun')"
 }
 
-const itemSelect = `
+var itemSelect = `
 	SELECT i.id, i.name, i.strength, i.quantity, i.unit, i.expires_year, i.expires_month, i.expires_day, i.note,
-	       i.photo IS NOT NULL, COALESCE(c.first_name, ''), i.created_at, u.first_name, i.updated_at
+	       ` + photos.HasCabinetPhotoSQL("i") + `, COALESCE(c.first_name, ''), i.created_at, u.first_name, i.updated_at
 	FROM medicine_cabinet_items i
 	LEFT JOIN accounts c ON c.id = i.created_by_account_id
 	LEFT JOIN accounts u ON u.id = i.updated_by_account_id`
@@ -83,7 +93,7 @@ func (r *Repository) PaidPlan(ctx context.Context, accountID uuid.UUID) (bool, e
 
 // Create adds a medicine. One transaction with the owner's account row locked, so two people adding at once are checked one
 // after the other: the paid plan (ErrPlanRequired) and the cap (ErrLimit).
-func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in Input, photo []byte) (uuid.UUID, error) {
+func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in Input, photo Photo) (uuid.UUID, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("starting the transaction: %w", err)
@@ -105,11 +115,14 @@ func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in 
 		return uuid.Nil, ErrLimit
 	}
 	var id uuid.UUID
+	bytes, object, size, kind := photo.columns()
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO medicine_cabinet_items
-			(account_id, name, strength, quantity, unit, expires_year, expires_month, expires_day, note, photo, created_by_account_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-		accountID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, photo, actor,
+			(account_id, name, strength, quantity, unit, expires_year, expires_month, expires_day, note, photo, created_by_account_id,
+			 photo_object, photo_size, photo_type)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+		accountID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, bytes, actor,
+		object, size, kind,
 	).Scan(&id); err != nil {
 		return uuid.Nil, fmt.Errorf("adding the medicine: %w", err)
 	}
@@ -119,58 +132,120 @@ func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in 
 	return id, nil
 }
 
+// Photo is a photo ready to save: its bytes (the database keeps them) or, when the bucket holds photos, where it already is.
+type Photo struct {
+	Bytes []byte
+	Ref   *photos.Ref
+}
+
+// columns are what a row stores for the photo: either the bytes (NULL when there is none) or the reference with an empty
+// `photo`, never both (the table's CHECK).
+func (p Photo) columns() (bytes []byte, object *string, size *int, kind *string) {
+	if p.Ref != nil {
+		return nil, &p.Ref.Object, &p.Ref.Size, &p.Ref.Type
+	}
+	if len(p.Bytes) == 0 {
+		return nil, nil, nil, nil
+	}
+	return p.Bytes, nil, nil, nil
+}
+
 // PhotoChange says what an edit does with the photo.
 type PhotoChange struct {
 	Keep   bool
 	Remove bool
-	Photo  []byte
+	Photo  Photo
 }
 
 // Update replaces a medicine's data and stamps who edited it and when. Any plan: correcting is never charged (Principio IV).
+// A removed or replaced photo that lived in the bucket goes to the queue of deletions in the same transaction.
 func (r *Repository) Update(ctx context.Context, accountID, itemID, actor uuid.UUID, in Input, photo PhotoChange) error {
-	set := `photo`
-	args := []any{accountID, itemID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, actor}
-	switch {
-	case photo.Remove:
-		set = `NULL`
-	case !photo.Keep:
-		set = `$12`
-		args = append(args, photo.Photo)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
 	}
-	tag, err := r.pool.Exec(ctx, `
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var oldObject *string
+	if err := tx.QueryRow(ctx, `SELECT photo_object FROM medicine_cabinet_items WHERE account_id = $1 AND id = $2 FOR UPDATE`,
+		accountID, itemID).Scan(&oldObject); errors.Is(err, pgx.ErrNoRows) {
+		return ErrItemNotFound
+	} else if err != nil {
+		return fmt.Errorf("locking the medicine: %w", err)
+	}
+
+	set := `photo, photo_object = photo_object, photo_size = photo_size, photo_type = photo_type`
+	args := []any{accountID, itemID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, actor}
+	if !photo.Keep {
+		bytes, object, size, kind := photo.Photo.columns() // Remove has none: every column NULL
+		if photo.Remove {
+			bytes, object, size, kind = nil, nil, nil, nil
+		}
+		set = `$12, photo_object = $13, photo_size = $14, photo_type = $15`
+		args = append(args, bytes, object, size, kind)
+		if oldObject != nil {
+			if err := photos.Enqueue(ctx, tx, *oldObject); err != nil {
+				return fmt.Errorf("queuing the replaced photo: %w", err)
+			}
+		}
+	}
+	if _, err := tx.Exec(ctx, `
 		UPDATE medicine_cabinet_items SET name = $3, strength = $4, quantity = $5, unit = $6, expires_year = $7, expires_month = $8,
 			expires_day = $9, note = $10, photo = `+set+`, updated_by_account_id = $11, updated_at = now()
-		WHERE account_id = $1 AND id = $2`, args...)
-	if err != nil {
+		WHERE account_id = $1 AND id = $2`, args...); err != nil {
 		return fmt.Errorf("editing the medicine: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrItemNotFound
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing the edit: %w", err)
 	}
 	return nil
 }
 
-// Delete removes a medicine and its photo for good. Any plan.
+// Delete removes a medicine and its photo for good. Any plan. Its object goes to the queue of deletions in the same transaction.
 func (r *Repository) Delete(ctx context.Context, accountID, itemID uuid.UUID) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM medicine_cabinet_items WHERE account_id = $1 AND id = $2`, accountID, itemID)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("starting the transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var object *string
+	err = tx.QueryRow(ctx, `DELETE FROM medicine_cabinet_items WHERE account_id = $1 AND id = $2 RETURNING photo_object`, accountID, itemID).Scan(&object)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrItemNotFound
+	}
 	if err != nil {
 		return fmt.Errorf("removing the medicine: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrItemNotFound
+	if object != nil {
+		if err := photos.Enqueue(ctx, tx, *object); err != nil {
+			return fmt.Errorf("queuing the photo's object: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing the removal: %w", err)
 	}
 	return nil
 }
 
-// Photo is the image of a medicine (ErrItemNotFound when it has none).
+// Photo is the image of a medicine (ErrItemNotFound when it has none; photos.ErrStorageUnavailable when it lives in the bucket
+// and the bucket does not answer).
 func (r *Repository) Photo(ctx context.Context, accountID, itemID uuid.UUID) ([]byte, error) {
 	var photo []byte
-	err := r.pool.QueryRow(ctx, `SELECT photo FROM medicine_cabinet_items WHERE account_id = $1 AND id = $2`, accountID, itemID).Scan(&photo)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && photo == nil) {
+	var object, kind *string
+	var size *int
+	err := r.pool.QueryRow(ctx, `SELECT photo, photo_object, photo_size, photo_type FROM medicine_cabinet_items WHERE account_id = $1 AND id = $2`,
+		accountID, itemID).Scan(&photo, &object, &size, &kind)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrItemNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("reading the photo: %w", err)
+	}
+	if object != nil && size != nil && kind != nil {
+		return r.photos.Load(ctx, photos.Ref{Object: *object, Size: *size, Type: *kind})
+	}
+	if photo == nil {
+		return nil, ErrItemNotFound
 	}
 	return photo, nil
 }

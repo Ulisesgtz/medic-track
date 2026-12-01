@@ -355,6 +355,10 @@ Tests stub the browser with `pushEnv.test-utils.ts` (jsdom has no service worker
 | `api.ts`, `types.ts` | `fetchConsultations`, `fetchChildOverview`, `createConsultation`, `fetchConsultationDetail`, `updateDoseStatus`, `ConsultationApiError` |
 
 Consultations, medications and their doses' schedule are immutable once created — no edit/delete UI, only the taken/not-taken toggle.
+## Fotos en el bucket (spec 084)
+
+Las pantallas **no cambian**: la foto sigue viajando y llegando en base64 por las mismas rutas. Solo hay dos avisos nuevos, con las palabras de `src/shared/photoStorage.ts` (`PHOTO_STORAGE_TEXT`, `PHOTO_STORAGE_ERROR`): **«No se pudo guardar. Intenta de nuevo.»** cuando el API responde `503 photo_storage_unavailable` al guardar (la consulta al crear y al editar, la foto de la cartilla y el botiquín; un `Notice` neutral —nunca rojo— y **sin perder lo escrito ni la foto elegida**; el kind de cada error es `photo_storage_unavailable` en consultas y `photo_storage` en cartilla y botiquín) y **«No se pudo cargar la foto.»** en lugar de la foto cuando el detalle de la consulta trae `photoUnavailable: true` (también en la ficha del botiquín si falla la foto). E2E `e2e/fotos-r2.spec.ts` (390 y 1280 px, Chromium y WebKit): el API de las E2E corre con `PHOTOS_DRIVER=memory` y la cabecera `X-Test-Photo-Storage: down` (puesta con `page.route` solo en esa prueba) «cae» el bucket para esa petición sin afectar a las pruebas que corren al lado.
+
 
 ## E2E con Clerk
 

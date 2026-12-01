@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Editing a saved consultation (specs/051-editar-consultas), the fourth exception to consultations being immutable (spec 004
@@ -30,8 +32,10 @@ type UpdateConsultationInput struct {
 	ExpectedVersion time.Time
 	DoctorName      string
 	ConsultDate     time.Time
-	// Photo replaces the prescription photo; empty leaves it as it is.
+	// Photo replaces the prescription photo; empty leaves it as it is. PhotoRef is where it already is when the bucket holds
+	// photos (the service uploads it before the transaction, specs/084).
 	Photo        []byte
+	PhotoRef     *photos.Ref
 	Notes        string
 	SymptomCodes []string
 	Medications  []UpdateMedicationInput
@@ -49,7 +53,18 @@ func (s *Service) UpdateConsultation(ctx context.Context, id uuid.UUID, in Updat
 	if errs := validateUpdateInput(in); errs.HasErrors() {
 		return nil, errs
 	}
+	if s.repo.photos.Enabled() && len(in.Photo) > 0 {
+		ref, err := s.repo.photos.Save(ctx, in.Photo)
+		if errors.Is(err, photos.ErrNotAnImage) {
+			return nil, ValidationErrors{{Field: "photoBase64", Message: "photo must be a JPEG, PNG, GIF, WebP or HEIC image"}}
+		}
+		if err != nil {
+			return nil, err
+		}
+		in.PhotoRef = &ref
+	}
 	if err := s.repo.Update(ctx, id, in, editor); err != nil {
+		s.discardPhoto(ctx, in.PhotoRef)
 		return nil, err
 	}
 	return s.repo.GetByID(ctx, id)
@@ -118,10 +133,11 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 	var savedDate, version time.Time
 	var recordOnly, hasPhoto bool
 	var savedOffset *int
+	var oldObject *string
 	err = tx.QueryRow(ctx, `
-		SELECT consult_date, coalesce(edited_at, created_at), record_only, octet_length(photo) > 0, utc_offset_minutes
+		SELECT consult_date, coalesce(edited_at, created_at), record_only, `+photos.HasPhotoSQL("")+`, utc_offset_minutes, photo_object
 		FROM consultations WHERE id = $1 FOR UPDATE
-	`, id).Scan(&savedDate, &version, &recordOnly, &hasPhoto, &savedOffset)
+	`, id).Scan(&savedDate, &version, &recordOnly, &hasPhoto, &savedOffset, &oldObject)
 	if err != nil {
 		return fmt.Errorf("locking the consultation: %w", err)
 	}
@@ -199,11 +215,11 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 	}
 
 	if len(in.Photo) > 0 && !hasPhoto {
-		if err := checkPhotoCap(ctx, tx, accountID, &Consultation{Photo: in.Photo}); err != nil {
+		if err := checkPhotoCap(ctx, tx, accountID, &Consultation{Photo: in.Photo, PhotoRef: in.PhotoRef}); err != nil {
 			return err
 		}
 	}
-	if err := saveConsultation(ctx, tx, id, in, offset, editor); err != nil {
+	if err := saveConsultation(ctx, tx, id, in, offset, editor, oldObject); err != nil {
 		return err
 	}
 	if err := replaceSymptoms(ctx, tx, id, in.SymptomCodes); err != nil {
@@ -383,14 +399,25 @@ func removeMedication(ctx context.Context, tx pgx.Tx, medID uuid.UUID) error {
 	return nil
 }
 
-// saveConsultation writes the consultation's own fields and who edited it, now.
-func saveConsultation(ctx context.Context, tx pgx.Tx, id uuid.UUID, in UpdateConsultationInput, offset int, editor uuid.UUID) error {
+// saveConsultation writes the consultation's own fields and who edited it, now. A new photo replaces the old one, wherever it
+// was: the object it had goes to the queue of deletions in this same transaction (specs/084).
+func saveConsultation(ctx context.Context, tx pgx.Tx, id uuid.UUID, in UpdateConsultationInput, offset int, editor uuid.UUID, oldObject *string) error {
 	query := `UPDATE consultations SET doctor_name = $2, consult_date = $3, notes = $4, edited_at = clock_timestamp(),
 		edited_by_account_id = $5, utc_offset_minutes = coalesce(utc_offset_minutes, $6)`
 	args := []any{id, in.DoctorName, in.ConsultDate, in.Notes, editor, offset}
 	if len(in.Photo) > 0 {
-		query += `, photo = $7`
-		args = append(args, in.Photo)
+		if ref := in.PhotoRef; ref != nil {
+			query += `, photo = ''::bytea, photo_object = $7, photo_size = $8, photo_type = $9`
+			args = append(args, ref.Object, ref.Size, ref.Type)
+		} else {
+			query += `, photo = $7, photo_object = NULL, photo_size = NULL, photo_type = NULL`
+			args = append(args, in.Photo)
+		}
+		if oldObject != nil {
+			if err := photos.Enqueue(ctx, tx, *oldObject); err != nil {
+				return fmt.Errorf("queuing the replaced photo: %w", err)
+			}
+		}
 	}
 	if _, err := tx.Exec(ctx, query+` WHERE id = $1`, args...); err != nil {
 		return fmt.Errorf("updating the consultation: %w", err)

@@ -17,6 +17,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Repository runs the SQL of the union. Inside the transaction only the transaction is used (never the pool).
@@ -52,7 +53,7 @@ type loaded struct {
 	Photos int
 }
 
-const childSelect = `
+var childSelect = `
 	SELECT c.id, c.hidden_at IS NOT NULL, c.first_name, c.last_name, c.birth_date, c.height, c.weight, c.growth_reference_sex, c.created_at,
 	       r.child_id IS NOT NULL, r.blood_type, r.general_note, r.pediatrician_name, r.pediatrician_phone, r.pediatrician_office,
 	       (SELECT count(*) FROM child_record_allergies x WHERE x.child_id = c.id),
@@ -67,7 +68,7 @@ const childSelect = `
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'supplement' AND x.status = 'active'),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'activity' AND x.status = 'active'),
 	       (SELECT count(*) FROM child_device_links x WHERE x.child_id = c.id AND x.status <> 'revoked'),
-	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND octet_length(x.photo) > 0)
+	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND `+photos.HasPhotoSQL("x")+`)
 	FROM children c LEFT JOIN child_records r ON r.child_id = c.id`
 
 func scanChild(row pgx.Row) (*loaded, error) {
@@ -211,7 +212,7 @@ func (r *Repository) Preview(ctx context.Context, actor uuid.UUID, pairs []PairI
 		return nil, ErrMergeNotAllowed
 	}
 	var accountPhotos int
-	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM consultations WHERE account_id = $1 AND octet_length(photo) > 0`, familyID).Scan(&accountPhotos); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM consultations WHERE account_id = $1 AND `+photos.HasPhotoSQL(""), familyID).Scan(&accountPhotos); err != nil {
 		return nil, fmt.Errorf("counting the family's photos: %w", err)
 	}
 	recs := childrecord.NewRepository(r.pool)

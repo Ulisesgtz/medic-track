@@ -13,6 +13,7 @@ import { CaregiverNote, card } from './CabinetParts'
 import { useCabinetItem, useCabinetPhoto, useDeleteCabinetItem } from './hooks'
 import { needsConnection } from '../../shared/offline/queryView'
 import { PHOTO_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
+import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 
 /**
  * `/botiquin/:itemId` (specs/062, mock pantalla 4): the box's photo (it opens in the viewer), the data and who added it. No solid
@@ -79,6 +80,8 @@ export function CabinetItemPage() {
         {src && <img src={src} alt={CABINET.photoViewer} className="h-full w-full object-cover" />}
         {/* specs/067: the photo is never kept on the phone; without a connection its place says so. */}
         {!src && needsConnection(photo) && <span className="flex h-full items-center justify-center px-4 text-[15px] text-muted">{PHOTO_NEEDS_CONNECTION}</span>}
+        {/* specs/084: the photo is saved; the storage did not answer this time. */}
+        {!src && !needsConnection(photo) && photo.isError && <span className="flex h-full items-center justify-center px-4 text-[15px] text-muted">{PHOTO_STORAGE_TEXT.load}</span>}
       </button>
     )
 

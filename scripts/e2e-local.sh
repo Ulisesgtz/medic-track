@@ -101,6 +101,10 @@ echo "e2e-local: compilando y levantando el API…"
   # The same drivers as CI's «Start backend API»: no real e-mail, the in-memory payment provider, no weekly digest.
   unset RESEND_API_KEY
   export MAIL_DRIVER=discard PAYMENTS_DRIVER=fake FRONTEND_ORIGIN=http://localhost:5173
+  # The photos in an in-memory bucket, encrypted with a key made for this run (specs/084); the suite also puts the bucket down to see the 503.
+  export PHOTOS_DRIVER=memory
+  PHOTO_AGE_IDENTITIES="$(go run ./cmd/photos keygen | grep -m1 '^AGE-SECRET-KEY-1')"
+  export PHOTO_AGE_IDENTITIES
   export DATABASE_URL="$E2E_URL"   # .env.local above named the development database
   exec "$LOGS/api"
 ) > "$LOGS/api.log" 2>&1 &

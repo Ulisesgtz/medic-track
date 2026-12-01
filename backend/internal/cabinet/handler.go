@@ -14,6 +14,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
 // Handler serves the medicine cabinet's routes (specs/062). Every response goes through the Responder; the name, strength and
@@ -160,6 +161,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "freemium_consultation_limit_exceeded", "message": "The medicine cabinet is part of the paid plan", "reason": "medicine_cabinet",
 		}, actorPtr(actor))
+	case errors.Is(err, photos.ErrStorageUnavailable):
+		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), actorPtr(actor))
 	case errors.Is(err, ErrLimit):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "cabinet_limit_exceeded", "message": "The family reached its limit of medicines", "limit": strconv.Itoa(MaxItems),
@@ -215,6 +218,7 @@ func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session can't change this cabinet"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a photo: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/medicine-cabinet [post]
 func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -289,6 +293,7 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session can't change this cabinet"
+//	@Failure		503	{object}	photoUnavailableDoc	"Saving a photo: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId} [put]
 func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -354,6 +359,7 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 //	@Security		ClerkSession
 //	@Failure		401	{object}	errorDoc	"No valid Clerk session"
 //	@Failure		403	{object}	errorDoc	"The session is not in this family"
+//	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -369,3 +375,6 @@ func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	h.responder.WriteJSON(ctx, w, http.StatusOK, photoResponse{PhotoBase64: base64.StdEncoding.EncodeToString(photo)}, actorPtr(actor))
 }
+
+// photoUnavailableDoc is the 503 of the photo storage, for the API docs (specs/084).
+type photoUnavailableDoc = photos.UnavailableDoc

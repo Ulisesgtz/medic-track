@@ -36,3 +36,14 @@ func TestLooksLike_NothingElseIsAPhoto(t *testing.T) {
 		require.False(t, imagecheck.LooksLike(b), name)
 	}
 }
+
+func TestKind_NamesTheFormat(t *testing.T) {
+	heic := append([]byte{0, 0, 0, 24}, []byte("ftypheic")...)
+	webp := append([]byte("RIFF\x00\x00\x00\x00"), []byte("WEBPVP8 ")...)
+	require.Equal(t, "jpeg", imagecheck.Kind([]byte{0xff, 0xd8, 0xff, 0xe0}))
+	require.Equal(t, "png", imagecheck.Kind([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0}))
+	require.Equal(t, "gif", imagecheck.Kind([]byte("GIF89a...")))
+	require.Equal(t, "webp", imagecheck.Kind(webp))
+	require.Equal(t, "heic", imagecheck.Kind(heic))
+	require.Equal(t, "", imagecheck.Kind([]byte("%PDF-1.7")))
+}

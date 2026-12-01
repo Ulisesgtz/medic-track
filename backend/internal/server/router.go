@@ -28,13 +28,14 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/dataexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/family"
 	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
-	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/health"
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ops"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
 	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
+	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
@@ -79,6 +80,9 @@ type Deps struct {
 	// Payments: the subscription of the full plan (specs/045). Nil = the charge is not available in this environment: none of its routes
 	// (including the provider's public notice) is registered.
 	Payments *payments.Handler
+	// PhotoStorageTest: the helper that puts the in-memory photo bucket down and up (PHOTOS_DRIVER=memory: E2E and development
+	// only, specs/084). Nil = the route is not registered.
+	PhotoStorageTest *photos.MemoryControl
 	// Health: GET/HEAD /healthz for Railway and the external monitor (specs/072). It is registered in the root router
 	// (NewHandler), outside the request limit, the console log and CORS. Nil = not registered.
 	Health *health.Handler
@@ -124,6 +128,9 @@ func NewRouter(d Deps) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	if d.PhotoStorageTest != nil {
+		r.Use(d.PhotoStorageTest.Middleware) // PHOTOS_DRIVER=memory only: a request can find the photo bucket down (specs/084)
+	}
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{d.FrontendOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"},
@@ -205,6 +212,11 @@ func NewRouter(d Deps) *chi.Mux {
 		if d.Payments.Fake() {
 			r.With(strict).Post("/payments/fake/{subscriptionId}/{action}", d.Payments.FakeAction)
 		}
+	}
+
+	// The in-memory photo bucket's helper (specs/084): only with PHOTOS_DRIVER=memory.
+	if d.PhotoStorageTest != nil {
+		r.With(strict).Post("/photos/fake-storage/{state}", d.PhotoStorageTest.Set)
 	}
 
 	// The person's own account: their notice, reminder settings and devices stay theirs, never a family's.

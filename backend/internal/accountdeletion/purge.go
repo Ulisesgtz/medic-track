@@ -76,7 +76,13 @@ var purgeSteps = []purgeStep{
 	{"own_consultation_reminder_optins", `DELETE FROM own_consultation_reminder_optins WHERE account_id = $1 OR consultation_id IN (` + ownConsultations + `)`},
 	{"reminder_devices", `DELETE FROM reminder_devices WHERE account_id = $1 OR child_link_id IN (` + ownChildLinks + `)`},
 
-	// 3. The account's consultations (of its children and its own), routines and records.
+	// 3. The account's consultations (of its children and its own), routines and records. The photos that live in the bucket
+	// (specs/084) are queued for deletion first, in this same transaction: the rows go and their objects go after them.
+	{"photo_object_deletions", `INSERT INTO photo_object_deletions (object_key)
+		SELECT photo_object FROM consultations WHERE account_id = $1 AND photo_object IS NOT NULL
+		UNION SELECT photo_object FROM vaccine_card_photos WHERE account_id = $1 AND photo_object IS NOT NULL
+		UNION SELECT photo_object FROM medicine_cabinet_items WHERE account_id = $1 AND photo_object IS NOT NULL
+		ON CONFLICT DO NOTHING`},
 	{"illness_log_symptoms", `DELETE FROM illness_log_symptoms WHERE entry_id IN (SELECT id FROM illness_log_entries WHERE account_id = $1)`},
 	{"illness_log_entries", `DELETE FROM illness_log_entries WHERE account_id = $1`},
 	{"consultation_symptoms", `DELETE FROM consultation_symptoms WHERE account_id = $1`},
