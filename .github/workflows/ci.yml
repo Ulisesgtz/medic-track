@@ -222,6 +222,15 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
 
+      - name: Cache apt packages of the browser's system libraries
+        # On 2026-12-01 the runner's Ubuntu mirror was so slow that downloading the ~170 .deb files of `install-deps` outlasted
+        # the step (develop, webkit). The .deb files are kept between runs: restored into apt's archive below, so apt finds them
+        # there and downloads nothing. Not the whole job in a container: it needs the services on localhost.
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-cache
+          key: apt-playwright-${{ runner.os }}-ubuntu24.04-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
+
       - name: Install Playwright browser
         working-directory: frontend
         # Only this job's browser and its system packages. The package mirrors are sometimes very slow (a run took 15 minutes here):
@@ -233,7 +242,15 @@ jobs:
         timeout-minutes: 15
         run: |
           echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/99-wait-for-lock > /dev/null
+          # The runner's image deletes downloaded .deb files after installing (docker-clean); keep them so they can be cached.
+          printf 'Binary::apt::APT::Keep-Downloaded-Packages "true";\nAPT::Keep-Downloaded-Packages "true";\n' | sudo tee /etc/apt/apt.conf.d/99-keep-debs > /dev/null
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p ~/apt-cache
+          sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ 2>/dev/null || true
           npx playwright install-deps ${{ matrix.project }}
+          # Back for the cache's post-step (a cache hit is never saved again, so this only matters on the first run per key).
+          sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ 2>/dev/null || true
+          sudo chown -R "$(id -u):$(id -g)" ~/apt-cache
           for try in 1 2; do
             timeout 300 npx playwright install ${{ matrix.project }} && exit 0
             echo "Downloading the browser took too long or failed (try $try)"
@@ -299,6 +316,13 @@ jobs:
     name: Site — unit tests + >90% coverage + E2E
     # Pinned, never ubuntu-latest (see above). The public site (specs/080) is static: no backend, no database, no Clerk.
     runs-on: ubuntu-24.04
+    # Runs inside Playwright's official image, which already has the browsers and their system libraries. On 2026-12-01 the runner's
+    # Ubuntu mirror was so slow that `playwright install-deps` (~170 .deb files) outlasted 15 minutes twice in a row (PR 112).
+    # The image tag must match @playwright/test in site/package-lock.json: change both together (the first step checks it).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      # Recommended by Playwright for Chromium inside Docker (shared memory).
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v4
 
@@ -311,6 +335,18 @@ jobs:
       - name: Install dependencies
         working-directory: site
         run: npm ci
+
+      - name: Playwright matches the container image
+        working-directory: site
+        env:
+          # Change together with `container.image` above (the job-level `env` context is not allowed there).
+          IMAGE_PLAYWRIGHT_VERSION: 1.65.1
+        run: |
+          installed="$(node -p "require('@playwright/test/package.json').version")"
+          if [ "$installed" != "$IMAGE_PLAYWRIGHT_VERSION" ]; then
+            echo "::error::@playwright/test is $installed but the container image is v$IMAGE_PLAYWRIGHT_VERSION: update container.image and IMAGE_PLAYWRIGHT_VERSION in the site job of ci.yml together with site/package-lock.json."
+            exit 1
+          fi
 
       - name: Type-check
         working-directory: site
@@ -328,18 +364,6 @@ jobs:
       - name: Build
         working-directory: site
         run: npm run build
-
-      - name: Install Playwright browsers
-        working-directory: site
-        timeout-minutes: 15
-        run: |
-          echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/99-wait-for-lock > /dev/null
-          npx playwright install-deps chromium webkit
-          for try in 1 2; do
-            timeout 300 npx playwright install chromium webkit && exit 0
-            echo "Downloading the browsers took too long or failed (try $try)"
-          done
-          exit 1
 
       - name: E2E (Chromium and WebKit, against vite preview of dist)
         working-directory: site
