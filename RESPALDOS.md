@@ -39,9 +39,9 @@ Guía para activar y usar los respaldos diarios de la base. El código está en 
 
    La segunda vez es la **de comprobación**: su línea `AGE-SECRET-KEY-1…` va directo a Railway (paso 4) y no se guarda en otro lado. La pública no hace falta: se deriva sola.
 3. **Migración `0036`** (`backup_runs`) en la base de DEV, con el mismo método de las anteriores (script de `node`/`pg`, no `psql`). Sin ella el respaldo falla al registrar la corrida; el API no la necesita.
-4. **El servicio `backup` en Railway** (no una base de datos). En el proyecto: *New* → *GitHub Repo* → el mismo repositorio. Railway ya **no** deja usar «Config as Code» (`railway.backup.json`) en un servicio nuevo: el campo acepta la ruta pero la ignora y construye el `Dockerfile` del API (la consola dice entonces `CLERK_SECRET_KEY is not set`). Todo se pone a mano:
+4. **El servicio `backup` en Railway** (no una base de datos). En el proyecto: *New* → *GitHub Repo* → el mismo repositorio. Railway ya **no** deja usar «Config as Code» en un servicio nuevo e **ignora `RAILWAY_DOCKERFILE_PATH`** (2026-12-01): siempre construye `backend/Dockerfile`, la imagen del API (la consola dice entonces `CLERK_SECRET_KEY is not set`). Por eso ese mismo `Dockerfile` construye las dos imágenes según la variable `PEDITRACK_IMAGE`. Todo se pone a mano:
    - *Settings* → *Source*: rama `develop` (en producción, la que se despliegue) y *Root Directory* `/backend`;
-   - *Variables*: `RAILWAY_DOCKERFILE_PATH` = `backend/Dockerfile.backup` (la ruta **desde la raíz del repositorio**). *Settings* → *Build* debe decir entonces «Dockerfile Path: set via `RAILWAY_DOCKERFILE_PATH`»;
+   - *Variables*: `PEDITRACK_IMAGE` = `backup` (el servicio del API no la tiene y construye `api`; un valor inválido hace fallar la construcción);
    - *Settings* → *Deploy*: *Cron Schedule* `0 9 * * *`, *Restart Policy* `Never`, sin *Custom Start Command* ni *Healthcheck Path*;
    - sin dominio público (no atiende peticiones). Con el horario puesto aparece la pestaña *Cron Runs*.
 
@@ -49,7 +49,7 @@ Guía para activar y usar los respaldos diarios de la base. El código está en 
 
    | Variable | Valor |
    |---|---|
-   | `RAILWAY_DOCKERFILE_PATH` | `backend/Dockerfile.backup` |
+   | `PEDITRACK_IMAGE` | `backup` |
    | `DATABASE_URL` | Una **referencia**: *New Variable* → escribe `${{` y elige *Postgres* → **`DATABASE_URL`** (no `DATABASE_PUBLIC_URL`). Queda `${{Postgres.DATABASE_URL}}` y el lienzo dibuja una línea de `backup` a `Postgres`; si arriba de las variables sigue el aviso «Trying to connect a database?», no quedó ligada |
    | `BACKUP_ENV` | `dev` (en producción, `prod`) |
    | `R2_ACCOUNT_ID` | El *Account ID* de la página principal de R2 («Account Details»): solo el número, no la dirección `https://….r2.cloudflarestorage.com` |
@@ -59,7 +59,7 @@ Guía para activar y usar los respaldos diarios de la base. El código está en 
    | `BACKUP_CHECK_IDENTITY` | La llave **privada de comprobación** (`AGE-SECRET-KEY-1…`, la de la segunda corrida) |
    | `BACKUP_CHECK_WEEKDAY` | Opcional: el día de la comprobación, 0 = domingo … 6 = sábado (por omisión 1, lunes) |
 
-   Después de cambiar variables o ajustes, despliega con la barra *Apply changes* / *Deploy* de arriba del lienzo, **no** con *Redeploy* de un despliegue del historial (repite la configuración de ese despliegue). En los *Build Logs* debe decir `load build definition from backend/Dockerfile.backup` y `postgres:18-alpine`.
+   Después de cambiar variables o ajustes, despliega con la barra *Apply changes* / *Deploy* de arriba del lienzo, **no** con *Redeploy* de un despliegue del historial (repite la configuración de ese despliegue). En los *Build Logs* debe verse `FROM postgres:18-alpine` y `go build ... ./cmd/backup` (si ves `./cmd/api`, la variable no llegó).
 
    Si falta una variable, la corrida termina con código 2, la consola dice **cuáles** faltan (nunca sus valores) y queda una fila `job:backup` «The backup configuration is incomplete».
 5. **Probarlo.** En el servicio, *Cron Runs* → **Run now** (o espera a las 03:00); la corrida se abre en *Recent Executions* → *Deploy Logs*. La consola dice «respaldo dev listo: dev/…, N MB, N tablas»; en R2 aparece el objeto y en `backup_runs` una fila `backup` `ok`. Para forzar la comprobación, cambia temporalmente `BACKUP_CHECK_WEEKDAY` al día de hoy **en UTC** (a las 18:00 de México ya es el día siguiente en UTC) y vuelve a correrlo; después borra la variable.

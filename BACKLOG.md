@@ -433,7 +433,7 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
 
 - **Respaldos de la base — activos en DEV desde el 2026-11-29** (spec 069). El servicio `backup` de Railway corre cada día
   a las 03:00 de México y el primer respaldo quedó en R2 (48 tablas). **Guía: `RESPALDOS.md`** (corregida: Railway ya no
-  acepta «Config as Code» en un servicio nuevo, se usa `RAILWAY_DOCKERFILE_PATH` y el cron a mano). **Pendientes del
+  acepta «Config as Code» en un servicio nuevo, Railway ignora `RAILWAY_DOCKERFILE_PATH`: se usa `PEDITRACK_IMAGE=backup` y el cron a mano). **Pendientes del
   dueño**: (1) probar la comprobación semanal (`BACKUP_CHECK_WEEKDAY` al día de hoy en UTC y «Run now»); (2) una
   restauración de prueba desde su computadora con su llave; (3) `BACKUPS_ENABLED=true` en el servicio del API; (4) borrar
   la base Postgres `peditrack-backups` que se creó por error en Railway; (5) mencionar R2 en el aviso de privacidad;
