@@ -159,11 +159,13 @@ func run(ctx context.Context, d deps) int {
 		return 0
 	}
 	if err != nil {
+		fmt.Fprintln(os.Stderr, backup.ConsoleLine("respaldo", err))
 		return 1
 	}
 	fmt.Printf("respaldo %s listo: %s, %s, %d tablas\n", d.cfg.Env, res.ObjectKey, megabytes(res.Size), res.Tables)
 	code := 0
 	if removed, err := d.svc.ApplyRetention(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, backup.ConsoleLine("retención", err))
 		code = 1
 	} else if removed > 0 {
 		fmt.Printf("retención: %d copias viejas borradas\n", removed)
@@ -197,6 +199,7 @@ func copyPhotos(ctx context.Context, d deps) int {
 	fmt.Printf("fotos: %d copiadas, %d ya no están en el bucket (su copia se conserva %d días), %d copias viejas borradas, %d fallaron\n",
 		res.Copied, res.Missing, backup.PhotoRetentionDays, res.Deleted, res.Failed)
 	if err != nil {
+		fmt.Fprintln(os.Stderr, backup.ConsoleLine("fotos", err))
 		return 1
 	}
 	return 0
@@ -242,6 +245,7 @@ func check(ctx context.Context, d deps) int {
 		if res != nil && len(res.Mismatches) > 0 {
 			fmt.Printf("comprobación: %d tablas no cuadran\n", len(res.Mismatches))
 		}
+		fmt.Fprintln(os.Stderr, backup.ConsoleLine("comprobación", err))
 		return 1
 	}
 	fmt.Printf("comprobación lista: %s se restauró completa, %d tablas, conteos iguales\n", res.ObjectKey, res.Tables)
