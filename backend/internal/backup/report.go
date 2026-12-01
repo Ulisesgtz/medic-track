@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"log"
 	"runtime"
 	"time"
@@ -53,6 +54,22 @@ func (f Failure) Message() string {
 		return m
 	}
 	return "The backup failed"
+}
+
+// ConsoleLine is the line the process prints to stderr when a step fails, so the console of the cron service says why it ended
+// (otherwise only error_logs knows). It carries the label and the fixed message of the failed step, never err's own text, which
+// can name an address, a key, the host or a bucket (FR-014). Without a StepError the message is the generic one.
+func ConsoleLine(label string, err error) string {
+	failure := Failure("")
+	var step *StepError
+	if errors.As(err, &step) {
+		failure = step.Step
+	}
+	line := label + " falló: " + failure.Message()
+	if failure != "" {
+		line += " (" + string(failure) + ")"
+	}
+	return line
 }
 
 // Recorder persists an error log entry (*errorlog.Repository).
