@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { uprightForOcr } from './uprightPhoto'
 
 /** A word read from a photo: its text, the engine's confidence (0-100), the letter height in pixels and the line it sits on. */
 export interface OcrWord {
@@ -60,17 +61,19 @@ export function useOcrSuggestion() {
       }
       let text: string
       let found: OcrWord[] | null = null
+      // iPhone photos are stored sideways with an EXIF tag the engine ignores: read an upright copy.
+      const image = await uprightForOcr(file)
       if (options.words) {
         const worker = await Tesseract.createWorker('spa', 1, { logger })
         try {
-          const result = await worker.recognize(file, {}, { blocks: true })
+          const result = await worker.recognize(image, {}, { blocks: true })
           text = result.data.text.trim()
           found = wordsOf(result.data.blocks as Block[] | null)
         } finally {
           await worker.terminate()
         }
       } else {
-        const result = await Tesseract.recognize(file, 'spa', { logger })
+        const result = await Tesseract.recognize(image, 'spa', { logger })
         text = result.data.text.trim()
       }
       if (requestId !== requestIdRef.current) return // superseded by a newer photo

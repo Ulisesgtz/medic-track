@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useOcrSuggestion } from './useOcrSuggestion'
+import * as uprightPhoto from './uprightPhoto'
 
 vi.mock('tesseract.js', () => ({
   default: {
@@ -53,6 +54,40 @@ describe('useOcrSuggestion', () => {
 
     await waitFor(() => expect(result.current.suggestion).toBeNull())
     expect(result.current.isRunning).toBe(false)
+  })
+
+  it('reads the upright copy of the photo, and the original when straightening fails', async () => {
+    const tesseract = await import('tesseract.js')
+    vi.mocked(tesseract.default.recognize).mockResolvedValue({ data: { text: 'Receta' } } as never)
+    const file = new File(['x'], 'receta.jpg')
+    const upright = new Blob(['y'], { type: 'image/jpeg' })
+
+    const { result } = renderHook(() => useOcrSuggestion())
+    vi.spyOn(uprightPhoto, 'uprightForOcr').mockResolvedValueOnce(upright)
+    await act(async () => {
+      await result.current.runOcr(file)
+    })
+    expect(tesseract.default.recognize).toHaveBeenLastCalledWith(upright, 'spa', expect.anything())
+
+    vi.spyOn(uprightPhoto, 'uprightForOcr').mockResolvedValueOnce(file)
+    await act(async () => {
+      await result.current.runOcr(file)
+    })
+    expect(tesseract.default.recognize).toHaveBeenLastCalledWith(file, 'spa', expect.anything())
+  })
+
+  it('with words: the worker reads the upright copy too', async () => {
+    const tesseract = await import('tesseract.js')
+    const recognize = vi.fn().mockResolvedValue({ data: { text: 'Zinc', blocks: null } })
+    vi.mocked(tesseract.default.createWorker).mockResolvedValue({ recognize, terminate: vi.fn() } as never)
+    const upright = new Blob(['y'], { type: 'image/jpeg' })
+    vi.spyOn(uprightPhoto, 'uprightForOcr').mockResolvedValueOnce(upright)
+
+    const { result } = renderHook(() => useOcrSuggestion())
+    await act(async () => {
+      await result.current.runOcr(new File(['x'], 'caja.jpg'), { words: true })
+    })
+    expect(recognize).toHaveBeenCalledWith(upright, {}, { blocks: true })
   })
 
   // Note: a dedicated test for the requestId race guard (rapid photo
