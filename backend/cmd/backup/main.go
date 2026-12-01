@@ -1,5 +1,5 @@
 // Command backup makes the daily backup of the database and its weekly restore check (specs/069-respaldos-base). It runs as a
-// cron service of its own in Railway (`backend/railway.backup.json`, image `backend/Dockerfile.backup`), never in the API.
+// cron service of its own in Railway (image `backup` of `backend/Dockerfile`, chosen with the build arg `PEDITRACK_IMAGE=backup`), never in the API.
 // Only wiring: everything it does lives in internal/backup, where it is tested.
 //
 //	backup run                                             the daily run: backup, retention and, on the check day, the check
