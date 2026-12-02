@@ -99,9 +99,23 @@ describe('boot-guard', () => {
     expect(t.reload).toHaveBeenCalledTimes(1)
   })
 
-  it('__peditrackBooted clears the mark', () => {
-    const t = setup({ marked: true })
-    ;(t.win.__peditrackBooted as () => void)()
-    expect(t.store['peditrack.bootRecovery']).toBeUndefined()
+  it('__peditrackBooted clears the mark only after 30 s, so a permanent failure never loops', async () => {
+    vi.useFakeTimers()
+    try {
+      const t = setup({ marked: true })
+      ;(t.win.__peditrackBooted as () => void)()
+      expect(t.store['peditrack.bootRecovery']).toBe('1')
+      t.handlers.error(failing('SCRIPT', 'src', 'http://localhost/assets/x.js'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(t.reload).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(t.store['peditrack.bootRecovery']).toBeUndefined()
+      t.handlers.error(failing('SCRIPT', 'src', 'http://localhost/assets/x.js'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(t.reload).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

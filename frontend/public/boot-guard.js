@@ -57,7 +57,10 @@
     recover()
   })
 
+  // Forget the recovery mark only after 30 s of a mounted app: a file that is really missing then reloads at most once per 30 s.
   window.__peditrackBooted = function () {
-    try { sessionStorage.removeItem(KEY) } catch (e) {}
+    setTimeout(function () {
+      try { sessionStorage.removeItem(KEY) } catch (e) {}
+    }, 30000)
   }
 })()
