@@ -4,6 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"net"
+	"os"
+	"syscall"
 	"testing"
 	"time"
 
@@ -153,4 +157,87 @@ CREATE TABLE error_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), message 
 	start := time.Now()
 	reportStartupFailure(ctx, pool, errors.New("boom"), "f.go", 1, 200*time.Millisecond)
 	require.Less(t, time.Since(start), 2*time.Second)
+}
+
+const (
+	wantFormat  = "la DATABASE_URL no tiene el formato postgresql://usuario:contraseña@servidor:puerto/base"
+	wantDNS     = "no se encontró el servidor de la base (si usaste la dirección interna *.railway.internal, usa la pública de Connect → Public Network)"
+	wantNoReply = "el servidor de la base no respondió (revisa el puerto y que el TCP Proxy de Railway esté activo)"
+	wantAuth    = "la base rechazó el usuario o la contraseña"
+	wantNoDB    = "esa base no existe en el servidor"
+	wantTLS     = "falló la conexión segura (TLS) con la base"
+	wantOther   = "no se pudo conectar a la base (otro error de conexión)"
+)
+
+type timeoutErr struct{}
+
+func (timeoutErr) Error() string   { return "i/o timeout" }
+func (timeoutErr) Timeout() bool   { return true }
+func (timeoutErr) Temporary() bool { return true }
+
+func connectErr(cause error) error { return fmt.Errorf("failed to connect to `user=bob`: %w", cause) }
+
+func TestConnectionMessage_ClassifiesEachCause(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"parse", pgconn.NewParseConfigError("postgres://bob:pw@secret.host", "bad", errors.New("bad")), wantFormat},
+		{"dns", connectErr(&net.DNSError{Err: "no such host", Name: "secret.host"}), wantDNS},
+		{"refused", connectErr(&net.OpError{Op: "dial", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}), wantNoReply},
+		{"refused windows", connectErr(syscall.Errno(10061)), wantNoReply},
+		{"net timeout", connectErr(timeoutErr{}), wantNoReply},
+		{"deadline", connectErr(context.DeadlineExceeded), wantNoReply},
+		{"bare deadline", context.DeadlineExceeded, wantNoReply},
+		{"password", connectErr(&pgconn.PgError{Code: "28P01", Message: "password authentication failed for user bob"}), wantAuth},
+		{"bad auth", &pgconn.PgError{Code: "28000", Message: "x"}, wantAuth},
+		{"no database", connectErr(&pgconn.PgError{Code: "3D000", Message: `database "x" does not exist`}), wantNoDB},
+		{"tls", connectErr(errors.New("tls: failed to verify certificate")), wantTLS},
+		{"x509", connectErr(errors.New("x509: certificate signed by unknown authority")), wantTLS},
+		{"other", connectErr(errors.New("boom secret.host")), wantOther},
+		{"plain other", errors.New("boom secret.host"), wantOther},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t, c.want, ConnectionMessage(c.err))
+			require.Equal(t, c.want, ConnectionMessage(fmt.Errorf("wrapped: %w", c.err)))
+		})
+	}
+}
+
+func TestSafeMessage_ConnectionErrorsUseTheSameCauses(t *testing.T) {
+	require.Equal(t, wantNoReply, SafeMessage(connectErr(timeoutErr{})))
+	require.Equal(t, wantDNS, SafeMessage(fmt.Errorf("x: %w", connectErr(&net.DNSError{Err: "no such host"}))))
+	require.Equal(t, wantFormat, SafeMessage(pgconn.NewParseConfigError("postgres://u:p@h", "bad", errors.New("bad"))))
+	require.Equal(t, wantAuth, SafeMessage(connectErr(&pgconn.PgError{Code: "28P01", Message: "m"})))
+	// Other Postgres errors keep their code and message.
+	require.Equal(t, "23505 dup", SafeMessage(&pgconn.PgError{Code: "23505", Message: "dup"}))
+}
+
+func TestConnectionMessage_RealFailuresNeverCarryTheInput(t *testing.T) {
+	const user, pass, port = "someuser7", "sup3rsecret", "59871"
+	cases := map[string]struct{ dsn, want string }{
+		"malformed": {"postgres://" + user + ":" + pass + "@[bad/somedb", wantFormat},
+		"refused":   {"postgres://" + user + ":" + pass + "@127.0.0.1:" + port + "/somedb?sslmode=disable", wantNoReply},
+		"dns":       {"postgres://" + user + ":" + pass + "@nombre-que-no-existe.invalid:" + port + "/somedb?sslmode=disable", wantDNS},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			pool, err := pgxpool.New(ctx, c.dsn)
+			if err == nil {
+				defer pool.Close()
+				err = pool.Ping(ctx)
+			}
+			require.Error(t, err)
+			got := ConnectionMessage(err)
+			require.Equal(t, c.want, got)
+			for _, leak := range []string{user, pass, port, "127.0.0.1", "nombre-que-no-existe", "somedb"} {
+				require.NotContains(t, got, leak)
+				require.NotContains(t, SafeMessage(err), leak)
+			}
+		})
+	}
 }

@@ -60,7 +60,7 @@ func runFS(ctx context.Context, fsys fs.FS, args []string, getenv func(string) s
 	}
 	pool, err := connect(ctx, dsn)
 	if err != nil {
-		fmt.Fprintln(stderr, "no se pudo conectar a la base (revisa DATABASE_URL)")
+		fmt.Fprintln(stderr, "no se pudo conectar a la base: "+migrate.ConnectionMessage(err))
 		return 2
 	}
 	defer pool.Close()
@@ -154,8 +154,13 @@ func lineWhen(l migrate.Line) string {
 	return l.AppliedAt.Local().Format("2006-01-02 15:04")
 }
 
-// connect opens the pool and checks it answers; its errors are never shown (they can carry the address).
+// connectTimeout bounds opening the pool and the first answer, so a wrong port never hangs the command.
+const connectTimeout = 15 * time.Second
+
+// connect opens the pool and checks it answers; show its errors only through migrate.ConnectionMessage (they can carry the address).
 func connect(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, err

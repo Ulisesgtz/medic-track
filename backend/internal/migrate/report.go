@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"regexp"
 	"runtime"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -75,18 +78,78 @@ func SafeMessage(err error) string {
 	return safeCause(err)
 }
 
-// safeCause keeps the code and message of a Postgres error (never its Detail, Where or Hint) and hides the address of a
-// failed connection; any other text only loses its connection strings.
+// safeCause keeps the code and message of a Postgres error (never its Detail, Where or Hint), names the cause of a failed
+// connection without its address, and strips the connection strings from any other text.
 func safeCause(err error) string {
 	var pg *pgconn.PgError
 	var conn *pgconn.ConnectError
+	var parse *pgconn.ParseConfigError
 	switch {
-	case errors.As(err, &pg):
+	case errors.As(err, &pg) && !isLoginCode(pg.Code):
 		return stripConnectionStrings(pg.Code + " " + pg.Message)
-	case errors.As(err, &conn):
-		return "no se pudo conectar a la base"
+	case errors.As(err, &conn), errors.As(err, &parse), errors.As(err, &pg), isUnknownHost(err), isTimeoutOrRefused(err):
+		return ConnectionMessage(err)
 	}
 	return stripConnectionStrings(err.Error())
+}
+
+// Fixed texts of ConnectionMessage: they say what failed, never where (no URL, user, password, host or port).
+const (
+	msgBadURL      = "la DATABASE_URL no tiene el formato postgresql://usuario:contraseña@servidor:puerto/base"
+	msgUnknownHost = "no se encontró el servidor de la base (si usaste la dirección interna *.railway.internal, usa la pública de Connect → Public Network)"
+	msgNoAnswer    = "el servidor de la base no respondió (revisa el puerto y que el TCP Proxy de Railway esté activo)"
+	msgBadLogin    = "la base rechazó el usuario o la contraseña"
+	msgNoDatabase  = "esa base no existe en el servidor"
+	msgTLS         = "falló la conexión segura (TLS) con la base"
+	msgOtherConn   = "no se pudo conectar a la base (otro error de conexión)"
+)
+
+// wsaECONNREFUSED is what Windows reports for a refused connection (syscall.ECONNREFUSED is another number there).
+const wsaECONNREFUSED = syscall.Errno(10061)
+
+func isLoginCode(code string) bool { return code == "28P01" || code == "28000" || code == "3D000" }
+
+func isTimeoutOrRefused(err error) bool {
+	var ne net.Error
+	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, wsaECONNREFUSED) ||
+		errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout())
+}
+
+// ConnectionMessage is the cause of a failed connection in Spanish, one of a few fixed texts: it never echoes the error,
+// which can carry the connection string, the user, the password, the host or the port.
+func ConnectionMessage(err error) string {
+	var (
+		parse *pgconn.ParseConfigError
+		dns   *net.DNSError
+		pg    *pgconn.PgError
+	)
+	switch {
+	case errors.As(err, &parse):
+		return msgBadURL
+	case errors.As(err, &dns):
+		return msgUnknownHost
+	case errors.As(err, &pg) && (pg.Code == "28P01" || pg.Code == "28000"):
+		return msgBadLogin
+	case errors.As(err, &pg) && pg.Code == "3D000":
+		return msgNoDatabase
+	case isTimeoutOrRefused(err):
+		return msgNoAnswer
+	case isTLS(err):
+		return msgTLS
+	}
+	return msgOtherConn
+}
+
+// isTLS looks at the text of the cause (a ConnectError only wraps it; its own text names the user and database).
+func isTLS(err error) bool {
+	var conn *pgconn.ConnectError
+	if errors.As(err, &conn) {
+		if err = conn.Unwrap(); err == nil {
+			return false
+		}
+	}
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "tls") || strings.Contains(text, "x509")
 }
 
 func stripConnectionStrings(s string) string { return connectionString.ReplaceAllString(s, "…") }
@@ -139,4 +202,9 @@ func reportStartupFailure(ctx context.Context, pool execQuerier, err error, file
 	}
 	_, _ = pool.Exec(ctx, `INSERT INTO error_logs (message, endpoint, file, line) VALUES ($1, $2, $3, $4)`,
 		startupMessage(err), startupEndpoint, file, line)
+}
+
+func isUnknownHost(err error) bool {
+	var dns *net.DNSError
+	return errors.As(err, &dns)
 }
