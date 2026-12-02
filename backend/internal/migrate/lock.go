@@ -22,7 +22,7 @@ const (
 // ErrLockTimeout means another copy kept the migration lock for longer than the timeout.
 var ErrLockTimeout = errors.New("another copy has been migrating for longer than the timeout")
 
-// acquireLock polls pg_try_advisory_lock on conn every poll until it gets it, the timeout passes (ErrLockTimeout) or ctx
+// acquireLock polls pg_try_advisory_lock on conn every poll until it gets it, the timeout passes (*LockTimeoutError, which is ErrLockTimeout) or ctx
 // ends. The returned release unlocks it; closing conn frees it as well.
 func acquireLock(ctx context.Context, conn *pgx.Conn, timeout, poll time.Duration) (func(), error) {
 	deadline := time.Now().Add(timeout)
@@ -35,7 +35,7 @@ func acquireLock(ctx context.Context, conn *pgx.Conn, timeout, poll time.Duratio
 			return func() { releaseLock(conn) }, nil
 		}
 		if time.Now().Add(poll).After(deadline) {
-			return nil, ErrLockTimeout
+			return nil, &LockTimeoutError{After: timeout}
 		}
 		select {
 		case <-ctx.Done():

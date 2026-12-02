@@ -98,10 +98,12 @@ func main() {
 	// wait and find nothing left. If a migration fails the process ends, so Railway keeps the previous version running.
 	lockTimeout, err := migrate.LockTimeoutFromEnv(os.Getenv)
 	if err != nil {
-		log.Fatalf("migraciones: %v", err)
+		// The message names the variable, never its value.
+		log.Fatal("migraciones: MIGRATE_LOCK_TIMEOUT debe ser una duración positiva, como 2m o 90s")
 	}
 	if err := migrate.Up(ctx, pool, migrations.FS, migrate.Options{LockTimeout: lockTimeout, Log: log.Printf}); err != nil {
-		log.Printf("migraciones: %v", err)
+		migrate.ReportStartupFailure(ctx, pool, err)
+		log.Printf("migraciones: %s", migrate.SafeMessage(err))
 		pool.Close()
 		os.Exit(1)
 	}
