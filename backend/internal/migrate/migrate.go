@@ -30,18 +30,15 @@ func (o Options) logf(format string, args ...any) {
 	}
 }
 
-func (o Options) timeout() time.Duration {
-	if o.LockTimeout > 0 {
-		return o.LockTimeout
-	}
-	return DefaultLockTimeout
-}
+func (o Options) timeout() time.Duration { return orDefault(o.LockTimeout, DefaultLockTimeout) }
 
-func (o Options) poll() time.Duration {
-	if o.lockPoll > 0 {
-		return o.lockPoll
+func (o Options) poll() time.Duration { return orDefault(o.lockPoll, lockPollInterval) }
+
+func orDefault(d, fallback time.Duration) time.Duration {
+	if d > 0 {
+		return d
 	}
-	return lockPollInterval
+	return fallback
 }
 
 // Up applies, in order, every migration of fsys that the database does not have yet. It is safe to run on every start

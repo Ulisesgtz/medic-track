@@ -195,3 +195,36 @@ func TestUp_BuildsTheSameSchemaAsRunningEveryFileWholeLikePsql(t *testing.T) {
 	require.NotEmpty(t, want)
 	require.Equal(t, want, got)
 }
+
+func TestUp_ABrokenMigrationKeepsTheEarlierOnesAndCanBeFixed(t *testing.T) {
+	pool, _ := newTestDB(t)
+	ctx := context.Background()
+	good := "CREATE TABLE a (id int);"
+	broken := files(map[string]string{"0001_a.sql": good, "0002_b.sql": "CREATE TABLE b (id int);\nSELECT * FROM missing;"})
+
+	err := Up(ctx, pool, broken, upOptions(&logRecorder{}))
+	var me *MigrationError
+	require.ErrorAs(t, err, &me)
+	require.Equal(t, 2, me.Version)
+	require.Equal(t, 1, countRows(t, pool, ""))
+	require.True(t, tableExists(t, pool, "a"))
+	require.False(t, tableExists(t, pool, "b"))
+
+	fixed := files(map[string]string{"0001_a.sql": good, "0002_b.sql": "CREATE TABLE b (id int);"})
+	require.NoError(t, Up(ctx, pool, fixed, upOptions(&logRecorder{})))
+	require.True(t, tableExists(t, pool, "b"))
+}
+
+func TestUp_GivesUpWithErrLockTimeoutWhenAnotherCopyKeepsTheLock(t *testing.T) {
+	pool, _ := newTestDB(t)
+	ctx := context.Background()
+	holder, err := pool.Acquire(ctx)
+	require.NoError(t, err)
+	defer holder.Release()
+	release, err := acquireLock(ctx, holder.Conn(), time.Second, 10*time.Millisecond)
+	require.NoError(t, err)
+	defer release()
+
+	err = Up(ctx, pool, files(map[string]string{"0001_a.sql": "SELECT 1;"}), Options{LockTimeout: 150 * time.Millisecond, lockPoll: 10 * time.Millisecond})
+	require.ErrorIs(t, err, ErrLockTimeout)
+}
