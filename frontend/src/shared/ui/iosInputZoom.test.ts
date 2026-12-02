@@ -1,8 +1,9 @@
+/// <reference types="node" />
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8')
+// `?raw` gives an empty string for CSS under vitest, so the file is read from disk.
+const css = readFileSync(`${process.cwd()}/src/index.css`, 'utf8')
 
 // bugfix/089: iOS Safari zooms in when a field with text under 16px gets focus, and the installed PWA keeps the zoom.
 describe('iOS input zoom guard', () => {
