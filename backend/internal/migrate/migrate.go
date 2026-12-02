@@ -70,8 +70,11 @@ func upLocked(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Option
 	if err := ensureRegistry(ctx, conn); err != nil {
 		return err
 	}
-	applied, err := readRegistry(ctx, conn)
+	applied, err := readRegistryOrBaseline(ctx, conn, migs, opts)
 	if err != nil {
+		return err
+	}
+	if err := verifyChecksums(migs, applied); err != nil {
 		return err
 	}
 	for _, v := range unknownVersions(migs, applied) {
@@ -83,6 +86,31 @@ func upLocked(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Option
 		}
 	}
 	opts.logf("migraciones: al día (%d)", len(migs))
+	return nil
+}
+
+// readRegistryOrBaseline reads the registry; if it is empty and the database is DEV's (spec 091 baseline) it records
+// migrations 0001..BaselineVersion first and reads again. A registry that has rows never evaluates the baseline.
+func readRegistryOrBaseline(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Options) (map[int]Applied, error) {
+	applied, err := readRegistry(ctx, conn)
+	if err != nil || len(applied) > 0 {
+		return applied, err
+	}
+	recorded, err := recognizeBaseline(ctx, conn, migs, opts)
+	if err != nil || !recorded {
+		return applied, err
+	}
+	return readRegistry(ctx, conn)
+}
+
+// verifyChecksums refuses to go on when a registered migration's file is not the one that was applied (FR-009): the fix
+// is a new migration, never an edit.
+func verifyChecksums(migs []Migration, applied map[int]Applied) error {
+	for _, m := range migs {
+		if a, ok := applied[m.Version]; ok && a.Checksum != m.Checksum {
+			return &ChecksumMismatchError{Version: m.Version, Name: m.Name}
+		}
+	}
 	return nil
 }
 

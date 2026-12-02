@@ -105,22 +105,22 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: una migración rota → `Up` devuelve `*MigrationError`; la base y el registro quedan sin ella; `SafeMessage` no lleva `Detail`, `Where` ni la cadena de conexión; `error_logs` tiene una fila.
 
-- [ ] T015 [P] [US2] Pruebas en `backend/internal/migrate/up_test.go`:
+- [X] T015 [P] [US2] Pruebas en `backend/internal/migrate/up_test.go`:
   - `MapFS` con 1 buena y 2 rota: la 1 queda aplicada y anotada, la 2 no, y `Up` devuelve `*MigrationError{Version: 2}`;
   - al arreglar la 2 (otro contenido, nunca aplicada) y llamar `Up` de nuevo, se aplica.
-- [ ] T016 [P] [US2] Pruebas en `backend/internal/migrate/report_test.go`:
+- [X] T016 [P] [US2] Pruebas en `backend/internal/migrate/report_test.go`:
   - `SafeMessage` de un `*pgconn.PgError` con `Detail = "Key (email)=(a@b.c)"` y `Where` incluye código y mensaje, pero ni el `Detail` ni el `Where`;
   - un error que contiene una cadena `postgres://user:pass@host/db` no la incluye;
   - los mensajes de `ErrBaselineMismatch`, `ErrLockTimeout`, `ErrManualPending` y `ErrChecksumMismatch` coinciden con `contracts/startup.md`.
-- [ ] T017 [P] [US2] Pruebas de `ReportStartupFailure` en `backend/internal/migrate/report_test.go`:
+- [X] T017 [P] [US2] Pruebas de `ReportStartupFailure` en `backend/internal/migrate/report_test.go`:
   - con `error_logs` presente inserta una sola fila, con `endpoint = 'job:startup'`, el mensaje fijo de `data-model.md`, `http_status` y `account_id` nulos;
   - con una base sin `error_logs` no falla ni inserta;
   - respeta el tope de 3 s.
-- [ ] T018 [US2] Implementar `backend/internal/migrate/report.go`:
+- [X] T018 [US2] Implementar `backend/internal/migrate/report.go`:
   - `SafeMessage(err) string`;
   - `ReportStartupFailure(ctx, pool, err)`, que hace un `INSERT` directo en `error_logs` si `to_regclass('public.error_logs')` existe, con archivo y línea del llamador;
   - los tipos de error con sus mensajes en español de `contracts/startup.md`.
-- [ ] T019 [US2] En `backend/cmd/api/main.go`, si `Up` falla: `migrate.ReportStartupFailure`, luego `log.Printf("migraciones: %s", migrate.SafeMessage(err))`, luego `os.Exit(1)`. Probarlo a mano con el paso 3 de [quickstart.md](quickstart.md).
+- [X] T019 [US2] En `backend/cmd/api/main.go`, si `Up` falla: `migrate.ReportStartupFailure`, luego `log.Printf("migraciones: %s", migrate.SafeMessage(err))`, luego `os.Exit(1)`. Probarlo a mano con el paso 3 de [quickstart.md](quickstart.md).
 
 **Punto de control**: un despliegue con una migración rota termina con código 1, sin tocar la base.
 
@@ -132,19 +132,19 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: aplicar las 43, borrar `schema_migrations` y llamar `Up`; quedan 43 filas `baseline` y ninguna migración se ejecuta. Quitar un objeto hace que no se reconozca nada.
 
-- [ ] T020 [US3] Construir la lista `baselineObjects` en `backend/internal/migrate/baseline.go`:
+- [X] T020 [US3] Construir la lista `baselineObjects` en `backend/internal/migrate/baseline.go`:
   - **un** objeto (tabla o columna) por versión de la 1 a la 43, sacado de leer cada archivo de `backend/migrations/`;
   - de preferencia el más característico de cada una, p. ej. `0029` → tabla `child_device_links` y `0031` → columna `consultations.utc_offset_minutes`;
   - `BaselineVersion = 43`;
   - un comentario que explique que la lista no se toca nunca: las migraciones nuevas **no** se agregan, porque se aplican normalmente.
-- [ ] T021 [P] [US3] Pruebas en `backend/internal/migrate/baseline_test.go`:
+- [X] T021 [P] [US3] Pruebas en `backend/internal/migrate/baseline_test.go`:
   - la lista tiene exactamente las versiones 1 a 43, sin repetir;
   - cada objeto existe después de aplicar las 43 en una base nueva;
   - aplicar las 43 sin registro y llamar `Up` deja 43 filas `how = 'baseline'` con la huella de su archivo, sin ejecutar ningún SQL (se ve en el `Log`) y aplica una `0044` de prueba de un `MapFS` extendido;
   - si falta el objeto de la 29 (p. ej. `DROP TABLE child_device_links CASCADE`), `Up` devuelve `ErrBaselineMismatch` que nombra la 0029 y la tabla, y no inserta nada en el registro;
   - una base sin `accounts` aplica todo desde la 1;
   - con el registro **no** vacío, la línea base no se vuelve a evaluar.
-- [ ] T022 [US3] Implementar la detección y el reconocimiento en `backend/internal/migrate/baseline.go` y conectarlos en `Up` (`migrate.go`), dentro del candado: el registro está vacío, existe `accounts` y se cumple la comprobación, así que se insertan las 43 filas `baseline` en una transacción.
+- [X] T022 [US3] Implementar la detección y el reconocimiento en `backend/internal/migrate/baseline.go` y conectarlos en `Up` (`migrate.go`), dentro del candado: el registro está vacío, existe `accounts` y se cumple la comprobación, así que se insertan las 43 filas `baseline` en una transacción.
 
 **Punto de control**: el primer arranque en DEV no ejecuta ninguna migración (SC-003).
 
@@ -203,7 +203,7 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
   - con `MapFS` 1, 2 (manual) y 3, `Up` aplica la 1 y devuelve `ErrManualPending{2}` sin aplicar la 3;
   - con `IncludeManual`, aplica la 2 y la 3.
 - [ ] T032 [P] [US6] Pruebas de `RequireCurrent` en `backend/internal/migrate/require_test.go`: no da error si la base está al día; si hay alguna pendiente, incluida una manual, da un error que nombra la primera.
-- [ ] T033 [US6] Implementar `Status`, las manuales en `Up` y `RequireCurrent` en `backend/internal/migrate/` (`status.go`, `migrate.go`).
+- [ ] T033 [US6] (la comprobación de huella distinta, `ErrChecksumMismatch`, ya quedó hecha en la Fase 5 dentro de `Up`: `verifyChecksums` en `migrate.go`, con su prueba en `baseline_test.go`) Implementar `Status`, las manuales en `Up` y `RequireCurrent` en `backend/internal/migrate/` (`status.go`, `migrate.go`).
 - [ ] T034 [US6] Agregar el subcomando `status` a `backend/cmd/migrate/main.go` con el formato de `contracts/cli-migrate.md`: una línea por migración, el resumen «N de M pendientes» y los avisos de línea base, huella y «más nueva». Pruebas en `main_test.go`.
 - [ ] T035 [US6] Llamar `migrate.RequireCurrent` antes de escribir en `backend/cmd/photos/main.go` (`migrate` y `rekey`) y en `backend/cmd/accounts/main.go` (`reconcile-deleted`), con el mensaje «a la base le falta la 00NN: despliega el API o corre go run ./cmd/migrate apply» y el código de salida 1. Actualizar sus pruebas. `cmd/backup` no cambia.
 
