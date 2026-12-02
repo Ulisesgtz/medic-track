@@ -83,3 +83,16 @@ body {
     text-align: left;
   }
 }
+
+/*
+ * bugfix/089: iOS Safari auto-zooms into a field whose text is under 16px when it gets focus, and the installed PWA keeps
+ * that zoom (the page stays cropped and blurry). Outside any @layer so it beats Tailwind's utilities (`text-[15px]`)
+ * without `!important`; iOS only. No `maximum-scale` in the viewport: it would block pinch zoom.
+ */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

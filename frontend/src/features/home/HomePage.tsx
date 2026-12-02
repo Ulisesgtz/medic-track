@@ -143,7 +143,7 @@ export function HomePage() {
       <AppShell>
         <main
           className="mx-auto min-h-screen w-full max-w-[430px] bg-canvas px-5 pb-8"
-          style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}
+          style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top))' }}
         >
           <HomeSkeleton variant="phone" />
         </main>
@@ -219,7 +219,7 @@ export function HomePage() {
     <AppShell>
       <main
         className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col gap-5 bg-canvas px-5 pb-8 leading-[normal]"
-        style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}
+        style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top))' }}
       >
         <GuideScope account={account}>
           {(guide) => (
