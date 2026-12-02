@@ -218,8 +218,8 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 - [X] T037 [P] `backend/CLAUDE.md`: corregir «Schema, applied manually (no migration tool wired in yet)» y describir `internal/migrate`, `cmd/migrate`, `migrations.FS`, la línea base y que **una migración nueva no lleva BEGIN/COMMIT ni se edita una vez publicada**.
 - [X] T038 [P] `CLAUDE.md` (raíz): la línea de la spec 091 en «Current features» y, en «Conventions», que las migraciones se aplican solas al arrancar el API.
 - [X] T039 [P] `BACKLOG.md`: marcar como hechas «Proteger el orden migración → despliegue» y la línea «Migraciones automáticas» de «Lanzamiento a producción». `RESPALDOS.md`: una nota de que restaurar un respaldo trae `schema_migrations` y que el API aplica al arrancar lo que falte.
-- [ ] T040 Correr de punta a punta [quickstart.md](quickstart.md), pasos 1, 2, 3, 5 y 6, y reportar la salida real. El paso 4, contra DEV, lo corre el dueño.
-- [ ] T041 Verificación completa:
+- [X] T040 Correr de punta a punta [quickstart.md](quickstart.md), pasos 1, 2, 3, 5 y 6, y reportar la salida real. El paso 4, contra DEV, lo corre el dueño.
+- [X] T041 Verificación completa:
   - `cd backend && go vet ./... && go test ./... -cover`, con `internal/migrate` por encima de 90 %;
   - `govulncheck ./...`;
   - ub-mode: `crapper` (CRAP < 10), `dryer` y `mutator` sobre `internal/migrate`, registrados en el log de ub-mode;
