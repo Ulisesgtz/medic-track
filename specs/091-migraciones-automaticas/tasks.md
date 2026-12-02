@@ -156,7 +156,7 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: el script corrido sobre repositorios git temporales con cada caso del contrato.
 
-- [ ] T023 [P] [US4] Pruebas en `backend/internal/migrate/cicheck_test.go`. Desde Go, en un repositorio git temporal (`git init`, commits), se ejecuta `bash scripts/check-migrations.sh <base>` y se comprueba su salida y código de salida en cada fila de `contracts/ci-check.md`:
+- [X] T023 [P] [US4] Pruebas en `backend/internal/migrate/cicheck_test.go`. Desde Go, en un repositorio git temporal (`git init`, commits), se ejecuta `bash scripts/check-migrations.sh <base>` y se comprueba su salida y código de salida en cada fila de `contracts/ci-check.md`:
   - sin cambios;
   - una migración nueva válida (`::notice`);
   - una nueva manual;
@@ -166,8 +166,8 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
   - `BEGIN;` en una nueva;
   - un `migrations.go` cambiado (se ignora).
   - Se salta si `bash` o `git` no están.
-- [ ] T024 [US4] Implementar `scripts/check-migrations.sh` según `contracts/ci-check.md`: bash con `set -euo pipefail`, `git diff --name-status`, y `GITHUB_STEP_SUMMARY` solo si existe.
-- [ ] T025 [US4] Agregar el job `migrations-check` («Migraciones») a `.github/workflows/ci.yml`: solo en `pull_request`, con `fetch-depth: 0`, que corre el script con `origin/${{ github.base_ref }}`.
+- [X] T024 [US4] Implementar `scripts/check-migrations.sh` según `contracts/ci-check.md`: bash con `set -euo pipefail`, `git diff --name-status`, y `GITHUB_STEP_SUMMARY` solo si existe.
+- [X] T025 [US4] Agregar el job `migrations-check` («Migraciones») a `.github/workflows/ci.yml`: solo en `pull_request`, con `fetch-depth: 0`, que corre el script con `origin/${{ github.base_ref }}`.
 
 ---
 
@@ -177,14 +177,14 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: `scripts/e2e-local.sh e2e/inicio.spec.ts` pasa con la base preparada por `cmd/migrate apply`, y el CI pasa.
 
-- [ ] T026 [US5] Crear `backend/cmd/migrate/main.go` con el subcomando `apply [--include-manual]` (`contracts/cli-migrate.md`):
+- [X] T026 [US5] Crear `backend/cmd/migrate/main.go` con el subcomando `apply [--include-manual]` (`contracts/cli-migrate.md`):
   - lee `DATABASE_URL` y llama `migrate.Up` con `Log` a stdout;
   - códigos de salida 0, 1 y 2;
   - nunca imprime la URL.
   - La lógica de argumentos y salida va en una función probable `run(args, env, stdout, stderr) int` con pruebas en `backend/cmd/migrate/main_test.go`.
-- [ ] T027 [US5] Reemplazar en `.github/workflows/ci.yml` los dos pasos «Apply migrations» (job `backend-coverage`, ~:41-48, y job `frontend-e2e`, ~:170-176) por `go run ./cmd/migrate apply` con `working-directory: backend`. Asegurar que Go esté configurado antes en el job E2E.
-- [ ] T028 [US5] Reemplazar en `scripts/e2e-local.sh` (~:82-84) el ciclo `psql -f` por `(cd "$ROOT/backend" && DATABASE_URL=<url de peditrack_e2e> go run ./cmd/migrate apply)`. Correr `scripts/e2e-local.sh e2e/inicio.spec.ts` y reportar el resultado real.
-- [ ] T029 [US5] Buscar en el repositorio cualquier otro lugar que aplique migraciones (`migrations/*.sql` en scripts, workflows o documentación ejecutable) y quitarlo o apuntarlo a `cmd/migrate`. `internal/consultation/edit_zone_test.go` se queda: lee la 0031 pero no migra.
+- [X] T027 [US5] Reemplazar en `.github/workflows/ci.yml` los dos pasos «Apply migrations» (job `backend-coverage`, ~:41-48, y job `frontend-e2e`, ~:170-176) por `go run ./cmd/migrate apply` con `working-directory: backend`. Asegurar que Go esté configurado antes en el job E2E.
+- [X] T028 [US5] Reemplazar en `scripts/e2e-local.sh` (~:82-84) el ciclo `psql -f` por `(cd "$ROOT/backend" && DATABASE_URL=<url de peditrack_e2e> go run ./cmd/migrate apply)`. Correr `scripts/e2e-local.sh e2e/inicio.spec.ts` y reportar el resultado real.
+- [X] T029 [US5] Buscar en el repositorio cualquier otro lugar que aplique migraciones (`migrations/*.sql` en scripts, workflows o documentación ejecutable) y quitarlo o apuntarlo a `cmd/migrate`. `internal/consultation/edit_zone_test.go` se queda: lee la 0031 pero no migra.
 
 ---
 

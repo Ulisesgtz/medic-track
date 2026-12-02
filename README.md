@@ -74,7 +74,7 @@ bitacoraMedix/
 ├── backend/           Go API — ver backend/CLAUDE.md
 │   ├── cmd/api/        Punto de entrada (main.go)
 │   ├── internal/       Dominios: account, catalog, consultation, errorlog, httpx, platform
-│   └── migrations/     Esquema SQL, se aplica manualmente (ver abajo)
+│   └── migrations/     Esquema SQL, se aplica solo al arrancar el API (o con `go run ./cmd/migrate apply`)
 ├── frontend/           React PWA — ver frontend/CLAUDE.md
 │   ├── src/features/   account-signup, home, consultations
 │   ├── src/shared/     Utilidades compartidas
@@ -110,16 +110,13 @@ Crea una base de datos local (el nombre y credenciales son solo un ejemplo, ajus
 createdb -U postgres pediTrack
 ```
 
-Aplica las migraciones en orden (no hay herramienta de migración integrada todavía, se aplican
-manualmente):
+Aplica las migraciones (el API también las aplica solo al arrancar; este comando es el mismo mecanismo, útil para
+dejar la base lista antes de correr pruebas):
 
 ```bash
 export DATABASE_URL="postgres://postgres:tu_password@localhost:5432/pediTrack?sslmode=disable"
 
-for f in backend/migrations/*.sql; do
-  echo "Aplicando $f"
-  psql "$DATABASE_URL" -f "$f"
-done
+cd backend && go run ./cmd/migrate apply
 ```
 
 ### 3. Backend

@@ -50,13 +50,9 @@ jobs:
           go-version-file: backend/go.mod
 
       - name: Apply migrations
-        run: |
-          for f in backend/migrations/*.sql; do
-            echo "Applying $f"
-            psql "$DATABASE_URL" -f "$f"
-          done
-        env:
-          PGPASSWORD: postgres
+        # The same applier the API runs on start (specs/091): one way to migrate, in CI too.
+        working-directory: backend
+        run: go run ./cmd/migrate apply
 
       - name: go vet
         working-directory: backend
@@ -179,12 +175,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Apply migrations
-        run: |
-          for f in backend/migrations/*.sql; do
-            psql "$DATABASE_URL" -f "$f"
-          done
-        env:
-          PGPASSWORD: postgres
+        # The same applier the API runs on start (specs/091): one way to migrate, in CI too.
+        working-directory: backend
+        run: go run ./cmd/migrate apply
 
       - name: Generate throwaway reminder keys
         # Dose reminders (specs/011) need VAPID keys and an action secret. Fresh ones per run, made with
