@@ -542,6 +542,12 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
 
 ### Operación y calidad
 
+- **Service worker sin `skipWaiting`** (anotado 2026-12-01, bugfix/090) — hoy el service worker nuevo toma el control en cuanto
+  llega y borra del precache los archivos del build anterior mientras una página vieja puede estar cargando (causa de la
+  app instalada en blanco). La guardia `frontend/public/boot-guard.js` lo recupera, pero quitarlo de raíz pide que el nuevo
+  espere y que «Actualizar» (spec 017) le mande `SKIP_WAITING`. Considerar también que Cloudflare Pages responda 404 (no el
+  `index.html`) a un `/assets/*` que no existe.
+
 - **Métricas de producto propias** — conteos agregados (cuentas que crean una consulta, activan recordatorios, marcan
   tomas, pasan a pago) en un `/ops/metrics` con la clave de operación; sin SDK de analítica ni datos por cuenta.
 - **Accesibilidad automática** — una pasada de `axe` dentro de los E2E existentes (390 y 1280 px) y una prueba manual
