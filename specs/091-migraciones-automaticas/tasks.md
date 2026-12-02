@@ -211,13 +211,13 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 ## Fase 9: Pulido y aspectos transversales
 
-- [ ] T036 [P] `DEPLOY.md`:
+- [X] T036 [P] `DEPLOY.md`:
   - quitar todo paso «aplicar la `00NN` en DEV antes del merge / antes del backend»;
   - agregar la sección «Migraciones»: se aplican solas al arrancar, qué hacer si un despliegue falla por una migración, la regla «agregar antes que quitar» (la versión anterior convive unos minutos con el esquema nuevo), cómo marcar una manual y `cmd/migrate status` / `apply`, con la captura de `DATABASE_URL` por `Read-Host -AsSecureString`, nunca `-MaskInput`;
   - en «Antes de pasar a producción», el paso del quickstart 4 (`status` contra DEV antes del primer merge de esta funcionalidad).
-- [ ] T037 [P] `backend/CLAUDE.md`: corregir «Schema, applied manually (no migration tool wired in yet)» y describir `internal/migrate`, `cmd/migrate`, `migrations.FS`, la línea base y que **una migración nueva no lleva BEGIN/COMMIT ni se edita una vez publicada**.
-- [ ] T038 [P] `CLAUDE.md` (raíz): la línea de la spec 091 en «Current features» y, en «Conventions», que las migraciones se aplican solas al arrancar el API.
-- [ ] T039 [P] `BACKLOG.md`: marcar como hechas «Proteger el orden migración → despliegue» y la línea «Migraciones automáticas» de «Lanzamiento a producción». `RESPALDOS.md`: una nota de que restaurar un respaldo trae `schema_migrations` y que el API aplica al arrancar lo que falte.
+- [X] T037 [P] `backend/CLAUDE.md`: corregir «Schema, applied manually (no migration tool wired in yet)» y describir `internal/migrate`, `cmd/migrate`, `migrations.FS`, la línea base y que **una migración nueva no lleva BEGIN/COMMIT ni se edita una vez publicada**.
+- [X] T038 [P] `CLAUDE.md` (raíz): la línea de la spec 091 en «Current features» y, en «Conventions», que las migraciones se aplican solas al arrancar el API.
+- [X] T039 [P] `BACKLOG.md`: marcar como hechas «Proteger el orden migración → despliegue» y la línea «Migraciones automáticas» de «Lanzamiento a producción». `RESPALDOS.md`: una nota de que restaurar un respaldo trae `schema_migrations` y que el API aplica al arrancar lo que falte.
 - [ ] T040 Correr de punta a punta [quickstart.md](quickstart.md), pasos 1, 2, 3, 5 y 6, y reportar la salida real. El paso 4, contra DEV, lo corre el dueño.
 - [ ] T041 Verificación completa:
   - `cd backend && go vet ./... && go test ./... -cover`, con `internal/migrate` por encima de 90 %;

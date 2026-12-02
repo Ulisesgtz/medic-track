@@ -111,6 +111,7 @@ Hace falta tu computadora con **Go** y las herramientas de **PostgreSQL 18** (`p
 
    Lo esperado: «restauración completa: dev/…, N tablas, conteos iguales». Si dice que hay tablas que no cuadran, **no la uses** y prueba con la copia anterior.
 5. **Revisar** la base restaurada: entra con `psql`, cuenta un par de tablas que conozcas y, si puedes, apunta un API de prueba a ella.
+   **Migraciones (spec 091)**: la copia trae también `schema_migrations`, es decir, sabe hasta qué migración llegó. Si el código de hoy trae migraciones más nuevas que la copia, el API **las aplica solo al arrancar** contra la base restaurada; no hay que hacer nada a mano. Para ver qué faltaría antes de apuntarlo: `go run ./cmd/migrate status` con `DATABASE_URL` puesta en la base restaurada (solo lee; `DEPLOY.md`, «Migraciones»). El paso 6 (`cmd/accounts`) y `cmd/photos` se niegan a correr si a la base le falta una migración: antes de ellos, con esa base, corre `go run ./cmd/migrate apply`.
 6. **Volver a borrar las cuentas eliminadas después de la copia** (spec 070). Una cuenta que alguien eliminó entre la copia y hoy ya no existe en Clerk, pero la copia la trae de vuelta con sus datos. Desde `backend/`, con la base **restaurada** en `DATABASE_URL` (igual que arriba, con `read -rs`, nunca en la línea del comando) y la `CLERK_SECRET_KEY` **del mismo ambiente** (la de DEV para DEV):
 
    ```bash

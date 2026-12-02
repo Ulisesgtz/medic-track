@@ -47,8 +47,10 @@ Lo que falta para salir a producción, reunido el 2026-11-29. La revisión final
 se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda pendiente.
 
 **Código**
-- **Migraciones automáticas**: el API aplica las migraciones al arrancar (o revisa el esquema y se niega a arrancar si falta
-  una) y un paso del CI avisa en el PR que agrega una migración. Detalle en «Despliegue» › «Proteger el orden migración → despliegue».
+- ~~**Migraciones automáticas**~~ — **hecho** el 2026-12-02 en `feature/091-migraciones-automaticas` (`specs/091-migraciones-automaticas/`):
+  el API aplica sus migraciones al arrancar (candado, una transacción por migración, registro con huella, línea base de DEV
+  reconocida sin ejecutarla, se niega a arrancar si una falla) y el job «Migraciones» del CI avisa en el PR que agrega una.
+  **Pendiente del dueño**: correr `go run ./cmd/migrate status` contra DEV antes del primer merge (`DEPLOY.md`, «Antes de pasar a producción»).
 - **Rotar las llaves de DEV** que se mostraron en un chat (Postgres, `CLERK_SECRET_KEY`, `VAPID_*`, `REMINDER_ACTION_SECRET`,
   `OPS_API_KEY`); las de producción se generan nuevas. **También (2026-12-02)**: el token de R2 de `peditrack-photos-dev`
   (`PHOTOS_R2_*`) y la llave de las fotos (`PHOTO_AGE_IDENTITIES`): token nuevo y borrar el viejo; llave nueva al inicio,
@@ -369,7 +371,7 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
   (`pedi-track.com`), y **volver a configurar el login con Google ahí** — Clerk no copia la configuración de
   SSO/Integrations de dev a prod, y en prod ya no se usan las credenciales de Google compartidas de Clerk, hay
   que dar de alta credenciales propias en Google Cloud Console.
-- **Proteger el orden migración → despliegue** (anotado 2026-10-26, tras el digest semanal del 19–26 oct): Railway
+- ~~**Proteger el orden migración → despliegue**~~ — **hecho** el 2026-12-02 con la spec 091 (el API aplica solo sus migraciones antes de atender y, si una falla, no arranca y Railway deja la versión anterior; ver arriba). Se conserva el motivo (anotado 2026-10-26, tras el digest semanal del 19–26 oct): Railway
   despliega al hacer merge a `develop` y las migraciones se aplican a mano, así que un backend nuevo puede correr sin su
   migración. Pasó con la `0029` (spec 047): del 23 oct 23:45 al 24 oct 18:17 fallaron rutinas, «Tomas de hoy»,
   «Teléfonos del hijo», activar recordatorios y **el proceso de recordatorios entero** (unos 143 de los 149 errores de
