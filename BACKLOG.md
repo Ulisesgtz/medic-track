@@ -58,8 +58,7 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 - **`LANZAMIENTO.md`**: una sola lista ordenada, con casillas, para el día del lanzamiento.
 - **De la revisión de seguridad (bugfix/083), pendientes**: confirmar en Railway de producción `TRUSTED_PROXY_HOPS` según si el
   API pasa por Cloudflare (con un salto de más o de menos, `X-Forwarded-For` deja evadir el límite de peticiones),
-  `CLERK_AUTHORIZED_PARTIES`, `MERCADOPAGO_WEBHOOK_SECRET` y que `SWAGGER_ENABLED` no esté en `true`; acotar en la CSP de la app
-  `cdn.jsdelivr.net` a las rutas del OCR (`tesseract.js`, su núcleo y los datos de idioma), probándolo en un navegador; y decidir
+  `CLERK_AUTHORIZED_PARTIES`, `MERCADOPAGO_WEBHOOK_SECRET` y que `SWAGGER_ENABLED` no esté en `true`; y decidir
   si el permiso de «Tomada» del aviso (24 h) debe servir una sola vez.
 
 **Configuración del dueño** (pasos en `DEPLOY.md`, «Qué falta para producción» y «Sitio público y producción»)
