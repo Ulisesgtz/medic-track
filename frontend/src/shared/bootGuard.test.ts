@@ -7,8 +7,8 @@ const code = readFileSync(`${process.cwd()}/public/boot-guard.js`, 'utf8')
 
 type Handler = (e: unknown) => void
 
-function setup(opts: { sw?: boolean; caches?: boolean; marked?: boolean } = {}) {
-  const { sw = true, caches = true, marked = false } = opts
+function setup(opts: { sw?: boolean; caches?: boolean; marked?: boolean; offline?: boolean } = {}) {
+  const { sw = true, caches = true, marked = false, offline = false } = opts
   const handlers: Record<string, Handler> = {}
   const store: Record<string, string> = marked ? { 'peditrack.bootRecovery': '1' } : {}
   const unregister = vi.fn(() => Promise.resolve(true))
@@ -19,7 +19,10 @@ function setup(opts: { sw?: boolean; caches?: boolean; marked?: boolean } = {}) 
       handlers[type] = fn
     },
   }
-  const navigatorMock = sw ? { serviceWorker: { getRegistrations: () => Promise.resolve([{ unregister }, { unregister }]) } } : {}
+  const navigatorMock = {
+    onLine: !offline,
+    ...(sw ? { serviceWorker: { getRegistrations: () => Promise.resolve([{ unregister }, { unregister }]) } } : {}),
+  }
   const cachesMock = caches ? { keys: () => Promise.resolve(['a', 'b']), delete: del } : undefined
   const sessionStorage = {
     getItem: (k: string) => (k in store ? store[k] : null),
@@ -63,6 +66,17 @@ describe('boot-guard', () => {
     t.handlers.error(failing('LINK', 'href', 'http://localhost/assets/index-abc.css'))
     await t.flush()
     expect(t.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing without a connection: the saved copy is what opens the app offline (specs/067)', async () => {
+    const t = setup({ offline: true })
+    t.handlers.error(failing('SCRIPT', 'src', 'http://localhost/assets/index-abc.js'))
+    t.handlers['vite:preloadError']({ preventDefault: vi.fn() })
+    await t.flush()
+    expect(t.unregister).not.toHaveBeenCalled()
+    expect(t.del).not.toHaveBeenCalled()
+    expect(t.reload).not.toHaveBeenCalled()
+    expect(t.store['peditrack.bootRecovery']).toBeUndefined()
   })
 
   it('recovers only once per session', async () => {

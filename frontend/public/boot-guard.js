@@ -19,6 +19,10 @@
   }
 
   function recover() {
+    // Without a connection a file that doesn't load is expected, and the saved copy is what opens the app (specs/067): keep it.
+    try {
+      if (navigator.onLine === false) return
+    } catch (e) {}
     try {
       if (sessionStorage.getItem(KEY)) return
       sessionStorage.setItem(KEY, '1')
