@@ -14,6 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
 
 // newDB creates a database of its own on the server of DATABASE_URL and returns its connection string; skips without one.
@@ -52,7 +54,7 @@ func runWith(t *testing.T, fsys fs.FS, e map[string]string, args ...string) (int
 }
 
 func TestRun_UsageErrors(t *testing.T) {
-	for _, args := range [][]string{{}, {"nope"}, {"apply", "--nope"}, {"apply", "extra"}} {
+	for _, args := range [][]string{{}, {"nope"}, {"apply", "--nope"}, {"apply", "extra"}, {"status", "extra"}, {"status", "--include-manual"}} {
 		code, _, stderr := runWith(t, fstest.MapFS{}, map[string]string{"DATABASE_URL": "postgres://u:secret@127.0.0.1:1/x"}, args...)
 		require.Equal(t, 2, code, args)
 		require.Contains(t, stderr, "uso:", args)
@@ -131,4 +133,126 @@ func TestRun_UsesTheEmbeddedMigrations(t *testing.T) {
 	var out, errOut bytes.Buffer
 	require.Equal(t, 2, run(context.Background(), nil, env(nil), &out, &errOut))
 	require.Contains(t, errOut.String(), "uso:")
+}
+
+func manualFS() fstest.MapFS {
+	return fstest.MapFS{
+		"0001_a.sql": {Data: []byte("CREATE TABLE a (id int);")},
+		"0002_b.sql": {Data: []byte("-- peditrack:manual\nCREATE TABLE b (id int);")},
+		"0003_c.sql": {Data: []byte("CREATE TABLE c (id int);")},
+	}
+}
+
+func TestRun_ApplyStopsBeforeAManualMigrationAndSaysWhich(t *testing.T) {
+	dsn := newDB(t)
+	e := map[string]string{"DATABASE_URL": dsn}
+	code, stdout, stderr := runWith(t, manualFS(), e, "apply")
+	require.Equal(t, 1, code)
+	require.Contains(t, stdout, "aplicada 0001_a")
+	require.NotContains(t, stdout, "0003_c")
+	require.Contains(t, stderr, "0002_b")
+	require.Contains(t, stderr, "--include-manual")
+	require.NotContains(t, stdout+stderr, dsn)
+}
+
+func TestRun_ApplyIncludeManualAppliesIt(t *testing.T) {
+	dsn := newDB(t)
+	code, stdout, stderr := runWith(t, manualFS(), map[string]string{"DATABASE_URL": dsn}, "apply", "--include-manual")
+	require.Equal(t, 0, code, stderr)
+	require.Contains(t, stdout, "aplicada 0002_b")
+	require.Contains(t, stdout, "aplicada 0003_c")
+	require.Contains(t, stdout, "al día (3)")
+}
+
+func TestRun_StatusListsEachMigrationAndChangesNothing(t *testing.T) {
+	dsn := newDB(t)
+	e := map[string]string{"DATABASE_URL": dsn}
+
+	code, stdout, stderr := runWith(t, manualFS(), e, "status")
+	require.Equal(t, 0, code, stderr)
+	require.Contains(t, stdout, "0001_a")
+	require.Contains(t, stdout, "pendiente · MANUAL")
+	require.Contains(t, stdout, "3 de 3 pendientes")
+	require.NotContains(t, stdout+stderr, dsn)
+	require.False(t, hasRegistry(t, dsn), "status does not create schema_migrations")
+
+	code, _, _ = runWith(t, manualFS(), e, "apply", "--include-manual")
+	require.Equal(t, 0, code)
+	code, stdout, _ = runWith(t, manualFS(), e, "status")
+	require.Equal(t, 0, code)
+	require.Contains(t, stdout, "aplicada")
+	require.Contains(t, stdout, "0 de 3 pendientes")
+	require.NotContains(t, stdout, "pendiente ·")
+}
+
+func TestRun_StatusMarksAChangedMigrationAndExits1(t *testing.T) {
+	dsn := newDB(t)
+	e := map[string]string{"DATABASE_URL": dsn}
+	one := fstest.MapFS{"0001_a.sql": {Data: []byte("CREATE TABLE a (id int);")}}
+	code, _, _ := runWith(t, one, e, "apply")
+	require.Equal(t, 0, code)
+
+	edited := fstest.MapFS{"0001_a.sql": {Data: []byte("CREATE TABLE a (id int, x int);")}}
+	code, stdout, _ := runWith(t, edited, e, "status")
+	require.Equal(t, 1, code)
+	require.Contains(t, stdout, "CAMBIÓ (huella distinta)")
+}
+
+func TestRun_StatusMarksANewerVersion(t *testing.T) {
+	dsn := newDB(t)
+	e := map[string]string{"DATABASE_URL": dsn}
+	two := fstest.MapFS{"0001_a.sql": {Data: []byte("SELECT 1;")}, "0002_b.sql": {Data: []byte("SELECT 1;")}}
+	code, _, _ := runWith(t, two, e, "apply")
+	require.Equal(t, 0, code)
+
+	one := fstest.MapFS{"0001_a.sql": {Data: []byte("SELECT 1;")}}
+	code, stdout, _ := runWith(t, one, e, "status")
+	require.Equal(t, 0, code)
+	require.Contains(t, stdout, "0002_b")
+	require.Contains(t, stdout, "más nueva que este código")
+}
+
+func TestRun_StatusOfDevWithoutRegistrySaysWhatTheApiWouldDo(t *testing.T) {
+	dsn := newDB(t)
+	e := map[string]string{"DATABASE_URL": dsn}
+	code, _, stderr := runWith(t, migrations.FS, e, "apply")
+	require.Equal(t, 0, code, stderr)
+	execSQL(t, dsn, "DROP TABLE schema_migrations")
+
+	code, stdout, _ := runWith(t, migrations.FS, e, "status")
+	require.Equal(t, 0, code)
+	require.Contains(t, stdout, "Al arrancar, el API reconocerá la 0001–0043 sin ejecutarlas y aplicará 0")
+	require.Contains(t, stdout, "se reconocerá")
+	require.False(t, hasRegistry(t, dsn))
+
+	execSQL(t, dsn, "DROP TABLE child_device_links CASCADE")
+	code, stdout, _ = runWith(t, migrations.FS, e, "status")
+	require.Equal(t, 1, code)
+	require.Contains(t, stdout, "No se reconocería: falta lo de la 0029 (tabla child_device_links)")
+}
+
+func TestRun_StatusWithABrokenSourceIsExit2(t *testing.T) {
+	dsn := newDB(t)
+	code, _, stderr := runWith(t, fstest.MapFS{"bad.sql": {Data: []byte("x")}}, map[string]string{"DATABASE_URL": dsn}, "status")
+	require.Equal(t, 2, code)
+	require.NotEmpty(t, stderr)
+}
+
+func execSQL(t *testing.T, dsn, sql string) {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), dsn)
+	require.NoError(t, err)
+	defer pool.Close()
+	_, err = pool.Exec(context.Background(), sql)
+	require.NoError(t, err)
+}
+
+func hasRegistry(t *testing.T, dsn string) bool {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), dsn)
+	require.NoError(t, err)
+	defer pool.Close()
+	var has bool
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT to_regclass('public.schema_migrations') IS NOT NULL`).Scan(&has))
+	return has
 }
