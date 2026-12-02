@@ -81,6 +81,10 @@ func upLocked(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Option
 		opts.logf("migraciones: la base tiene la %04d, que este código no conoce (¿se desplegó una versión anterior?)", v)
 	}
 	for _, m := range pending(migs, applied) {
+		if m.Manual && !opts.IncludeManual {
+			// What came before is already applied; nothing after a manual migration runs until the owner applies it.
+			return &ManualPendingError{Version: m.Version, Name: m.Name}
+		}
 		if err := applyLogged(ctx, conn, m, opts); err != nil {
 			return err
 		}

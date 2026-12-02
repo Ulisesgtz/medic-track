@@ -194,16 +194,16 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: con una base con una pendiente manual, `status` la lista; `apply` se detiene; `apply --include-manual` la aplica.
 
-- [ ] T030 [P] [US6] Pruebas en `backend/internal/migrate/status_test.go` de `Status(ctx, pool, fsys) (Report, error)`:
+- [X] T030 [P] [US6] Pruebas en `backend/internal/migrate/status_test.go` de `Status(ctx, pool, fsys) (Report, error)`:
   - estados `executed`, `baseline`, `pending`, `pending manual`, `changed` y `newer`;
   - con una base sin registro y la línea base completa, `WouldBaseline = true`;
   - con la línea base incompleta, los faltantes;
   - **no crea** `schema_migrations`.
-- [ ] T031 [P] [US6] Pruebas de las manuales en `backend/internal/migrate/up_test.go`:
+- [X] T031 [P] [US6] Pruebas de las manuales en `backend/internal/migrate/up_test.go`:
   - con `MapFS` 1, 2 (manual) y 3, `Up` aplica la 1 y devuelve `ErrManualPending{2}` sin aplicar la 3;
   - con `IncludeManual`, aplica la 2 y la 3.
-- [ ] T032 [P] [US6] Pruebas de `RequireCurrent` en `backend/internal/migrate/require_test.go`: no da error si la base está al día; si hay alguna pendiente, incluida una manual, da un error que nombra la primera.
-- [ ] T033 [US6] (la comprobación de huella distinta, `ErrChecksumMismatch`, ya quedó hecha en la Fase 5 dentro de `Up`: `verifyChecksums` en `migrate.go`, con su prueba en `baseline_test.go`) Implementar `Status`, las manuales en `Up` y `RequireCurrent` en `backend/internal/migrate/` (`status.go`, `migrate.go`).
+- [X] T032 [P] [US6] Pruebas de `RequireCurrent` en `backend/internal/migrate/require_test.go`: no da error si la base está al día; si hay alguna pendiente, incluida una manual, da un error que nombra la primera.
+- [X] T033 [US6] (la comprobación de huella distinta, `ErrChecksumMismatch`, ya quedó hecha en la Fase 5 dentro de `Up`: `verifyChecksums` en `migrate.go`, con su prueba en `baseline_test.go`) Implementar `Status`, las manuales en `Up` y `RequireCurrent` en `backend/internal/migrate/` (`status.go`, `migrate.go`).
 - [ ] T034 [US6] Agregar el subcomando `status` a `backend/cmd/migrate/main.go` con el formato de `contracts/cli-migrate.md`: una línea por migración, el resumen «N de M pendientes» y los avisos de línea base, huella y «más nueva». Pruebas en `main_test.go`.
 - [ ] T035 [US6] Llamar `migrate.RequireCurrent` antes de escribir en `backend/cmd/photos/main.go` (`migrate` y `rekey`) y en `backend/cmd/accounts/main.go` (`reconcile-deleted`), con el mensaje «a la base le falta la 00NN: despliega el API o corre go run ./cmd/migrate apply» y el código de salida 1. Actualizar sus pruebas. `cmd/backup` no cambia.
 

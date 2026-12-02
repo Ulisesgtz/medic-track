@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -227,4 +228,38 @@ func TestUp_GivesUpWithErrLockTimeoutWhenAnotherCopyKeepsTheLock(t *testing.T) {
 
 	err = Up(ctx, pool, files(map[string]string{"0001_a.sql": "SELECT 1;"}), Options{LockTimeout: 150 * time.Millisecond, lockPoll: 10 * time.Millisecond})
 	require.ErrorIs(t, err, ErrLockTimeout)
+}
+
+func TestUp_AManualMigrationStopsTheRunBeforeIt(t *testing.T) {
+	pool, _ := newTestDB(t)
+	ctx := context.Background()
+	fsys := manualFS()
+	err := Up(ctx, pool, fsys, upOptions(&logRecorder{}))
+	require.ErrorIs(t, err, ErrManualPending)
+	var me *ManualPendingError
+	require.ErrorAs(t, err, &me)
+	require.Equal(t, 2, me.Version)
+	require.Equal(t, "b", me.Name)
+	require.True(t, tableExists(t, pool, "a"))
+	require.False(t, tableExists(t, pool, "b"))
+	require.False(t, tableExists(t, pool, "c"), "nothing after the manual one is applied")
+	require.Equal(t, 1, countRows(t, pool, ""))
+}
+
+func TestUp_IncludeManualAppliesItAndTheRest(t *testing.T) {
+	pool, _ := newTestDB(t)
+	opts := upOptions(&logRecorder{})
+	opts.IncludeManual = true
+	require.NoError(t, Up(context.Background(), pool, manualFS(), opts))
+	require.True(t, tableExists(t, pool, "b"))
+	require.True(t, tableExists(t, pool, "c"))
+	require.Equal(t, 3, countRows(t, pool, ""))
+}
+
+func manualFS() fstest.MapFS {
+	return files(map[string]string{
+		"0001_a.sql": "CREATE TABLE a (id int);",
+		"0002_b.sql": "-- peditrack:manual\nCREATE TABLE b (id int);",
+		"0003_c.sql": "CREATE TABLE c (id int);",
+	})
 }

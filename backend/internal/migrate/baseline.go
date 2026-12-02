@@ -148,16 +148,22 @@ func missingBaselineObjects(ctx context.Context, q execQuerier) ([]baselineObjec
 	return missing, nil
 }
 
+// hasApplicationTables tells a database that already holds the application's schema (accounts) from an empty one.
+func hasApplicationTables(ctx context.Context, q execQuerier) (bool, error) {
+	var has bool
+	if err := q.QueryRow(ctx, `SELECT to_regclass('public.accounts') IS NOT NULL`).Scan(&has); err != nil {
+		return false, fmt.Errorf("looking for accounts: %w", err)
+	}
+	return has, nil
+}
+
 // recognizeBaseline runs with the lock held and an empty registry. If the database has the application's tables
 // (accounts) it either records migrations 0001..BaselineVersion as baseline — when every characteristic object is
 // there — or fails with *BaselineMismatchError having written nothing. It reports whether it recorded them.
 func recognizeBaseline(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Options) (bool, error) {
-	var hasAccounts bool
-	if err := conn.QueryRow(ctx, `SELECT to_regclass('public.accounts') IS NOT NULL`).Scan(&hasAccounts); err != nil {
-		return false, fmt.Errorf("looking for accounts: %w", err)
-	}
-	if !hasAccounts {
-		return false, nil
+	hasAccounts, err := hasApplicationTables(ctx, conn)
+	if err != nil || !hasAccounts {
+		return false, err
 	}
 	missing, err := missingBaselineObjects(ctx, conn)
 	if err != nil {
