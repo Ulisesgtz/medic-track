@@ -50,7 +50,9 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 - **Migraciones automáticas**: el API aplica las migraciones al arrancar (o revisa el esquema y se niega a arrancar si falta
   una) y un paso del CI avisa en el PR que agrega una migración. Detalle en «Despliegue» › «Proteger el orden migración → despliegue».
 - **Rotar las llaves de DEV** que se mostraron en un chat (Postgres, `CLERK_SECRET_KEY`, `VAPID_*`, `REMINDER_ACTION_SECRET`,
-  `OPS_API_KEY`); las de producción se generan nuevas.
+  `OPS_API_KEY`); las de producción se generan nuevas. **También (2026-12-02)**: el token de R2 de `peditrack-photos-dev`
+  (`PHOTOS_R2_*`) y la llave de las fotos (`PHOTO_AGE_IDENTITIES`): token nuevo y borrar el viejo; llave nueva al inicio,
+  `go run ./cmd/photos rekey --apply` y retirar la vieja (`RESPALDOS.md`, «Rotar la llave de las fotos»).
 - **`LANZAMIENTO.md`**: una sola lista ordenada, con casillas, para el día del lanzamiento.
 - **De la revisión de seguridad (bugfix/083), pendientes**: confirmar en Railway de producción `TRUSTED_PROXY_HOPS` según si el
   API pasa por Cloudflare (con un salto de más o de menos, `X-Forwarded-For` deja evadir el límite de peticiones),
@@ -65,6 +67,11 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 - Mercado Pago: el webhook de producción.
 - Respaldos: en DEV la comprobación semanal, la restauración de prueba (`RESTAURAR-PRUEBA.local.md`, solo en el equipo del
   dueño), `BACKUPS_ENABLED=true` y borrar la base `peditrack-backups`; luego producción con `BACKUP_ENV=prod` (`RESPALDOS.md`).
+- Fotos en R2 (spec 084), en DEV: «Run now» de `backup` con «fotos: N copiadas» y una restauración de prueba
+  (`restore-photos`). **Las fotos viejas de DEV no se mudan** (decisión del dueño, 2026-12-02: nadie las usaba; siguen en la
+  base y se sirven igual); antes de quitar las columnas `photo` habrá que mudarlas o vaciarlas en DEV. En producción: bucket
+  `peditrack-photos`, dos tokens, una llave propia y las variables del API y de `backup` (pasos 1 a 4 de `RESPALDOS.md`).
+- Probar en el iPhone, en DEV: el #114 (los campos ya no hacen zoom ni la página queda cortada tras guardar una consulta).
 - Sitio y dominio: Pages `peditrack-site`, `app.pedi-track.com`, DNS y la regla de `www`, Better Stack y Search Console.
 - Merge `develop → master` (es lo que despliega).
 
