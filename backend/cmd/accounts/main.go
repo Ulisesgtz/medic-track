@@ -26,6 +26,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/accountdeletion"
+	"github.com/Ulisesgtz/medic-track/backend/internal/migrate"
+	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -57,6 +59,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer pool.Close()
+
+	// It deletes through tables the newest migrations may have changed (spec 091).
+	if err := migrate.RequireCurrent(ctx, pool, migrations.FS); err != nil {
+		fmt.Fprintln(stderr, migrate.SafeMessage(err))
+		return 1
+	}
 
 	svc := accountdeletion.NewService(accountdeletion.NewRepository(pool), pool, nil, nil, nil, nil)
 	// At most ten questions a second to Clerk, well under its limits.

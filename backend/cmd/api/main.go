@@ -60,6 +60,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/jobreport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/mailer"
+	"github.com/Ulisesgtz/medic-track/backend/internal/migrate"
 	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ops"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
@@ -72,6 +73,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/server"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
+	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
 
 func main() {
@@ -91,6 +93,20 @@ func main() {
 		log.Fatalf("connecting to database: %v", err)
 	}
 	defer pool.Close()
+
+	// The schema is brought up to date before anything else starts (specs/091): one copy migrates under a lock, the others
+	// wait and find nothing left. If a migration fails the process ends, so Railway keeps the previous version running.
+	lockTimeout, err := migrate.LockTimeoutFromEnv(os.Getenv)
+	if err != nil {
+		// The message names the variable, never its value.
+		log.Fatal("migraciones: MIGRATE_LOCK_TIMEOUT debe ser una duración positiva, como 2m o 90s")
+	}
+	if err := migrate.Up(ctx, pool, migrations.FS, migrate.Options{LockTimeout: lockTimeout, Log: log.Printf}); err != nil {
+		migrate.ReportStartupFailure(ctx, pool, err)
+		log.Printf("migraciones: %s", migrate.SafeMessage(err))
+		pool.Close()
+		os.Exit(1)
+	}
 
 	errorLogRepo := errorlog.NewRepository(pool)
 	responder := httpx.NewResponder(errorLogRepo)

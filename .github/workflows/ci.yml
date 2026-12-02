@@ -13,6 +13,17 @@ env:
   DATABASE_URL: postgres://postgres:postgres@localhost:5432/peditrack_test?sslmode=disable
 
 jobs:
+  migrations-check:
+    name: Migraciones
+    # Only in a PR: it compares against the base branch (specs/091, contracts/ci-check.md).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/check-migrations.sh "origin/${{ github.base_ref }}"
+
   backend-coverage:
     name: Backend — tests + >90% coverage gate
     # Pinned, never ubuntu-latest: on 2026-11-07 GitHub moved ubuntu-latest to 26.04 and Playwright's WebKit (built for 24.04)
@@ -39,13 +50,9 @@ jobs:
           go-version-file: backend/go.mod
 
       - name: Apply migrations
-        run: |
-          for f in backend/migrations/*.sql; do
-            echo "Applying $f"
-            psql "$DATABASE_URL" -f "$f"
-          done
-        env:
-          PGPASSWORD: postgres
+        # The same applier the API runs on start (specs/091): one way to migrate, in CI too.
+        working-directory: backend
+        run: go run ./cmd/migrate apply
 
       - name: go vet
         working-directory: backend
@@ -168,12 +175,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Apply migrations
-        run: |
-          for f in backend/migrations/*.sql; do
-            psql "$DATABASE_URL" -f "$f"
-          done
-        env:
-          PGPASSWORD: postgres
+        # The same applier the API runs on start (specs/091): one way to migrate, in CI too.
+        working-directory: backend
+        run: go run ./cmd/migrate apply
 
       - name: Generate throwaway reminder keys
         # Dose reminders (specs/011) need VAPID keys and an action secret. Fresh ones per run, made with

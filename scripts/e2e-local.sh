@@ -79,9 +79,8 @@ psql_e2e() { PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_
 echo "e2e-local: base nueva $E2E_DB en localhost (la de desarrollo no se toca)…"
 psql_e2e -d postgres -c "DROP DATABASE IF EXISTS \"$E2E_DB\" WITH (FORCE)" -c "CREATE DATABASE \"$E2E_DB\"" > "$LOGS/db.log" 2>&1 \
   || fail "no se pudo crear la base $E2E_DB (ver $LOGS/db.log)"
-for f in "$ROOT"/backend/migrations/*.sql; do
-  psql_e2e -d "$E2E_DB" -f "$f" >> "$LOGS/db.log" 2>&1 || fail "la migración $(basename "$f") falló (ver $LOGS/db.log)"
-done
+# The same applier the API runs on start and CI runs (specs/091); the URL goes in the environment, never in an argument.
+(cd "$ROOT/backend" && DATABASE_URL="$E2E_URL" go run ./cmd/migrate apply) >> "$LOGS/db.log" 2>&1 || fail "las migraciones fallaron (ver $LOGS/db.log)"
 
 echo "e2e-local: compilando y levantando el API…"
 (
