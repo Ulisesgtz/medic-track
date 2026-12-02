@@ -24,3 +24,6 @@ createRoot(document.getElementById('root')!).render(
     </ClerkProvider>
   </StrictMode>,
 )
+
+// bugfix/090: the app mounted, so public/boot-guard.js may recover again if a later load fails in this session.
+;(window as unknown as { __peditrackBooted?: () => void }).__peditrackBooted?.()
