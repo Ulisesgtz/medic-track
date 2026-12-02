@@ -13,6 +13,17 @@ env:
   DATABASE_URL: postgres://postgres:postgres@localhost:5432/peditrack_test?sslmode=disable
 
 jobs:
+  migrations-check:
+    name: Migraciones
+    # Only in a PR: it compares against the base branch (specs/091, contracts/ci-check.md).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/check-migrations.sh "origin/${{ github.base_ref }}"
+
   backend-coverage:
     name: Backend — tests + >90% coverage gate
     # Pinned, never ubuntu-latest: on 2026-11-07 GitHub moved ubuntu-latest to 26.04 and Playwright's WebKit (built for 24.04)
