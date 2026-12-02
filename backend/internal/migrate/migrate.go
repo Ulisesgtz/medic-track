@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -122,4 +123,18 @@ func unknownVersions(migs []Migration, applied map[int]Applied) []int {
 	}
 	sort.Ints(out)
 	return out
+}
+
+// LockTimeoutFromEnv reads MIGRATE_LOCK_TIMEOUT (a Go duration); empty means DefaultLockTimeout and an invalid or
+// non-positive value is an error, so a typo stops the start instead of silently waiting the default.
+func LockTimeoutFromEnv(getenv func(string) string) (time.Duration, error) {
+	raw := getenv("MIGRATE_LOCK_TIMEOUT")
+	if raw == "" {
+		return DefaultLockTimeout, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return 0, errors.New("MIGRATE_LOCK_TIMEOUT must be a positive duration such as 2m or 90s")
+	}
+	return d, nil
 }

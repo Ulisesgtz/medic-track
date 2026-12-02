@@ -25,8 +25,8 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Propósito**: Las migraciones dentro del binario y el andamiaje de pruebas.
 
-- [ ] T001 Crear `backend/migrations/migrations.go`. Contiene `package migrations`, `//go:embed *.sql` y `var FS embed.FS`, con un comentario en inglés: «embedded so the API binary carries its own migrations (spec 091)». Comprobar que `go build ./...` compila.
-- [ ] T002 Crear `backend/internal/migrate/testdb_test.go` con el helper `newTestDB(t) (*pgxpool.Pool, string)`:
+- [X] T001 Crear `backend/migrations/migrations.go`. Contiene `package migrations`, `//go:embed *.sql` y `var FS embed.FS`, con un comentario en inglés: «embedded so the API binary carries its own migrations (spec 091)». Comprobar que `go build ./...` compila.
+- [X] T002 Crear `backend/internal/migrate/testdb_test.go` con el helper `newTestDB(t) (*pgxpool.Pool, string)`:
   - abre `DATABASE_URL`, o hace `t.Skip` si está vacía;
   - crea la base `migrate_test_<hex aleatorio>` y devuelve un pool a ella;
   - en `t.Cleanup` cierra el pool y hace `DROP DATABASE … WITH (FORCE)`.
@@ -38,7 +38,7 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Propósito**: Leer las migraciones, llevar el registro, tomar el candado y aplicar en una transacción. Bloquea US1 a US6.
 
-- [ ] T003 [P] Pruebas en `backend/internal/migrate/source_test.go` de la lectura del `fs.FS`, con `fstest.MapFS`. Deben cubrir:
+- [X] T003 [P] Pruebas en `backend/internal/migrate/source_test.go` de la lectura del `fs.FS`, con `fstest.MapFS`. Deben cubrir:
   - número y nombre desde `NNNN_nombre.sql`;
   - orden ascendente;
   - rechazo de un nombre inválido o de un número repetido;
@@ -46,27 +46,27 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
   - `Manual` solo si la primera línea es exactamente `-- peditrack:manual`;
   - el SQL para ejecutar sin las líneas exactas `BEGIN;` / `COMMIT;` (con espacios alrededor), pero con la huella calculada sobre el original;
   - con el `migrations.FS` real: 43 migraciones de la 1 a la 43, sin huecos.
-- [ ] T004 Implementar `backend/internal/migrate/source.go`:
+- [X] T004 Implementar `backend/internal/migrate/source.go`:
   - tipo `Migration{Version int; Name, SQL, Checksum string; Manual bool}`;
   - `Load(fsys fs.FS) ([]Migration, error)`;
   - `executableSQL(sql string) string`.
-- [ ] T005 [P] Pruebas en `backend/internal/migrate/registry_test.go`:
+- [X] T005 [P] Pruebas en `backend/internal/migrate/registry_test.go`:
   - `ensureRegistry` crea `schema_migrations` con las columnas y el CHECK de `data-model.md` y es idempotente;
   - `readRegistry` en una base sin la tabla devuelve vacío sin crearla;
   - `insertRow` escribe `version`, `name`, `checksum`, `how` y `applied_at`.
-- [ ] T006 Implementar `backend/internal/migrate/registry.go`: `ensureRegistry`, `readRegistry` y `insertRow`, usando una `pgx.Tx` o una `*pgx.Conn` según el caso.
-- [ ] T007 [P] Pruebas en `backend/internal/migrate/lock_test.go`:
+- [X] T006 Implementar `backend/internal/migrate/registry.go`: `ensureRegistry`, `readRegistry` y `insertRow`, usando una `pgx.Tx` o una `*pgx.Conn` según el caso.
+- [X] T007 [P] Pruebas en `backend/internal/migrate/lock_test.go`:
   - un segundo `acquireLock` en otra conexión espera mientras el primero lo tiene y lo obtiene al soltarse;
   - con un tope corto (200 ms) devuelve `ErrLockTimeout`;
   - si la conexión que lo tiene se cierra, el candado se libera.
-- [ ] T008 Implementar `backend/internal/migrate/lock.go`:
+- [X] T008 Implementar `backend/internal/migrate/lock.go`:
   - `acquireLock(ctx, conn, timeout) (release func(), error)` con `pg_try_advisory_lock(<constante int64 documentada>)` cada 1 s (inyectable para las pruebas) y `pg_advisory_unlock` al liberar;
   - el error `ErrLockTimeout`.
-- [ ] T009 [P] Pruebas en `backend/internal/migrate/apply_test.go` de `applyOne`:
+- [X] T009 [P] Pruebas en `backend/internal/migrate/apply_test.go` de `applyOne`:
   - aplica el SQL y anota la fila `executed` en la misma transacción;
   - con un SQL que falla a la mitad (dos sentencias, la segunda inválida), la base queda sin la primera y sin la fila;
   - acepta un archivo con varias sentencias y un cuerpo `$$ … ; … $$`.
-- [ ] T010 Implementar `backend/internal/migrate/apply.go`. `applyOne(ctx, conn, m)` hace `BEGIN`, ejecuta `conn.PgConn().Exec(ctx, executableSQL)` y lee todos sus resultados, inserta la fila y hace `COMMIT`; si algo falla, `ROLLBACK`. Devuelve un `*MigrationError{Version, Name, Err}`.
+- [X] T010 Implementar `backend/internal/migrate/apply.go`. `applyOne(ctx, conn, m)` hace `BEGIN`, ejecuta `conn.PgConn().Exec(ctx, executableSQL)` y lee todos sus resultados, inserta la fila y hace `COMMIT`; si algo falla, `ROLLBACK`. Devuelve un `*MigrationError{Version, Name, Err}`.
 
 **Punto de control**: el núcleo aplica una migración de forma atómica y bajo candado.
 
@@ -78,19 +78,19 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 
 **Prueba independiente**: base vacía → `Up` aplica las 43; un segundo `Up` no aplica nada; 20 `Up` simultáneos dejan cada versión aplicada una sola vez.
 
-- [ ] T011 [P] [US1] Pruebas en `backend/internal/migrate/up_test.go`:
+- [X] T011 [P] [US1] Pruebas en `backend/internal/migrate/up_test.go`:
   - base vacía con el `migrations.FS` real: quedan 43 filas `executed` y existe `accounts`;
   - un segundo `Up` no ejecuta nada (se ve en el `Log` inyectado);
   - con `MapFS` de 2 y luego 3 archivos, el segundo `Up` aplica solo la 3;
   - **SC-004**: 20 goroutines con su propio pool llaman `Up` a la vez sobre la misma base; cada versión queda una vez y ninguna devuelve error;
   - la base tiene una versión que el código no conoce: `Up` no falla y lo dice en el `Log`;
   - **SC-005**: con la base al día, `Up` tarda menos de 1 s.
-- [ ] T012 [US1] Pruebas de equivalencia de la `0032` en `backend/internal/migrate/up_test.go`. Una base preparada con `Up` y otra con las 43 aplicadas por el SQL original de cada archivo en una sola llamada de protocolo simple (como `psql -f`) deben tener el mismo esquema: tablas, columnas, funciones y triggers según `information_schema` y `pg_proc`/`pg_trigger`.
-- [ ] T013 [US1] Implementar `backend/internal/migrate/migrate.go`:
+- [X] T012 [US1] Pruebas de equivalencia de la `0032` en `backend/internal/migrate/up_test.go`. Una base preparada con `Up` y otra con las 43 aplicadas por el SQL original de cada archivo en una sola llamada de protocolo simple (como `psql -f`) deben tener el mismo esquema: tablas, columnas, funciones y triggers según `information_schema` y `pg_proc`/`pg_trigger`.
+- [X] T013 [US1] Implementar `backend/internal/migrate/migrate.go`:
   - `Options{LockTimeout time.Duration; Log func(format string, args ...any); IncludeManual bool}`;
   - `Up(ctx, pool, fsys, opts) error`. Toma una conexión dedicada (`pool.Acquire`), crea el registro, toma el candado, **vuelve a leer** el registro, compara (las reglas de `data-model.md`) y aplica las pendientes en orden con `applyOne`.
   - La lógica va en funciones cortas para que el CRAP quede < 10.
-- [ ] T014 [US1] Conectar el arranque en `backend/cmd/api/main.go`:
+- [X] T014 [US1] Conectar el arranque en `backend/cmd/api/main.go`:
   - justo después de `platform.NewPostgresPool` (línea ~89) y antes de `errorlog.NewRepository` y de cualquier `go …`, llamar `migrate.Up(ctx, pool, migrations.FS, …)` con `LockTimeout` de `MIGRATE_LOCK_TIMEOUT` (por omisión `2m`; un valor inválido es error de arranque) y `Log: log.Printf`;
   - si falla, `os.Exit(1)`, con el reporte de la T019;
   - documentar `MIGRATE_LOCK_TIMEOUT` en `backend/.env.example`, si existe.
