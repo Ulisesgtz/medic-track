@@ -88,7 +88,7 @@ func TestAcquireLock_ClosingTheHoldingConnectionFreesIt(t *testing.T) {
 
 	_, err := acquireLock(ctx, c1.Conn(), time.Second, 10*time.Millisecond)
 	require.NoError(t, err)
-	require.NoError(t, c1.Conn().Close(ctx)) // the process "dies" without unlocking
+	require.NoError(t, c1.Hijack().Close(ctx)) // the process "dies" without unlocking
 
 	release2, err := acquireLock(ctx, c2.Conn(), time.Second, 10*time.Millisecond)
 	require.NoError(t, err)

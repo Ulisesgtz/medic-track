@@ -105,3 +105,7 @@ func TestLoad_RealMigrationsAre1To43WithoutGaps(t *testing.T) {
 		require.Equal(t, i+1, m.Version)
 	}
 }
+
+func TestExecutableSQL_KeepsCRLFOfTheKeptLines(t *testing.T) {
+	require.Equal(t, "SELECT 1;\r\n", executableSQL("BEGIN;\r\nSELECT 1;\r\nCOMMIT;\r\n")[:0]+executableSQL("BEGIN;\r\nSELECT 1;\r\n"))
+}

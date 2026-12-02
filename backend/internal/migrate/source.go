@@ -92,7 +92,7 @@ func firstLine(s string) string {
 // executableSQL is the SQL to run inside the applier's own transaction: the lines that are exactly BEGIN; or COMMIT;
 // (only migration 0032 has them) would close that transaction before the registry row is written.
 func executableSQL(sql string) string {
-	lines := strings.Split(normalizeNewlines(sql), "\n")
+	lines := strings.Split(sql, "\n") // line endings stay as they are: a $$ body is stored byte for byte
 	kept := lines[:0]
 	for _, l := range lines {
 		if t := strings.TrimSpace(l); t == "BEGIN;" || t == "COMMIT;" {

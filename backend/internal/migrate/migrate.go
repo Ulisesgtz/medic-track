@@ -1,0 +1,125 @@
+package migrate
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"sort"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Options tunes Up.
+type Options struct {
+	// LockTimeout is how long to wait for another copy that is migrating (DefaultLockTimeout when zero).
+	LockTimeout time.Duration
+	// Log receives one line per event, in Spanish. Never gets a connection string. Nil = silent.
+	Log func(format string, args ...any)
+	// IncludeManual also applies the migrations marked -- peditrack:manual.
+	IncludeManual bool
+
+	lockPoll time.Duration // for tests; lockPollInterval when zero
+}
+
+func (o Options) logf(format string, args ...any) {
+	if o.Log != nil {
+		o.Log(format, args...)
+	}
+}
+
+func (o Options) timeout() time.Duration {
+	if o.LockTimeout > 0 {
+		return o.LockTimeout
+	}
+	return DefaultLockTimeout
+}
+
+func (o Options) poll() time.Duration {
+	if o.lockPoll > 0 {
+		return o.lockPoll
+	}
+	return lockPollInterval
+}
+
+// Up applies, in order, every migration of fsys that the database does not have yet. It is safe to run on every start
+// and from several copies at once: the first to take the lock migrates, the rest find nothing left to do.
+func Up(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, opts Options) error {
+	migs, err := Load(fsys)
+	if err != nil {
+		return err
+	}
+	pc, err := pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("opening a connection to migrate: %w", err)
+	}
+	defer pc.Release()
+	conn := pc.Conn()
+
+	// The lock comes first: two copies creating the registry at once would collide on the table's own type.
+	release, err := acquireLock(ctx, conn, opts.timeout(), opts.poll())
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	return upLocked(ctx, conn, migs, opts)
+}
+
+// upLocked is Up with the lock held: it reads the registry again (another copy may have just finished) and applies.
+func upLocked(ctx context.Context, conn *pgx.Conn, migs []Migration, opts Options) error {
+	if err := ensureRegistry(ctx, conn); err != nil {
+		return err
+	}
+	applied, err := readRegistry(ctx, conn)
+	if err != nil {
+		return err
+	}
+	for _, v := range unknownVersions(migs, applied) {
+		opts.logf("migraciones: la base tiene la %04d, que este código no conoce (¿se desplegó una versión anterior?)", v)
+	}
+	for _, m := range pending(migs, applied) {
+		if err := applyLogged(ctx, conn, m, opts); err != nil {
+			return err
+		}
+	}
+	opts.logf("migraciones: al día (%d)", len(migs))
+	return nil
+}
+
+func applyLogged(ctx context.Context, conn *pgx.Conn, m Migration, opts Options) error {
+	start := time.Now()
+	if err := applyOne(ctx, conn, m); err != nil {
+		return err
+	}
+	opts.logf("migraciones: aplicada %s (%d ms)", m.Label(), time.Since(start).Milliseconds())
+	return nil
+}
+
+// pending is the migrations with no registry row, in ascending order (migs already is).
+func pending(migs []Migration, applied map[int]Applied) []Migration {
+	var out []Migration
+	for _, m := range migs {
+		if _, ok := applied[m.Version]; !ok {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// unknownVersions are the registry versions with no file: the database is newer than this code.
+func unknownVersions(migs []Migration, applied map[int]Applied) []int {
+	known := make(map[int]bool, len(migs))
+	for _, m := range migs {
+		known[m.Version] = true
+	}
+	var out []int
+	for v := range applied {
+		if !known[v] {
+			out = append(out, v)
+		}
+	}
+	sort.Ints(out)
+	return out
+}
