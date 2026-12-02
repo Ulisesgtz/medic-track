@@ -175,14 +175,9 @@ func recognizeBaseline(ctx context.Context, conn *pgx.Conn, migs []Migration, op
 
 // recordBaseline inserts the baseline rows in one transaction (all or none).
 func recordBaseline(ctx context.Context, conn *pgx.Conn, migs []Migration) error {
-	var base []Migration
-	for _, m := range migs {
-		if m.Version <= BaselineVersion {
-			base = append(base, m)
-		}
-	}
-	if len(base) != BaselineVersion {
-		return fmt.Errorf("the baseline needs migrations 0001 to %04d and found %d of them", BaselineVersion, len(base))
+	base, err := baselineMigrations(migs)
+	if err != nil {
+		return err
 	}
 	tx, err := conn.Begin(ctx)
 	if err != nil {
@@ -199,4 +194,18 @@ func recordBaseline(ctx context.Context, conn *pgx.Conn, migs []Migration) error
 		return fmt.Errorf("recording the baseline: %w", err)
 	}
 	return nil
+}
+
+// baselineMigrations are the files of 0001..BaselineVersion; the registry needs the checksum of every one.
+func baselineMigrations(migs []Migration) ([]Migration, error) {
+	var base []Migration
+	for _, m := range migs {
+		if m.Version <= BaselineVersion {
+			base = append(base, m)
+		}
+	}
+	if len(base) != BaselineVersion {
+		return nil, fmt.Errorf("the baseline needs migrations 0001 to %04d and found %d of them", BaselineVersion, len(base))
+	}
+	return base, nil
 }
