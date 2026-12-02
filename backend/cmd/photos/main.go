@@ -24,7 +24,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	schema "github.com/Ulisesgtz/medic-track/backend/internal/migrate"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
+	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -58,6 +60,11 @@ func openFromEnv(ctx context.Context) (*session, func(), error) {
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, nil, fmt.Errorf("no se pudo abrir la base")
+	}
+	// These tasks read and write tables the newest migrations may have changed (spec 091).
+	if err := schema.RequireCurrent(ctx, pool, migrations.FS); err != nil {
+		pool.Close()
+		return nil, nil, fmt.Errorf("%s", schema.SafeMessage(err))
 	}
 	svc, _, err := settings.Config.Open(pool)
 	if err != nil {

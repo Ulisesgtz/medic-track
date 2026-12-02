@@ -205,7 +205,7 @@ description: "Lista de tareas de la spec 091: migraciones automáticas"
 - [X] T032 [P] [US6] Pruebas de `RequireCurrent` en `backend/internal/migrate/require_test.go`: no da error si la base está al día; si hay alguna pendiente, incluida una manual, da un error que nombra la primera.
 - [X] T033 [US6] (la comprobación de huella distinta, `ErrChecksumMismatch`, ya quedó hecha en la Fase 5 dentro de `Up`: `verifyChecksums` en `migrate.go`, con su prueba en `baseline_test.go`) Implementar `Status`, las manuales en `Up` y `RequireCurrent` en `backend/internal/migrate/` (`status.go`, `migrate.go`).
 - [X] T034 [US6] Agregar el subcomando `status` a `backend/cmd/migrate/main.go` con el formato de `contracts/cli-migrate.md`: una línea por migración, el resumen «N de M pendientes» y los avisos de línea base, huella y «más nueva». Pruebas en `main_test.go`.
-- [ ] T035 [US6] Llamar `migrate.RequireCurrent` antes de escribir en `backend/cmd/photos/main.go` (`migrate` y `rekey`) y en `backend/cmd/accounts/main.go` (`reconcile-deleted`), con el mensaje «a la base le falta la 00NN: despliega el API o corre go run ./cmd/migrate apply» y el código de salida 1. Actualizar sus pruebas. `cmd/backup` no cambia.
+- [X] T035 [US6] Llamar `migrate.RequireCurrent` antes de escribir en `backend/cmd/photos/main.go` (`migrate` y `rekey`) y en `backend/cmd/accounts/main.go` (`reconcile-deleted`), con el mensaje «a la base le falta la 00NN: despliega el API o corre go run ./cmd/migrate apply» y el código de salida 1. Actualizar sus pruebas. `cmd/backup` no cambia.
 
 ---
 

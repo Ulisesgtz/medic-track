@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"testing"
 	"time"
@@ -62,6 +64,7 @@ func TestUsage(t *testing.T) {
 }
 
 func TestOpen_RefusesWhatIsNotReady(t *testing.T) {
+	realDSN := os.Getenv("DATABASE_URL")
 	t.Setenv("DATABASE_URL", "")
 	_, _, err := openFromEnv(context.Background())
 	require.ErrorContains(t, err, "DATABASE_URL")
@@ -87,6 +90,10 @@ func TestOpen_RefusesWhatIsNotReady(t *testing.T) {
 
 	id, _ := age.GenerateX25519Identity()
 	t.Setenv("PHOTO_AGE_IDENTITIES", id.String())
+	if realDSN == "" {
+		return // the last step opens the database for real
+	}
+	t.Setenv("DATABASE_URL", realDSN)
 	s, closeFn, err := openFromEnv(context.Background())
 	require.NoError(t, err)
 	require.NotNil(t, s.svc)
@@ -164,4 +171,43 @@ func TestMigrate_WithPhotosThatFailLeavesAnExitCodeAndAMessage(t *testing.T) {
 	require.Equal(t, 1, code)
 	require.Contains(t, out, "1 fallaron")
 	require.Contains(t, errOut, "quedaron fotos sin mover")
+}
+
+// newEmptyDB makes a database of its own with no migrations on the server of DATABASE_URL and returns its address.
+func newEmptyDB(t *testing.T) string {
+	t.Helper()
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set; skipping test that requires a live database")
+	}
+	ctx := context.Background()
+	admin, err := pgxpool.New(ctx, dsn)
+	require.NoError(t, err)
+	name := "photoscmd_test_" + hex.EncodeToString(uuid.New().NodeID())
+	_, err = admin.Exec(ctx, "CREATE DATABASE "+name)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = admin.Exec(context.Background(), "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+		admin.Close()
+	})
+	u, err := url.Parse(dsn)
+	require.NoError(t, err)
+	u.Path = "/" + name
+	return u.String()
+}
+
+// A database that lacks a migration is refused before anything is read or written (spec 091).
+func TestOpen_RefusesADatabaseThatLacksMigrations(t *testing.T) {
+	t.Setenv("DATABASE_URL", newEmptyDB(t))
+	t.Setenv("PHOTOS_DRIVER", "")
+	id, _ := age.GenerateX25519Identity()
+	t.Setenv("PHOTO_AGE_IDENTITIES", id.String())
+	t.Setenv("PHOTOS_R2_BUCKET", "b")
+	t.Setenv("PHOTOS_R2_ACCESS_KEY_ID", "a")
+	t.Setenv("PHOTOS_R2_SECRET_ACCESS_KEY", "s")
+	t.Setenv("R2_ACCOUNT_ID", "acc")
+
+	_, _, err := openFromEnv(context.Background())
+	require.ErrorContains(t, err, "a la base le falta la 0001")
+	require.ErrorContains(t, err, "cmd/migrate apply")
 }
