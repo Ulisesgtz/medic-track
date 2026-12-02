@@ -128,3 +128,14 @@ func TestStatus_InvalidSourceIsAnError(t *testing.T) {
 	_, err := Status(context.Background(), pool, files(map[string]string{"bad.sql": "x"}))
 	require.Error(t, err)
 }
+
+func TestStatus_DevWithoutRegistryNeedsTheFilesOfTheBaseline(t *testing.T) {
+	pool, _ := newTestDB(t)
+	ctx := context.Background()
+	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(&logRecorder{})))
+	_, err := pool.Exec(ctx, `DROP TABLE schema_migrations`)
+	require.NoError(t, err)
+
+	_, err = Status(ctx, pool, files(map[string]string{"0001_a.sql": "SELECT 1;"}))
+	require.ErrorContains(t, err, "0001 to 0043")
+}
