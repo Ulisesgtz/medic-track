@@ -230,6 +230,10 @@ desarrollo; es normal). En el teléfono sigue `PROBAR.md` (instalar, **Activar r
 | Cloudflare: «Verifying» eterno | Falta el CNAME `dev`, o el nombre quedó duplicado; revisa con `nslookup -type=CNAME dev.pedi-track.com 8.8.8.8` |
 | Railway: «Waiting for DNS update» | Falta el CNAME `api-dev` o el TXT `_railway-verify.api-dev` (valor completo) |
 
+## Antes de pasar a producción
+
+- Después de cada despliegue a DEV, abre la app **instalada** en un iPhone (no Safari) y confirma que carga; si se queda en blanco, no promover (bugfix/090).
+
 ## Qué falta para producción
 
 - Instancia de **producción** de Clerk (`pk_live_`/`sk_live_`) con credenciales propias de Google (BACKLOG, Despliegue).
