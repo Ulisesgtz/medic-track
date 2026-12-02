@@ -61,10 +61,31 @@ base de datos de pruebas y sale de la rama `develop` (la constitución reserva `
 
 ## Orden de despliegue (importante)
 
-1. **Migraciones primero** — se aplican **a mano** (aún no hay herramienta de migraciones), en orden, y solo las que falten
-   (`backend/migrations/00NN_….sql`; la última a la fecha es la `0043`). **Las `0017` y `0018` son de compartir con la familia (spec 032)**: la `0018` además **rellena** `dose_reminders` con lo que ya se había avisado (`reminder_sent_at`) para que al desplegar no se reenvíe ningún aviso; aplícalas **antes** del backend (el backend nuevo las necesita) y una sola vez. **La `0019` es de las rutinas de suplementos (spec 033)**: crea cuatro tablas nuevas (`supplement_*`), no toca nada existente y también va **antes** del backend; el aviso «Antes de empezar» cambió de versión (`2026-10-07`), así que cada cuenta lo verá una vez más. **La `0020` es de la próxima cita (spec 033, parte 2)**: crea cuatro tablas nuevas (`consultation_appointments`, `appointment_notices`, `appointment_notice_reminders`, `appointment_muted`), no toca nada existente y también va **antes** del backend; el backend anterior sigue funcionando sin ella, el nuevo no. **La `0021` es de las rutinas personales (spec 033, parte 3)**: una tabla nueva (`personal_routine_notices`), un índice y un CHECK sobre `supplement_routines` (una rutina sin hijo es de su propia creadora; las existentes cumplen); también va **antes** del backend. **La `0022` es de suplementos y actividades por separado (spec 035)**: agrega el tipo (`kind`) y la ventana del día a `supplement_routines`, **convierte en actividades** las rutinas «cada N horas» que ya existían (empiezan a su primera hora y siguen hasta las 23:59; borra sus tomas futuras sin marcar y sin aviso y el proceso del API las vuelve a crear) y **quita** las columnas `interval_hours` y `first_time`; va **antes** del backend (el backend anterior no entiende el periodo `window`, el nuevo no arranca sin las columnas) y una sola vez. El aviso «Antes de empezar» cambió de versión (`2026-10-08`: ahora nombra también las actividades), así que cada cuenta lo verá una vez más. **La `0023` es de la actividad a una hora fija (spec 036)**: solo relaja un CHECK de `supplement_routines` (no cambia ningún dato) y puede ir antes o después del backend nuevo; sin ella, guardar una actividad a una hora fija responde 500.
+1. **Migraciones: ya no hay paso manual.** El backend las aplica solo al arrancar, en orden y una sola vez cada una, antes de atender peticiones (spec 091; ver «Migraciones» abajo). Si una falla, el despliegue nuevo no arranca y Railway deja la versión anterior. Datos que conviene saber de las que ya se aplicaron: la `0018` **rellenó** `dose_reminders` con lo que ya se había avisado (`reminder_sent_at`) para que no se reenviara ningún aviso; la `0022` **convirtió en actividades** las rutinas «cada N horas» que ya existían y quitó las columnas `interval_hours` y `first_time`; los avisos «Antes de empezar» cambian de versión cuando el texto cambia (cada cuenta lo ve una vez más).
 2. **Backend después** (el *healthcheck* es `GET /healthz`, que solo pide que el proceso viva y que la base responda; spec 072).
 3. **Frontend al final.** El backend es compatible hacia atrás con el frontend anterior; al revés no.
+
+## Migraciones (spec 091)
+
+Las migraciones (`backend/migrations/NNNN_nombre.sql`, dentro del binario) **se aplican solas cuando arranca el backend**: toma un candado en la base (dos copias nunca migran a la vez), aplica en orden las que falten, cada una en su propia transacción junto con su fila en `schema_migrations`, y solo entonces empieza a atender. Con la base al día no hace nada y tarda menos de un segundo. En la consola de Railway se lee `migraciones: aplicada 0044_nombre (120 ms)` y `migraciones: al día (44)`.
+
+- **La primera vez en DEV** (la base ya tiene la `0001` a la `0043` aplicadas a mano y no tiene `schema_migrations`): el arranque comprueba que existan los objetos característicos de cada una y, si están todos, **las reconoce sin ejecutarlas** (`migraciones: reconocidas 0001–0043 (ya estaban)`). Si falta alguno, el backend no arranca y dice cuál; no escribe nada. Antes del primer merge de esta funcionalidad, corre `status` contra DEV (más abajo).
+- **Si un despliegue falla por una migración**: la transacción se deshace (la base queda como estaba), el proceso termina con código 1 y Railway **deja corriendo la versión anterior**. La consola dice `migraciones: falló la 0044_nombre: 42P01 …` (solo el código y el mensaje de Postgres, nunca los valores) y queda una fila `job:startup` en `error_logs`. Arréglalo **con una migración nueva** (o corrigiendo la fallida mientras nunca se haya aplicado en ningún ambiente); **no edites** una migración ya publicada: el arranque lo detecta (huella distinta) y se niega a seguir.
+- **Agregar antes que quitar**: la versión anterior del backend sigue atendiendo unos minutos con el esquema nuevo (hasta que Railway la reemplaza). Por eso una migración solo **agrega** (tablas, columnas con valor por omisión o nulas, índices); quitar o renombrar una columna se hace en **dos despliegues**: primero un backend que ya no la use y, después, la migración que la quita.
+- **Una migración nueva no lleva `BEGIN;` ni `COMMIT;`** (el aplicador ya la envuelve en una transacción) y el nombre es `NNNN_nombre.sql` con el número siguiente. El job «Migraciones» de cada PR revisa esto y avisa si el PR trae una.
+- **Migración manual**: si una migración no debe correr sola (un `UPDATE` enorme, un `CREATE INDEX` que conviene hacer en una ventana), su **primera línea** es exactamente `-- peditrack:manual`. El arranque aplica lo anterior y **no arranca** hasta que la apliques tú (`apply --include-manual`, abajo).
+- **Comandos** (desde `backend/`, con `DATABASE_URL` en el entorno; nunca imprimen la URL):
+  - `go run ./cmd/migrate status`: solo lee. Lista cada migración (aplicada, reconocida, pendiente, pendiente · MANUAL, CAMBIÓ, más nueva) y, contra una base sin registro, dice qué haría el arranque. Código 1 si encuentra un problema.
+  - `go run ./cmd/migrate apply [--include-manual]`: lo mismo que hace el arranque; con la bandera aplica también las manuales. Es lo que usan el CI y `scripts/e2e-local.sh`.
+  - Para pasar la URL **pública** de DEV sin que se vea ni quede en el historial (PowerShell; en Railway: *Postgres → Database → Connect → Public Network*):
+
+    ```powershell
+    cd C:\Users\spink\wt084\backend
+    $s = Read-Host -AsSecureString 'DATABASE_URL'; $env:DATABASE_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+    go run ./cmd/migrate status
+    ```
+- `cmd/photos` (`migrate`, `rekey`) y `cmd/accounts` (`reconcile-deleted`) se niegan a correr contra una base a la que le falta una migración: `a la base le falta la 00NN: despliega el API o corre go run ./cmd/migrate apply`.
+- Variable opcional: `MIGRATE_LOCK_TIMEOUT` (por omisión `2m`): cuánto espera una copia a que otra termine de migrar antes de rendirse.
 
 ## Cómo se montó
 
@@ -72,21 +93,7 @@ base de datos de pruebas y sale de la rama `develop` (la constitución reserva `
 1. En Railway, **New Project → Database → PostgreSQL**. Región US East o US West (no hay región en México).
 2. Servicio **Postgres → Settings → Networking → TCP Proxy** (puerto **5432**) y pulsa **Deploy** (Railway deja el cambio
    en cola, «Apply changes»). Con eso aparece el acceso público.
-3. Aplica las migraciones **desde tu PC**, una sola vez y en orden. Necesitas la dirección **pública** (host
-   `…proxy.rlwy.net` con puerto de 5 dígitos), no la interna (`postgres.railway.internal`, que solo existe dentro de
-   Railway): en Railway, **Postgres → Database → Connect → Public Network → Connection URL**. En Git Bash, desde la raíz
-   del repo, con la URL entre **comillas simples** (nunca pegues en la terminal el texto con `${{…}}` que muestra la
-   pestaña *Variables*: son referencias que solo entiende Railway):
-
-   ```bash
-   export RAILWAY_DB='<Connection URL de Public Network>'
-   export PGCLIENTENCODING=UTF8                             # sin esto, en Windows los acentos quedan como "MÃ©xico"
-   psql "$RAILWAY_DB" -c "select current_database();"      # prueba: debe decir "railway"
-   for f in backend/migrations/*.sql; do echo "== $f"; psql "$RAILWAY_DB" -v ON_ERROR_STOP=1 -f "$f" || break; done
-   ```
-
-   Comprueba con `psql "$RAILWAY_DB" -c "select count(*) from symptoms;"` → **23**. Si una migración falla a la mitad no
-   repitas las anteriores (volver a crear una tabla falla): corrige y sigue desde la que falló.
+3. **Las migraciones no se aplican a mano**: el backend crea y actualiza el esquema al arrancar (sección «Migraciones»). Para ver o aplicar el esquema antes de desplegar, usa `go run ./cmd/migrate status` / `apply` con la dirección **pública** (host `…proxy.rlwy.net` con puerto de 5 dígitos, no la interna `postgres.railway.internal`, que solo existe dentro de Railway) de **Postgres → Database → Connect → Public Network → Connection URL**. Comprueba al final con `select count(*) from symptoms;` → **23**. Para consultas sueltas con `psql` (por ejemplo dar el plan de pago, más abajo), en Git Bash con la URL entre **comillas simples** (nunca pegues el texto con `${{…}}` de la pestaña *Variables*: son referencias que solo entiende Railway): `export RAILWAY_DB='<Connection URL de Public Network>'` y `export PGCLIENTENCODING=UTF8`.
 
 ### 2. Claves de los recordatorios
 Genera claves **nuevas** para este entorno (no reutilices las de `backend/.env.local`):
@@ -225,7 +232,7 @@ desarrollo; es normal). En el teléfono sigue `PROBAR.md` (instalar, **Activar r
 | El navegador dice error de CORS | `FRONTEND_ORIGIN` no coincide **exactamente** con el origen de la página (sin `/` al final) |
 | La app dice «Falta terminar tu registro» | El usuario existe en Clerk pero no la cuenta de PediTrack (el `POST /accounts` falló, p. ej. por CORS). Pulsa **Terminar registro** |
 | «Could not resolve the session's email» (500) | La `sk_test_` del backend y la `pk_test_` del frontend son de instancias distintas de Clerk |
-| Los países/estados/síntomas salen como `MÃ©xico`, `CanadÃ¡` | Las migraciones se aplicaron con la codificación de Windows en vez de UTF-8. Arreglo: `export PGCLIENTENCODING=UTF8` y, en la base, `UPDATE countries SET name = convert_from(convert_to(name,'WIN1252'),'UTF8') WHERE position(chr(195) in name) > 0;` (igual con `states` y `symptoms`). Ejecuta el `UPDATE` **una sola vez**. No escribas la letra «Ã» en el comando: algunas terminales de Windows la mandan mal y el servidor responde `invalid byte sequence for encoding "UTF8"`; por eso se usa `chr(195)` |
+| Los países/estados/síntomas salen como `MÃ©xico`, `CanadÃ¡` | Las migraciones se aplicaron a mano con `psql` y la codificación de Windows en vez de UTF-8 (el aplicador del API no tiene este problema). Arreglo: `export PGCLIENTENCODING=UTF8` y, en la base, `UPDATE countries SET name = convert_from(convert_to(name,'WIN1252'),'UTF8') WHERE position(chr(195) in name) > 0;` (igual con `states` y `symptoms`). Ejecuta el `UPDATE` **una sola vez**. No escribas la letra «Ã» en el comando: algunas terminales de Windows la mandan mal y el servidor responde `invalid byte sequence for encoding "UTF8"`; por eso se usa `chr(195)` |
 | Cambié `VITE_*` y la app no lo nota | Son de *build*: reintenta el despliegue en Cloudflare |
 | Cloudflare: «Verifying» eterno | Falta el CNAME `dev`, o el nombre quedó duplicado; revisa con `nslookup -type=CNAME dev.pedi-track.com 8.8.8.8` |
 | Railway: «Waiting for DNS update» | Falta el CNAME `api-dev` o el TXT `_railway-verify.api-dev` (valor completo) |
@@ -233,11 +240,11 @@ desarrollo; es normal). En el teléfono sigue `PROBAR.md` (instalar, **Activar r
 ## Antes de pasar a producción
 
 - Después de cada despliegue a DEV, abre la app **instalada** en un iPhone (no Safari) y confirma que carga; si se queda en blanco, no promover (bugfix/090).
+- **Antes del primer merge de la spec 091 (migraciones automáticas)**: corre `go run ./cmd/migrate status` contra la base de DEV (captura la URL como en «Migraciones»). Debe decir «Al arrancar, el API reconocerá la 0001–0043 sin ejecutarlas y aplicará 0»; `status` no cambia nada. Si dice «No se reconocería: falta …», no se hace el merge hasta revisar DEV. Después del merge, la consola de Railway dice `migraciones: reconocidas 0001–0043 (ya estaban)` y `al día (43)`.
 
 ## Qué falta para producción
 
 - Instancia de **producción** de Clerk (`pk_live_`/`sk_live_`) con credenciales propias de Google (BACKLOG, Despliegue).
-- Herramienta de migraciones (hoy se aplican a mano).
 - Respaldos activos: los pasos de `RESPALDOS.md` en DEV y después en producción (con `BACKUP_ENV=prod`).
 - Claves VAPID de producción.
 - Desplegar desde `master` (merge `develop → master`), como pide la constitución.
@@ -276,7 +283,7 @@ El monitor solo conoce **dos direcciones públicas y tu correo**: ningún dato d
 
 Cada lunes a las 08:00 (hora de Ciudad de México) el API manda **un correo** a `soporte@pedi-track.com` con los errores de la semana. Sin `RESEND_API_KEY` **no corre** (la consola lo dice una vez y el API funciona normal). Una vez, en los paneles:
 
-1. **Migración `0024`** (`error_digest_runs`) en la base de DEV **antes** de desplegar el backend nuevo (con el script de `node`/`pg`, no con `psql`). El backend anterior sigue funcionando sin ella; el nuevo, con la clave puesta, no.
+1. **Migración `0024`** (`error_digest_runs`): se aplica sola al desplegar (ver «Migraciones»).
 2. **Resend** (`resend.com`, plan gratis: 3,000 correos al mes y 100 al día, un dominio): crear la cuenta y **verificar el dominio de envío**. El panel muestra los registros DNS que hay que agregar: se ponen en **Cloudflare** (*Domains → `pedi-track.com` → DNS*). Lo esperable es un TXT DKIM en `resend._domainkey` y el SPF y el MX de rebote en un subdominio (`send`), **sin tocar el SPF ni los MX de la raíz** (los administra Email Routing y están bloqueados). Si el panel propusiera cambiar la raíz, se verifica un subdominio (`mail.pedi-track.com`) y se pone `ERROR_DIGEST_FROM=PediTrack <alertas@mail.pedi-track.com>`.
 3. Crear una **clave de API de solo enviar** y ponerla en **Railway** (servicio `medic-track`): `RESEND_API_KEY` y `APP_ENV_LABEL=DEV`. Opcionales: `ERROR_DIGEST_TO`, `ERROR_DIGEST_FROM`, `ERROR_DIGEST_WEEKDAY` (1–7, por omisión 1) y `ERROR_DIGEST_HOUR` (0–23, por omisión 8). **Nunca en el repositorio ni en el chat.**
 4. Para verlo sin esperar al lunes: poner temporalmente `ERROR_DIGEST_WEEKDAY` y `ERROR_DIGEST_HOUR` en el día y la hora actuales de Ciudad de México, esperar un minuto (llega a `soporte@pedi-track.com` y, por Email Routing, a tu Gmail) y **volver a los valores por omisión**. La semana ya enviada no se repite aunque reinicies (`SELECT * FROM error_digest_runs;`). En los logs del API aparece `errordigest: the weekly digest of 2026-W42 was sent` cuando sale. Si hay que repetir una semana a propósito, `DELETE FROM error_digest_runs WHERE week_key = '2026-W42';` y esperar a la llave de idempotencia (24 h) o pedir otro correo con otra semana.
@@ -287,8 +294,8 @@ Cada lunes a las 08:00 (hora de Ciudad de México) el API manda **un correo** a 
 
 Reutilizan la cuenta de Resend, la clave `RESEND_API_KEY` y el dominio ya verificado del digest (sección anterior). Al crear o reenviar una invitación el API manda además un correo con el hipervínculo a la liga; copiar la liga sigue funcionando siempre.
 
-0. **Migración `0026`** (`consultation_appointments.consultation_id` opcional + `doctor_name`, `location`, `location_url`; spec 044) en la base de DEV **antes** de desplegar el backend nuevo (mismo método que la `0025`; no borra nada: las citas existentes quedan igual).
-1. **Migración `0025`** (`mail_daily_counts` y las columnas de estado del correo en `family_invitations`) en la base de DEV **antes** de desplegar el backend nuevo (script de `node`/`pg`, no `psql`). Sin ella el backend nuevo falla al leer las invitaciones.
+0. **Migración `0026`** (`consultation_appointments.consultation_id` opcional + `doctor_name`, `location`, `location_url`; spec 044): se aplica sola al desplegar; no borra nada, las citas existentes quedan igual.
+1. **Migración `0025`** (`mail_daily_counts` y las columnas de estado del correo en `family_invitations`): se aplica sola al desplegar.
 2. **Seguimiento apagado en Resend (paso tuyo, FR-003)**: *Domains → `pedi-track.com` → Configuration*: **Open tracking** y **Click tracking** deben estar apagados (vienen apagados por omisión). El seguimiento es del dominio, no de cada correo: si se prendiera, Resend reescribiría la liga por un enlace suyo y vería la ficha de la invitación, que viaja en el `#`.
 3. Variables (todas opcionales): `MAIL_FROM` (remitente; por omisión `ERROR_DIGEST_FROM` y luego `PediTrack <alertas@pedi-track.com>`), `MAIL_DAILY_CAP` (100), `MAIL_INVITATION_CAP` (95), `MAIL_WARN_AT` (80), `INVITATION_EMAIL_PER_INVITATION_PER_DAY` (3) e `INVITATION_EMAIL_PER_FAMILY_PER_DAY` (10). El API necesita además `FRONTEND_ORIGIN` (ya existe) para armar la liga: sin ella, o sin `RESEND_API_KEY`, no se manda ningún correo de invitación y todo sigue como antes. **No poner `MAIL_DRIVER=discard` en DEV ni en producción** (no manda nada; es para las E2E y el desarrollo local).
 4. **Vigilar la cuota** (el plan gratis de Resend: 100 correos al día, compartidos con el digest): `SELECT day, sent, warned FROM mail_daily_counts ORDER BY day DESC LIMIT 14;`. Al llegar a `MAIL_WARN_AT` queda **una** fila `job:mailer` («daily e-mail quota reached the warning threshold») en `error_logs` y aparece en el digest semanal; es la señal para decidir si se pasa Resend a un plan de pago. Con el día en 95 las invitaciones siguen creándose pero su correo queda «no enviado» (la pantalla ofrece copiar la liga) y el digest conserva los últimos 5.
@@ -296,18 +303,18 @@ Reutilizan la cuenta de Resend, la clave `RESEND_API_KEY` y el dominio ya verifi
 
 ## Editar los datos del hijo (spec 064)
 
-1. **Migración `0035`** (`children.corrected_by_account_id` y `children.corrected_at`) en la base de DEV **antes** de desplegar el backend nuevo. No toca datos existentes. Aplicarla una sola vez.
+1. **Migración `0035`** (`children.corrected_by_account_id` y `children.corrected_at`): se aplica sola al desplegar. No toca datos existentes.
 
 ## Curvas de crecimiento (spec 063)
 
-1. **Migración `0034`** (`growth_measurements` y `children.growth_reference_sex`) en la base de DEV **antes** de desplegar el backend nuevo. No toca datos existentes. Aplicarla una sola vez.
+1. **Migración `0034`** (`growth_measurements` y `children.growth_reference_sex`): se aplica sola al desplegar. No toca datos existentes.
 2. **`WHO_GROWTH_REFERENCE_ENABLED`**: sin ella (o con otro valor que `true`) la gráfica muestra solo las medidas del hijo, sin las curvas de la OMS. **En producción, prenderla solo con el permiso escrito de la OMS** para usar sus tablas en un producto de pago (formulario de permisos de who.int; ver `specs/063-curvas-crecimiento/research.md`, R1). En DEV se puede poner `true` para probar.
 
 ## Cartilla de vacunación (spec 046)
 
 La cartilla de cada hijo (dosis anotadas a mano y fotos de la cartilla de papel) es parte de la app para **todos los planes**: no hay variable ni servicio nuevo, solo una migración.
 
-1. **Migración `0028`** (`vaccine_catalog` con 18 vacunas sembradas, `vaccine_records` y `vaccine_card_photos`) en la base de DEV **antes** de desplegar el backend nuevo (script de `node`/`pg`, no `psql`; mismo método que la `0025` a `0027`). No toca nada existente; el backend anterior sigue funcionando sin ella, el nuevo no. Aplicarla una sola vez (usa `CREATE TABLE` e `INSERT`: correrla dos veces falla).
+1. **Migración `0028`** (`vaccine_catalog` con 18 vacunas sembradas, `vaccine_records` y `vaccine_card_photos`): se aplica sola al desplegar. No toca nada existente.
 2. **Validar la lista sembrada (paso tuyo, no bloquea)**: comparar `SELECT code, name FROM vaccine_catalog ORDER BY sort_order;` con la Cartilla Nacional de Salud vigente de la Secretaría de Salud. Se corrige con SQL, sin publicar la app: `INSERT` con un `sort_order` libre para agregar, `UPDATE vaccine_catalog SET active = false WHERE code = '...'` para retirar una (sigue viéndose en las dosis que ya la tienen) o `UPDATE ... SET name = '...'` para renombrar; nunca borrar una fila ni cambiar un `code`. Solo nombres públicos: **sin edades ni esquemas** (Principio I).
 3. **Aviso de privacidad (paso tuyo, bloquea el lanzamiento real)**: mencionar que las vacunas y las fotos de la cartilla del menor son datos de salud que se guardan solo en su cuenta y que las personas que invita pueden verlas según su rol. El aviso «Antes de empezar» de la app ya lo dice (subió de versión a `2026-10-21`: cada cuenta lo verá una vez más).
 4. **Comprobar en un iPhone real** (PWA instalada en `dev.pedi-track.com`): «Guardar foto de la cartilla» debe ofrecer Fototeca / Tomar foto / Elegir archivo; la foto queda en la lista, se abre en grande y se borra.
@@ -317,7 +324,7 @@ La cartilla de cada hijo (dosis anotadas a mano y fotos de la cartilla de papel)
 
 El plan completo (MX$499 al año) se contrata desde `/planes`: el padre paga **en la página de Mercado Pago** (PediTrack nunca ve la tarjeta) y el plan cambia cuando llega el **aviso firmado** de Mercado Pago al API. Sin las variables de abajo el cobro queda «no disponible»: el botón sigue «Pronto» y el plan se da por SQL como hasta hoy. **En DEV se usan las credenciales de PRUEBA.**
 
-1. **Migración `0027`** (`accounts.plan_source`, `subscriptions`, `payment_events`) en la base de DEV **antes** de desplegar el backend nuevo (script de `node`/`pg`, no `psql`; mismo método que la `0025`/`0026`). Las cuentas que ya existen quedan `plan_source = 'manual'`: ningún aviso les cambia el plan. El backend anterior sigue funcionando sin ella; el nuevo no arranca bien sin ella.
+1. **Migración `0027`** (`accounts.plan_source`, `subscriptions`, `payment_events`): se aplica sola al desplegar. Las cuentas que ya existen quedan `plan_source = 'manual'`: ningún aviso les cambia el plan.
 2. **Mercado Pago (panel «Tus integraciones»)**: en la aplicación de **prueba**, copiar el *Access Token de prueba* y la *clave secreta* del webhook (más abajo). **Nunca** pegarlos en el chat, en el repositorio ni en este archivo.
 3. **Variables en Railway** (servicio `medic-track`; todas del backend, ninguna del frontend): `MERCADOPAGO_ACCESS_TOKEN` (de prueba en DEV), `MERCADOPAGO_WEBHOOK_SECRET` (**obligatoria**: sin ella el cobro no se enciende —el botón sigue «Pronto» y la consola dice «cobro no activo: falta MERCADOPAGO_WEBHOOK_SECRET»— y el API nunca acepta un aviso sin firma válida), `PAYMENTS_WEBHOOK_URL=https://api-dev.pedi-track.com/payments/webhooks/mercadopago` y `FRONTEND_ORIGIN=https://dev.pedi-track.com` (ya existe). Para probar con credenciales de **prueba** hace falta además `MERCADOPAGO_TEST_PAYER_EMAIL` (el correo de la cuenta **compradora de prueba** de Mercado Pago: el sandbox no deja que un pagador real pague a un cobrador de prueba; **quítala al pasar a credenciales reales**). Opcionales: `PAYMENTS_GRACE_DAYS` (7) y `PAYMENTS_PRICE_MXN` (499; si se cambia, cambiarlo también en `frontend/src/features/plans/planCopy.ts`). **`PAYMENTS_DRIVER=fake` solo es para las E2E del CI y el desarrollo: nunca en Railway.** No hay llave pública ni id de plan que configurar.
 4. **Webhook en el panel de Mercado Pago**: *Webhooks → Configurar notificaciones* (modo **prueba**): dirección `https://api-dev.pedi-track.com/payments/webhooks/mercadopago` y los eventos **Planes y suscripciones** (`subscription_preapproval`), **Pagos recurrentes de suscripción** (`subscription_authorized_payment`) y **Pagos** (`payment`). Guardar y copiar la *clave secreta* a `MERCADOPAGO_WEBHOOK_SECRET`.
@@ -327,7 +334,7 @@ El plan completo (MX$499 al año) se contrata desde `/planes`: el padre paga **e
 
 ## Acceso del hijo (spec 047)
 
-1. **Migración `0029`** (`child_device_links`, `taken_by_child_device_id` en `doses` y `supplement_doses`, `reminder_devices.child_link_id` con `account_id` ahora opcional, `child_dose_reminders` y `child_supplement_dose_reminders`) en la base de DEV **antes** de desplegar el backend de esta rama (script de `node`/`pg`, no `psql`; mismo método que de la `0025` a la `0028`). El backend anterior sigue funcionando sin ella; el nuevo no. No toca datos existentes.
+1. **Migración `0029`** (`child_device_links`, `taken_by_child_device_id` en `doses` y `supplement_doses`, `reminder_devices.child_link_id` con `account_id` ahora opcional, `child_dose_reminders` y `child_supplement_dose_reminders`): se aplica sola al desplegar. No toca datos existentes.
 2. **Sin variables nuevas.** Los avisos del teléfono del niño usan las mismas llaves VAPID de los recordatorios.
 3. El aviso «Antes de empezar» cambió de versión (`2026-10-23`: nombra el acceso del hijo), así que cada cuenta lo verá una vez más.
 4. Probar con un iPhone real: abrir la liga desde Mensajes o WhatsApp, instalar la PWA, marcar una toma y activar los avisos. En Safari **sin** instalar la app el almacenamiento se limpia a los 7 días sin uso y el niño necesitaría otra liga. Para revisar que la app del niño abrirá en `/hijo`: `curl -s https://dev.pedi-track.com/hijo | grep manifest` debe nombrar `/manifest-hijo.webmanifest`. Un ícono agregado antes del arreglo del 2026-10-27 (bugfix 052) se queda abriendo `/home`: hay que borrarlo y volver a agregarlo desde la liga.
@@ -342,7 +349,7 @@ llave y el costo— está en **`RESPALDOS.md`**, y el pendiente en `BACKLOG.md`.
 
 Las fotos de recetas, cartilla y botiquín salen de la base: van cifradas (age) a un bucket de R2 por ambiente. **Sin las variables todo sigue en la base como antes**, así que se puede desplegar el código y activarlo después.
 
-- **Antes del backend**: la migración **`0043`** (aditiva; no cambia ningún dato). El backend anterior sigue funcionando sin ella; el nuevo no.
+- **Migración**: la **`0043`** (aditiva; no cambia ningún dato) se aplica sola al desplegar.
 - **API** (DEV y producción; en producción bucket `peditrack-photos`): `R2_ACCOUNT_ID` (la misma de los respaldos), `PHOTOS_R2_BUCKET`, `PHOTOS_R2_ACCESS_KEY_ID`, `PHOTOS_R2_SECRET_ACCESS_KEY` (token de lectura y escritura **solo de ese bucket**) y `PHOTO_AGE_IDENTITIES` (`go run ./cmd/photos keygen`; **guarda una copia de la privada fuera de todo sistema**: si se pierde, las fotos no se recuperan). La consola del API dice «fotos cifradas en el bucket» o «fotos en la base: falta …». **No** pongas `PHOTOS_DRIVER` (es `memory`, solo para pruebas) ni le des al API acceso al bucket de respaldos.
 - **Servicio `backup`**: `PHOTOS_SOURCE_BUCKET`, `PHOTOS_READ_ACCESS_KEY_ID` y `PHOTOS_READ_SECRET_ACCESS_KEY` (token de **solo lectura** del bucket de fotos) para copiarlo cada día a `peditrack-backups/photos/<ambiente>/`.
 - **Mudar** lo que ya está en la base: `go run ./cmd/photos migrate --apply` (la guía completa, la restauración y la rotación de la llave están en `RESPALDOS.md`, «Las fotos»).
@@ -351,7 +358,7 @@ Las fotos de recetas, cartilla y botiquín salen de la base: van cifradas (age) 
 
 El padre elimina su cuenta desde «Mi cuenta» (`/cuenta/eliminar`): **30 días de gracia** con la cuenta en pausa y, al vencer, el API borra el usuario en Clerk y todos sus datos.
 
-1. **Migración `0037`** (`account_deletions` y las columnas de autor nulables) en la base de DEV **antes** de desplegar el backend nuevo (mismo método que la `0027`).
+1. **Migración `0037`** (`account_deletions` y las columnas de autor nulables): se aplica sola al desplegar.
 2. **El barrido corre dentro del API** (cada 10 min, `accountdeletion.SweepInterval`): el backend debe estar siempre encendido. Necesita **`CLERK_SECRET_KEY`** (ya está para la autenticación): sin ella no puede borrar al usuario en Clerk y la cuenta se queda esperando. Si algo falla queda en `GET /ops/error-logs?endpointPrefix=job:account-deletion` (mensajes fijos con conteos).
 3. **Los correos** (al pedirlo, a la familia y al terminar) usan Resend como las invitaciones (`RESEND_API_KEY`, misma cuota diaria). **Sin `RESEND_API_KEY` no se mandan, pero el borrado sigue** igual.
 4. **Después de restaurar un respaldo**, correr `go run ./cmd/accounts reconcile-deleted` (con `DATABASE_URL` y `CLERK_SECRET_KEY`): **por omisión solo lista** (cuántas cuentas y sus ids, sin borrar nada); revisa que sean las que se eliminaron después del respaldo y repite con `--apply` para borrarlas de nuevo. Si hay más de `--max N` cuentas (por omisión el 20 % de las vinculadas a Clerk) se detiene sin borrar nada: casi seguro la `CLERK_SECRET_KEY` es de otra instancia; revísala antes de subir el límite.
