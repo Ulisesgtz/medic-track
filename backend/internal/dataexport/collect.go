@@ -126,7 +126,7 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 			FROM as_needed_doses g JOIN medications m ON m.id = g.medication_id JOIN consultations c ON c.id = m.consultation_id
 			LEFT JOIN accounts a ON a.id = g.recorded_by_account_id
 			WHERE ` + consultationsOf + ` ORDER BY g.given_at, g.id`,
-			[]string{"medicamento_id", "fecha_y_hora", "nota", "registrada_por"}},
+			[]string{"medicamento_id", "fecha_hora", "nota", "registrada_por"}},
 		{"citas", `SELECT a.id::text, a.child_id::text, a.consultation_id::text, a.starts_at::text,
 				nullif(COALESCE(nullif(a.doctor_name, ''), co.doctor_name, ''), ''), nullif(a.location, ''), nullif(a.location_url, ''),
 				nullif(a.note, ''), CASE a.status WHEN 'scheduled' THEN 'programada' WHEN 'done' THEN 'realizada' ELSE 'cancelada' END

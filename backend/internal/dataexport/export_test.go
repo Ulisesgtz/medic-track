@@ -414,7 +414,7 @@ func TestCollect_AsNeededMedicationsAndTheirDoses(t *testing.T) {
 		given := table(t, e, "tomas_en_caso_de")
 		require.Len(t, given.Rows, 2, name)
 		require.Equal(t, med.String(), *column(t, given, 0, "medicamento_id"))
-		require.Contains(t, *column(t, given, 0, "fecha_y_hora"), "-06", "hours in Mexico City time")
+		require.Contains(t, *column(t, given, 0, "fecha_hora"), "-06", "hours in Mexico City time")
 		require.Equal(t, "con comida", *column(t, given, 0, "nota"))
 		require.Equal(t, "Beto", *column(t, given, 0, "registrada_por"), "only the first name")
 		require.Nil(t, column(t, given, 1, "nota"))
