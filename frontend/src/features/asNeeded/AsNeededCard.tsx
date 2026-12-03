@@ -1,7 +1,11 @@
+import { useRef, useState } from 'react'
+import { formatDayMonth, formatTime } from '../../shared/date'
 import { AddToCabinetLink } from '../medicineCabinet/AddToCabinetLink'
 import type { Medication } from '../consultations/types'
 import { AS_NEEDED } from './asNeededText'
-import { lastLine } from './logic'
+import { groupByDay, lastLine } from './logic'
+import { RecordGivenDialog } from './RecordGivenDialog'
+import type { GivenDose } from './types'
 
 interface AsNeededCardProps {
   consultationId: string
@@ -12,14 +16,53 @@ interface AsNeededCardProps {
   cabinet?: { consultDate: string; doctor: string }
 }
 
+/** From this many registered doses the list shows only the first ones until «Ver las N tomas». */
+const COLLAPSED_AT = 5
+
+const outline =
+  'min-h-11 cursor-pointer rounded-[14px] border-2 border-action bg-transparent px-4 text-[14px] font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
+
+/** One registered dose: its hour, who registered it, its note and «Corregir» where the server says the viewer can. */
+function GivenRow({ dose, onCorrect }: { dose: GivenDose; onCorrect: (opener: HTMLButtonElement) => void }) {
+  const time = formatTime(dose.givenAt)
+  return (
+    <li className="flex items-start justify-between gap-3 border-t border-hint-edge py-2 first:border-t-0">
+      <div className="flex min-w-0 flex-col">
+        <span className="text-[15px] font-bold text-ink">
+          {time}
+          {dose.recordedByName && <span className="font-medium text-muted"> · por {dose.recordedByName}</span>}
+        </span>
+        {dose.note && <span className="text-[14px] text-body [overflow-wrap:anywhere]">{dose.note}</span>}
+      </div>
+      {dose.canEdit && (
+        <button type="button" aria-label={`${AS_NEEDED.correct} toma de ${time}`} onClick={(e) => onCorrect(e.currentTarget)} className="-my-2 min-h-11 cursor-pointer px-2 text-[14px] font-extrabold text-action underline">
+          {AS_NEEDED.correct}
+        </button>
+      )}
+    </li>
+  )
+}
+
 /**
- * An «en caso de» medication (specs/095): its name with the badge, the indication as the parent wrote it and what was
- * registered (how many times and the last one). It never says when the next one could be (Principio I).
+ * An «en caso de» medication (specs/095): its name with the badge, the indication as the parent wrote it, what was registered
+ * («Última: …», «Tomas registradas (N)» by day) and «Registrar toma». It never says when the next one could be (Principio I).
+ * «Registrar toma» is not offered once it is no longer used, nor in a «solo registro» consultation.
  */
 export function AsNeededCard({ consultationId, medication, variant, recordOnly = false, cabinet }: AsNeededCardProps) {
   const desktop = variant === 'desktop'
   const info = medication.asNeeded
-  const count = info?.count ?? 0
+  const doses = info?.doses ?? []
+  const [expanded, setExpanded] = useState(false)
+  const [dialog, setDialog] = useState<{ editing?: GivenDose } | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const open = (editing?: GivenDose, from?: HTMLElement | null) => {
+    opener.current = from ?? null
+    setDialog({ editing })
+  }
+  const shown = expanded ? doses : doses.slice(0, COLLAPSED_AT)
+  const ended = medication.endedAt
+  const now = new Date()
+
   return (
     <article
       data-medication-card
@@ -32,12 +75,42 @@ export function AsNeededCard({ consultationId, medication, variant, recordOnly =
         {cabinet && <AddToCabinetLink from={{ consultationId, name: medication.name, ...cabinet }} />}
       </div>
       <p className="text-[15px] text-body [overflow-wrap:anywhere]">{medication.indication}</p>
+
       {!recordOnly && (
-        <p className="text-[14px] text-muted">
-          {lastLine(info, new Date())}
-          {count > 0 && ` · ${AS_NEEDED.recordedTitle(count)}`}
-        </p>
+        <>
+          <p className="text-[14px] text-muted">{ended ? AS_NEEDED.endedLine(formatDayMonth(ended), info?.count ?? 0) : lastLine(info, now)}</p>
+          {!ended && (
+            <div className={desktop ? 'flex justify-end' : ''}>
+              <button type="button" onClick={(e) => open(undefined, e.currentTarget)} className={outline}>
+                {AS_NEEDED.record}
+              </button>
+            </div>
+          )}
+
+          {doses.length > 0 && (
+            <section aria-label={AS_NEEDED.recordedTitle(doses.length)} className="mt-1 flex flex-col gap-1">
+              <h4 className="text-[14px] font-extrabold text-ink">{AS_NEEDED.recordedTitle(doses.length)}</h4>
+              {groupByDay(shown, now).map((group) => (
+                <div key={group.label + group.doses[0].id} role="group" aria-label={group.label}>
+                  <p className="pt-1 text-[13px] font-bold text-muted">{group.label}</p>
+                  <ul className="flex flex-col">
+                    {group.doses.map((dose) => (
+                      <GivenRow key={dose.id} dose={dose} onCorrect={(from) => open(dose, from)} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {doses.length > COLLAPSED_AT && (
+                <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="min-h-11 cursor-pointer self-start text-[14px] font-extrabold text-action underline">
+                  {expanded ? AS_NEEDED.showLess : AS_NEEDED.showAll(doses.length)}
+                </button>
+              )}
+            </section>
+          )}
+        </>
       )}
+
+      {dialog && <RecordGivenDialog consultationId={consultationId} medicationId={medication.id} editing={dialog.editing} info={info} onClose={() => setDialog(null)} opener={opener} />}
     </article>
   )
 }

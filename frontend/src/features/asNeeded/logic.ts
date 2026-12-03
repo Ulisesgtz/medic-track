@@ -55,15 +55,15 @@ export function groupByDay(doses: GivenDose[], now: Date): DayGroup[] {
 export const RECENT_MINUTES = 10
 
 /**
- * The last registered dose, when somebody other than `actorName` registered it fewer than 10 minutes ago: the form asks
+ * The last registered dose, when somebody else (not `mine`) registered it fewer than 10 minutes ago: the form asks
  * «¿Registrar otra?» before saving, against two people capturing the same dose. It never blocks (two real doses are valid).
  */
-export function recentByOther(info: Pick<AsNeededInfo, 'last'> | null | undefined, actorName: string | null, now: Date): GivenDose | null {
+export function recentByOther(info: Pick<AsNeededInfo, 'last'> | null | undefined, now: Date): GivenDose | null {
   const last = info?.last
   if (!last) return null
   const ago = now.getTime() - new Date(last.givenAt).getTime()
   if (ago < 0 || ago >= RECENT_MINUTES * 60_000) return null
-  return last.recordedByName && last.recordedByName !== actorName ? last : null
+  return last.recordedByName && !last.mine ? last : null
 }
 
 /** The date and the hour a new registration starts with: now, in the device's own zone. */

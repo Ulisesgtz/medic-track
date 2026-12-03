@@ -121,31 +121,31 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 **Prueba independiente**: quickstart 5–8.
 
-- [ ] T016 [US2] Crear `backend/internal/consultation/asneeded.go` (+ `asneeded_test.go`) con `Repository.RecordGiven`, `UpdateGiven` y `DeleteGiven`, cada una en una transacción con `SELECT … FROM medications m JOIN consultations c … FOR UPDATE OF m`.
+- [X] T016 [US2] Crear `backend/internal/consultation/asneeded.go` (+ `asneeded_test.go`) con `Repository.RecordGiven`, `UpdateGiven` y `DeleteGiven`, cada una en una transacción con `SELECT … FROM medications m JOIN consultations c … FOR UPDATE OF m`.
   - Al registrar se revisa que el medicamento sea de esa consulta (si no, `ErrMedicationNotFound`), que sea `as_needed` (`ErrNotAsNeeded`), que la consulta no sea `record_only` (`ErrRecordOnly`), que no esté finalizado (`ErrMedicationEnded`, solo al registrar) y que haya < 500 tomas (`ErrGivenLimit`).
   - `given_at` no puede pasar de `r.now() + 2 min` (`ErrGivenFuture`) y su fecha local, con `utcOffsetMinutes` del cuerpo o `consultations.utc_offset_minutes`, no puede ser anterior a `consultations.consult_date` (`ErrGivenBeforeConsultation`).
   - La nota se recorta: vacía queda en nil y con más de 200 caracteres es un error.
   - Corregir y borrar: solo el autor o `Full` (la regla de `mayChange` de `illnesslog/repository_write.go`; si no, `ErrGivenForbidden`); se permiten con el medicamento finalizado; `updated_at` se pone a `now`.
 
   Las pruebas cubren cada regla, dos registros a la vez (se guardan los dos) y que un Cuidador corrige lo suyo pero no lo de otra persona.
-- [ ] T017 [US2] Crear `backend/internal/consultation/asneeded_handler.go` (+ test) con `RecordGiven` (201), `UpdateGiven` (200) y `DeleteGiven` (204).
+- [X] T017 [US2] Crear `backend/internal/consultation/asneeded_handler.go` (+ test) con `RecordGiven` (201), `UpdateGiven` (200) y `DeleteGiven` (204).
   - Mapear los errores según `contracts/api.md`: 400 con `details` (`givenAt: future|before_consultation`, `note: too_long`, `not_as_needed`, `record_only`), 409 `medication_ended`, 422 `given_limit_exceeded`, 403 y 404.
   - Escribir todo con `*httpx.Responder`; la nota y la hora solo viajan en el cuerpo.
   - Agregar las anotaciones de Swagger.
-- [ ] T018 [US2] Registrar en `backend/internal/server/router.go` las rutas `POST /consultations/{consultationId}/medications/{medicationId}/given`, `PATCH …/given/{givenId}` y `DELETE …/given/{givenId}` con `seesConsultation`.
+- [X] T018 [US2] Registrar en `backend/internal/server/router.go` las rutas `POST /consultations/{consultationId}/medications/{medicationId}/given`, `PATCH …/given/{givenId}` y `DELETE …/given/{givenId}` con `seesConsultation`.
   - Agregar sus filas a `routes()` de `router_test.go`: la dueña, un Tutor, un Cuidador y un Tutor de familia vencida llegan; un extraño recibe 403.
   - Confirmar que ninguna está en `AllowedWhilePending` ni bajo `/child-device`.
   - Regenerar Swagger (`go run github.com/swaggo/swag/cmd/swag init -g cmd/api/main.go -o internal/docs --pd`).
-- [ ] T019 [P] [US2] Crear `frontend/src/features/asNeeded/api.ts` y `hooks.ts` (+ tests).
+- [X] T019 [P] [US2] Crear `frontend/src/features/asNeeded/api.ts` y `hooks.ts` (+ tests).
   - `useRecordGiven`, `useUpdateGiven` y `useDeleteGiven` mandan `utcOffsetMinutes` del teléfono.
   - Tras escribir, invalidan `['consultation', id]` y `['as-needed', subjectKey]`.
   - Usan `networkMode: 'always'`; sin conexión, `OfflineError` muestra «Registrar una toma necesita conexión.».
-- [ ] T020 [US2] Crear `frontend/src/features/asNeeded/RecordGivenDialog.tsx` (+ test), con la hoja desde abajo en el teléfono y el diálogo en la web (patrón de `shared/ui/ConfirmDialog`).
+- [X] T020 [US2] Crear `frontend/src/features/asNeeded/RecordGivenDialog.tsx` (+ test), con la hoja desde abajo en el teléfono y el diálogo en la web (patrón de `shared/ui/ConfirmDialog`).
   - Campos: fecha nativa y `TimeField` (spec 036) con la hora de ahora por omisión, y la nota.
   - Con `recentByOther`, antes de guardar pregunta «Luis registró una toma a las 03:10. ¿Registrar otra?».
   - En modo «Corregir» agrega «Borrar toma» con confirmación neutral.
   - Los errores del servidor se muestran con los textos de `asNeededText`.
-- [ ] T021 [US2] Completar `AsNeededCard.tsx` con «Registrar toma» (botón secundario, solo si no está finalizado ni es «solo registro»), «Tomas registradas (N)» agrupadas por día (plegable si hay más de 5) y «Corregir» solo donde `canEdit`. Probarlo en los dos diseños.
+- [X] T021 [US2] Completar `AsNeededCard.tsx` con «Registrar toma» (botón secundario, solo si no está finalizado ni es «solo registro»), «Tomas registradas (N)» agrupadas por día (plegable si hay más de 5) y «Corregir» solo donde `canEdit`. Probarlo en los dos diseños.
 
 **Punto de control**: registrar y ver «Última: hoy HH:MM · por <nombre>» en el detalle; el Cuidador registra y no corrige lo ajeno.
 

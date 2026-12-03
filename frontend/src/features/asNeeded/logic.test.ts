@@ -6,7 +6,7 @@ const NOW = new Date(2026, 11, 3, 9, 30)
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m - 1, d, h, min).toISOString()
 
 function dose(givenAt: string, by: string | null = 'Luis', id = givenAt): GivenDose {
-  return { id, givenAt, note: null, recordedByName: by, canEdit: true, updatedAt: null }
+  return { id, givenAt, note: null, recordedByName: by, canEdit: true, mine: false, updatedAt: null }
 }
 
 describe('dayLabel / givenWhen / lastLine', () => {
@@ -50,16 +50,16 @@ describe('groupByDay', () => {
 describe('recentByOther', () => {
   it('returns the last dose when somebody else registered it less than 10 minutes ago', () => {
     const last = dose(at(2026, 12, 3, 9, 25), 'Luis')
-    expect(recentByOther({ last }, 'Ana', NOW)).toBe(last)
+    expect(recentByOther({ last }, NOW)).toBe(last)
   })
 
   it('is null for your own, for an older one, for none and for an anonymous one', () => {
-    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 25), 'Ana') }, 'Ana', NOW)).toBeNull()
-    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 20), 'Luis') }, 'Ana', NOW)).toBeNull()
-    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 45), 'Luis') }, 'Ana', NOW)).toBeNull()
-    expect(recentByOther({ last: null }, 'Ana', NOW)).toBeNull()
-    expect(recentByOther(null, 'Ana', NOW)).toBeNull()
-    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 25), null) }, 'Ana', NOW)).toBeNull()
+    expect(recentByOther({ last: { ...dose(at(2026, 12, 3, 9, 25), 'Luis'), mine: true } }, NOW)).toBeNull()
+    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 20), 'Luis') }, NOW)).toBeNull()
+    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 45), 'Luis') }, NOW)).toBeNull()
+    expect(recentByOther({ last: null }, NOW)).toBeNull()
+    expect(recentByOther(null, NOW)).toBeNull()
+    expect(recentByOther({ last: dose(at(2026, 12, 3, 9, 25), null) }, NOW)).toBeNull()
   })
 })
 

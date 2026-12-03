@@ -23,6 +23,7 @@ export const AS_NEEDED = {
   seeConsultation: 'Ver consulta',
   blockTitle: 'En caso de',
 
+  close: 'Cerrar',
   dialogTitle: 'Registrar toma',
   dialogEditTitle: 'Corregir toma',
   date: 'Fecha',

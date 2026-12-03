@@ -11,6 +11,8 @@ export interface GivenDose {
   recordedByName: string | null
   /** The viewer registered it, or can do everything. */
   canEdit: boolean
+  /** The viewer's own account registered it (like `takenBy.mine`): what the form compares, never the first name. */
+  mine: boolean
   updatedAt: string | null
 }
 
