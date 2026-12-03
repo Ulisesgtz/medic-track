@@ -391,3 +391,13 @@ func (s *Service) UpdateGiven(ctx context.Context, consultationID, medicationID,
 func (s *Service) DeleteGiven(ctx context.Context, consultationID, medicationID, givenID uuid.UUID, actor Actor) error {
 	return s.repo.DeleteGiven(ctx, consultationID, medicationID, givenID, actor)
 }
+
+// AsNeededForChild lists a child's «en caso de» medications in use (specs/095).
+func (s *Service) AsNeededForChild(ctx context.Context, childID uuid.UUID) ([]AsNeededItem, error) {
+	return s.repo.AsNeededForChild(ctx, childID)
+}
+
+// AsNeededForPerson lists a person's own «en caso de» medications in use (specs/095).
+func (s *Service) AsNeededForPerson(ctx context.Context, accountID uuid.UUID) ([]AsNeededItem, error) {
+	return s.repo.AsNeededForPerson(ctx, accountID)
+}

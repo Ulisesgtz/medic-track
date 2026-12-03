@@ -297,6 +297,58 @@
                 }
             }
         },
+        "/accounts/{accountId}/as-needed": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "GET /children/{childId}/as-needed for the person's own consultations (no child); never a child's.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "A person's own «en caso de» medications in use",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account UUID of the person",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AsNeededListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this person's consultations",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed account id",
+                        "schema": {
+                            "$ref": "#/definitions/AccountNotFoundResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/accounts/{accountId}/children": {
             "post": {
                 "security": [
@@ -3121,6 +3173,58 @@
                         "description": "Free plan",
                         "schema": {
                             "$ref": "#/definitions/AppointmentPlanLimitResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/children/{childId}/as-needed": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The medications of kind as_needed not yet ended, of the child's consultations that keep registrations (not\nrecord-only), with the last registered dose and how many there are. The most recently given first. The app\nonly lists what the family registered; it never says when the next one could be.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "A child's «en caso de» medications in use",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AsNeededListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this child",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed child id",
+                        "schema": {
+                            "$ref": "#/definitions/ChildNotFoundResponse"
                         }
                     }
                 }
@@ -8395,6 +8499,58 @@
                 "paidPlan": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "AsNeededItemResponse": {
+            "type": "object",
+            "properties": {
+                "consultationDate": {
+                    "type": "string",
+                    "example": "2026-11-28"
+                },
+                "consultationId": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000001"
+                },
+                "count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "doctorName": {
+                    "type": "string",
+                    "example": "Dra. Pérez"
+                },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "last": {
+                    "description": "Last is the most recent registered dose; null while none was registered.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    ]
+                },
+                "medicationId": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Motrin 5 ml"
+                }
+            }
+        },
+        "AsNeededListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AsNeededItemResponse"
+                    }
                 }
             }
         },

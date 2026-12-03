@@ -316,6 +316,8 @@ func NewRouter(d Deps) *chi.Mux {
 
 		r.With(seesChild).Get("/children/{childId}/consultations", d.Consultation.ListConsultations)
 		r.With(seesChild).Get("/children/{childId}/overview", d.Consultation.GetChildOverview)
+		// Specs/095: the «en caso de» block of a child (never under /child-device).
+		r.With(seesChild).Get("/children/{childId}/as-needed", d.Consultation.ListAsNeededForChild)
 		// Specs/031: the paid plan's history. Search is a POST so the typed text stays out of the address (and the logs).
 		r.With(seesChild).Post("/children/{childId}/consultations/search", d.Consultation.SearchConsultations)
 		r.With(seesChild).Get("/children/{childId}/history-options", d.Consultation.HistoryOptions)
@@ -338,6 +340,7 @@ func NewRouter(d Deps) *chi.Mux {
 		r.With(seesPerson).Get("/accounts/{accountId}/consultations", d.Consultation.ListOwnConsultations)
 		r.With(fullPerson).Post("/accounts/{accountId}/consultations", d.Consultation.CreateOwnConsultation)
 		r.With(seesPerson).Get("/accounts/{accountId}/overview", d.Consultation.GetOwnOverview)
+		r.With(seesPerson).Get("/accounts/{accountId}/as-needed", d.Consultation.ListAsNeededForPerson)
 		r.With(seesPerson).Get("/accounts/{accountId}/appointments", d.Appointment.ForPerson)
 		// Their history (specs/031) and its PDF (specs/050): a Tutor it is shared with searches; only the person exports.
 		r.With(seesPerson).Post("/accounts/{accountId}/consultations/search", d.Consultation.SearchOwnConsultations)

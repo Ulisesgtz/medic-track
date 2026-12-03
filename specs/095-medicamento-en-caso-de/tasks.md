@@ -157,13 +157,13 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 **Prueba independiente**: quickstart 9.
 
-- [ ] T022 [US3] En `backend/internal/consultation/asneeded.go`, agregar `Repository.AsNeededForChild(childID)` y `AsNeededForPerson(accountID)`.
+- [X] T022 [US3] En `backend/internal/consultation/asneeded.go`, agregar `Repository.AsNeededForChild(childID)` y `AsNeededForPerson(accountID)`.
   - Devuelven los `as_needed` con `ended_at IS NULL` de consultas no `record_only` de esa persona (las propias con `child_id IS NULL AND account_id = $1`).
   - Incluyen `consultationId`, `doctorName`, `consultationDate`, `name`, `indication`, `last` y `count`.
   - Orden: `last.given_at DESC NULLS LAST`, `consult_date DESC`, `created_at`, `id`.
 
   Probarlo, incluido que una consulta propia nunca aparece en el hijo.
-- [ ] T023 [US3] Agregar los handlers `ListAsNeededForChild`/`ListAsNeededForPerson` en `asneeded_handler.go` y las rutas `GET /children/{childId}/as-needed` (`seesChild`) y `GET /accounts/{accountId}/as-needed` (`seesPerson`) en `router.go`, con sus filas en `router_test.go`. Probar que el teléfono del hijo no las alcanza y regenerar Swagger.
+- [X] T023 [US3] Agregar los handlers `ListAsNeededForChild`/`ListAsNeededForPerson` en `asneeded_handler.go` y las rutas `GET /children/{childId}/as-needed` (`seesChild`) y `GET /accounts/{accountId}/as-needed` (`seesPerson`) en `router.go`, con sus filas en `router_test.go`. Probar que el teléfono del hijo no las alcanza y regenerar Swagger.
 - [ ] T024 [P] [US3] Crear `frontend/src/features/asNeeded/AsNeededBlock.tsx` (+ test) y el hook `useAsNeeded(subject)` (clave `['as-needed', subjectKey]`, refresco cada 60 s).
   - Cada fila lleva nombre, indicación, «Última», «Registrar toma» (abre `RecordGivenDialog`) y «Ver consulta».
   - Sin elementos, el bloque no se muestra.
@@ -201,7 +201,7 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 **Prueba independiente**: quickstart 10.
 
-- [ ] T029 [US5] En `backend/internal/consultation/repository.go` (`EndTreatment`), un `as_needed` sin terminar se finaliza siempre, aunque no tenga tomas (nunca `ErrNothingToEnd`), y si ya terminó responde idempotente.
+- [X] T029 [US5] En `backend/internal/consultation/repository.go` (`EndTreatment`), un `as_needed` sin terminar se finaliza siempre, aunque no tenga tomas (nunca `ErrNothingToEnd`), y si ya terminó responde idempotente.
   - Probar que después `RecordGiven` responde 409 `medication_ended`, mientras corregir y borrar siguen permitidos.
   - Probar que deja de aparecer en `AsNeededForChild`.
 - [ ] T030 [US5] En `AsNeededCard.tsx`, para Full, agregar «Ya no se usa» con la confirmación neutral e irreversible de `EndTreatmentDialog` y sus textos propios.

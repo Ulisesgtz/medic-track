@@ -750,15 +750,16 @@ func (r *Repository) unchangedDose(ctx context.Context, consultationID, id uuid.
 // EndTreatment ends a medication early (specs/016): it records when, once. No dose is touched — the ones that had
 // not come yet turn "canceled" when read. Idempotent: ending it again keeps the first moment and gives the same
 // result. ErrMedicationNotFound if it doesn't exist or isn't of this consultation; ErrNothingToEnd if it has no doses
-// left ahead and wasn't ended.
+// left ahead and wasn't ended (an as-needed medication always ends: specs/095).
 func (r *Repository) EndTreatment(ctx context.Context, consultationID, medicationID uuid.UUID) (*Medication, error) {
 	now := r.now() // one reading: the doses counted ahead are the ones canceled by the moment stored
 	var endedAt *time.Time
 	var ahead int
+	var kind string
 	err := r.pool.QueryRow(ctx, `
-		SELECT m.ended_at, (SELECT count(*) FROM doses d WHERE d.medication_id = m.id AND d.scheduled_at > $3)
+		SELECT m.ended_at, (SELECT count(*) FROM doses d WHERE d.medication_id = m.id AND d.scheduled_at > $3), m.kind
 		FROM medications m WHERE m.id = $1 AND m.consultation_id = $2
-	`, medicationID, consultationID, now).Scan(&endedAt, &ahead)
+	`, medicationID, consultationID, now).Scan(&endedAt, &ahead, &kind)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrMedicationNotFound
@@ -766,7 +767,8 @@ func (r *Repository) EndTreatment(ctx context.Context, consultationID, medicatio
 		return nil, fmt.Errorf("reading medication: %w", err)
 	}
 	if endedAt == nil {
-		if ahead == 0 {
+		// An as-needed medication has no doses ahead to wait for: «Ya no se usa» always ends it (specs/095).
+		if ahead == 0 && kind != KindAsNeeded {
 			return nil, ErrNothingToEnd
 		}
 		if _, err := r.pool.Exec(ctx, `
