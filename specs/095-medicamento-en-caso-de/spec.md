@@ -144,7 +144,7 @@ Pasó la enfermedad. La mamá abre el Motrin y toca «Ya no se usa» (el «Final
 **Registrar tomas**
 
 - **FR-007**: Quien puede marcar tomas de esa consulta (nivel Mark: la dueña, un Tutor, un Cuidador; en lo propio, la dueña y los Tutores que lo ven compartido) DEBE poder registrar una toma de un medicamento «en caso de» no finalizado, con fecha y hora (por omisión, ahora; editable) y una nota opcional de hasta 200 caracteres.
-- **FR-008**: La hora de una toma registrada NO DEBE ser futura ni anterior al día de la consulta.
+- **FR-008**: La hora de una toma registrada NO DEBE ser futura ni anterior al día de la consulta. Se acepta una tolerancia de reloj de 2 minutos hacia el futuro (`givenClockSlack`) por la diferencia entre el reloj del teléfono y el del servidor.
 - **FR-009**: Cada toma registrada DEBE guardar quién la registró y mostrarse con su nombre de pila («por Ana»).
 - **FR-010**: El autor de una toma registrada DEBE poder corregir su hora y su nota o borrarla; quien puede todo (la dueña, un Tutor de familia de pago) DEBE poder hacerlo con cualquiera; nadie más.
 - **FR-011**: Si otra persona registró una toma del mismo medicamento menos de 10 minutos antes, la app DEBE pedir confirmación con palabras neutras antes de guardar.

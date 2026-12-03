@@ -20,7 +20,7 @@
 | 9 | Detalle del hijo y `/yo` | Bloque «En caso de» después de «Hoy»; registrar desde ahí aparece en la consulta | US3 |
 | 10 | «Ya no se usa» sin tomas | 200; ya no ofrece registrar; sale del bloque | US5 |
 | 11 | Editar la consulta: corregir la indicación; intentar cambiar el tipo; quitar el Motrin con tomas | Indicación corregida; tipo deshabilitado (400 `kind_change` por API); 409 `medication_has_marks` | FR-003 |
-| 12 | OCR con «MOTRIN SUSP. 5 ML EN CASO DE FIEBRE» y «PARACETAMOL C/8 HRS SI HAY DOLOR» | Ambos propuestos «En caso de» con su indicación; sin frecuencia ni duración | US4, SC-005 |
+| 12 | OCR con «MOTRIN SUSP. 5 ML EN CASO DE FIEBRE» y «PARACETAMOL C/8 HRS SI HAY DOLOR» | Ambos propuestos «En caso de» con su indicación (la segunda conserva «C/8 HRS SI HAY DOLOR» como texto); sin frecuencia ni duración | US4, SC-005 |
 | 13 | PDF del historial y «Descargar todos mis datos» | Medicamento con «En caso de», indicación y sus tomas; CSV `tomas_en_caso_de` | FR-020, FR-021 |
 | 14 | Modo avión en la app instalada | Se ven el bloque y el detalle; «Registrar toma» dice que necesita conexión | FR-023 |
 | 15 | Prueba de redacción | Pasa: ninguna frase de intervalo, máximo ni consejo | FR-006, SC-006 |
