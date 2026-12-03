@@ -19,7 +19,7 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 ## Fase 1: Configuración
 
-- [ ] T001 Crear `backend/migrations/0044_as_needed_medications.sql` (cabecera `-- specs/095: …`, **sin `BEGIN;`/`COMMIT;`**, aditiva), exactamente como `data-model.md`:
+- [X] T001 Crear `backend/migrations/0044_as_needed_medications.sql` (cabecera `-- specs/095: …`, **sin `BEGIN;`/`COMMIT;`**, aditiva), exactamente como `data-model.md`:
   - en `medications`: `ADD COLUMN kind TEXT NOT NULL DEFAULT 'scheduled'` con CHECK `kind IN ('scheduled','as_needed')`, `ADD COLUMN indication TEXT NULL`, `ALTER COLUMN frequency_hours DROP NOT NULL`, `ALTER COLUMN duration_days DROP NOT NULL` y el CHECK `medications_kind_shape` (`scheduled` ⇒ frecuencia y duración presentes e indicación nula; `as_needed` ⇒ frecuencia, duración y `start_time` nulos e indicación con `char_length` 1–200);
   - la tabla `as_needed_doses`: `id UUID PK DEFAULT gen_random_uuid()`, `medication_id UUID NOT NULL REFERENCES medications(id)` sin cascada, `given_at TIMESTAMPTZ NOT NULL`, `note TEXT NULL CHECK (note IS NULL OR char_length(note) BETWEEN 1 AND 200)`, `recorded_by_account_id UUID NULL REFERENCES accounts(id)`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NULL`;
   - el índice `as_needed_doses_medication_given (medication_id, given_at DESC, id)`.
@@ -30,33 +30,33 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 ## Fase 2: Fundamental (bloquea todas las historias)
 
-- [ ] T002 [P] En `backend/internal/consultation/model.go` agregar:
+- [X] T002 [P] En `backend/internal/consultation/model.go` agregar:
   - en `Medication`: `Kind string` (constantes `KindScheduled = "scheduled"` y `KindAsNeeded = "as_needed"`), `Indication *string` y `AsNeeded *AsNeededInfo`;
   - los tipos `AsNeededInfo{Count int, Last *GivenDose, Doses []GivenDose}` y `GivenDose{ID, GivenAt, Note *string, RecordedBy *uuid.UUID, RecordedByName *string, UpdatedAt *time.Time}`;
   - la constante `MaxGivenPerMedication = 500`.
 
   En `errors.go` agregar `ErrNotAsNeeded`, `ErrNotScheduled`, `ErrMedicationEnded`, `ErrRecordOnly`, `ErrGivenNotFound`, `ErrGivenForbidden`, `ErrGivenLimit`, `ErrKindChange`, `ErrGivenFuture` y `ErrGivenBeforeConsultation`. `FrequencyHours` y `DurationDays` siguen siendo `int` (research R4).
-- [ ] T003 En `backend/internal/consultation/repository.go`, al leer los medicamentos (`getByID` y las lecturas que hacen `SELECT … FROM medications`, incluido `export_batch.go`):
+- [X] T003 En `backend/internal/consultation/repository.go`, al leer los medicamentos (`getByID` y las lecturas que hacen `SELECT … FROM medications`, incluido `export_batch.go`):
   - leer `kind`, `indication` y `coalesce(frequency_hours,0)`/`coalesce(duration_days,0)`;
   - para los `as_needed`, cargar sus `as_needed_doses` con el nombre de pila del autor, en orden `given_at DESC, id`, y llenar `AsNeeded` (en el lote, con una sola consulta extra para todos los medicamentos).
 
   Prueba en `asneeded_test.go`: una fila `as_needed` insertada con SQL se lee con `FrequencyHours = 0` y sin tomas programadas.
-- [ ] T004 En `backend/internal/consultation/handler.go` (`medicationResponse`/`toMedicationResponse`) agregar a la respuesta `kind`, `indication` y `asNeeded {count, last, doses}`, con `frequencyHours`/`durationDays` en `null` cuando el tipo es `as_needed`, y el objeto `GivenDose` de `contracts/api.md`:
+- [X] T004 En `backend/internal/consultation/handler.go` (`medicationResponse`/`toMedicationResponse`) agregar a la respuesta `kind`, `indication` y `asNeeded {count, last, doses}`, con `frequencyHours`/`durationDays` en `null` cuando el tipo es `as_needed`, y el objeto `GivenDose` de `contracts/api.md`:
   - `recordedByName` es el nombre de pila;
   - `canEdit` es verdadero para el autor o un actor `Full` (lo da `access.FromContext`).
 
   Agregar las pruebas del JSON.
-- [ ] T005 [P] Crear `frontend/src/features/asNeeded/types.ts` (`GivenDose`, `AsNeededInfo`, `AsNeededItem` del bloque) y ampliar `frontend/src/features/consultations/types.ts`:
+- [X] T005 [P] Crear `frontend/src/features/asNeeded/types.ts` (`GivenDose`, `AsNeededInfo`, `AsNeededItem` del bloque) y ampliar `frontend/src/features/consultations/types.ts`:
   - `Medication.kind: 'scheduled' | 'as_needed'`;
   - `indication: string | null`;
   - `frequencyHours: number | null` y `durationDays: number | null`;
   - `asNeeded: AsNeededInfo | null`.
 
   Corregir los usos que asumían `number` sin cambiar su comportamiento para `scheduled`.
-- [ ] T006 [P] Crear `frontend/src/features/asNeeded/asNeededText.ts` con todos los textos de `contracts/ui.md`: «En caso de», «Con horario», «Indicación», la ayuda, «Última: hoy 03:10 · por Luis», «Aún no hay tomas registradas.», «Registrar toma», «Ya no se usa desde el 9 dic · 4 tomas registradas», «Luis registró una toma a las 03:10. ¿Registrar otra?», «Registrar una toma necesita conexión.» y los errores.
+- [X] T006 [P] Crear `frontend/src/features/asNeeded/asNeededText.ts` con todos los textos de `contracts/ui.md`: «En caso de», «Con horario», «Indicación», la ayuda, «Última: hoy 03:10 · por Luis», «Aún no hay tomas registradas.», «Registrar toma», «Ya no se usa desde el 9 dic · 4 tomas registradas», «Luis registró una toma a las 03:10. ¿Registrar otra?», «Registrar una toma necesita conexión.» y los errores.
 
   Crear también `asNeededText.test.ts`, una prueba de redacción que prohíbe «próxima», «siguiente toma», «ya puedes», «puedes dar», «máximo», «faltan», «demasiado» y «alerta»; se copia de `features/illnessLog/illnessLogText.test.ts`.
-- [ ] T007 [P] Crear `frontend/src/features/asNeeded/logic.ts` (+ test), con funciones puras:
+- [X] T007 [P] Crear `frontend/src/features/asNeeded/logic.ts` (+ test), con funciones puras:
   - `lastLine(info, now)`, que devuelve «hoy/ayer/1 dic HH:MM · por X»;
   - `groupByDay(doses, now)`, con los grupos «Hoy», «Ayer» y «1 dic»;
   - `recentByOther(info, actorAccountId, now)`, que devuelve la toma de otra persona registrada hace < 10 min o null;
@@ -72,21 +72,21 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 **Prueba independiente**: quickstart 1–4 y 11.
 
-- [ ] T008 [US1] En `backend/internal/consultation/service.go` (`validateCreateConsultationInput`) y `handler.go` (`createMedicationRequest` con `kind` e `indication`), validar por tipo:
+- [X] T008 [US1] En `backend/internal/consultation/service.go` (`validateCreateConsultationInput`) y `handler.go` (`createMedicationRequest` con `kind` e `indication`), validar por tipo:
   - sin `kind` se toma `scheduled` (lo de hoy);
   - con `as_needed` se exige una `indication` de 1–200 caracteres ya recortada (`indication: required | too_long`) y se descartan frecuencia, duración y `startTime`;
   - un `kind` desconocido da `kind: invalid`.
 
   Pruebas en `service_test.go`.
-- [ ] T009 [US1] En `backend/internal/consultation/repository.go` (`insert`), insertar `kind` e `indication` (con frecuencia y duración NULL en `as_needed`) y no llamar a `generateDoseSchedule` para un `as_needed`. Vale para la consulta de un hijo y para la propia (`CreateOwn`).
+- [X] T009 [US1] En `backend/internal/consultation/repository.go` (`insert`), insertar `kind` e `indication` (con frecuencia y duración NULL en `as_needed`) y no llamar a `generateDoseSchedule` para un `as_needed`. Vale para la consulta de un hijo y para la propia (`CreateOwn`).
 
   Agregar pruebas en `asneeded_test.go` que fijen lo siguiente:
   - el `as_needed` no tiene filas en `doses`;
   - `checkPlan` permite a una cuenta gratuita con un tratamiento activo guardar una consulta solo con `as_needed` (FR-025);
   - `GetOverview` no lo cuenta como activo ni en «Tomas de hoy»;
   - una consulta «solo registro» lo admite.
-- [ ] T010 [US1] Agregar pruebas en `backend/internal/reminder/` (p. ej. `asneeded_test.go`) que demuestren que una consulta con solo un `as_needed` no genera candidatos en `ClaimDueDoses` ni en `ClaimDueChildDevices` (SC-002).
-- [ ] T011 [US1] En `backend/internal/consultation/edit.go` / `edit_handler.go` (`checkMedications`, `updateMedicationRequest`), para la edición:
+- [X] T010 [US1] Agregar pruebas en `backend/internal/reminder/` (p. ej. `asneeded_test.go`) que demuestren que una consulta con solo un `as_needed` no genera candidatos en `ClaimDueDoses` ni en `ClaimDueChildDevices` (SC-002).
+- [X] T011 [US1] En `backend/internal/consultation/edit.go` / `edit_handler.go` (`checkMedications`, `updateMedicationRequest`), para la edición:
   - un medicamento existente que llega con otro `kind` responde 400 `kind_change`;
   - la indicación de un `as_needed` se corrige;
   - un medicamento nuevo `as_needed` se inserta sin tomas;
@@ -94,8 +94,8 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
   - un `as_needed` nunca pasa por `reschedule`.
 
   Pruebas en `edit_test.go`.
-- [ ] T012 [US1] En `backend/internal/consultation/repository.go` (`ExtendTreatment`) y `handler.go`, un `as_needed` responde 400 `details: not_scheduled`. Agregar la prueba.
-- [ ] T013 [P] [US1] En `frontend/src/features/consultations/MedicationFieldset.tsx` y `ConsultationForm.tsx`:
+- [X] T012 [US1] En `backend/internal/consultation/repository.go` (`ExtendTreatment`) y `handler.go`, un `as_needed` responde 400 `details: not_scheduled`. Agregar la prueba.
+- [X] T013 [P] [US1] En `frontend/src/features/consultations/MedicationFieldset.tsx` y `ConsultationForm.tsx`:
   - agregar el segmentado «Con horario | En caso de» con `shared/ui/selection.ts`;
   - con «En caso de», ocultar y vaciar frecuencia, duración y primera toma y mostrar «Indicación» (textarea, contador desde 160/200, error «Escribe cuándo se da, como lo indicó el médico.»);
   - al volver a «Con horario», descartar la indicación;
@@ -103,13 +103,13 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
   - al editar, deshabilitar el segmentado de un medicamento guardado y mostrar la ayuda «El tipo no se cambia una vez guardado.».
 
   Pruebas en los `.test.tsx` existentes, en los dos diseños.
-- [ ] T014 [P] [US1] Crear `frontend/src/features/asNeeded/AsNeededCard.tsx` (+ test), la versión de solo lectura de esta historia:
+- [X] T014 [P] [US1] Crear `frontend/src/features/asNeeded/AsNeededCard.tsx` (+ test), la versión de solo lectura de esta historia:
   - nombre, etiqueta neutra «En caso de» (el estilo de `RecordOnlyBadge`) e indicación;
   - «Aún no hay tomas registradas.» o «Última: …»;
   - sin calendario, barra, «Recorrer» ni «Finalizar tratamiento».
 
   En `ConsultationDetailPage.tsx` (y en la tarjeta de medicamentos del detalle) usar `AsNeededCard` cuando `kind === 'as_needed'`, y en «solo registro» mostrar solo el nombre, la etiqueta y la indicación.
-- [ ] T015 [US1] En `frontend/src/features/consultations/TreatmentCalendar.tsx` (y donde se asigna `--color-med-N` y el número), calcular el índice y el color **solo con los medicamentos `scheduled`**, para que un «en caso de» intercalado no mueva el color de los demás. Agregar la prueba.
+- [X] T015 [US1] En `frontend/src/features/consultations/TreatmentCalendar.tsx` (y donde se asigna `--color-med-N` y el número), calcular el índice y el color **solo con los medicamentos `scheduled`**, para que un «en caso de» intercalado no mueva el color de los demás. Agregar la prueba.
 
 **Punto de control**: se guarda y se ve un Motrin «en caso de»; amoxicilina sigue igual; sin avisos ni «Tratamiento activo».
 

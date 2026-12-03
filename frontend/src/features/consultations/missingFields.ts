@@ -1,8 +1,9 @@
 import type { FieldErrors } from 'react-hook-form'
 import type { ConsultationFormValues } from './ConsultationForm'
 
-const MEDICATION_FIELDS: { key: 'name' | 'frequencyHours' | 'durationDays' | 'startTime'; label: string }[] = [
+const MEDICATION_FIELDS: { key: 'name' | 'indication' | 'frequencyHours' | 'durationDays' | 'startTime'; label: string }[] = [
   { key: 'name', label: 'el nombre del medicamento' },
+  { key: 'indication', label: 'cuándo se da' },
   { key: 'frequencyHours', label: 'cada cuántas horas' },
   { key: 'durationDays', label: 'cuántos días' },
   { key: 'startTime', label: 'la hora de la primera toma' },

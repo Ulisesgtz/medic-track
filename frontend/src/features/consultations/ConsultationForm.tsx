@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchSymptoms, type Symptom } from '../../shared/catalog/api'
 import { SYMPTOMS_QUERY_KEY } from '../../shared/catalog/useCatalog'
 import { MedicationFieldset } from './MedicationFieldset'
-import { parsePositiveInt } from './parsePositiveInt'
+
 import { useOcrSuggestion } from './useOcrSuggestion'
 import { extractMedications, extractPrescriptionHints } from './prescriptionText'
 import { AppointmentFields } from '../appointments/AppointmentFields'
@@ -28,7 +28,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { EDIT_TEXT } from './editText'
-import { hasScheduleChange, toUpdatePayload, type MedicationFlags } from './editValues'
+import { hasScheduleChange, toMedicationPayload, toUpdatePayload, type MedicationFlags } from './editValues'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { missingFieldsText } from './missingFields'
 import { SymptomPicker } from './SymptomPicker'
@@ -38,6 +38,10 @@ export interface MedicationFormValues {
   /** The saved medication this row edits (specs/051); absent for a new one. */
   medicationId?: string
   name: string
+  /** Specs/095: with a schedule (the default) or «en caso de», which has an indication and no schedule. */
+  kind: 'scheduled' | 'as_needed'
+  /** What the doctor said, as the parent wrote it; only an «en caso de» medication has one. */
+  indication: string
   frequencyHours: string
   durationDays: string
   startTime: string
@@ -57,6 +61,8 @@ export interface ConsultationFormValues {
 
 const emptyMedication: MedicationFormValues = {
   name: '',
+  kind: 'scheduled',
+  indication: '',
   frequencyHours: '',
   durationDays: '',
   startTime: '',
@@ -177,6 +183,18 @@ export function ConsultationForm({
   const [apptErrors, setApptErrors] = useState<AppointmentErrors>({})
   const apptTouched = hasAppointment(appt) || appt.note !== '' || JSON.stringify(appt.notices) !== JSON.stringify(emptyAppointmentValues().notices)
   const recordOnly = useWatch({ control, name: 'recordOnly' })
+  const watchedMedications = useWatch({ control, name: 'medications' })
+  // Specs/095: changing the kind empties what the other kind uses, so nothing stale is sent or kept.
+  function changeKind(index: number, kind: 'scheduled' | 'as_needed') {
+    setValue(`medications.${index}.kind`, kind, { shouldDirty: true })
+    if (kind === 'as_needed') {
+      setValue(`medications.${index}.frequencyHours`, '')
+      setValue(`medications.${index}.durationDays`, '')
+      setValue(`medications.${index}.startTime`, '')
+    } else {
+      setValue(`medications.${index}.indication`, '')
+    }
+  }
 
   // A typed field or a chosen photo (which OCR may have autofilled from) is worth a confirmation.
   const dirty = isDirty || photoFile !== null || apptTouched
@@ -202,13 +220,7 @@ export function ConsultationForm({
         notes: values.notes,
         symptomCodes: values.symptomCodes,
         recordOnly: values.recordOnly,
-        medications: values.medications.map((m) => ({
-          name: m.name,
-          frequencyHours: parsePositiveInt(m.frequencyHours) ?? 0,
-          durationDays: parsePositiveInt(m.durationDays) ?? 0,
-          // A record-only consultation has no schedule (specs/024): no start time is sent, even if one was typed.
-          startTime: values.recordOnly ? null : m.startTime,
-        })),
+        medications: values.medications.map(toMedicationPayload(values.recordOnly)),
         // Start times are read in the parent's own time zone (their offset on the consult date).
         utcOffsetMinutes: -new Date(`${values.consultDate}T00:00:00`).getTimezoneOffset(),
       }
@@ -598,6 +610,10 @@ export function ConsultationForm({
           suggested={suggested}
           variant={variant}
           recordOnly={recordOnly}
+          kind={watchedMedications?.[index]?.kind ?? 'scheduled'}
+          onKindChange={(kind) => changeKind(index, kind)}
+          kindLocked={edit !== undefined && field.medicationId !== undefined}
+          indicationValue={watchedMedications?.[index]?.indication ?? ''}
           ended={edit !== undefined && field.medicationId !== undefined && edit.flags[field.medicationId]?.ended === true}
         />
       ))}

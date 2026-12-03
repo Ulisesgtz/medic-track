@@ -1,5 +1,5 @@
-import type { UpdateConsultationPayload } from './api'
-import type { ConsultationFormValues } from './ConsultationForm'
+import type { CreateMedicationPayload, UpdateConsultationPayload } from './api'
+import type { ConsultationFormValues, MedicationFormValues } from './ConsultationForm'
 import { parsePositiveInt } from './parsePositiveInt'
 import type { ConsultationDetail } from './types'
 
@@ -29,8 +29,10 @@ export function valuesOfDetail(detail: ConsultationDetail): ConsultationFormValu
     medications: detail.medications.map((m) => ({
       medicationId: m.id,
       name: m.name,
-      frequencyHours: String(m.frequencyHours),
-      durationDays: String(m.durationDays),
+      kind: m.kind === 'as_needed' ? 'as_needed' : 'scheduled',
+      indication: m.indication ?? '',
+      frequencyHours: m.frequencyHours === null ? '' : String(m.frequencyHours),
+      durationDays: m.durationDays === null ? '' : String(m.durationDays),
       startTime: m.startTime ?? '',
     })),
   }
@@ -63,12 +65,28 @@ export function hasScheduleChange(
   if (kept.length > 0 && initial.consultDate !== current.consultDate) return true
   return kept.some((m) => {
     const before = saved.get(m.medicationId)!
+    // An «en caso de» medication has no schedule to move (specs/095).
+    if (before.kind === 'as_needed') return false
     return (
       parsePositiveInt(m.frequencyHours) !== parsePositiveInt(before.frequencyHours) ||
       parsePositiveInt(m.durationDays) !== parsePositiveInt(before.durationDays) ||
       m.startTime !== before.startTime
     )
   })
+}
+
+/** One medication as the request says it: an «en caso de» one has its indication and no schedule (specs/095). */
+export function toMedicationPayload(recordOnly: boolean) {
+  return (m: MedicationFormValues): CreateMedicationPayload =>
+    m.kind === 'as_needed'
+      ? { name: m.name, kind: 'as_needed', indication: m.indication.trim() }
+      : {
+          name: m.name,
+          frequencyHours: parsePositiveInt(m.frequencyHours) ?? 0,
+          durationDays: parsePositiveInt(m.durationDays) ?? 0,
+          // A record-only consultation has no schedule (specs/024): no start time is sent, even if one was typed.
+          startTime: recordOnly ? null : m.startTime,
+        }
 }
 
 export function toUpdatePayload(values: ConsultationFormValues, version: string, photoBase64?: string): UpdateConsultationPayload {
@@ -81,10 +99,7 @@ export function toUpdatePayload(values: ConsultationFormValues, version: string,
     symptomCodes: values.symptomCodes,
     medications: values.medications.map((m) => ({
       ...(m.medicationId ? { id: m.medicationId } : {}),
-      name: m.name,
-      frequencyHours: parsePositiveInt(m.frequencyHours) ?? 0,
-      durationDays: parsePositiveInt(m.durationDays) ?? 0,
-      startTime: values.recordOnly ? null : m.startTime,
+      ...toMedicationPayload(values.recordOnly)(m),
     })),
     // As when creating: the start times are read in the parent's own time zone on the consultation's date.
     utcOffsetMinutes: -new Date(`${values.consultDate}T00:00:00`).getTimezoneOffset(),

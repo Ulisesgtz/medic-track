@@ -210,6 +210,8 @@ export function ConsultationDetailPage() {
   // specs/019 and 023: one calendar for the whole consultation; the day it chooses is the one every medication card shows.
   const todayKey = dayKey(today.from)
   const meds = numbered(consultation.medications)
+  // An «en caso de» medication takes no number (specs/095): its card is drawn without one.
+  const numberOf = new Map(meds.map((m) => [m.medication.id, m.number]))
   const selectedDay =
     (picked?.consultationId === consultation.id ? picked.day : null) ??
     initialDay(meds, todayKey) ??
@@ -289,12 +291,12 @@ export function ConsultationDetailPage() {
       {!recordOnly && selectedDay && (
         <h3 className={`mt-1 font-black text-ink ${isDesktop ? 'text-[19px]' : 'text-[18px]'}`}>{dayTitle(isToday, longDay(selectedDay))}</h3>
       )}
-      {meds.map(({ number, medication }) => (
+      {consultation.medications.map((medication) => (
         <MedicationCard
           key={medication.id}
           consultationId={consultation.id}
           medication={medication}
-          number={number}
+          number={numberOf.get(medication.id) ?? 0}
           variant={variant}
           day={selectedDay}
           today={todayKey}

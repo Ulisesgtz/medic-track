@@ -29,7 +29,7 @@ describe('valuesOfDetail and flagsOf', () => {
   it('the saved consultation as the form values, with each medication id', () => {
     expect(valuesOfDetail(detail())).toEqual({
       doctorName: 'Dra. López', consultDate: '2026-10-18', notes: 'Fiebre', symptomCodes: ['fever'], recordOnly: false,
-      medications: [{ medicationId: 'm1', name: 'Amoxicilina', frequencyHours: '8', durationDays: '7', startTime: '08:00' }],
+      medications: [{ medicationId: 'm1', name: 'Amoxicilina', kind: 'scheduled', indication: '', frequencyHours: '8', durationDays: '7', startTime: '08:00' }],
     })
     expect(valuesOfDetail(detail({ recordOnly: true, medications: [med({ startTime: null })] })).medications[0].startTime).toBe('')
   })
@@ -53,7 +53,7 @@ describe('hasScheduleChange', () => {
     expect(hasScheduleChange(initial, { ...initial, medications: [{ ...initial.medications[0], name: 'Otra' }] })).toBe(false)
     expect(hasScheduleChange(initial, {
       ...initial,
-      medications: [...initial.medications, { name: 'Jarabe', frequencyHours: '12', durationDays: '5', startTime: '09:00' }],
+      medications: [...initial.medications, { name: 'Jarabe', kind: 'scheduled' as const, indication: '', frequencyHours: '12', durationDays: '5', startTime: '09:00' }],
     })).toBe(false)
     expect(hasScheduleChange(initial, { ...initial, medications: [{ ...initial.medications[0], frequencyHours: 'c/8 h' }] })).toBe(false)
   })
@@ -75,7 +75,7 @@ describe('hasScheduleChange', () => {
     expect(hasScheduleChange(record, { ...record, consultDate: '2026-10-01' })).toBe(false)
     expect(hasScheduleChange(initial, {
       ...initial, consultDate: '2026-10-17',
-      medications: [{ name: 'Jarabe', frequencyHours: '12', durationDays: '5', startTime: '09:00' }],
+      medications: [{ name: 'Jarabe', kind: 'scheduled' as const, indication: '', frequencyHours: '12', durationDays: '5', startTime: '09:00' }],
     })).toBe(false)
   })
 })
@@ -83,7 +83,7 @@ describe('hasScheduleChange', () => {
 describe('toUpdatePayload', () => {
   it('sends the whole consultation, the ids of the saved medications and the version', () => {
     const values = valuesOfDetail(detail())
-    values.medications.push({ name: 'Jarabe', frequencyHours: 'c/12 h', durationDays: '5 días', startTime: '09:00' })
+    values.medications.push({ name: 'Jarabe', kind: 'scheduled' as const, indication: '', frequencyHours: 'c/12 h', durationDays: '5 días', startTime: '09:00' })
     const payload = toUpdatePayload(values, 'v1', 'abc')
     expect(payload).toMatchObject({
       expectedVersion: 'v1', doctorName: 'Dra. López', consultDate: '2026-10-18', photoBase64: 'abc', notes: 'Fiebre', symptomCodes: ['fever'],
@@ -102,5 +102,30 @@ describe('toUpdatePayload', () => {
     const payload = toUpdatePayload(values, 'v1')
     expect(payload.medications[0]).toMatchObject({ startTime: null, frequencyHours: 0 })
     expect(payload.photoBase64).toBeUndefined()
+  })
+})
+
+describe('a medication «en caso de» in the edit (specs/095)', () => {
+  const needed = (over: Partial<Medication> = {}) =>
+    med({ id: 'n1', name: 'Motrin', kind: 'as_needed', indication: 'en caso de fiebre', frequencyHours: null, durationDays: null, startTime: null, ...over })
+
+  it('the values carry its kind and indication, with no schedule', () => {
+    const [m] = valuesOfDetail(detail({ medications: [needed()] })).medications
+
+    expect(m).toMatchObject({ medicationId: 'n1', kind: 'as_needed', indication: 'en caso de fiebre', frequencyHours: '', durationDays: '', startTime: '' })
+  })
+
+  it('it never counts as a schedule change', () => {
+    const initial = valuesOfDetail(detail({ medications: [needed()] }))
+    const changed = { ...initial, medications: [{ ...initial.medications[0], frequencyHours: '6', indication: 'si hay dolor' }] }
+
+    expect(hasScheduleChange(initial, changed)).toBe(false)
+  })
+
+  it('sends the indication and no schedule', () => {
+    const values = valuesOfDetail(detail({ medications: [needed()] }))
+    values.medications[0].indication = '  si hay dolor '
+
+    expect(toUpdatePayload(values, 'v1', '').medications[0]).toEqual({ id: 'n1', name: 'Motrin', kind: 'as_needed', indication: 'si hay dolor' })
   })
 })

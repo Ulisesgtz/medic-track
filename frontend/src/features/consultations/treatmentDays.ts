@@ -64,8 +64,15 @@ export interface NumberedMedication {
   dayDoses: Map<string, Dose[]>
 }
 
+/**
+ * The medications with a schedule, numbered by their place among themselves (the number and the color of the calendar).
+ * An «en caso de» medication (specs/095) has no doses and no place in the calendar: it takes no number, so the others keep
+ * theirs 1, 2, 3 without a gap.
+ */
 export const numbered = (medications: Medication[]): NumberedMedication[] =>
-  medications.map((medication, i) => {
+  medications
+    .filter((medication) => medication.kind !== 'as_needed')
+    .map((medication, i) => {
     const days = medicationDays(medication)
     const dayDoses = new Map<string, Dose[]>()
     for (const dose of medication.doses) {

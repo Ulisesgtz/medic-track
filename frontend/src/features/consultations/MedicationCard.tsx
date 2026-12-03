@@ -13,6 +13,7 @@ import { useEndTreatment } from './useEndTreatment'
 import { useExtendTreatment } from './useExtendTreatment'
 import { medicationProgress } from './progress'
 import type { Medication } from './types'
+import { AsNeededCard } from '../asNeeded/AsNeededCard'
 
 interface MedicationCardProps {
   consultationId: string
@@ -54,7 +55,15 @@ function HistoryLine({ children }: { children: string }) {
  * its toggle; then its history (extended, ended) as grey lines and «Finalizar» / «Recorrer» with outline, only for who can and
  * only when they apply. Progress and the end/extend state always count the whole medication.
  */
-export function MedicationCard({ consultationId, medication, number, variant, day, today, recordOnly = false, canManage = true, cabinet }: MedicationCardProps) {
+export function MedicationCard(props: MedicationCardProps) {
+  // Specs/095: an «en caso de» medication has no schedule, doses or number: its own card (a branch before any hook).
+  if (props.medication.kind === 'as_needed') {
+    return <AsNeededCard consultationId={props.consultationId} medication={props.medication} variant={props.variant} recordOnly={props.recordOnly} cabinet={props.cabinet} />
+  }
+  return <ScheduledMedicationCard {...props} />
+}
+
+function ScheduledMedicationCard({ consultationId, medication, number, variant, day, today, recordOnly = false, canManage = true, cabinet }: MedicationCardProps) {
   const desktop = variant === 'desktop'
   const doses = day ? dosesOfDay(medication, day) : []
 
@@ -109,7 +118,7 @@ export function MedicationCard({ consultationId, medication, number, variant, da
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className={`font-extrabold text-ink [overflow-wrap:anywhere] ${desktop ? 'text-[18px]' : 'text-[17px]'}`}>{medication.name}</h3>
-          <p className="text-[14px] text-body">{scheduleLine(medication.frequencyHours, medication.durationDays, recordOnly ? null : medication.startTime)}</p>
+          <p className="text-[14px] text-body">{scheduleLine(medication.frequencyHours ?? 0, medication.durationDays ?? 0, recordOnly ? null : medication.startTime)}</p>
           {cabinet && !desktop && <AddToCabinetLink from={{ consultationId, name: medication.name, ...cabinet }} />}
         </div>
         {cabinet && desktop && <AddToCabinetLink from={{ consultationId, name: medication.name, ...cabinet }} />}
@@ -180,7 +189,7 @@ export function MedicationCard({ consultationId, medication, number, variant, da
       {extending && (
         <ExtendTreatmentDialog
           medicationName={medication.name}
-          frequencyHours={medication.frequencyHours}
+          frequencyHours={medication.frequencyHours ?? 0}
           lastDoseAt={medication.doses[medication.doses.length - 1].scheduledAt}
           proposed={extendable}
           busy={extendMutation.isPending}
