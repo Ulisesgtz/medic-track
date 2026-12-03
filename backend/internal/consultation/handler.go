@@ -930,7 +930,8 @@ func validationErrorBody(errs []ValidationError, message string) map[string]any 
 //	@Summary		End a medication's treatment early
 //	@Description	Records when the parent ended the treatment (irreversible). No dose is deleted: the ones whose
 //	@Description	time hadn't come turn "canceled" and stop being reminded. Idempotent: ending it again returns the
-//	@Description	same result (specs/016).
+//	@Description	same result (specs/016). An as-needed («en caso de») medication has no doses: it is always
+//	@Description	ended ("ya no se usa"), with or without registered doses, and never answers nothing_to_end (specs/095).
 //	@Tags			consultations
 //	@Produce		json
 //	@Param			consultationId	path		string	true	"Consultation UUID"

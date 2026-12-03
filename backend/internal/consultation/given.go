@@ -185,14 +185,8 @@ func (r *Repository) UpdateGiven(ctx context.Context, consultationID, medication
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	target, err := lockMedication(ctx, tx, consultationID, medicationID)
+	target, err := lockForChange(ctx, tx, consultationID, medicationID, givenID, actor)
 	if err != nil {
-		return nil, err
-	}
-	if err := target.checkTarget(); err != nil {
-		return nil, err
-	}
-	if err := changeAllowed(ctx, tx, medicationID, givenID, actor); err != nil {
 		return nil, err
 	}
 	if err := target.checkWhen(in, r.now()); err != nil {
@@ -222,14 +216,7 @@ func (r *Repository) DeleteGiven(ctx context.Context, consultationID, medication
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	target, err := lockMedication(ctx, tx, consultationID, medicationID)
-	if err != nil {
-		return err
-	}
-	if err := target.checkTarget(); err != nil {
-		return err
-	}
-	if err := changeAllowed(ctx, tx, medicationID, givenID, actor); err != nil {
+	if _, err := lockForChange(ctx, tx, consultationID, medicationID, givenID, actor); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM as_needed_doses WHERE id = $1`, givenID); err != nil {
@@ -239,6 +226,19 @@ func (r *Repository) DeleteGiven(ctx context.Context, consultationID, medication
 		return fmt.Errorf("committing the deletion: %w", err)
 	}
 	return nil
+}
+
+// lockForChange locks the medication, checks it is an as-needed one of that consultation and that the actor may change the
+// registered dose: what correcting and deleting have in common. The caller keeps the transaction.
+func lockForChange(ctx context.Context, tx pgx.Tx, consultationID, medicationID, givenID uuid.UUID, actor Actor) (medicationTarget, error) {
+	target, err := lockMedication(ctx, tx, consultationID, medicationID)
+	if err != nil {
+		return target, err
+	}
+	if err := target.checkTarget(); err != nil {
+		return target, err
+	}
+	return target, changeAllowed(ctx, tx, medicationID, givenID, actor)
 }
 
 // changeAllowed reads the author of the registered dose (it must be of this medication) and decides who may change it:

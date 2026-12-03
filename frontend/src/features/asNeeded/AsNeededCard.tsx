@@ -110,7 +110,27 @@ function ActionRow({ desktop, children }: { desktop: boolean; children: ReactNod
   return <div className={desktop ? 'flex justify-end' : ''}>{children}</div>
 }
 
-/** What was registered («Última: …» or «Ya no se usa desde…»), «Registrar toma», «Ya no se usa» and the list by day. */
+/** «Registrar toma» and, for who can manage, «Ya no se usa»: only while the medication is in use. */
+function InUseActions({ desktop, canManage, onRecord, onEnd }: { desktop: boolean; canManage: boolean; onRecord: RegisteredProps['onRecord']; onEnd: RegisteredProps['onEnd'] }) {
+  return (
+    <>
+      <ActionRow desktop={desktop}>
+        <button type="button" onClick={(e) => onRecord(e.currentTarget)} className={outline}>
+          {AS_NEEDED.record}
+        </button>
+      </ActionRow>
+      {canManage && (
+        <ActionRow desktop={desktop}>
+          <button type="button" onClick={(e) => onEnd(e.currentTarget)} className="min-h-11 cursor-pointer px-1 text-[14px] font-extrabold text-action underline">
+            {AS_NEEDED.endUse}
+          </button>
+        </ActionRow>
+      )}
+    </>
+  )
+}
+
+/** What was registered («Última: …» or «Ya no se usa desde…»), the actions while in use and the list by day. */
 function Registered({ medication, desktop, canManage, onRecord, onCorrect, onEnd }: RegisteredProps) {
   const info = medication.asNeeded
   const doses = info?.doses ?? []
@@ -119,20 +139,7 @@ function Registered({ medication, desktop, canManage, onRecord, onCorrect, onEnd
   return (
     <>
       <p className="text-[14px] text-muted">{ended ? AS_NEEDED.endedLine(formatDayMonth(ended), info?.count ?? 0) : lastLine(info, now)}</p>
-      {!ended && (
-        <ActionRow desktop={desktop}>
-          <button type="button" onClick={(e) => onRecord(e.currentTarget)} className={outline}>
-            {AS_NEEDED.record}
-          </button>
-        </ActionRow>
-      )}
-      {!ended && canManage && (
-        <ActionRow desktop={desktop}>
-          <button type="button" onClick={(e) => onEnd(e.currentTarget)} className="min-h-11 cursor-pointer px-1 text-[14px] font-extrabold text-action underline">
-            {AS_NEEDED.endUse}
-          </button>
-        </ActionRow>
-      )}
+      {!ended && <InUseActions desktop={desktop} canManage={canManage} onRecord={onRecord} onEnd={onEnd} />}
       {doses.length > 0 && <GivenList doses={doses} now={now} onCorrect={onCorrect} />}
     </>
   )
