@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,8 +19,11 @@ import (
 
 // UpdateMedicationInput is one medication of an edit: ID set = an existing medication of the consultation, nil = a new one.
 type UpdateMedicationInput struct {
-	ID             *uuid.UUID
-	Name           string
+	ID   *uuid.UUID
+	Name string
+	// Kind and Indication as in CreateMedicationInput (specs/095). The kind of a saved medication never changes.
+	Kind           string
+	Indication     string
 	FrequencyHours int
 	DurationDays   int
 	StartTime      *string
@@ -78,7 +82,7 @@ func validateUpdateInput(in UpdateConsultationInput) ValidationErrors {
 		SymptomCodes: in.SymptomCodes, RecordOnly: true, UTCOffsetMinutes: in.UTCOffsetMinutes,
 	}
 	for _, m := range in.Medications {
-		create.Medications = append(create.Medications, CreateMedicationInput{Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays})
+		create.Medications = append(create.Medications, CreateMedicationInput{Name: m.Name, Kind: m.Kind, Indication: m.Indication, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays})
 	}
 	errs := validateCreateConsultationInput(create)
 	if in.ExpectedVersion.IsZero() {
@@ -99,6 +103,7 @@ func validateUpdateInput(in UpdateConsultationInput) ValidationErrors {
 
 // savedMedication is a medication of the consultation as it is before the edit.
 type savedMedication struct {
+	kind      string
 	freq, dur int
 	start     *string
 	ended     *time.Time
@@ -169,6 +174,13 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 			continue
 		}
 		kept[*m.ID] = true
+		if saved[*m.ID].kind == KindAsNeeded {
+			// Only its name and indication change: it has no schedule, so it never goes through reschedule.
+			if err := updateAsNeeded(ctx, tx, *m.ID, m); err != nil {
+				return err
+			}
+			continue
+		}
 		med := Medication{ID: *m.ID, Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: startOf(m, recordOnly)}
 		if _, err := tx.Exec(ctx, `
 			UPDATE medications SET name = $2, frequency_hours = $3, duration_days = $4, start_time = $5::time WHERE id = $1
@@ -198,14 +210,17 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 		if m.ID != nil {
 			continue
 		}
-		med := Medication{Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: startOf(m, recordOnly)}
+		med := newMedication(CreateMedicationInput{Name: m.Name, Kind: m.Kind, Indication: m.Indication, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays}, startOf(m, recordOnly))
 		err := tx.QueryRow(ctx, `
-			INSERT INTO medications (consultation_id, name, frequency_hours, duration_days, start_time, created_at)
-			VALUES ($1, $2, $3, $4, $5, clock_timestamp())
+			INSERT INTO medications (consultation_id, name, kind, indication, frequency_hours, duration_days, start_time, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
 			RETURNING id
-		`, id, med.Name, med.FrequencyHours, med.DurationDays, med.StartTime).Scan(&med.ID)
+		`, id, med.Name, med.Kind, med.Indication, scheduleValue(&med, med.FrequencyHours), scheduleValue(&med, med.DurationDays), med.StartTime).Scan(&med.ID)
 		if err != nil {
 			return fmt.Errorf("inserting a medication: %w", err)
+		}
+		if med.Kind == KindAsNeeded {
+			continue // no schedule, so no doses (specs/095)
 		}
 		added, err := insertAhead(ctx, tx, med.ID, generateDoseSchedule(in.ConsultDate, loc, &med), nil, now)
 		if err != nil {
@@ -241,7 +256,7 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 // lockMedications reads the consultation's medications FOR UPDATE (the lock ending and extending take).
 func lockMedications(ctx context.Context, tx pgx.Tx, consultationID uuid.UUID) (map[uuid.UUID]savedMedication, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT id, frequency_hours, duration_days, to_char(start_time, 'HH24:MI'), ended_at
+		SELECT id, kind, coalesce(frequency_hours, 0), coalesce(duration_days, 0), to_char(start_time, 'HH24:MI'), ended_at
 		FROM medications WHERE consultation_id = $1 ORDER BY created_at, id FOR UPDATE
 	`, consultationID)
 	if err != nil {
@@ -252,7 +267,7 @@ func lockMedications(ctx context.Context, tx pgx.Tx, consultationID uuid.UUID) (
 	for rows.Next() {
 		var medID uuid.UUID
 		var m savedMedication
-		if err := rows.Scan(&medID, &m.freq, &m.dur, &m.start, &m.ended); err != nil {
+		if err := rows.Scan(&medID, &m.kind, &m.freq, &m.dur, &m.start, &m.ended); err != nil {
 			return nil, fmt.Errorf("scanning a medication: %w", err)
 		}
 		saved[medID] = m
@@ -265,7 +280,8 @@ func lockMedications(ctx context.Context, tx pgx.Tx, consultationID uuid.UUID) (
 func checkMedications(in UpdateConsultationInput, saved map[uuid.UUID]savedMedication, recordOnly bool, savedDate time.Time) ValidationErrors {
 	var errs ValidationErrors
 	for i, m := range in.Medications {
-		if !recordOnly {
+		asNeeded := kindOrDefault(m.Kind) == KindAsNeeded
+		if !recordOnly && !asNeeded {
 			switch {
 			case m.StartTime == nil || *m.StartTime == "":
 				errs = append(errs, ValidationError{Field: fieldIndex("medications", i, "startTime"), Message: "start time is required"})
@@ -281,7 +297,11 @@ func checkMedications(in UpdateConsultationInput, saved map[uuid.UUID]savedMedic
 			errs = append(errs, ValidationError{Field: fieldIndex("medications", i, "id"), Message: "medication_not_found"})
 			continue
 		}
-		if before.ended == nil || recordOnly {
+		if kindOrDefault(before.kind) != kindOrDefault(m.Kind) {
+			errs = append(errs, ValidationError{Field: fieldIndex("medications", i, "kind"), Message: "kind_change"})
+			continue
+		}
+		if before.ended == nil || recordOnly || asNeeded {
 			continue
 		}
 		// An ended treatment's schedule doesn't change (FR-007); its name does. A new date of the consultation leaves its
@@ -371,7 +391,7 @@ func insertAhead(ctx context.Context, tx pgx.Tx, medicationID uuid.UUID, schedul
 }
 
 // removeMedication takes a medication out of the consultation, with everything that refers to it — only if none of its doses
-// is marked (ErrMedicationHasMarks). The unmarked doses are deleted first and the marked ones counted after, so a mark made
+// is marked and no time it was given was registered (ErrMedicationHasMarks). The unmarked doses are deleted first and the marked ones counted after, so a mark made
 // meanwhile is seen.
 func removeMedication(ctx context.Context, tx pgx.Tx, medID uuid.UUID) error {
 	unmarked := `SELECT id FROM doses WHERE medication_id = $1 AND NOT taken`
@@ -384,7 +404,9 @@ func removeMedication(ctx context.Context, tx pgx.Tx, medID uuid.UUID) error {
 		return fmt.Errorf("dropping the doses of a removed medication: %w", err)
 	}
 	var marked bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM doses WHERE medication_id = $1)`, medID).Scan(&marked); err != nil {
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM doses WHERE medication_id = $1) OR EXISTS (SELECT 1 FROM as_needed_doses WHERE medication_id = $1)
+	`, medID).Scan(&marked); err != nil {
 		return fmt.Errorf("looking for marks: %w", err)
 	}
 	if marked {
@@ -472,6 +494,14 @@ func checkNoOtherActive(ctx context.Context, tx pgx.Tx, accountID, consultationI
 	}
 	if other {
 		return &PlanLimitError{Reason: PlanLimitActiveTreatment}
+	}
+	return nil
+}
+
+// updateAsNeeded corrects the name and the indication of an as-needed medication (specs/095), the only things it has.
+func updateAsNeeded(ctx context.Context, tx pgx.Tx, id uuid.UUID, m UpdateMedicationInput) error {
+	if _, err := tx.Exec(ctx, `UPDATE medications SET name = $2, indication = $3 WHERE id = $1`, id, m.Name, strings.TrimSpace(m.Indication)); err != nil {
+		return fmt.Errorf("updating an as-needed medication: %w", err)
 	}
 	return nil
 }

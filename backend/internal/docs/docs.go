@@ -8175,6 +8175,24 @@ const docTemplate = `{
                 }
             }
         },
+        "AsNeededResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "doses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GivenDoseResponse"
+                    }
+                },
+                "last": {
+                    "$ref": "#/definitions/GivenDoseResponse"
+                }
+            }
+        },
         "CabinetErrorResponse": {
             "type": "object",
             "properties": {
@@ -10727,6 +10745,37 @@ const docTemplate = `{
                 }
             }
         },
+        "GivenDoseResponse": {
+            "type": "object",
+            "properties": {
+                "canEdit": {
+                    "description": "CanEdit: the viewer registered it, or can do everything.",
+                    "type": "boolean",
+                    "example": true
+                },
+                "givenAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "note": {
+                    "type": "string",
+                    "example": "medio sobre"
+                },
+                "recordedByName": {
+                    "description": "RecordedByName is the first name of who registered it; null once that account was purged.",
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:20:00Z"
+                }
+            }
+        },
         "GrowthChart": {
             "type": "object",
             "properties": {
@@ -11418,6 +11467,14 @@ const docTemplate = `{
         "MedicationResponse": {
             "type": "object",
             "properties": {
+                "asNeeded": {
+                    "description": "AsNeeded is the registry of the times an as-needed medication was given; null for a scheduled one.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/AsNeededResponse"
+                        }
+                    ]
+                },
                 "doses": {
                     "type": "array",
                     "items": {
@@ -11446,12 +11503,27 @@ const docTemplate = `{
                     }
                 },
                 "frequencyHours": {
+                    "description": "FrequencyHours and DurationDays are null for an as-needed medication.",
                     "type": "integer",
                     "example": 8
                 },
                 "id": {
                     "type": "string",
                     "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "indication": {
+                    "description": "Indication is what the doctor said, as written; null for a scheduled medication.",
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" (frequency, duration and doses) or \"as_needed\" (specs/095: «en caso de», an indication and no schedule).",
+                    "type": "string",
+                    "enum": [
+                        "scheduled",
+                        "as_needed"
+                    ],
+                    "example": "scheduled"
                 },
                 "name": {
                     "type": "string",
@@ -12407,6 +12479,15 @@ const docTemplate = `{
                     "type": "string",
                     "example": "a1b2c3d4-0000-0000-0000-000000000000"
                 },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind and Indication as when creating (specs/095); the kind of a saved medication cannot change (400 kind_change).",
+                    "type": "string",
+                    "example": "scheduled"
+                },
                 "name": {
                     "type": "string",
                     "example": "Amoxicilina"
@@ -13214,6 +13295,15 @@ const docTemplate = `{
                 "frequencyHours": {
                     "type": "integer",
                     "example": 8
+                },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" (the default) or \"as_needed\" (specs/095): then Indication is required and frequencyHours,\ndurationDays and startTime are ignored.",
+                    "type": "string",
+                    "example": "scheduled"
                 },
                 "name": {
                     "type": "string",

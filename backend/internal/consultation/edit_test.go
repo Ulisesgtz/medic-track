@@ -84,7 +84,7 @@ func inputOf(c *consultation.Consultation) consultation.UpdateConsultationInput 
 	for _, m := range c.Medications {
 		id := m.ID
 		in.Medications = append(in.Medications, consultation.UpdateMedicationInput{
-			ID: &id, Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime,
+			ID: &id, Name: m.Name, Kind: m.Kind, Indication: derefString(m.Indication), FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime,
 		})
 	}
 	return in
@@ -460,4 +460,11 @@ func TestEdit_ErrorsBeforeSaving(t *testing.T) {
 
 	_, err = w.svc.UpdateConsultation(context.Background(), uuid.New(), inputOf(c), w.editor)
 	require.ErrorIs(t, err, consultation.ErrConsultationNotFound)
+}
+
+func derefString(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

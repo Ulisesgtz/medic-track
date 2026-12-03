@@ -18,8 +18,11 @@ import (
 
 type updateMedicationRequest struct {
 	// ID is an existing medication of this consultation; omit it for a new one. A medication left out is removed.
-	ID             *string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
-	Name           string  `json:"name" example:"Amoxicilina"`
+	ID   *string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	Name string  `json:"name" example:"Amoxicilina"`
+	// Kind and Indication as when creating (specs/095); the kind of a saved medication cannot change (400 kind_change).
+	Kind           string  `json:"kind" example:"scheduled"`
+	Indication     string  `json:"indication" example:"en caso de fiebre"`
 	FrequencyHours int     `json:"frequencyHours" example:"8"`
 	DurationDays   int     `json:"durationDays" example:"7"`
 	StartTime      *string `json:"startTime" example:"08:00"`
@@ -92,7 +95,7 @@ func (h *Handler) UpdateConsultation(w http.ResponseWriter, r *http.Request) {
 		h.writeUpdateConsultationError(r.Context(), w, err)
 		return
 	}
-	h.responder.WriteJSON(r.Context(), w, http.StatusOK, toConsultationDetailResponse(c, actorOf(r.Context())), nil)
+	h.responder.WriteJSON(r.Context(), w, http.StatusOK, toConsultationDetailResponse(c, viewerOf(r.Context())), nil)
 }
 
 // updateInputOf turns the request into the service's input; field errors name the field, never its value.
@@ -127,7 +130,7 @@ func updateInputOf(req updateConsultationRequest) (UpdateConsultationInput, Vali
 		}
 	}
 	for i, m := range req.Medications {
-		med := UpdateMedicationInput{Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime}
+		med := UpdateMedicationInput{Name: m.Name, Kind: m.Kind, Indication: m.Indication, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime}
 		if m.ID != nil {
 			medID, err := uuid.Parse(*m.ID)
 			if err != nil {

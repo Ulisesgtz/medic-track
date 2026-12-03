@@ -109,7 +109,7 @@ func (h *Handler) CreateOwnConsultation(w http.ResponseWriter, r *http.Request) 
 		h.writeCreateConsultationError(r.Context(), w, err)
 		return
 	}
-	h.responder.WriteJSON(r.Context(), w, http.StatusCreated, toConsultationDetailResponse(c, actorOf(r.Context())), nil)
+	h.responder.WriteJSON(r.Context(), w, http.StatusCreated, toConsultationDetailResponse(c, viewerOf(r.Context())), nil)
 }
 
 // GetOwnOverview handles GET /accounts/{accountId}/overview (specs/058).

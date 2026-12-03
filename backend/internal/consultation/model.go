@@ -74,6 +74,12 @@ type Medication struct {
 	ID             uuid.UUID
 	ConsultationID uuid.UUID
 	Name           string
+	// Kind is KindScheduled (with a schedule: frequency, duration, doses) or KindAsNeeded (specs/095: «en caso de», only an
+	// Indication and the times the family gave it). It is fixed when the medication is saved.
+	Kind string
+	// Indication is what the doctor said, as the parent wrote it; only an as-needed medication has one.
+	Indication *string
+	// FrequencyHours and DurationDays are 0 for an as-needed medication (the database keeps them NULL).
 	FrequencyHours int
 	DurationDays   int
 	StartTime      *string // "HH:MM", nil when no start time was given (FR-010)
@@ -86,6 +92,38 @@ type Medication struct {
 	ExtendableDoses int
 	// Extensions are the parent's decisions to add doses to the end, oldest first.
 	Extensions []Extension
+	// AsNeeded is the registry of the times an as-needed medication was given; nil for a scheduled one.
+	AsNeeded *AsNeededInfo
+}
+
+// The two kinds of a medication (specs/095).
+const (
+	KindScheduled = "scheduled"
+	KindAsNeeded  = "as_needed"
+)
+
+// MaxGivenPerMedication is how many given doses an as-needed medication keeps: a ceiling against abuse, not a use limit.
+const MaxGivenPerMedication = 500
+
+// AsNeededInfo is what the family registered about an as-needed medication: when it was given, never when it can be again
+// (Principio I).
+type AsNeededInfo struct {
+	Count int
+	// Last is the most recent one; nil while none was registered.
+	Last *GivenDose
+	// Doses are all of them, the most recent first.
+	Doses []GivenDose
+}
+
+// GivenDose is one time an as-needed medication was given, as the family registered it.
+type GivenDose struct {
+	ID      uuid.UUID
+	GivenAt time.Time
+	Note    *string
+	// RecordedBy is the account that registered it; nil once that account was purged.
+	RecordedBy     *uuid.UUID
+	RecordedByName *string
+	UpdatedAt      *time.Time
 }
 
 // Extension is one time the parent decided to add doses to the end of a medication (specs/020). Append-only.

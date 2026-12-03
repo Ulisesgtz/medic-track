@@ -299,15 +299,18 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 		med := &c.Medications[i]
 		med.ConsultationID = c.ID
 		err = tx.QueryRow(ctx, `
-			INSERT INTO medications (consultation_id, name, frequency_hours, duration_days, start_time, created_at)
-			VALUES ($1, $2, $3, $4, $5, clock_timestamp())
+			INSERT INTO medications (consultation_id, name, kind, indication, frequency_hours, duration_days, start_time, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
 			RETURNING id, created_at
-		`, med.ConsultationID, med.Name, med.FrequencyHours, med.DurationDays, med.StartTime,
+		`, med.ConsultationID, med.Name, kindOrDefault(med.Kind), med.Indication, scheduleValue(med, med.FrequencyHours), scheduleValue(med, med.DurationDays), med.StartTime,
 		).Scan(&med.ID, &med.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("inserting medication: %w", err)
 		}
 
+		if med.Kind == KindAsNeeded {
+			continue // no schedule, so no doses (specs/095)
+		}
 		loc := c.ScheduleLocation
 		if loc == nil {
 			loc = c.ConsultDate.Location()
@@ -333,6 +336,24 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 	return nil
+}
+
+// scheduleValue is a frequency or a duration as the database keeps it: NULL for an as-needed medication, which has none.
+// hasScheduled reports whether any medication of the consultation has a schedule.
+func hasScheduled(c *Consultation) bool {
+	for _, m := range c.Medications {
+		if m.Kind != KindAsNeeded {
+			return true
+		}
+	}
+	return false
+}
+
+func scheduleValue(med *Medication, n int) *int {
+	if med.Kind == KindAsNeeded {
+		return nil
+	}
+	return &n
 }
 
 // planPaid is the value of accounts.plan that lifts the free plan's consultation rules (account.PlanPaid; this package
@@ -376,6 +397,11 @@ func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string,
 	}
 	if c.RecordOnly {
 		return &PlanLimitError{Reason: PlanLimitRecordOnly}
+	}
+
+	// A consultation of only «en caso de» medications starts no treatment: it has no doses to run (specs/095, FR-025).
+	if !hasScheduled(c) {
+		return nil
 	}
 
 	var active bool
@@ -505,7 +531,7 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	}
 
 	medRows, err := r.pool.Query(ctx, `
-		SELECT id, name, frequency_hours, duration_days, to_char(start_time, 'HH24:MI'), created_at, ended_at
+		SELECT id, name, kind, indication, coalesce(frequency_hours, 0), coalesce(duration_days, 0), to_char(start_time, 'HH24:MI'), created_at, ended_at
 		FROM medications WHERE consultation_id = $1 ORDER BY created_at ASC, id ASC
 	`, id)
 	if err != nil {
@@ -516,7 +542,7 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	for medRows.Next() {
 		med := Medication{ConsultationID: id}
 		var startTime *string
-		if err := medRows.Scan(&med.ID, &med.Name, &med.FrequencyHours, &med.DurationDays, &startTime, &med.CreatedAt, &med.EndedAt); err != nil {
+		if err := medRows.Scan(&med.ID, &med.Name, &med.Kind, &med.Indication, &med.FrequencyHours, &med.DurationDays, &startTime, &med.CreatedAt, &med.EndedAt); err != nil {
 			return nil, fmt.Errorf("scanning medication: %w", err)
 		}
 		med.StartTime = startTime
@@ -524,6 +550,14 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	}
 	if err := medRows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating medications: %w", err)
+	}
+
+	meds := make(map[uuid.UUID]*Medication, len(c.Medications))
+	for i := range c.Medications {
+		meds[c.Medications[i].ID] = &c.Medications[i]
+	}
+	if err := addGivenTo(ctx, r.pool, meds); err != nil {
+		return nil, err
 	}
 
 	now := r.now()
@@ -788,14 +822,18 @@ func (r *Repository) ExtendTreatment(ctx context.Context, consultationID, medica
 	}
 
 	var frequencyHours int
+	var kind string
 	var endedAt *time.Time
 	if err := tx.QueryRow(ctx, `
-		SELECT frequency_hours, ended_at FROM medications WHERE id = $1 AND consultation_id = $2 FOR UPDATE
-	`, medicationID, consultationID).Scan(&frequencyHours, &endedAt); err != nil {
+		SELECT kind, coalesce(frequency_hours, 0), ended_at FROM medications WHERE id = $1 AND consultation_id = $2 FOR UPDATE
+	`, medicationID, consultationID).Scan(&kind, &frequencyHours, &endedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrMedicationNotFound
 		}
 		return nil, fmt.Errorf("locking medication: %w", err)
+	}
+	if kind == KindAsNeeded {
+		return nil, ErrNotScheduled // there is nothing to extend: no schedule
 	}
 	if endedAt != nil {
 		return nil, ErrNothingToExtend

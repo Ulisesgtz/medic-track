@@ -311,6 +311,18 @@ definitions:
         example: true
         type: boolean
     type: object
+  AsNeededResponse:
+    properties:
+      count:
+        example: 3
+        type: integer
+      doses:
+        items:
+          $ref: '#/definitions/GivenDoseResponse'
+        type: array
+      last:
+        $ref: '#/definitions/GivenDoseResponse'
+    type: object
   CabinetErrorResponse:
     properties:
       error:
@@ -2134,6 +2146,30 @@ definitions:
         example: 2
         type: integer
     type: object
+  GivenDoseResponse:
+    properties:
+      canEdit:
+        description: 'CanEdit: the viewer registered it, or can do everything.'
+        example: true
+        type: boolean
+      givenAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      note:
+        example: medio sobre
+        type: string
+      recordedByName:
+        description: RecordedByName is the first name of who registered it; null once
+          that account was purged.
+        example: Luis
+        type: string
+      updatedAt:
+        example: "2026-12-03T09:20:00Z"
+        type: string
+    type: object
   GrowthChart:
     properties:
       birthDate:
@@ -2617,6 +2653,11 @@ definitions:
     type: object
   MedicationResponse:
     properties:
+      asNeeded:
+        allOf:
+        - $ref: '#/definitions/AsNeededResponse'
+        description: AsNeeded is the registry of the times an as-needed medication
+          was given; null for a scheduled one.
       doses:
         items:
           $ref: '#/definitions/DoseResponse'
@@ -2642,10 +2683,24 @@ definitions:
           $ref: '#/definitions/ExtensionResponse'
         type: array
       frequencyHours:
+        description: FrequencyHours and DurationDays are null for an as-needed medication.
         example: 8
         type: integer
       id:
         example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      indication:
+        description: Indication is what the doctor said, as written; null for a scheduled
+          medication.
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: 'Kind is "scheduled" (frequency, duration and doses) or "as_needed"
+          (specs/095: «en caso de», an indication and no schedule).'
+        enum:
+        - scheduled
+        - as_needed
+        example: scheduled
         type: string
       name:
         example: Amoxicilina
@@ -3364,6 +3419,14 @@ definitions:
           a new one. A medication left out is removed.
         example: a1b2c3d4-0000-0000-0000-000000000000
         type: string
+      indication:
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: Kind and Indication as when creating (specs/095); the kind of
+          a saved medication cannot change (400 kind_change).
+        example: scheduled
+        type: string
       name:
         example: Amoxicilina
         type: string
@@ -3967,6 +4030,15 @@ definitions:
       frequencyHours:
         example: 8
         type: integer
+      indication:
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: |-
+          Kind is "scheduled" (the default) or "as_needed" (specs/095): then Indication is required and frequencyHours,
+          durationDays and startTime are ignored.
+        example: scheduled
+        type: string
       name:
         example: Amoxicilina
         type: string

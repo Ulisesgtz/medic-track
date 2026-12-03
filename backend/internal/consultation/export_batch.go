@@ -45,6 +45,9 @@ func (r *Repository) ListWithoutPhoto(ctx context.Context, ids []uuid.UUID) ([]*
 	if err != nil {
 		return nil, err
 	}
+	if err := addGivenTo(ctx, r.pool, meds); err != nil {
+		return nil, err
+	}
 	if err := r.addDosesTo(ctx, meds); err != nil {
 		return nil, err
 	}
@@ -84,7 +87,7 @@ func (r *Repository) addSymptomsTo(ctx context.Context, ids []uuid.UUID, byID ma
 // addMedicationsTo appends each consultation's medications in their stable order and returns them by id, to hang their doses on.
 func (r *Repository) addMedicationsTo(ctx context.Context, ids []uuid.UUID, byID map[uuid.UUID]*Consultation) (map[uuid.UUID]*Medication, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, consultation_id, name, frequency_hours, duration_days, to_char(start_time, 'HH24:MI'), created_at, ended_at
+		SELECT id, consultation_id, name, kind, indication, coalesce(frequency_hours, 0), coalesce(duration_days, 0), to_char(start_time, 'HH24:MI'), created_at, ended_at
 		FROM medications WHERE consultation_id = ANY($1) ORDER BY consultation_id, created_at ASC, id ASC
 	`, ids)
 	if err != nil {
@@ -92,7 +95,7 @@ func (r *Repository) addMedicationsTo(ctx context.Context, ids []uuid.UUID, byID
 	}
 	for rows.Next() {
 		var med Medication
-		if err := rows.Scan(&med.ID, &med.ConsultationID, &med.Name, &med.FrequencyHours, &med.DurationDays, &med.StartTime, &med.CreatedAt, &med.EndedAt); err != nil {
+		if err := rows.Scan(&med.ID, &med.ConsultationID, &med.Name, &med.Kind, &med.Indication, &med.FrequencyHours, &med.DurationDays, &med.StartTime, &med.CreatedAt, &med.EndedAt); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scanning medication: %w", err)
 		}
