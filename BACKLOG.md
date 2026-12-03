@@ -194,6 +194,12 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
 
 ## Producto / Feature futura
 
+- **Conexión MCP (un asistente de IA consulta PediTrack)** (pregunta del dueño, 2026-12-03; **después del lanzamiento**, por SDD) — un servidor MCP de PediTrack para que el padre conecte su cuenta desde Claude u otro asistente y pregunte «¿qué tomas le faltan hoy a Mateo?» o «¿cuándo es su próxima cita?». Idea de cómo:
+  - **Servidor MCP remoto dentro del backend de Go** (transporte Streamable HTTP, p. ej. `/mcp`), sobre los mismos servicios y las mismas reglas de `internal/access` (un Cuidador ve y marca; nadie ve a un hijo ajeno).
+  - **OAuth con pantalla de consentimiento** (lo pide la especificación de MCP): qué podrá ver el asistente, revocable desde la app. Confirmar en el plan cómo lo da Clerk.
+  - **Primero solo lectura** (hijos, tomas de hoy, tratamientos, citas, cartilla); acciones como marcar una toma, después y con confirmación. **Sin fotos.** Plan completo, límite de peticiones y registro de qué se consultó y cuándo.
+  - **Decisiones pendientes antes de la spec**: (1) Principio II — los datos de salud de un menor salen hacia el proveedor de IA que elija el padre: aviso de privacidad y consentimiento muy claros (mismo criterio que el OCR en la nube); (2) Principio I — PediTrack no interpreta, pero el asistente sí puede: las herramientas devuelven solo datos y su descripción dice que no son consejo médico; (3) revisión legal (LFPDPPP, datos sensibles de menores) con el abogado.
+
 - ~~**El titular (padre o madre) con sus propias consultas y actividades, como los hijos**~~ — **hecho** en la spec 058 (`specs/058-consultas-del-titular/`): perfil `/yo`, privado por omisión con interruptor para los Tutores, plan completo, historial y PDF. Quedó fuera:
   - **«+ Agregar cita» propia sin consulta en el frontend**: el API ya la tiene (`POST /accounts/{id}/appointments`); el perfil muestra la próxima cita propia pero no hay pantalla para crear una suelta ni una lista de citas propias (las de sus consultas sí, desde el detalle de la consulta).
   - **Aviso de privacidad (documento legal)**: decir que la app guarda datos de salud del adulto y cómo los comparte; paso del dueño antes de lanzar.
