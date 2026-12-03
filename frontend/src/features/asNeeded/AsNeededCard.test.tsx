@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -21,12 +21,12 @@ const given = (id: string, at: Date, over: Partial<GivenDose> = {}): GivenDose =
 
 const withDoses = (doses: GivenDose[], over: Partial<Medication> = {}) => asNeeded({ asNeeded: { count: doses.length, last: doses[0] ?? null, doses }, ...over })
 
-function renderCard(medication: Medication, extra: { recordOnly?: boolean; variant?: 'phone' | 'desktop' } = {}) {
+function renderCard(medication: Medication, extra: { recordOnly?: boolean; variant?: 'phone' | 'desktop'; canManage?: boolean } = {}) {
   const queryClient = new QueryClient()
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <MedicationCard consultationId="c1" medication={medication} number={0} variant={extra.variant ?? 'phone'} day={null} today="2026-12-03" recordOnly={extra.recordOnly} />
+        <MedicationCard consultationId="c1" medication={medication} number={0} variant={extra.variant ?? 'phone'} day={null} today="2026-12-03" recordOnly={extra.recordOnly} canManage={extra.canManage} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -110,5 +110,58 @@ describe('the card of a medication «en caso de» (specs/095)', () => {
 
     expect(screen.getByText('c/8 h · 7 días · primera toma 08:00')).toBeInTheDocument()
     expect(screen.queryByText('En caso de')).not.toBeInTheDocument()
+  })
+
+  describe('«Ya no se usa» (specs/095, US5)', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('is offered to who manages it, asks first in neutral words and can be cancelled', async () => {
+      const user = userEvent.setup()
+      renderCard(asNeeded())
+
+      await user.click(screen.getByRole('button', { name: 'Ya no se usa' }))
+      const dialog = screen.getByRole('dialog', { name: '¿Ya no se usa este medicamento?' })
+      expect(within(dialog).getByText(/No se puede deshacer/)).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('ends it with the end route, even with no registered dose', async () => {
+      const user = userEvent.setup()
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) })
+      vi.stubGlobal('fetch', fetchMock)
+      renderCard(asNeeded())
+
+      await user.click(screen.getByRole('button', { name: 'Ya no se usa' }))
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ya no se usa' }))
+
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      expect(fetchMock.mock.calls[0][0]).toMatch(/\/consultations\/c1\/medications\/m1\/end$/)
+      expect(fetchMock.mock.calls[0][1].method).toBe('POST')
+    })
+
+    it('says a sentence and stays open when it could not be saved', async () => {
+      const user = userEvent.setup()
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }))
+      renderCard(asNeeded())
+
+      await user.click(screen.getByRole('button', { name: 'Ya no se usa' }))
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ya no se usa' }))
+
+      expect(await screen.findByText('No pudimos guardar el cambio. Inténtalo de nuevo.')).toBeInTheDocument()
+    })
+
+    it('is not offered to who cannot manage, once ended, nor in a «solo registro» consultation', () => {
+      renderCard(asNeeded(), { canManage: false })
+      expect(screen.queryByRole('button', { name: 'Ya no se usa' })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['ended', { endedAt: new Date(2026, 11, 2).toISOString() }, false],
+      ['record only', {}, true],
+    ])('%s: no button', (_n, over, recordOnly) => {
+      renderCard(asNeeded(over), { recordOnly })
+      expect(screen.queryByRole('button', { name: 'Ya no se usa' })).not.toBeInTheDocument()
+    })
   })
 })

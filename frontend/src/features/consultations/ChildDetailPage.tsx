@@ -21,6 +21,7 @@ import { GrowthSection } from '../growth/GrowthSection'
 import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
 import { ILLNESS } from '../illnessLog/illnessLogText'
 import { GROWTH } from '../growth/growthText'
+import { AsNeededBlock } from '../asNeeded/AsNeededBlock'
 import { RegistroCompacto } from '../supplements/RegistroCompacto'
 import { fetchChildOverview, fetchConsultations, ConsultationApiError } from './api'
 import { NewConsultationEntry } from './NewConsultationEntry'
@@ -164,6 +165,7 @@ export function ChildDetailPage() {
           <div className="mx-auto flex max-w-[904px] flex-col gap-6">
             {header}
             <ChildTodayCard childId={childId} childName={childName} variant="desktop" canManage={access.canAdd} />
+            <AsNeededBlock subject={{ kind: 'child', childId }} variant="desktop" />
             <MergedLine merges={child?.merges} />
             <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
               <div className="flex min-w-0 flex-col gap-6">{sections}</div>
@@ -186,6 +188,7 @@ export function ChildDetailPage() {
         {header}
         <div className="flex flex-col gap-5 px-5 leading-[normal]">
           <ChildTodayCard childId={childId} childName={childName} variant="phone" canManage={access.canAdd} />
+          <AsNeededBlock subject={{ kind: 'child', childId }} variant="phone" />
           {treatment && <TreatmentCard treatment={treatment} variant="phone" />}
           {appointment}
           {sections}

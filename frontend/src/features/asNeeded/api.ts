@@ -1,6 +1,7 @@
 import { ApiError } from '../../shared/apiError'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
-import type { GivenDose } from './types'
+import { apiBase, type SubjectRef } from '../../shared/subject'
+import type { AsNeededItem, GivenDose } from './types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -66,4 +67,11 @@ export async function updateGiven(consultationId: string, medicationId: string, 
 export async function deleteGiven(consultationId: string, medicationId: string, givenId: string, token: string | null): Promise<void> {
   const res = await send('DELETE', givenUrl(consultationId, medicationId, givenId), null, token)
   if (!res.ok) throw await failureOf(res)
+}
+
+/** The «En caso de» medications in use of a child or a person (GET …/as-needed); nothing travels but the id in the address. */
+export async function fetchAsNeeded(subject: SubjectRef, token: string | null): Promise<AsNeededItem[]> {
+  const res = await send('GET', `${API_BASE_URL}${apiBase(subject)}/as-needed`, null, token)
+  if (!res.ok) throw await failureOf(res)
+  return ((await res.json()) as { items: AsNeededItem[] }).items
 }

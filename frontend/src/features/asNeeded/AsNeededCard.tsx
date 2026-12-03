@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { formatDayMonth, formatTime } from '../../shared/date'
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { AddToCabinetLink } from '../medicineCabinet/AddToCabinetLink'
+import { useEndTreatment } from '../consultations/useEndTreatment'
 import type { Medication } from '../consultations/types'
 import { AS_NEEDED } from './asNeededText'
 import { groupByDay, lastLine } from './logic'
@@ -13,6 +15,8 @@ interface AsNeededCardProps {
   variant: 'phone' | 'desktop'
   /** A «solo registro» consultation: the name, the badge and the indication, nothing registered. */
   recordOnly?: boolean
+  /** Who can do everything may say it is no longer used; false for a Caregiver. */
+  canManage?: boolean
   cabinet?: { consultDate: string; doctor: string }
 }
 
@@ -48,13 +52,16 @@ function GivenRow({ dose, onCorrect }: { dose: GivenDose; onCorrect: (opener: HT
  * («Última: …», «Tomas registradas (N)» by day) and «Registrar toma». It never says when the next one could be (Principio I).
  * «Registrar toma» is not offered once it is no longer used, nor in a «solo registro» consultation.
  */
-export function AsNeededCard({ consultationId, medication, variant, recordOnly = false, cabinet }: AsNeededCardProps) {
+export function AsNeededCard({ consultationId, medication, variant, recordOnly = false, canManage = true, cabinet }: AsNeededCardProps) {
   const desktop = variant === 'desktop'
   const info = medication.asNeeded
   const doses = info?.doses ?? []
   const [expanded, setExpanded] = useState(false)
   const [dialog, setDialog] = useState<{ editing?: GivenDose } | null>(null)
   const opener = useRef<HTMLElement | null>(null)
+  const [ending, setEnding] = useState(false)
+  const [endError, setEndError] = useState<string | null>(null)
+  const end = useEndTreatment(consultationId, medication.id)
   const open = (editing?: GivenDose, from?: HTMLElement | null) => {
     opener.current = from ?? null
     setDialog({ editing })
@@ -87,6 +94,14 @@ export function AsNeededCard({ consultationId, medication, variant, recordOnly =
             </div>
           )}
 
+          {!ended && canManage && (
+            <div className={desktop ? 'flex justify-end' : ''}>
+              <button type="button" onClick={(e) => { opener.current = e.currentTarget; setEnding(true) }} className="min-h-11 cursor-pointer px-1 text-[14px] font-extrabold text-action underline">
+                {AS_NEEDED.endUse}
+              </button>
+            </div>
+          )}
+
           {doses.length > 0 && (
             <section aria-label={AS_NEEDED.recordedTitle(doses.length)} className="mt-1 flex flex-col gap-1">
               <h4 className="text-[14px] font-extrabold text-ink">{AS_NEEDED.recordedTitle(doses.length)}</h4>
@@ -110,6 +125,23 @@ export function AsNeededCard({ consultationId, medication, variant, recordOnly =
         </>
       )}
 
+      {ending && (
+        <ConfirmDialog
+          title={AS_NEEDED.endTitle}
+          body={AS_NEEDED.endBody}
+          confirmLabel={AS_NEEDED.endConfirm}
+          busyLabel={AS_NEEDED.saving}
+          tone="ink"
+          busy={end.isPending}
+          error={endError}
+          onConfirm={() => {
+            setEndError(null)
+            end.mutate(undefined, { onSuccess: () => setEnding(false), onError: () => setEndError(AS_NEEDED.endFailed) })
+          }}
+          onCancel={() => { setEnding(false); setEndError(null) }}
+          opener={opener}
+        />
+      )}
       {dialog && <RecordGivenDialog consultationId={consultationId} medicationId={medication.id} editing={dialog.editing} info={info} onClose={() => setDialog(null)} opener={opener} />}
     </article>
   )

@@ -14,6 +14,8 @@ export function useEndTreatment(consultationId: string, medicationId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['consultation', consultationId] })
       queryClient.invalidateQueries({ queryKey: ['overview'] })
+      // An «en caso de» medication that is no longer used leaves the «En caso de» block (specs/095).
+      queryClient.invalidateQueries({ queryKey: ['as-needed'] })
     },
   })
 }

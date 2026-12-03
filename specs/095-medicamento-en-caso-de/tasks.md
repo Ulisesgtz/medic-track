@@ -164,11 +164,11 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
   Probarlo, incluido que una consulta propia nunca aparece en el hijo.
 - [X] T023 [US3] Agregar los handlers `ListAsNeededForChild`/`ListAsNeededForPerson` en `asneeded_handler.go` y las rutas `GET /children/{childId}/as-needed` (`seesChild`) y `GET /accounts/{accountId}/as-needed` (`seesPerson`) en `router.go`, con sus filas en `router_test.go`. Probar que el teléfono del hijo no las alcanza y regenerar Swagger.
-- [ ] T024 [P] [US3] Crear `frontend/src/features/asNeeded/AsNeededBlock.tsx` (+ test) y el hook `useAsNeeded(subject)` (clave `['as-needed', subjectKey]`, refresco cada 60 s).
+- [X] T024 [P] [US3] Crear `frontend/src/features/asNeeded/AsNeededBlock.tsx` (+ test) y el hook `useAsNeeded(subject)` (clave `['as-needed', subjectKey]`, refresco cada 60 s).
   - Cada fila lleva nombre, indicación, «Última», «Registrar toma» (abre `RecordGivenDialog`) y «Ver consulta».
   - Sin elementos, el bloque no se muestra.
-- [ ] T025 [US3] Montar `AsNeededBlock` **después de «Hoy»** en el detalle del hijo (`features/childDetail/`, en los dos diseños), en `/yo` (`features/profile/ProfilePage.tsx`) y en `/personas/:accountId` (`SharedProfilePage.tsx`), sin pastilla en `SectionIndex`. Agregar una prueba que fije que la tarjeta del hijo del inicio no cambia.
-- [ ] T026 [P] [US3] Agregar la raíz `as-needed` a `PERSISTED_ROOTS` en `frontend/src/shared/offline/persistPolicy.ts` (+ su prueba), para que sin conexión se vea lo último y registrar diga que necesita conexión (FR-023).
+- [X] T025 [US3] Montar `AsNeededBlock` **después de «Hoy»** en el detalle del hijo (`features/childDetail/`, en los dos diseños), en `/yo` (`features/profile/ProfilePage.tsx`) y en `/personas/:accountId` (`SharedProfilePage.tsx`), sin pastilla en `SectionIndex`. Agregar una prueba que fije que la tarjeta del hijo del inicio no cambia.
+- [X] T026 [P] [US3] Agregar la raíz `as-needed` a `PERSISTED_ROOTS` en `frontend/src/shared/offline/persistPolicy.ts` (+ su prueba), para que sin conexión se vea lo último y registrar diga que necesita conexión (FR-023).
 
 **Punto de control**: el bloque aparece en el hijo y en `/yo`, y lo registrado ahí se ve en la consulta.
 
@@ -204,7 +204,7 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 - [X] T029 [US5] En `backend/internal/consultation/repository.go` (`EndTreatment`), un `as_needed` sin terminar se finaliza siempre, aunque no tenga tomas (nunca `ErrNothingToEnd`), y si ya terminó responde idempotente.
   - Probar que después `RecordGiven` responde 409 `medication_ended`, mientras corregir y borrar siguen permitidos.
   - Probar que deja de aparecer en `AsNeededForChild`.
-- [ ] T030 [US5] En `AsNeededCard.tsx`, para Full, agregar «Ya no se usa» con la confirmación neutral e irreversible de `EndTreatmentDialog` y sus textos propios.
+- [X] T030 [US5] En `AsNeededCard.tsx`, para Full, agregar «Ya no se usa» con la confirmación neutral e irreversible de `EndTreatmentDialog` y sus textos propios.
   - Finalizado: «Ya no se usa desde el 9 dic · N tomas registradas», sin «Registrar toma».
 
   Agregar las pruebas.

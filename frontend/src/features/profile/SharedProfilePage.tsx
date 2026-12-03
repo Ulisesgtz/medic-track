@@ -9,6 +9,7 @@ import { subjectKey, type Subject } from '../../shared/subject'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { NextAppointmentCompact } from '../appointments/NextAppointmentCompact'
 import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
+import { AsNeededBlock } from '../asNeeded/AsNeededBlock'
 import { ConsultationsSection, TreatmentCard } from '../childDetail/ChildDetailParts'
 import { TodayCardView } from '../childDetail/ChildTodayCard'
 import { ConsultationApiError, fetchConsultations } from '../consultations/api'
@@ -121,6 +122,7 @@ export function SharedProfilePage() {
       <>
         {header}
         {person && today}
+        {person && <AsNeededBlock subject={subject} variant="desktop" />}
         <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
           <div className="flex min-w-0 flex-col gap-6">
             {list}
@@ -138,6 +140,7 @@ export function SharedProfilePage() {
       {header}
       <div className="flex flex-col gap-5 px-5">
         {person && today}
+        {person && <AsNeededBlock subject={subject} variant="phone" />}
         {treatment && <TreatmentCard treatment={treatment} variant="phone" />}
         {appointment}
         {list}

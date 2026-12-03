@@ -84,6 +84,14 @@ describe('SharedProfilePage', () => {
     })
   }
 
+  it.each([false, true])('shows their «En caso de» medications to register (web: %s)', async (web) => {
+    stubWeb(web)
+    api({ 'GET /accounts/l1/as-needed': { body: { items: [{ medicationId: 'mm1', consultationId: 'k1', doctorName: 'Dra. Ruiz', consultationDate: '2026-10-01', name: 'Motrin 5 ml', indication: 'en caso de fiebre', last: null, count: 0 }] } } })
+    renderAt()
+    const block = await screen.findByRole('region', { name: 'En caso de' })
+    expect(within(block).getByText('en caso de fiebre')).toBeInTheDocument()
+  })
+
   it('shows their log read only: «Ver toda la bitácora», never «Anotar»', async () => {
     stubWeb(false)
     api({

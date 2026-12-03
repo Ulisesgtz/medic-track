@@ -58,7 +58,7 @@ function HistoryLine({ children }: { children: string }) {
 export function MedicationCard(props: MedicationCardProps) {
   // Specs/095: an «en caso de» medication has no schedule, doses or number: its own card (a branch before any hook).
   if (props.medication.kind === 'as_needed') {
-    return <AsNeededCard consultationId={props.consultationId} medication={props.medication} variant={props.variant} recordOnly={props.recordOnly} cabinet={props.cabinet} />
+    return <AsNeededCard consultationId={props.consultationId} medication={props.medication} variant={props.variant} recordOnly={props.recordOnly} canManage={props.canManage} cabinet={props.cabinet} />
   }
   return <ScheduledMedicationCard {...props} />
 }

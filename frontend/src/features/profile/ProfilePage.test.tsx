@@ -261,6 +261,18 @@ describe('ProfilePage — phone', () => {
   })
 })
 
+describe('ProfilePage — «En caso de» (specs/095)', () => {
+  it.each([false, true])('has their own block after «Hoy» (web: %s)', async (web) => {
+    stubWeb(web)
+    api([mine()], [myActivity()], {}, { 'GET /accounts/a1/as-needed': { body: { items: [{ medicationId: 'mm1', consultationId: 'k1', doctorName: 'Dra. Ruiz', consultationDate: '2026-10-01', name: 'Motrin 5 ml', indication: 'en caso de fiebre', last: null, count: 0 }] } } })
+    renderAt()
+    const block = await screen.findByRole('region', { name: 'En caso de' })
+    expect(within(block).getByText('Motrin 5 ml')).toBeInTheDocument()
+    const today = await screen.findByRole('region', { name: 'Hoy' })
+    expect(today.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('ProfilePage — the illness log (specs/082)', () => {
   const entryBody = {
     id: 'e1', recordedAt: '2026-10-05T09:10:00Z', utcOffsetMinutes: -360, temperature: 37.9, measureSite: 'oral', symptoms: [], note: null, consultation: null,

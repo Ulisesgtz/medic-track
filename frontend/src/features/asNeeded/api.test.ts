@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AsNeededApiError, deleteGiven, recordGiven, updateGiven } from './api'
+import { AsNeededApiError, deleteGiven, fetchAsNeeded, recordGiven, updateGiven } from './api'
 
 const input = { givenAt: '2026-12-03T09:10:00.000Z', note: 'medio sobre', utcOffsetMinutes: -360 }
 const dose = { id: 'g1', givenAt: input.givenAt, note: 'medio sobre', recordedByName: 'Luis', canEdit: true, mine: true, updatedAt: null }
@@ -65,5 +65,17 @@ describe('the given-dose api (specs/095)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => Promise.reject(new Error('no json')) }))
 
     await expect(deleteGiven('c1', 'm1', 'g1', null)).rejects.toMatchObject({ kind: 'unknown' })
+  })
+
+  it('reads the block of a child or of a person by the id only', async () => {
+    const fetchMock = answer(200, { items: [{ medicationId: 'm1' }] })
+
+    expect(await fetchAsNeeded('ch1', 'tok')).toEqual([{ medicationId: 'm1' }])
+    await fetchAsNeeded({ kind: 'person', accountId: 'a1' }, null)
+
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/children\/ch1\/as-needed$/)
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/accounts\/a1\/as-needed$/)
+    expect(fetchMock.mock.calls[0][1].method).toBe('GET')
+    await expect(fetchAsNeeded('ch1', null).then(() => answer(403)).then(() => fetchAsNeeded('ch1', null))).rejects.toMatchObject({ kind: 'forbidden' })
   })
 })
