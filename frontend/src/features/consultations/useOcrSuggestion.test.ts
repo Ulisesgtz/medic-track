@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useOcrSuggestion } from './useOcrSuggestion'
 import * as uprightPhoto from './uprightPhoto'
+import { OCR_CORE_PATH, OCR_LANG_PATH, OCR_WORKER_PATH } from './ocrAssets'
 
 vi.mock('tesseract.js', () => ({
   default: {
@@ -13,6 +14,25 @@ vi.mock('tesseract.js', () => ({
 describe('useOcrSuggestion', () => {
   afterEach(() => {
     vi.resetAllMocks()
+  })
+
+  it('always asks for the fixed OCR asset paths, in both ways of reading', async () => {
+    const tesseract = await import('tesseract.js')
+    const paths = { workerPath: OCR_WORKER_PATH, corePath: OCR_CORE_PATH, langPath: OCR_LANG_PATH }
+    vi.mocked(tesseract.default.recognize).mockResolvedValue({ data: { text: 'a' } } as never)
+    vi.mocked(tesseract.default.createWorker).mockResolvedValue({
+      recognize: vi.fn().mockResolvedValue({ data: { text: 'b', blocks: null } }),
+      terminate: vi.fn(),
+    } as never)
+
+    const { result } = renderHook(() => useOcrSuggestion())
+    await act(async () => {
+      await result.current.runOcr(new File(['x'], 'receta.jpg'))
+      await result.current.runOcr(new File(['x'], 'receta.jpg'), { words: true })
+    })
+
+    expect(tesseract.default.recognize).toHaveBeenCalledWith(expect.anything(), 'spa', expect.objectContaining(paths))
+    expect(tesseract.default.createWorker).toHaveBeenCalledWith('spa', 1, expect.objectContaining(paths))
   })
 
   it('exposes the extracted text as a suggestion (FR-006)', async () => {
