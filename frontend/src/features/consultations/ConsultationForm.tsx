@@ -333,8 +333,12 @@ export function ConsultationForm({
       cancelled = true
       setSuggested(new Set())
       for (const [path, value] of written) {
-        // The kind goes back to its default, not to an empty text.
-        if (getValues(path) === value) setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
+        if (path.endsWith('.kind')) {
+          // The kind goes back to «Con horario» unless the parent edited the proposed indication: then they are using it.
+          const indicationPath = path.replace(/\.kind$/, '.indication') as Path<ConsultationFormValues>
+          const edited = written.has(indicationPath) && getValues(indicationPath) !== written.get(indicationPath)
+          if (getValues(path) === value && !edited) setValue(path, 'scheduled' as never)
+        } else if (getValues(path) === value) setValue(path, '' as never)
       }
       if (appendedCount > 0) {
         const currentCount = getValues('medications').length

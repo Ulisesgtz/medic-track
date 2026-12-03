@@ -168,6 +168,23 @@ describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', ()
     expect(byId('medications.0.indication')).toBeNull()
   })
 
+  it('a second photo keeps «En caso de» on a row whose indication the parent edited, and takes back the rest', async () => {
+    await recognizeAs(READING)
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+    await user.type(byId('medications.0.indication'), ' o dolor')
+
+    await recognizeAs('1. PARACETAMOL 500 MG cada 6 horas por 3 días')
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['otra'], 'otra.jpg', { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(byId('medications.0.name')).toHaveValue('PARACETAMOL'), { timeout: 5000 })
+    expect(byId('medications.0.indication')).toHaveValue('EN CASO DE FIEBRE o dolor')
+    expect(screen.getAllByRole('button', { name: 'En caso de', pressed: true })).toHaveLength(1)
+    expect(byId('medications.0.frequencyHours')).toBeNull()
+  }, 15000)
+
   it('a second photo takes back what the first one proposed, kind included', async () => {
     await recognizeAs(READING)
     const user = userEvent.setup()
