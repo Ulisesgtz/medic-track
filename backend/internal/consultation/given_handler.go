@@ -68,6 +68,10 @@ func (h *Handler) readGivenInput(w http.ResponseWriter, r *http.Request) (GivenI
 		h.writeGivenValidation(w, r, "givenAt", "required")
 		return GivenInput{}, false
 	}
+	if off := req.UTCOffsetMinutes; off != nil && (*off < minUTCOffsetMinutes || *off > maxUTCOffsetMinutes) {
+		h.writeGivenValidation(w, r, "utcOffsetMinutes", "invalid")
+		return GivenInput{}, false
+	}
 	return GivenInput{GivenAt: *req.GivenAt, Note: req.Note, UTCOffsetMinutes: req.UTCOffsetMinutes}, true
 }
 

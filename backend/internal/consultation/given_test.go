@@ -303,6 +303,15 @@ func TestHandler_Given_FieldErrorsConflictsAndLimits(t *testing.T) {
 	require.Contains(t, post(map[string]any{"givenAt": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)}).Body.String(), `"future"`)
 	require.Contains(t, post(map[string]any{"givenAt": ago(10 * 24 * time.Hour).UTC().Format(time.RFC3339)}).Body.String(), `"before_consultation"`)
 	require.Contains(t, post(map[string]any{"givenAt": now, "note": strings.Repeat("x", 201)}).Body.String(), `"too_long"`)
+	for _, offset := range []int{-721, 841, 100000} {
+		rec := post(map[string]any{"givenAt": now, "utcOffsetMinutes": offset})
+		require.Equal(t, http.StatusBadRequest, rec.Code, offset)
+		require.Contains(t, rec.Body.String(), `"utcOffsetMinutes"`)
+		require.Contains(t, rec.Body.String(), `"invalid"`)
+	}
+	for _, offset := range []int{-720, -360, 0, 840} {
+		require.NotEqual(t, http.StatusBadRequest, post(map[string]any{"givenAt": now, "utcOffsetMinutes": offset}).Code, offset)
+	}
 
 	bad := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, givenPath(w, ""), bytes.NewReader([]byte("{")))
