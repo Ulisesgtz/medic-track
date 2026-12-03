@@ -531,14 +531,91 @@ describe('ConsultationForm', () => {
       await waitFor(() => expect(screen.getByTestId('medication-fieldset-1')).toBeInTheDocument())
       await user.upload(fileInput, samplePhoto())
 
-      // The interrupted first run already filled medications.0 ("Med A") — that
-      // autofill is never overwritten (Principio I). What must NOT remain is the
-      // extra empty card(s) the interrupted run appended.
+      // The interrupted first run filled medications.0 ("Med A") but the parent never touched it, so the new
+      // photo's reading replaces it; the extra card(s) the interrupted run appended must not remain.
+      await waitFor(() => expect(byId('medications.0.name')).toHaveValue('Med Z'), { timeout: 5000 })
       await waitFor(() => expect(screen.queryByText(/Agregando medicamentos de la receta/)).not.toBeInTheDocument(), {
         timeout: 5000,
       })
-      expect(byId('medications.0.name')).toHaveValue('Med A')
       expect(screen.queryByTestId('medication-fieldset-1')).not.toBeInTheDocument()
+    })
+
+    describe('the doctor across two photos', () => {
+      async function photoA() {
+        const tesseract = await import('tesseract.js')
+        vi.mocked(tesseract.default.recognize).mockResolvedValueOnce({ data: { text: 'Dr. Erik Rojas\nFecha: 15/01/2026' } } as never)
+        return tesseract
+      }
+
+      it('photo B with a different doctor replaces the one photo A wrote', async () => {
+        const tesseract = await photoA()
+        vi.mocked(tesseract.default.recognize).mockResolvedValueOnce({ data: { text: 'Dr. Luis Mora\nFecha: 20/02/2026' } } as never)
+        const user = userEvent.setup()
+        renderForm()
+        const input = screen.getByLabelText('Foto de la receta')
+        await user.upload(input, samplePhoto())
+        await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Erik Rojas'))
+        await user.upload(input, samplePhoto())
+        await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Luis Mora'))
+        expect(screen.getByLabelText('Fecha')).toHaveValue('2026-02-20')
+      })
+
+      it('photo B with no readable doctor leaves the field empty, already while B is being read', async () => {
+        const tesseract = await photoA()
+        let finish: (value: unknown) => void = () => undefined
+        vi.mocked(tesseract.default.recognize).mockReturnValueOnce(new Promise((resolve) => { finish = resolve }) as never)
+        const user = userEvent.setup()
+        renderForm()
+        const input = screen.getByLabelText('Foto de la receta')
+        await user.upload(input, samplePhoto())
+        await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Erik Rojas'))
+        await user.upload(input, samplePhoto())
+        await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue(''))
+        expect(screen.getByLabelText('Fecha')).toHaveValue('')
+        finish({ data: { text: 'texto sin datos' } })
+        await screen.findByText('Listo')
+        expect(screen.getByLabelText('Doctor')).toHaveValue('')
+      })
+
+      it('a doctor the parent edited after photo A stays when photo B arrives', async () => {
+        const tesseract = await photoA()
+        vi.mocked(tesseract.default.recognize).mockResolvedValueOnce({ data: { text: 'Dr. Luis Mora' } } as never)
+        const user = userEvent.setup()
+        renderForm()
+        const input = screen.getByLabelText('Foto de la receta')
+        await user.upload(input, samplePhoto())
+        await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Erik Rojas'))
+        await user.type(screen.getByLabelText('Doctor'), ' Jr')
+        await user.upload(input, samplePhoto())
+        await screen.findByText('Listo')
+        expect(screen.getByLabelText('Doctor')).toHaveValue('Erik Rojas Jr')
+      })
+    })
+
+    it('a second photo replaces what the first one filled, but never a field the parent edited', async () => {
+      const tesseract = await import('tesseract.js')
+      vi.mocked(tesseract.default.recognize)
+        .mockResolvedValueOnce({ data: { text: 'Dr. Ana Lopez\nAmoxicilina 250mg cada 8 horas por 5 dias\nFecha: 15/01/2026' } } as never)
+        .mockResolvedValueOnce({ data: { text: 'Dr. Luis Mora\nIbuprofeno 100mg cada 6 horas por 3 dias\nFecha: 20/02/2026' } } as never)
+      const user = userEvent.setup()
+      renderForm()
+
+      const fileInput = screen.getByLabelText('Foto de la receta')
+      await user.upload(fileInput, samplePhoto())
+      await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Ana Lopez'))
+      await waitFor(() => expect(byId('medications.0.durationDays')).toHaveValue('5 días'))
+
+      // The parent corrects the date by hand; the doctor and the medication stay as the reading wrote them.
+      const date = screen.getByLabelText('Fecha')
+      await user.clear(date)
+      await user.type(date, '2026-03-03')
+      await user.upload(fileInput, samplePhoto())
+
+      await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Luis Mora'))
+      await waitFor(() => expect(byId('medications.0.name')).toHaveValue('Ibuprofeno'))
+      expect(byId('medications.0.frequencyHours')).toHaveValue('c/6 h')
+      expect(byId('medications.0.durationDays')).toHaveValue('3 días')
+      expect(screen.getByLabelText('Fecha')).toHaveValue('2026-03-03')
     })
 
     it('captures the medication name even when a descriptor word precedes the dosage (unlisted fallback)', async () => {
