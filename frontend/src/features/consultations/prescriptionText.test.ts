@@ -22,11 +22,21 @@ describe('prescriptionText', () => {
     expect(meds[1]).toEqual({ name: 'KLARICID', frequencyHours: '12', durationDays: '8' })
     expect(meds[2]).toEqual({ name: 'SENSIDEX SOLUCION', frequencyHours: '24', durationDays: '8' })
     expect(meds[3]).toMatchObject({ name: 'SINUS RINSE NEIL MED', frequencyHours: '12' })
-    expect(meds[5]).toEqual({ name: 'VANNAIR', frequencyHours: '12', durationDays: undefined })
+    expect(meds[5]).toEqual({ name: 'VANNAIR', frequencyHours: '12', durationDays: '90' })
   })
 
-  it('does not turn months into days', () => {
-    expect(extractMedications(READING)[5].durationDays).toBeUndefined()
+  it('turns months into 30 days and ignores other units', () => {
+    const meds = extractMedications(READING)
+    expect(meds[4].durationDays).toBe('90')
+    expect(meds[3].durationDays).toBeUndefined() // 5 MINUTOS is not a duration
+    expect(meds[6].durationDays).toBeUndefined()
+  })
+
+  it('converts weeks and months written after por/durante, and reads days as they are', () => {
+    expect(extractMedications('1. AMOXICILINA 500MG cada 8 horas por 2 semanas')[0].durationDays).toBe('14')
+    expect(extractMedications('Paracetamol 500mg cada 6 hrs durante 1 mes')[0].durationDays).toBe('30')
+    expect(extractMedications('Paracetamol 500mg cada 6 hrs por 10 días')[0].durationDays).toBe('10')
+    expect(extractMedications('Paracetamol 500mg cada 6 hrs por 2 MESES')[0].durationDays).toBe('60')
   })
 
   it('still reads "por N días" and the unnumbered fallback', () => {

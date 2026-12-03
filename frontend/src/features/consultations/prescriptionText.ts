@@ -63,15 +63,26 @@ export function extractPrescriptionHints(ocrText: string): PrescriptionHints {
 }
 
 const FREQUENCY = /cada\s*(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s*(?:hrs?\.?|horas?)/i
-const DURATION_KEYWORD = /(?:por|durante)\s*(\d{1,3})\s*d[ií]as?/i
-// "CADA 12 HRS: 8 DIAS": the days sit right after the frequency. Months are never converted.
-const DURATION_AFTER_FREQUENCY = /cada\s*\d{1,2}(?:\s*[-–]\s*\d{1,2})?\s*(?:hrs?\.?|horas?)\s*:?\s*(\d{1,3})\s*d[ií]as?/i
+const UNIT = '(d[ií]as?|semanas?|mes(?:es)?)(?![A-Za-zÁÉÍÓÚÑáéíóúñ])'
+// A duration follows "por", "durante" or a colon ("...LAVADO NASAL: 3 MESES").
+const DURATION_KEYWORD = new RegExp(`(?:\\bpor|\\bdurante|:)\\s*(\\d{1,3})\\s*${UNIT}`, 'i')
+// "CADA 12 HRS 8 DIAS": the duration sits right after the frequency.
+const DURATION_AFTER_FREQUENCY = new RegExp(
+  `cada\\s*\\d{1,2}(?:\\s*[-–]\\s*\\d{1,2})?\\s*(?:hrs?\\.?|horas?)\\s*:?\\s*(\\d{1,3})\\s*${UNIT}`,
+  'i',
+)
+const DAYS_PER_UNIT = { d: 1, s: 7, m: 30 } as const
+
+/** Duration as a day count: months count 30 days and weeks 7. Only an editable suggestion. */
+function durationDaysFrom(block: string): string | undefined {
+  const m = block.match(DURATION_KEYWORD) ?? block.match(DURATION_AFTER_FREQUENCY)
+  if (!m) return undefined
+  const unit = m[2].charAt(0).toLowerCase() as keyof typeof DAYS_PER_UNIT
+  return String(Number(m[1]) * DAYS_PER_UNIT[unit])
+}
 
 function frequencyAndDurationHints(block: string): Pick<MedicationHint, 'frequencyHours' | 'durationDays'> {
-  return {
-    frequencyHours: block.match(FREQUENCY)?.[1],
-    durationDays: (block.match(DURATION_KEYWORD) ?? block.match(DURATION_AFTER_FREQUENCY))?.[1],
-  }
+  return { frequencyHours: block.match(FREQUENCY)?.[1], durationDays: durationDaysFrom(block) }
 }
 
 // The name stops at the first digit (a dosage), a colon, a newline or "cada" (start of the instructions), whichever comes first.
