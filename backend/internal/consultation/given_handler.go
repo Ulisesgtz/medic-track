@@ -71,6 +71,30 @@ func (h *Handler) readGivenInput(w http.ResponseWriter, r *http.Request) (GivenI
 	return GivenInput{GivenAt: *req.GivenAt, Note: req.Note, UTCOffsetMinutes: req.UTCOffsetMinutes}, true
 }
 
+// givenCall is what a write of a registered dose carries: the ids of its route, the body and who acts.
+type givenCall struct {
+	consultationID, medicationID, givenID uuid.UUID
+	input                                 GivenInput
+	actor                                 Actor
+}
+
+// readGivenCall reads the route ids, the body and the actor, answering the failure itself (ok false).
+func (h *Handler) readGivenCall(w http.ResponseWriter, r *http.Request, withGivenID bool, what string) (givenCall, bool) {
+	var c givenCall
+	var ok bool
+	if c.consultationID, c.medicationID, c.givenID, ok = h.givenIDs(w, r, withGivenID); !ok {
+		return c, false
+	}
+	if c.input, ok = h.readGivenInput(w, r); !ok {
+		return c, false
+	}
+	if c.actor, ok = givenActor(r); !ok {
+		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", what, nil)
+		return c, false
+	}
+	return c, true
+}
+
 func (h *Handler) writeGivenValidation(w http.ResponseWriter, r *http.Request, field, message string) {
 	h.responder.WriteJSON(r.Context(), w, http.StatusBadRequest, validationErrorBody(ValidationErrors{{Field: field, Message: message}}, "One or more fields are invalid"), nil)
 }
@@ -147,20 +171,11 @@ func (h *Handler) writeGivenError(w http.ResponseWriter, r *http.Request, err er
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session cannot see this consultation"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/given [post]
 func (h *Handler) RecordGiven(w http.ResponseWriter, r *http.Request) {
-	consultationID, medicationID, _, ok := h.givenIDs(w, r, false)
+	call, ok := h.readGivenCall(w, r, false, "Could not register the dose")
 	if !ok {
 		return
 	}
-	in, ok := h.readGivenInput(w, r)
-	if !ok {
-		return
-	}
-	actor, ok := givenActor(r)
-	if !ok {
-		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not register the dose", nil)
-		return
-	}
-	given, err := h.service.RecordGiven(r.Context(), consultationID, medicationID, in, actor)
+	given, err := h.service.RecordGiven(r.Context(), call.consultationID, call.medicationID, call.input, call.actor)
 	if err != nil {
 		h.writeGivenError(w, r, err, "Could not register the dose")
 		return
@@ -188,20 +203,11 @@ func (h *Handler) RecordGiven(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403				{object}	sessionErrorResponseDoc	"Not its author and not a person who can do everything"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/given/{givenId} [patch]
 func (h *Handler) UpdateGiven(w http.ResponseWriter, r *http.Request) {
-	consultationID, medicationID, givenID, ok := h.givenIDs(w, r, true)
+	call, ok := h.readGivenCall(w, r, true, "Could not correct the dose")
 	if !ok {
 		return
 	}
-	in, ok := h.readGivenInput(w, r)
-	if !ok {
-		return
-	}
-	actor, ok := givenActor(r)
-	if !ok {
-		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not correct the dose", nil)
-		return
-	}
-	given, err := h.service.UpdateGiven(r.Context(), consultationID, medicationID, givenID, in, actor)
+	given, err := h.service.UpdateGiven(r.Context(), call.consultationID, call.medicationID, call.givenID, call.input, call.actor)
 	if err != nil {
 		h.writeGivenError(w, r, err, "Could not correct the dose")
 		return
