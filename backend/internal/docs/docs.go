@@ -10471,6 +10471,21 @@ const docTemplate = `{
                 }
             }
         },
+        "ExportGivenDose": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "by": {
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "note": {
+                    "type": "string"
+                }
+            }
+        },
         "ExportIllnessConsultation": {
             "type": "object",
             "properties": {
@@ -10584,6 +10599,20 @@ const docTemplate = `{
                 "frequencyHours": {
                     "type": "integer",
                     "example": 8
+                },
+                "given": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ExportGivenDose"
+                    }
+                },
+                "indication": {
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" or \"as_needed\" (specs/095): an as-needed medication has an indication and the doses the family\nregistered in given, and no schedule (frequencyHours and durationDays are 0 and its dose counts are empty).",
+                    "type": "string",
+                    "example": "scheduled"
                 },
                 "lastDoseAt": {
                     "type": "string"

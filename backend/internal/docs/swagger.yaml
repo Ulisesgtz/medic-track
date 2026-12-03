@@ -1703,6 +1703,16 @@ definitions:
         example: "2026-10-24"
         type: string
     type: object
+  ExportGivenDose:
+    properties:
+      at:
+        type: string
+      by:
+        example: Luis
+        type: string
+      note:
+        type: string
+    type: object
   ExportIllnessConsultation:
     properties:
       date:
@@ -1782,6 +1792,18 @@ definitions:
       frequencyHours:
         example: 8
         type: integer
+      given:
+        items:
+          $ref: '#/definitions/ExportGivenDose'
+        type: array
+      indication:
+        type: string
+      kind:
+        description: |-
+          Kind is "scheduled" or "as_needed" (specs/095): an as-needed medication has an indication and the doses the family
+          registered in given, and no schedule (frequencyHours and durationDays are 0 and its dose counts are empty).
+        example: scheduled
+        type: string
       lastDoseAt:
         type: string
       lastMark:

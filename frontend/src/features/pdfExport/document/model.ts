@@ -272,6 +272,19 @@ export function doseMarks(med: ExportMedication): DoseLetter[] {
   return [...(med.doses.sequence ?? '')].filter((c): c is DoseLetter => LETTERS.includes(c as DoseLetter))
 }
 
+/** «En caso de · si hay fiebre»: what the doctor indicated, as the family wrote it. */
+export function asNeededLine(med: ExportMedication): string {
+  return DOC.asNeeded((med.indication ?? '').trim())
+}
+
+/** One line per registered dose, most recent first: «3 dic 03:10 · por Luis · con comida»; the empty record says so. */
+export function givenLines(med: ExportMedication): string[] {
+  if (med.given.length === 0) return [DOC.noGiven]
+  return med.given.map((g) =>
+    [`${localDayMonth(g.at)} ${formatTime(g.at)}`, g.by ? `por ${g.by}` : null, g.note?.trim() || null].filter(Boolean).join(' · '),
+  )
+}
+
 /** A name without case or accents (two doses written «Neumocócica» and «neumococica» are one vaccine). */
 const fold = (text: string) =>
   text

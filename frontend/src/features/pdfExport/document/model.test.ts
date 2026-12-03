@@ -5,6 +5,7 @@ import {
   activeTreatmentLines,
   ageText,
   appointmentWhen,
+  asNeededLine,
   coverCount,
   coverRows,
   day,
@@ -14,6 +15,7 @@ import {
   fileName,
   filtersText,
   fullName,
+  givenLines,
   illnessRows,
   indication,
   localDay,
@@ -274,5 +276,31 @@ describe('showsIllnessLog and what the cover says of it', () => {
     expect(sectionsText(asked.sections, false, true)).toBe('Consultas · Bitácora · Cartilla de vacunación · Fotos (anexo)')
     expect(coverCount(asked, withLog)).toContain('1 anotación de la bitácora')
     expect(coverCount(asked, CASE_A.data)).not.toContain('bitácora')
+  })
+})
+
+describe('an «en caso de» medication (specs/095)', () => {
+  const motrin: ExportMedication = {
+    ...paraC,
+    name: 'Motrin',
+    kind: 'as_needed',
+    indication: '  si hay fiebre ',
+    given: [
+      { at: at(2026, 12, 3, 3, 10), note: 'con comida', by: 'Luis' },
+      { at: at(2026, 12, 2, 21, 0), note: null, by: 'Ana' },
+      { at: at(2026, 12, 1, 8, 5), note: ' ', by: null },
+    ],
+  }
+
+  it('says its indication as the family wrote it', () => {
+    expect(asNeededLine(motrin)).toBe('En caso de · si hay fiebre')
+  })
+
+  it('lists each registered dose, the most recent first, with who and the note when there is one', () => {
+    expect(givenLines(motrin)).toEqual(['3 dic 03:10 · por Luis · con comida', '2 dic 21:00 · por Ana', '1 dic 08:05'])
+  })
+
+  it('says there is nothing registered yet, without counts or judgements', () => {
+    expect(givenLines({ ...motrin, given: [] })).toEqual(['Aún no hay tomas registradas.'])
   })
 })

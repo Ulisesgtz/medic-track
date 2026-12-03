@@ -245,3 +245,44 @@ func TestExport_TheRecordSheetOnTheCover(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Nil(t, body["record"])
 }
+
+// Specs/095: the JSON of an «en caso de» medication: kind, indication and the given doses (at, note, first name of the author).
+func TestExport_AnswersAnAsNeededMedication(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	f := newFamily(t, pool, account.PlanPaid)
+	c := consult(t, pool, f, today(), "Dra. Laura Cázares",
+		consultation.CreateMedicationInput{Name: "Amoxicilina", FrequencyHours: 8, DurationDays: 1, StartTime: strPtr("00:00")},
+		consultation.CreateMedicationInput{Name: "Motrin", Kind: consultation.KindAsNeeded, Indication: "En caso de fiebre"})
+	_, err := consultation.NewService(consultation.NewRepository(pool)).RecordGiven(ctx, c.ID, c.Medications[1].ID,
+		consultation.GivenInput{GivenAt: time.Now().Add(-time.Hour)}, consultation.Actor{AccountID: f.accountID, Full: true})
+	require.NoError(t, err)
+
+	rec := post(t, handler(t, &capture{}), f.childID.String(), `{"period":{"kind":"all"},"sections":{"consultations":true}}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	type given struct {
+		At   string  `json:"at"`
+		Note *string `json:"note"`
+		By   *string `json:"by"`
+	}
+	var body struct {
+		Consultations []struct {
+			Medications []struct {
+				Kind       string  `json:"kind"`
+				Indication *string `json:"indication"`
+				Given      []given `json:"given"`
+			} `json:"medications"`
+		} `json:"consultations"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	scheduled, asNeeded := body.Consultations[0].Medications[0], body.Consultations[0].Medications[1]
+	require.Equal(t, "scheduled", scheduled.Kind)
+	require.Nil(t, scheduled.Indication)
+	require.Equal(t, []given{}, scheduled.Given, "always a list")
+	require.Equal(t, "as_needed", asNeeded.Kind)
+	require.Equal(t, "En caso de fiebre", *asNeeded.Indication)
+	require.Len(t, asNeeded.Given, 1)
+	require.NotEmpty(t, asNeeded.Given[0].At)
+	require.Nil(t, asNeeded.Given[0].Note)
+	require.Equal(t, "Ana", *asNeeded.Given[0].By)
+}

@@ -4,7 +4,7 @@ import type { ExportConsultation, ExportMedication } from '../types'
 
 import { Marker } from './Marker'
 import { Arrow, DoseMark } from './Marks'
-import { appointmentWhen, day, doseMarks, doseRecord, indication, statusLabels } from './model'
+import { appointmentWhen, asNeededLine, day, doseMarks, doseRecord, givenLines, indication, statusLabels } from './model'
 import { continuedOn, continuesOn, type PageIndex, type PageLog } from './pageLog'
 import { px, s } from './styles'
 
@@ -144,8 +144,27 @@ function PrescriptionThumb({ src, page }: { src: string | null; page: number }) 
   )
 }
 
+/** An «en caso de» medication: its indication and each registered dose; no schedule, marks or counts (it has none). */
+function AsNeededMedication({ med, rule, label }: { med: ExportMedication; rule: boolean; label: boolean }) {
+  return (
+    <View style={[s.medication, rule ? s.medicationRule : {}, label ? { paddingTop: 0 } : {}]} wrap={false}>
+      {label && <Text style={[s.labelCaps, { marginBottom: px(10) }]}>{DOC.medications}</Text>}
+      <View style={s.medicationHead}>
+        <Text style={s.medicationName}>{med.name}</Text>
+        <Text style={s.medicationLine}>{asNeededLine(med)}</Text>
+      </View>
+      {givenLines(med).map((line, i) => (
+        <Text key={i} style={s.record}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  )
+}
+
 /** One medication: what was indicated, its state, one mark per dose and the counts. */
 function Medication({ med, consultDate, rule, label }: { med: ExportMedication; consultDate: string; rule: boolean; label: boolean }) {
+  if (med.kind === 'as_needed') return <AsNeededMedication med={med} rule={rule} label={label} />
   const marks = doseMarks(med)
   const record = doseRecord(med)
   return (

@@ -21,6 +21,9 @@ type MedicationSeed = Partial<Omit<ExportMedication, 'doses'>> &
 function medication({ sequence: seq = '', ...m }: MedicationSeed): ExportMedication {
   const count = (c: string) => [...seq].filter((x) => x === c).length
   return {
+    kind: 'scheduled',
+    indication: null,
+    given: [],
     startTime: null,
     endedAt: null,
     extensions: [],

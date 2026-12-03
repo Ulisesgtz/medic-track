@@ -151,8 +151,19 @@ type markResponse struct {
 	By string `json:"by" example:"Ana"`
 } // @name ExportMark
 
+type givenResponse struct {
+	At   string  `json:"at"`
+	Note *string `json:"note"`
+	By   *string `json:"by" example:"Luis"`
+} // @name ExportGivenDose
+
 type medicationResponse struct {
-	Name           string              `json:"name" example:"Amoxicilina"`
+	Name string `json:"name" example:"Amoxicilina"`
+	// Kind is "scheduled" or "as_needed" (specs/095): an as-needed medication has an indication and the doses the family
+	// registered in given, and no schedule (frequencyHours and durationDays are 0 and its dose counts are empty).
+	Kind           string              `json:"kind" example:"scheduled"`
+	Indication     *string             `json:"indication"`
+	Given          []givenResponse     `json:"given"`
 	FrequencyHours int                 `json:"frequencyHours" example:"8"`
 	DurationDays   int                 `json:"durationDays" example:"7"`
 	StartTime      *string             `json:"startTime" example:"08:00"`
@@ -280,7 +291,7 @@ func toResponse(d *Document) documentResponse {
 			rc.Symptoms = append(rc.Symptoms, symptomResponse(s))
 		}
 		for _, m := range c.Medications {
-			rm := medicationResponse{Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime,
+			rm := medicationResponse{Name: m.Name, Kind: m.Kind, Indication: m.Indication, Given: givenOf(m.Given), FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime,
 				EndedAt: stampPtr(m.EndedAt), Extensions: []extensionResponse{}, Doses: dosesResponse(m.Doses),
 				FirstDoseAt: stampPtr(m.FirstDoseAt), LastDoseAt: stampPtr(m.LastDoseAt)}
 			for _, e := range m.Extensions {
@@ -453,4 +464,17 @@ func (h *Handler) ExportOwn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.responder.WriteJSON(ctx, w, http.StatusOK, toResponse(doc), actorOf(ctx))
+}
+
+// givenOf is the registered doses of an as-needed medication; always a list, empty for a scheduled one.
+func givenOf(given []Given) []givenResponse {
+	out := make([]givenResponse, 0, len(given))
+	for _, g := range given {
+		var by *string
+		if g.By != "" {
+			by = &g.By
+		}
+		out = append(out, givenResponse{At: stamp(g.At), Note: g.Note, By: by})
+	}
+	return out
 }
