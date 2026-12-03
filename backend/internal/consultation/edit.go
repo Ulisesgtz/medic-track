@@ -166,6 +166,9 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 	if savedOffset != nil {
 		offset = *savedOffset
 	}
+	if err := checkGivenAfterDate(ctx, tx, id, in.ConsultDate, savedDate, offset); err != nil {
+		return err
+	}
 	loc := time.FixedZone("client", offset*60)
 	kept := map[uuid.UUID]bool{}
 	addedAhead := false
@@ -249,6 +252,29 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
+	}
+	return nil
+}
+
+// checkGivenAfterDate refuses moving the consultation's date past a registered dose of an «en caso de» medication: registering
+// one must not be before the consultation's day (checkWhen), and an edit must not break that afterwards. Compared by local day,
+// in the consultation's zone. Only a later date can break it. The consultation is locked, so a registration waits for it.
+func checkGivenAfterDate(ctx context.Context, tx pgx.Tx, consultationID uuid.UUID, newDate, savedDate time.Time, offsetMinutes int) error {
+	if !newDate.After(savedDate) {
+		return nil
+	}
+	var before bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM as_needed_doses d JOIN medications m ON m.id = d.medication_id
+			WHERE m.consultation_id = $1 AND ((d.given_at AT TIME ZONE 'UTC') + make_interval(mins => $2))::date < $3::date
+		)
+	`, consultationID, offsetMinutes, newDate.Format(time.DateOnly)).Scan(&before)
+	if err != nil {
+		return fmt.Errorf("checking the registered doses against the date: %w", err)
+	}
+	if before {
+		return ValidationErrors{{Field: "consultDate", Message: "given_before_date"}}
 	}
 	return nil
 }

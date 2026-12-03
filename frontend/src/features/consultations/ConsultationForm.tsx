@@ -503,7 +503,9 @@ export function ConsultationForm({
     ? mutation.error instanceof ConsultationApiError && mutation.error.kind === 'symptom_not_available'
       ? 'Uno de los síntomas que elegiste ya no está disponible. Revisa la lista e intenta de nuevo.'
       : edit
-      ? EDIT_TEXT.error
+      ? mutation.error instanceof ConsultationApiError && mutation.error.details?.some((d) => d.field === 'consultDate' && d.message === 'given_before_date')
+        ? EDIT_TEXT.givenBeforeDate
+        : EDIT_TEXT.error
       : mutation.error instanceof ConsultationApiError
       ? mutation.error.message
       : 'Ocurrió un error al guardar la consulta. Intenta de nuevo.'

@@ -207,6 +207,20 @@ describe('EditConsultationPage', () => {
     expect(screen.getByLabelText('Doctor')).toHaveValue('Otro')
   })
 
+  it('a date after a registered «en caso de» dose says so and keeps what was typed', async () => {
+    const user = userEvent.setup()
+    stubApi({ put: { status: 400, body: { error: 'validation_error', message: 'One or more fields are invalid', details: [{ field: 'consultDate', message: 'given_before_date' }] } } })
+    renderPage()
+    const doctor = await screen.findByLabelText('Doctor')
+    await user.clear(doctor)
+    await user.type(doctor, 'Otro')
+    await user.click(screen.getByRole('button', { name: EDIT_TEXT.save }))
+
+    expect(await screen.findByText(EDIT_TEXT.givenBeforeDate)).toBeInTheDocument()
+    expect(screen.queryByText(EDIT_TEXT.error)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Doctor')).toHaveValue('Otro')
+  })
+
   it('leaving with changes asks first', async () => {
     const user = userEvent.setup()
     stubApi()

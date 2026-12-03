@@ -16,6 +16,7 @@ Todas las respuestas pasan por `*httpx.Responder`. Rutas nuevas en `internal/ser
 - Con `"as_needed"`: `indication` obligatoria (1–200 tras recortar); `frequencyHours`, `durationDays` y `startTime` se **ignoran** si llegan.
 - Errores nuevos (400, `details` en el formato de validación actual): `indication: required | too_long`, `kind: invalid`; en el `PUT`, un medicamento existente con otro `kind` → `kind: kind_change`.
 - Quitar en el `PUT` un `as_needed` con tomas registradas → 409 `medication_has_marks` (el de hoy).
+- En el `PUT`, cambiar la fecha de la consulta a una **posterior** al día local (en la zona de la consulta) de alguna toma ya registrada de sus `as_needed` → 400 `consultDate: given_before_date` y no se guarda nada (la misma regla de «no antes del día de la consulta» al registrar). Una fecha igual o anterior no se rechaza.
 - La regla del plan gratuito (422 `active_treatment`) no cuenta los `as_needed` (no tienen tomas por delante).
 
 ### Detalle de la consulta — `GET /consultations/{consultationId}`
@@ -66,7 +67,7 @@ Cada objeto de `medications[]` gana:
 `note`, `recordedByName`, `updatedAt` pueden ser `null` (`recordedByName` nulo = cuenta purgada; la pantalla no dice nada).
 
 ### `POST /consultations/{consultationId}/medications/{medicationId}/given` — `seesConsultation` (Mark)
-
+ `utcOffsetMinutes` opcional; fuera de -720..840 → 400 `utcOffsetMinutes: invalid`.
 Cuerpo: `{ "givenAt": "2026-12-03T09:10:00Z", "note": "medio sobre", "utcOffsetMinutes": -360 }` (`note` opcional, 1–200).
 
 | Respuesta | Cuándo |

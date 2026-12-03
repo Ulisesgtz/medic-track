@@ -468,3 +468,29 @@ func derefString(s *string) string {
 	}
 	return *s
 }
+
+// specs/095: a registered dose of an «en caso de» medication cannot be left before the consultation's date (the rule of
+// registering, kept when the date is edited). The comparison is by local day, in the consultation's zone.
+func TestEdit_AConsultationDateAfterARegisteredDoseIsRefusedAndAnEarlierOrEqualOneIsNot(t *testing.T) {
+	w := newEditWorld(t, account.PlanPaid)
+	c := w.consult(t, false, asNeeded("Motrin 5 ml", "en caso de fiebre"))
+	_, err := w.pool.Exec(context.Background(),
+		`INSERT INTO as_needed_doses (medication_id, given_at) VALUES ($1, $2)`, c.Medications[0].ID, w.day.Add(36*time.Hour)) // day + 1, 12:00 UTC
+	require.NoError(t, err)
+
+	in := inputOf(c)
+	in.ConsultDate = w.day.AddDate(0, 0, 2)
+	_, err = w.edit(c, in)
+	require.Equal(t, map[string]string{"consultDate": "given_before_date"}, fieldsOf(t, err))
+	require.Equal(t, w.day.Format("2006-01-02"), w.get(t, c.ID).ConsultDate.Format("2006-01-02"), "nothing was saved")
+
+	in.ConsultDate = w.day.AddDate(0, 0, 1)
+	got, err := w.edit(c, in)
+	require.NoError(t, err)
+	require.Equal(t, w.day.AddDate(0, 0, 1).Format("2006-01-02"), got.ConsultDate.Format("2006-01-02"))
+
+	in = inputOf(got)
+	in.ConsultDate = w.day.AddDate(0, 0, -5)
+	_, err = w.edit(got, in)
+	require.NoError(t, err)
+}
