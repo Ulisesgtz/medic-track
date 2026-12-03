@@ -256,7 +256,7 @@ func TestBuild_AnAsNeededMedicationCarriesItsIndicationAndItsGivenDoses(t *testi
 		consultation.CreateMedicationInput{Name: "Motrin", Kind: consultation.KindAsNeeded, Indication: "En caso de fiebre"})
 	svc := consultation.NewService(consultation.NewRepository(pool))
 	note := "con comida"
-	_, err := svc.RecordGiven(ctx, c.ID, c.Medications[0].ID, consultation.GivenInput{GivenAt: time.Now().Add(-time.Hour), Note: &note}, consultation.Actor{AccountID: f.accountID, Full: true})
+	_, err := svc.RecordGiven(ctx, c.ID, c.Medications[0].ID, consultation.GivenInput{GivenAt: time.Now(), Note: &note}, consultation.Actor{AccountID: f.accountID, Full: true})
 	require.NoError(t, err)
 
 	doc, err := newService(pool).Build(ctx, f.childID, everything)

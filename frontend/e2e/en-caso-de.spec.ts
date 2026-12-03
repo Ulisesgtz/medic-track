@@ -34,7 +34,8 @@ async function consultationViaApi(request: import('@playwright/test').APIRequest
 
 const givenViaApi = (request: import('@playwright/test').APIRequestContext, token: string, consultationId: string, medicationId: string, note: string | null = null) =>
   apiPost(request, token, `/consultations/${consultationId}/medications/${medicationId}/given`, {
-    givenAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+    // Now, not minutes ago: a few minutes ago is yesterday for the app in the first minutes after local midnight.
+    givenAt: new Date().toISOString(),
     note,
     utcOffsetMinutes: localToday().offset,
   })
@@ -139,7 +140,7 @@ for (const design of designs) {
       const anaDose = detail.medications[1].asNeeded.doses.find((d: { recordedByName: string }) => d.recordedByName === 'Ana')
       const refused = await guest.context.request.patch(`http://localhost:8080/consultations/${consultation.id}/medications/${consultation.motrinId}/given/${anaDose.id}`, {
         headers: { Authorization: `Bearer ${guest.token}` },
-        data: { givenAt: new Date(Date.now() - 60_000).toISOString(), note: 'ajena' },
+        data: { givenAt: new Date().toISOString(), note: 'ajena' },
       })
       expect(refused.status()).toBe(403)
       await guest.context.close()

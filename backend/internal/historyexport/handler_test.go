@@ -255,7 +255,7 @@ func TestExport_AnswersAnAsNeededMedication(t *testing.T) {
 		consultation.CreateMedicationInput{Name: "Amoxicilina", FrequencyHours: 8, DurationDays: 1, StartTime: strPtr("00:00")},
 		consultation.CreateMedicationInput{Name: "Motrin", Kind: consultation.KindAsNeeded, Indication: "En caso de fiebre"})
 	_, err := consultation.NewService(consultation.NewRepository(pool)).RecordGiven(ctx, c.ID, c.Medications[1].ID,
-		consultation.GivenInput{GivenAt: time.Now().Add(-time.Hour)}, consultation.Actor{AccountID: f.accountID, Full: true})
+		consultation.GivenInput{GivenAt: time.Now()}, consultation.Actor{AccountID: f.accountID, Full: true})
 	require.NoError(t, err)
 
 	rec := post(t, handler(t, &capture{}), f.childID.String(), `{"period":{"kind":"all"},"sections":{"consultations":true}}`)
