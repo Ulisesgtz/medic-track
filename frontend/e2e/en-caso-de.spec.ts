@@ -32,10 +32,15 @@ async function consultationViaApi(request: import('@playwright/test').APIRequest
   return { id: created.id as string, motrinId: created.medications[1].id as string }
 }
 
+/** A few minutes ago, but never before the start of the local day: the first minutes after midnight would be «yesterday» for the app. */
+function recentInstant(minutesAgo: number): Date {
+  const earlier = new Date(Date.now() - minutesAgo * 60_000)
+  return earlier.getDate() === new Date().getDate() ? earlier : new Date()
+}
+
 const givenViaApi = (request: import('@playwright/test').APIRequestContext, token: string, consultationId: string, medicationId: string, note: string | null = null) =>
   apiPost(request, token, `/consultations/${consultationId}/medications/${medicationId}/given`, {
-    // Now, not minutes ago: a few minutes ago is yesterday for the app in the first minutes after local midnight.
-    givenAt: new Date().toISOString(),
+    givenAt: recentInstant(2).toISOString(),
     note,
     utcOffsetMinutes: localToday().offset,
   })
@@ -140,7 +145,7 @@ for (const design of designs) {
       const anaDose = detail.medications[1].asNeeded.doses.find((d: { recordedByName: string }) => d.recordedByName === 'Ana')
       const refused = await guest.context.request.patch(`http://localhost:8080/consultations/${consultation.id}/medications/${consultation.motrinId}/given/${anaDose.id}`, {
         headers: { Authorization: `Bearer ${guest.token}` },
-        data: { givenAt: new Date().toISOString(), note: 'ajena' },
+        data: { givenAt: recentInstant(1).toISOString(), note: 'ajena' },
       })
       expect(refused.status()).toBe(403)
       await guest.context.close()
