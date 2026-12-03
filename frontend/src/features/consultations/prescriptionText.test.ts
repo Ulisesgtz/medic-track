@@ -77,11 +77,23 @@ describe('prescriptionText — «en caso de»', () => {
     expect(med.durationDays).toBeUndefined()
   })
 
-  it('keeps «si hay dolor» as the indication and drops the schedule, only up to the end of the line', () => {
+  it("keeps the doctor's interval as text inside the indication, proposes no schedule and stops at the end of the line", () => {
     const [med] = extractMedications('1. PARACETAMOL C/8 HRS SI HAY DOLOR\n2. AMOXICILINA 500 MG cada 8 horas por 7 días')
 
-    expect(med).toMatchObject({ name: 'PARACETAMOL', asNeeded: true, indication: 'SI HAY DOLOR' })
+    expect(med).toMatchObject({ name: 'PARACETAMOL', asNeeded: true, indication: 'C/8 HRS SI HAY DOLOR' })
     expect(med.frequencyHours).toBeUndefined()
+    expect(med.durationDays).toBeUndefined()
+  })
+
+  it('keeps «cada 6 horas» written right before the phrase, and does not reach back over other words', () => {
+    expect(extractMedications('1. IBUPROFENO cada 6 horas en caso de fiebre')[0].indication).toBe('cada 6 horas en caso de fiebre')
+    expect(extractMedications('1. IBUPROFENO 5 ML cada 6 horas por 3 días en caso de fiebre')[0].indication).toBe('en caso de fiebre')
+  })
+
+  it('finds the phrase with several spaces between its words, and keeps the original text', () => {
+    expect(extractMedications('1. PARACETAMOL 500 MG SI  HAY DOLOR')[0]).toMatchObject({ asNeeded: true, indication: 'SI  HAY DOLOR' })
+    expect(extractMedications('1. MOTRIN EN   CASO  DE FIEBRE')[0]).toMatchObject({ name: 'MOTRIN', asNeeded: true, indication: 'EN   CASO  DE FIEBRE' })
+    expect(extractMedications('1. LORATADINA por razón  necesaria')[0]).toMatchObject({ asNeeded: true })
   })
 
   it('reads the other phrases without caring for accents or case', () => {

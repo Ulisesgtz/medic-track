@@ -86,7 +86,8 @@ function durationDaysFrom(block: string): string | undefined {
 }
 
 // «en caso de», «si hay», «si presenta», «por razón necesaria», PRN and SOS, as whole words, read without accents or case.
-const AS_NEEDED_PHRASE = /\b(?:en caso de|si hay|si presenta|por razon necesaria|prn|sos)\b/
+// The OCR may leave several spaces or a tab between the words.
+const AS_NEEDED_PHRASE = /\b(?:en[ \t]+caso[ \t]+de|si[ \t]+hay|si[ \t]+presenta|por[ \t]+razon[ \t]+necesaria|prn|sos)\b/
 const MAX_INDICATION = 200
 const ACCENTS: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: 'u' }
 
@@ -96,10 +97,16 @@ const fold = (text: string) => text.toLowerCase().replace(/[áéíóúü]/g, (c)
 /** Where the as-needed phrase starts in the text, or -1. */
 const asNeededAt = (text: string) => fold(text).search(AS_NEEDED_PHRASE)
 
-/** The indication: from the phrase to the end of its line, as written (specs/095). */
+// The interval the doctor wrote right before the phrase: «C/8 HRS», «cada 6 horas». It stays in the indication as text; the app never reads it.
+const INTERVAL_BEFORE = /(?:\bc\/|\bcada)[ \t]*\d{1,2}(?:[ \t]*[-–][ \t]*\d{1,2})?[ \t]*(?:hrs?\.?|horas?)[ \t]*$/i
+
+/** The indication: from the phrase (or the interval written right before it) to the end of its line, as written (specs/095). */
 function indicationOf(block: string, start: number): string {
+  const lineStart = block.lastIndexOf('\n', start) + 1
+  const interval = INTERVAL_BEFORE.exec(block.slice(lineStart, start))
+  const from = interval ? lineStart + interval.index : start
   const end = block.indexOf('\n', start)
-  return block.slice(start, end === -1 ? undefined : end).trim().slice(0, MAX_INDICATION)
+  return block.slice(from, end === -1 ? undefined : end).trim().slice(0, MAX_INDICATION)
 }
 
 /** A name read up to the instructions: without the as-needed phrase or the «C/» of «C/8 HRS» that follows it. */
