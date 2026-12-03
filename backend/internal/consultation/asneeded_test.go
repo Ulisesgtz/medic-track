@@ -9,12 +9,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
+	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 )
 
 // specs/095: a medication «en caso de» (as needed) has an indication and no schedule: no frequency, no duration, no start
@@ -394,4 +396,53 @@ func TestHandler_AsNeeded_ExtendIsNotScheduled(t *testing.T) {
 
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "not_scheduled")
+}
+
+// What the family wrote about an «en caso de» medication (its indication and the notes of each dose) never reaches error_logs,
+// not even when the request is refused (specs/095, Principio II).
+func TestErrorLogsNeverCarryTheIndication(t *testing.T) {
+	w := newGivenWorld(t)
+	logs := &logCapture{}
+	h := consultation.NewHandler(w.svc, httpx.NewResponder(logs))
+	r := chi.NewRouter()
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			next.ServeHTTP(rw, req.WithContext(access.WithAccess(req.Context(), access.Access{Level: access.Full, ActorAccountID: w.owner})))
+		})
+	})
+	r.Post("/children/{childId}/consultations", h.CreateConsultation)
+	r.Post("/consultations/{consultationId}/medications/{medicationId}/given", h.RecordGiven)
+	r.Patch("/consultations/{consultationId}/medications/{medicationId}/given/{givenId}", h.UpdateGiven)
+
+	secret := "secreto-" + strings.Repeat("x", 200)
+	now := ago(time.Minute).UTC().Format(time.RFC3339)
+	var childID uuid.UUID
+	require.NoError(t, w.pool.QueryRow(context.Background(), `SELECT child_id FROM consultations WHERE id = $1`, w.consultationID).Scan(&childID))
+
+	// 400: an indication that is too long, a note that is too long, a note on a dose in the future
+	require.Equal(t, http.StatusBadRequest, doPostPath(t, r, "/children/"+childID.String()+"/consultations", map[string]any{
+		"doctorName": "Dra. López", "consultDate": "2026-01-15", "photoBase64": base64.StdEncoding.EncodeToString(testJPEG),
+		"medications": []map[string]any{{"name": "Motrin", "kind": "as_needed", "indication": secret}},
+	}).Code)
+	require.Equal(t, http.StatusBadRequest, doPostPath(t, r, givenPath(w, ""), map[string]any{"givenAt": now, "note": secret}).Code)
+	require.Equal(t, http.StatusBadRequest, doPostPath(t, r, givenPath(w, ""),
+		map[string]any{"givenAt": time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "note": "secreto-nota"}).Code)
+	// 404: a dose that does not exist, written with a secret note
+	require.Equal(t, http.StatusNotFound, doPatchPath(t, r, givenPath(w, uuid.NewString()), map[string]any{"givenAt": now, "note": "secreto-nota"}).Code)
+	// 409: the medication is no longer used
+	_, err := w.pool.Exec(context.Background(), `UPDATE medications SET ended_at = now() WHERE id = $1`, w.medicationID)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusConflict, doPostPath(t, r, givenPath(w, ""), map[string]any{"givenAt": now, "note": "secreto-nota"}).Code)
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) && len(logs.all()) < 5 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	entries := logs.all()
+	require.Len(t, entries, 5, "every refusal was logged, as always")
+	for _, e := range entries {
+		for _, text := range []string{e.Message, e.Endpoint, e.File} {
+			require.NotContains(t, text, "secreto")
+		}
+	}
 }
