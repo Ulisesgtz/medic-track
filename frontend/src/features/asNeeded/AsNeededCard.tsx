@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { formatDayMonth, formatTime } from '../../shared/date'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { AddToCabinetLink } from '../medicineCabinet/AddToCabinetLink'
@@ -47,6 +47,97 @@ function GivenRow({ dose, onCorrect }: { dose: GivenDose; onCorrect: (opener: HT
   )
 }
 
+/** «Ya no se usa»: the neutral, irreversible confirmation and the call that ends the medication (a sentence if it fails). */
+function EndUseConfirm({ consultationId, medicationId, opener, onClose }: { consultationId: string; medicationId: string; opener: RefObject<HTMLElement | null>; onClose: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const end = useEndTreatment(consultationId, medicationId)
+  return (
+    <ConfirmDialog
+      title={AS_NEEDED.endTitle}
+      body={AS_NEEDED.endBody}
+      confirmLabel={AS_NEEDED.endConfirm}
+      busyLabel={AS_NEEDED.saving}
+      tone="ink"
+      busy={end.isPending}
+      error={error}
+      onConfirm={() => {
+        setError(null)
+        end.mutate(undefined, { onSuccess: onClose, onError: () => setError(AS_NEEDED.endFailed) })
+      }}
+      onCancel={onClose}
+      opener={opener}
+    />
+  )
+}
+
+/** «Tomas registradas (N)» by day, collapsed past five doses until «Ver las N tomas». */
+function GivenList({ doses, now, onCorrect }: { doses: GivenDose[]; now: Date; onCorrect: (dose: GivenDose, opener: HTMLButtonElement) => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? doses : doses.slice(0, COLLAPSED_AT)
+  return (
+    <section aria-label={AS_NEEDED.recordedTitle(doses.length)} className="mt-1 flex flex-col gap-1">
+      <h4 className="text-[14px] font-extrabold text-ink">{AS_NEEDED.recordedTitle(doses.length)}</h4>
+      {groupByDay(shown, now).map((group) => (
+        <div key={group.label + group.doses[0].id} role="group" aria-label={group.label}>
+          <p className="pt-1 text-[13px] font-bold text-muted">{group.label}</p>
+          <ul className="flex flex-col">
+            {group.doses.map((dose) => (
+              <GivenRow key={dose.id} dose={dose} onCorrect={(from) => onCorrect(dose, from)} />
+            ))}
+          </ul>
+        </div>
+      ))}
+      {doses.length > COLLAPSED_AT && (
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="min-h-11 cursor-pointer self-start text-[14px] font-extrabold text-action underline">
+          {expanded ? AS_NEEDED.showLess : AS_NEEDED.showAll(doses.length)}
+        </button>
+      )}
+    </section>
+  )
+}
+
+interface RegisteredProps {
+  medication: Medication
+  desktop: boolean
+  canManage: boolean
+  onRecord: (opener: HTMLButtonElement) => void
+  onCorrect: (dose: GivenDose, opener: HTMLButtonElement) => void
+  onEnd: (opener: HTMLButtonElement) => void
+}
+
+/** A button on its own row: at the right on the web. */
+function ActionRow({ desktop, children }: { desktop: boolean; children: ReactNode }) {
+  return <div className={desktop ? 'flex justify-end' : ''}>{children}</div>
+}
+
+/** What was registered («Última: …» or «Ya no se usa desde…»), «Registrar toma», «Ya no se usa» and the list by day. */
+function Registered({ medication, desktop, canManage, onRecord, onCorrect, onEnd }: RegisteredProps) {
+  const info = medication.asNeeded
+  const doses = info?.doses ?? []
+  const ended = medication.endedAt
+  const now = new Date()
+  return (
+    <>
+      <p className="text-[14px] text-muted">{ended ? AS_NEEDED.endedLine(formatDayMonth(ended), info?.count ?? 0) : lastLine(info, now)}</p>
+      {!ended && (
+        <ActionRow desktop={desktop}>
+          <button type="button" onClick={(e) => onRecord(e.currentTarget)} className={outline}>
+            {AS_NEEDED.record}
+          </button>
+        </ActionRow>
+      )}
+      {!ended && canManage && (
+        <ActionRow desktop={desktop}>
+          <button type="button" onClick={(e) => onEnd(e.currentTarget)} className="min-h-11 cursor-pointer px-1 text-[14px] font-extrabold text-action underline">
+            {AS_NEEDED.endUse}
+          </button>
+        </ActionRow>
+      )}
+      {doses.length > 0 && <GivenList doses={doses} now={now} onCorrect={onCorrect} />}
+    </>
+  )
+}
+
 /**
  * An «en caso de» medication (specs/095): its name with the badge, the indication as the parent wrote it, what was registered
  * («Última: …», «Tomas registradas (N)» by day) and «Registrar toma». It never says when the next one could be (Principio I).
@@ -55,21 +146,13 @@ function GivenRow({ dose, onCorrect }: { dose: GivenDose; onCorrect: (opener: HT
 export function AsNeededCard({ consultationId, medication, variant, recordOnly = false, canManage = true, cabinet }: AsNeededCardProps) {
   const desktop = variant === 'desktop'
   const info = medication.asNeeded
-  const doses = info?.doses ?? []
-  const [expanded, setExpanded] = useState(false)
   const [dialog, setDialog] = useState<{ editing?: GivenDose } | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const [ending, setEnding] = useState(false)
-  const [endError, setEndError] = useState<string | null>(null)
-  const end = useEndTreatment(consultationId, medication.id)
   const open = (editing?: GivenDose, from?: HTMLElement | null) => {
     opener.current = from ?? null
     setDialog({ editing })
   }
-  const shown = expanded ? doses : doses.slice(0, COLLAPSED_AT)
-  const ended = medication.endedAt
-  const now = new Date()
-
   return (
     <article
       data-medication-card
@@ -84,64 +167,20 @@ export function AsNeededCard({ consultationId, medication, variant, recordOnly =
       <p className="text-[15px] text-body [overflow-wrap:anywhere]">{medication.indication}</p>
 
       {!recordOnly && (
-        <>
-          <p className="text-[14px] text-muted">{ended ? AS_NEEDED.endedLine(formatDayMonth(ended), info?.count ?? 0) : lastLine(info, now)}</p>
-          {!ended && (
-            <div className={desktop ? 'flex justify-end' : ''}>
-              <button type="button" onClick={(e) => open(undefined, e.currentTarget)} className={outline}>
-                {AS_NEEDED.record}
-              </button>
-            </div>
-          )}
-
-          {!ended && canManage && (
-            <div className={desktop ? 'flex justify-end' : ''}>
-              <button type="button" onClick={(e) => { opener.current = e.currentTarget; setEnding(true) }} className="min-h-11 cursor-pointer px-1 text-[14px] font-extrabold text-action underline">
-                {AS_NEEDED.endUse}
-              </button>
-            </div>
-          )}
-
-          {doses.length > 0 && (
-            <section aria-label={AS_NEEDED.recordedTitle(doses.length)} className="mt-1 flex flex-col gap-1">
-              <h4 className="text-[14px] font-extrabold text-ink">{AS_NEEDED.recordedTitle(doses.length)}</h4>
-              {groupByDay(shown, now).map((group) => (
-                <div key={group.label + group.doses[0].id} role="group" aria-label={group.label}>
-                  <p className="pt-1 text-[13px] font-bold text-muted">{group.label}</p>
-                  <ul className="flex flex-col">
-                    {group.doses.map((dose) => (
-                      <GivenRow key={dose.id} dose={dose} onCorrect={(from) => open(dose, from)} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              {doses.length > COLLAPSED_AT && (
-                <button type="button" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)} className="min-h-11 cursor-pointer self-start text-[14px] font-extrabold text-action underline">
-                  {expanded ? AS_NEEDED.showLess : AS_NEEDED.showAll(doses.length)}
-                </button>
-              )}
-            </section>
-          )}
-        </>
-      )}
-
-      {ending && (
-        <ConfirmDialog
-          title={AS_NEEDED.endTitle}
-          body={AS_NEEDED.endBody}
-          confirmLabel={AS_NEEDED.endConfirm}
-          busyLabel={AS_NEEDED.saving}
-          tone="ink"
-          busy={end.isPending}
-          error={endError}
-          onConfirm={() => {
-            setEndError(null)
-            end.mutate(undefined, { onSuccess: () => setEnding(false), onError: () => setEndError(AS_NEEDED.endFailed) })
+        <Registered
+          medication={medication}
+          desktop={desktop}
+          canManage={canManage}
+          onRecord={(from) => open(undefined, from)}
+          onCorrect={open}
+          onEnd={(from) => {
+            opener.current = from
+            setEnding(true)
           }}
-          onCancel={() => { setEnding(false); setEndError(null) }}
-          opener={opener}
         />
       )}
+
+      {ending && <EndUseConfirm consultationId={consultationId} medicationId={medication.id} opener={opener} onClose={() => setEnding(false)} />}
       {dialog && <RecordGivenDialog consultationId={consultationId} medicationId={medication.id} editing={dialog.editing} info={info} onClose={() => setDialog(null)} opener={opener} />}
     </article>
   )
