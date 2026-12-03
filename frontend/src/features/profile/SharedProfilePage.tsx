@@ -122,7 +122,7 @@ export function SharedProfilePage() {
       <>
         {header}
         {person && today}
-        {person && <AsNeededBlock subject={subject} variant="desktop" />}
+        {person && <AsNeededBlock key={accountId} subject={subject} variant="desktop" />}
         <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
           <div className="flex min-w-0 flex-col gap-6">
             {list}
@@ -140,7 +140,7 @@ export function SharedProfilePage() {
       {header}
       <div className="flex flex-col gap-5 px-5">
         {person && today}
-        {person && <AsNeededBlock subject={subject} variant="phone" />}
+        {person && <AsNeededBlock key={accountId} subject={subject} variant="phone" />}
         {treatment && <TreatmentCard treatment={treatment} variant="phone" />}
         {appointment}
         {list}
