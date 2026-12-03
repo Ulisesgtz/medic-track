@@ -171,7 +171,7 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 		counts[tb.Name] = len(tb.Rows)
 	}
 	require.Equal(t, map[string]int{
-		"hijos": 1, "consultas": 2, "medicamentos": 1, "tomas": 3, "citas": 1, "vacunas": 1, "fotos_de_la_cartilla": 1,
+		"hijos": 1, "consultas": 2, "medicamentos": 1, "tomas_en_caso_de": 0, "tomas": 3, "citas": 1, "vacunas": 1, "fotos_de_la_cartilla": 1,
 		"crecimiento": 1, "bitacora": 2, "bitacora_sintomas": 2, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
 		"ficha": 1, "ficha_alergias": 2, "ficha_padecimientos": 1, "uniones": 1,
 	}, counts, "every kind, and nothing of the other account")
@@ -377,4 +377,61 @@ func TestCollect_AnActivityCarriesItsTypeByName(t *testing.T) {
 		}
 	}
 	require.True(t, found)
+}
+
+// Specs/095: an «en caso de» medication says its type and indication, and each registered dose goes in its own file with the
+// first name of who registered it — for the person's export and for the children's.
+func TestCollect_AsNeededMedicationsAndTheirDoses(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	f := seedFamily(t, pool)
+	var med uuid.UUID
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO medications (consultation_id, name, kind, indication)
+		VALUES ($1, 'Motrin', 'as_needed', 'En caso de fiebre') RETURNING id`, f.Consultation).Scan(&med))
+	_, err := pool.Exec(ctx, `INSERT INTO as_needed_doses (medication_id, given_at, note, recorded_by_account_id)
+		VALUES ($1, '2026-11-10 09:10:00-06', 'con comida', $2), ($1, '2026-11-11 03:10:00-06', NULL, NULL)`, med, f.Tutor)
+	require.NoError(t, err)
+
+	for name, scope := range map[string]Scope{"own": Own(f.Owner), "family children": FamilyChildren(f.Owner)} {
+		e, err := Collect(ctx, pool, scope, exportNow)
+		require.NoError(t, err, name)
+		meds := table(t, e, "medicamentos")
+		var motrin = -1
+		for i := range meds.Rows {
+			if *column(t, meds, i, "nombre") == "Motrin" {
+				motrin = i
+			}
+		}
+		require.GreaterOrEqual(t, motrin, 0, name)
+		require.Equal(t, "en caso de", *column(t, meds, motrin, "tipo"))
+		require.Equal(t, "En caso de fiebre", *column(t, meds, motrin, "indicacion"))
+		require.Nil(t, column(t, meds, motrin, "cada_horas"))
+		require.Nil(t, column(t, meds, motrin, "primera_toma"))
+		other := 1 - motrin
+		require.Equal(t, "con horario", *column(t, meds, other, "tipo"))
+		require.Nil(t, column(t, meds, other, "indicacion"))
+
+		given := table(t, e, "tomas_en_caso_de")
+		require.Len(t, given.Rows, 2, name)
+		require.Equal(t, med.String(), *column(t, given, 0, "medicamento_id"))
+		require.Contains(t, *column(t, given, 0, "fecha_y_hora"), "-06", "hours in Mexico City time")
+		require.Equal(t, "con comida", *column(t, given, 0, "nota"))
+		require.Equal(t, "Beto", *column(t, given, 0, "registrada_por"), "only the first name")
+		require.Nil(t, column(t, given, 1, "nota"))
+		require.Nil(t, column(t, given, 1, "registrada_por"))
+		var names []string
+		for _, tb := range e.Tables {
+			names = append(names, tb.Name)
+		}
+		require.Equal(t, 1, indexOf(names, "tomas_en_caso_de")-indexOf(names, "medicamentos")-1, "the new file sits after the doses that follow medicamentos")
+	}
+}
+
+func indexOf(names []string, name string) int {
+	for i, n := range names {
+		if n == name {
+			return i
+		}
+	}
+	return -1
 }

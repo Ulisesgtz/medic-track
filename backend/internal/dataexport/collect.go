@@ -115,11 +115,18 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 				c.created_at::text
 			FROM consultations c WHERE ` + consultationsOf + ` ORDER BY c.consult_date, c.created_at, c.id`,
 			[]string{"id", "hijo_id", "de", "doctor", "fecha", "sintomas", "notas", "solo_registro", "foto", "registrada_el"}},
-		{"medicamentos", `SELECT m.id::text, m.consultation_id::text, m.name, m.frequency_hours::text, m.duration_days::text,
-				to_char(m.start_time, 'HH24:MI'), m.ended_at::text
+		{"medicamentos", `SELECT m.id::text, m.consultation_id::text, m.name,
+				CASE m.kind WHEN 'as_needed' THEN 'en caso de' ELSE 'con horario' END, m.indication,
+				m.frequency_hours::text, m.duration_days::text, to_char(m.start_time, 'HH24:MI'), m.ended_at::text
 			FROM medications m JOIN consultations c ON c.id = m.consultation_id WHERE ` + consultationsOf + `
 			ORDER BY c.consult_date, m.created_at, m.id`,
-			[]string{"id", "consulta_id", "nombre", "cada_horas", "dias", "primera_toma", "terminado_el"}},
+			[]string{"id", "consulta_id", "nombre", "tipo", "indicacion", "cada_horas", "dias", "primera_toma", "terminado_el"}},
+		// Specs/095: each time an «en caso de» medication was given, as the family wrote it (the author's first name only).
+		{"tomas_en_caso_de", `SELECT g.medication_id::text, g.given_at::text, g.note, a.first_name
+			FROM as_needed_doses g JOIN medications m ON m.id = g.medication_id JOIN consultations c ON c.id = m.consultation_id
+			LEFT JOIN accounts a ON a.id = g.recorded_by_account_id
+			WHERE ` + consultationsOf + ` ORDER BY g.given_at, g.id`,
+			[]string{"medicamento_id", "fecha_y_hora", "nota", "registrada_por"}},
 		{"citas", `SELECT a.id::text, a.child_id::text, a.consultation_id::text, a.starts_at::text,
 				nullif(COALESCE(nullif(a.doctor_name, ''), co.doctor_name, ''), ''), nullif(a.location, ''), nullif(a.location_url, ''),
 				nullif(a.note, ''), CASE a.status WHEN 'scheduled' THEN 'programada' WHEN 'done' THEN 'realizada' ELSE 'cancelada' END
