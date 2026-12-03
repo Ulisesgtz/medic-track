@@ -215,20 +215,20 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 ## Fase 8: Integraciones y pulido
 
-- [ ] T031 [P] Integrar la purga en `backend/internal/accountdeletion/purge.go`.
+- [X] T031 [P] Integrar la purga en `backend/internal/accountdeletion/purge.go`.
   - En `purgeSteps`, antes de `medications`: `DELETE FROM as_needed_doses` de los medicamentos de la cuenta, y `UPDATE as_needed_doses SET recorded_by_account_id = NULL` donde la cuenta purgada registró en medicamentos de otras cuentas.
   - `TestPurge_KnowsEveryTable` y una prueba propia deben pasar.
-- [ ] T032 [P] Agregar `as_needed_doses` al inventario de `backend/internal/childmerge/inventory_test.go`. Se mueve con su consulta, sin `UPDATE` propio. Agregar una prueba de que, tras unir, las tomas registradas siguen con su autor.
-- [ ] T033 [P] Integrar la descarga de datos en `backend/internal/dataexport/collect.go` (+ test).
+- [X] T032 [P] Agregar `as_needed_doses` al inventario de `backend/internal/childmerge/inventory_test.go`. Se mueve con su consulta, sin `UPDATE` propio. Agregar una prueba de que, tras unir, las tomas registradas siguen con su autor.
+- [X] T033 [P] Integrar la descarga de datos en `backend/internal/dataexport/collect.go` (+ test).
   - En `medicamentos`, las columnas `tipo` (`con horario`/`en caso de`) e `indicacion`.
   - El CSV `tomas_en_caso_de` (`medicamento_id`, `fecha_hora`, `nota`, `registrada_por`) insertado después de `medicamentos`.
   - También en `FamilyChildren`.
-- [ ] T034 [P] Integrar el PDF.
+- [X] T034 [P] Integrar el PDF.
   - `backend/internal/historyexport` y `consultation/export_batch.go` mandan `kind`, `indication` y las tomas registradas.
   - `frontend/src/features/pdfExport/types.ts` y `document/Consultations.tsx` muestran «En caso de · <indicación>» y «3 dic 03:10 · por Luis», sin conteos de dosis programadas.
   - Agregar las pruebas de los dos lados.
-- [ ] T035 Agregar una prueba que fije que ni la indicación ni las notas llegan a `error_logs` en `backend/internal/consultation/asneeded_test.go` (`TestErrorLogsNeverCarryTheIndication`): se fuerzan errores 400/409 con textos reconocibles y se revisa la tabla.
-- [ ] T036 Crear el E2E `frontend/e2e/en-caso-de.spec.ts`, que corre a 390 y 1280 px en Chromium y WebKit.
+- [X] T035 Agregar una prueba que fije que ni la indicación ni las notas llegan a `error_logs` en `backend/internal/consultation/asneeded_test.go` (`TestErrorLogsNeverCarryTheIndication`): se fuerzan errores 400/409 con textos reconocibles y se revisa la tabla.
+- [X] T036 Crear el E2E `frontend/e2e/en-caso-de.spec.ts`, que corre a 390 y 1280 px en Chromium y WebKit.
   - Crear una consulta con amoxicilina y Motrin «en caso de» y comprobar que no hay calendario ni tomas del Motrin.
   - Registrar desde el detalle y desde el bloque del hijo.
   - Un Cuidador registra y no ve «Corregir» en la toma ajena.
@@ -236,9 +236,9 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
   - El OCR con una imagen de prueba anonimizada, o con texto inyectado como en las E2E de OCR existentes.
 
   Correrlo con `scripts/e2e-local.sh e2e/en-caso-de.spec.ts` y con `E2E_PROJECT=webkit` **antes del push**.
-- [ ] T037 Correr ub-mode sobre lo nuevo (`crapper` con CRAP < 10, `dryer` y `mutator` sobre `asneeded*.go`, `prescriptionText.ts` y `features/asNeeded/`), corregir lo que salga y anotarlo en la bitácora de ub-mode.
-- [ ] T038 Correr todo: `cd backend && go test ./... -cover`, `cd frontend && npx vitest run --coverage` (> 90 %), `govulncheck ./...` y `scripts/e2e-local.sh`; verificar el formulario y el detalle en el navegador a 390 y 1280 px.
-- [ ] T039 Actualizar la documentación.
+- [X] T037 Correr ub-mode sobre lo nuevo (`crapper` con CRAP < 10, `dryer` y `mutator` sobre `asneeded*.go`, `prescriptionText.ts` y `features/asNeeded/`), corregir lo que salga y anotarlo en la bitácora de ub-mode.
+- [X] T038 Correr todo: `cd backend && go test ./... -cover`, `cd frontend && npx vitest run --coverage` (> 90 %), `govulncheck ./...` y `scripts/e2e-local.sh`; verificar el formulario y el detalle en el navegador a 390 y 1280 px.
+- [X] T039 Actualizar la documentación.
   - `CLAUDE.md`: la entrada de la spec 095.
   - `backend/CLAUDE.md`: la fila de `internal/consultation` y la `0044` en la lista de migraciones.
   - `frontend/CLAUDE.md`: `features/asNeeded/`.
