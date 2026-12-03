@@ -33,21 +33,44 @@ function initialValues(editing: GivenDose | undefined) {
 type Values = ReturnType<typeof initialValues>
 type Step = 'form' | 'ask' | 'delete'
 
-/** Escape closes (unless saving), the focus goes to the first field and comes back to the opener when the form closes. */
+const FOCUSABLE = 'input, textarea, button:not([disabled])'
+
+/** Tab at the last control goes to the first and Shift+Tab at the first to the last, so the focus never leaves the dialog. */
+function trapTab(event: KeyboardEvent, dialog: HTMLElement | null) {
+  const focusable = Array.from(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
+  if (focusable.length === 0) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const edge = event.shiftKey ? first : last
+  if (document.activeElement !== edge) return
+  event.preventDefault()
+  ;(event.shiftKey ? last : first).focus()
+}
+
+/**
+ * Escape closes (unless saving), Tab stays inside, the focus goes to the first field and comes back to the opener when the form
+ * closes. `busy` and `onClose` change while it is open: they are read through a ref so the effect (and its first-field focus) runs
+ * only when the form appears or goes away.
+ */
 function useFormFocus(active: boolean, busy: boolean, onClose: () => void, opener: RefObject<HTMLElement | null>, dialogRef: RefObject<HTMLDivElement | null>) {
+  const latest = useRef({ busy, onClose })
+  useEffect(() => {
+    latest.current = { busy, onClose }
+  })
   useEffect(() => {
     if (!active) return
     const restoreTo = opener.current
-    dialogRef.current?.querySelector<HTMLElement>('input, textarea, button')?.focus()
+    dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !busy) onClose()
+      if (event.key === 'Escape' && !latest.current.busy) latest.current.onClose()
+      else if (event.key === 'Tab') trapTab(event, dialogRef.current)
     }
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
       restoreTo?.focus()
     }
-  }, [active, busy, onClose, opener, dialogRef])
+  }, [active, opener, dialogRef])
 }
 
 /** What is wrong with the values, in the app's words, or null. A note over 200 characters is checked as the server does. */

@@ -36,6 +36,41 @@ const bodyOf = (fetchMock: ReturnType<typeof vi.fn>) => JSON.parse(String(fetchM
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('RecordGivenDialog, focus (specs/095)', () => {
+  it('keeps Tab inside the dialog, both ways', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    const dialog = screen.getByRole('dialog', { name: 'Registrar toma' })
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>('input, textarea, button:not([disabled])'))
+    items[items.length - 1].focus()
+
+    await user.tab()
+    expect(document.activeElement).toBe(items[0])
+
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(items[items.length - 1])
+  })
+
+  it('does not take the focus back to the first field when the parent re-renders with a new onClose', async () => {
+    const user = userEvent.setup()
+    const opener = createRef<HTMLButtonElement>()
+    const client = new QueryClient()
+    const tree = (onClose: () => void) => (
+      <QueryClientProvider client={client}>
+        <button ref={opener} type="button">opener</button>
+        <RecordGivenDialog consultationId="c1" medicationId="m1" onClose={onClose} opener={opener} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(tree(() => {}))
+    await user.click(screen.getByLabelText(/Nota/))
+    expect(screen.getByLabelText(/Nota/)).toHaveFocus()
+
+    rerender(tree(() => {}))
+
+    expect(screen.getByLabelText(/Nota/)).toHaveFocus()
+  })
+})
+
 describe('RecordGivenDialog, registering (specs/095)', () => {
   it('starts with now, saves what was written and closes', async () => {
     const user = userEvent.setup()
