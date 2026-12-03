@@ -436,3 +436,28 @@ func TestHistoryHelpersOfThePDF(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, (&consultation.SharingUnavailableError{Reason: consultation.SharingPlan}).Error(), "plan")
 }
+
+// Same lock order as Repository.Update (the consultation row, then its medications): a registration waits for whoever holds the
+// consultation, so an edit and a registration at once can never wait for each other.
+func TestGiven_RegisteringWaitsForTheConsultationRowBeforeTheMedication(t *testing.T) {
+	w := newGivenWorld(t)
+	ctx := context.Background()
+	tx, err := w.pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, `SELECT 1 FROM consultations WHERE id = $1 FOR UPDATE`, w.consultationID)
+	require.NoError(t, err)
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := w.record(t, time.Now(), nil, ownerActor(w))
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("the registration did not wait for the consultation's lock (returned %v)", err)
+	case <-time.After(400 * time.Millisecond):
+	}
+	require.NoError(t, tx.Commit(ctx))
+	require.NoError(t, <-done)
+}

@@ -58,11 +58,20 @@ type medicationTarget struct {
 	offset      *int
 }
 
-// lockMedication locks the medication of this consultation and reads what the rules need. ErrMedicationNotFound if it isn't
-// of that consultation.
+// lockMedication locks the consultation and then the medication (the same order as Repository.Update, so an edit and a
+// registration at once never wait for each other) and reads what the rules need. ErrMedicationNotFound if it isn't of that
+// consultation.
 func lockMedication(ctx context.Context, tx pgx.Tx, consultationID, medicationID uuid.UUID) (medicationTarget, error) {
 	var t medicationTarget
-	err := tx.QueryRow(ctx, `
+	var locked int
+	err := tx.QueryRow(ctx, `SELECT 1 FROM consultations WHERE id = $1 FOR UPDATE`, consultationID).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return t, ErrMedicationNotFound
+	}
+	if err != nil {
+		return t, fmt.Errorf("locking the consultation: %w", err)
+	}
+	err = tx.QueryRow(ctx, `
 		SELECT m.kind, m.ended_at IS NOT NULL, c.record_only, c.consult_date, c.utc_offset_minutes
 		FROM medications m JOIN consultations c ON c.id = m.consultation_id
 		WHERE m.id = $1 AND m.consultation_id = $2 FOR UPDATE OF m
