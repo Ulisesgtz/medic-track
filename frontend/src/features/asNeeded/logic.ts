@@ -77,5 +77,7 @@ export function givenAtOf(date: string, time: string): Date | null {
   const t = /^(\d{2}):(\d{2})$/.exec(time)
   if (!d || !t) return null
   const instant = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]))
-  return Number.isNaN(instant.getTime()) || localDay(instant) !== date ? null : instant
+  // JS moves an hour that does not exist (the clocks jump forward) to another one: that is not the hour that was asked for.
+  const sameClock = instant.getHours() === Number(t[1]) && instant.getMinutes() === Number(t[2])
+  return Number.isNaN(instant.getTime()) || localDay(instant) !== date || !sameClock ? null : instant
 }

@@ -75,4 +75,17 @@ describe('defaultGivenAt / givenAtOf', () => {
     expect(givenAtOf('2026-02-31', '03:10')).toBeNull()
     expect(givenAtOf('2026-12-03', '25:00')).toBeNull()
   })
+
+  it('refuses an hour that does not exist (the clocks jump forward) and keeps the ones around it', () => {
+    const previous = process.env.TZ
+    process.env.TZ = 'America/New_York'
+    try {
+      expect(givenAtOf('2026-03-08', '02:30')).toBeNull()
+      expect(givenAtOf('2026-03-08', '03:30')?.getHours()).toBe(3)
+      expect(givenAtOf('2026-03-08', '01:30')?.getHours()).toBe(1)
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
+    }
+  })
 })
