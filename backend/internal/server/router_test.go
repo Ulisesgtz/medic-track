@@ -294,6 +294,10 @@ func (w *world) routes() []struct {
 		{"end treatment", http.MethodPost, "/consultations/" + w.consultationA.String() + "/medications/" + uuid.NewString() + "/end", "", http.StatusNotFound},
 		// Specs/051: the owner reaches the handler; an empty edit is a 400 (no version, no medications).
 		{"edit consultation", http.MethodPut, "/consultations/" + w.consultationA.String(), `{}`, http.StatusBadRequest},
+		// Specs/095: the owner reaches the handler, which knows no such medication.
+		{"record given dose", http.MethodPost, "/consultations/" + w.consultationA.String() + "/medications/" + uuid.NewString() + "/given", `{"givenAt":"2026-01-01T00:00:00Z"}`, http.StatusNotFound},
+		{"correct given dose", http.MethodPatch, "/consultations/" + w.consultationA.String() + "/medications/" + uuid.NewString() + "/given/" + uuid.NewString(), `{"givenAt":"2026-01-01T00:00:00Z"}`, http.StatusNotFound},
+		{"delete given dose", http.MethodDelete, "/consultations/" + w.consultationA.String() + "/medications/" + uuid.NewString() + "/given/" + uuid.NewString(), "", http.StatusNotFound},
 		{"extend treatment", http.MethodPost, "/consultations/" + w.consultationA.String() + "/medications/" + uuid.NewString() + "/extend", `{"doses":2}`, http.StatusNotFound},
 		// Specs/033: the owner reaches the handler (an empty form is a 400; the free plan is only asked once the form is valid).
 		{"list routines", http.MethodGet, "/children/" + w.childA.String() + "/routines" + window, "", http.StatusOK},

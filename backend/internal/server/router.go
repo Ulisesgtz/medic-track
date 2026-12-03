@@ -328,6 +328,11 @@ func NewRouter(d Deps) *chi.Mux {
 		r.With(fullConsultation).Put("/consultations/{consultationId}", d.Consultation.UpdateConsultation)
 		r.With(fullConsultation).Post("/consultations/{consultationId}/medications/{medicationId}/end", d.Consultation.EndTreatment)
 		r.With(fullConsultation).Post("/consultations/{consultationId}/medications/{medicationId}/extend", d.Consultation.ExtendTreatment)
+		// Specs/095: registering that an «en caso de» medication was given needs only to see the consultation (a Caregiver
+		// registers too, on any plan); who may correct or delete a registered dose is decided by the repository.
+		r.With(seesConsultation).Post("/consultations/{consultationId}/medications/{medicationId}/given", d.Consultation.RecordGiven)
+		r.With(seesConsultation).Patch("/consultations/{consultationId}/medications/{medicationId}/given/{givenId}", d.Consultation.UpdateGiven)
+		r.With(seesConsultation).Delete("/consultations/{consultationId}/medications/{medicationId}/given/{givenId}", d.Consultation.DeleteGiven)
 
 		// A person's own consultations and appointments (specs/058); each one is then reached through its ordinary route.
 		r.With(seesPerson).Get("/accounts/{accountId}/consultations", d.Consultation.ListOwnConsultations)

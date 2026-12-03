@@ -35,7 +35,7 @@ Cada objeto de `medications[]` gana:
   "endedAt": null,
   "asNeeded": {
     "count": 3,
-    "last": { "id": "uuid", "givenAt": "2026-12-03T09:10:00Z", "note": null, "recordedByName": "Luis", "canEdit": true, "updatedAt": null },
+    "last": { "id": "uuid", "givenAt": "2026-12-03T09:10:00Z", "note": null, "recordedByName": "Luis", "canEdit": true, "mine": false, "updatedAt": null },
     "doses": [ { "…mismo objeto GivenDose…" } ]
   }
 }
@@ -58,8 +58,10 @@ Cada objeto de `medications[]` gana:
 ### Objeto `GivenDose`
 
 ```json
-{ "id": "uuid", "givenAt": "2026-12-03T09:10:00Z", "note": "medio sobre", "recordedByName": "Luis", "canEdit": true, "updatedAt": null }
+{ "id": "uuid", "givenAt": "2026-12-03T09:10:00Z", "note": "medio sobre", "recordedByName": "Luis", "canEdit": true, "mine": false, "updatedAt": null }
 ```
+
+`mine` = la cuenta de la sesión la registró (`recorded_by_account_id`, como `takenBy.mine` de las tomas): la pantalla la compara para preguntar «¿Registrar otra?», nunca por el nombre de pila.
 
 `note`, `recordedByName`, `updatedAt` pueden ser `null` (`recordedByName` nulo = cuenta purgada; la pantalla no dice nada).
 

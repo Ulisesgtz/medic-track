@@ -2158,6 +2158,11 @@ definitions:
       id:
         example: a1b2c3d4-0000-0000-0000-000000000000
         type: string
+      mine:
+        description: 'Mine: the viewer''s own account registered it (what the screen
+          compares to ask «¿Registrar otra?», never the first name).'
+        example: true
+        type: boolean
       note:
         example: medio sobre
         type: string
@@ -2169,6 +2174,38 @@ definitions:
       updatedAt:
         example: "2026-12-03T09:20:00Z"
         type: string
+    type: object
+  GivenErrorResponse:
+    properties:
+      error:
+        example: medication_ended
+        type: string
+      message:
+        example: The medication is no longer used
+        type: string
+    type: object
+  GivenNotFoundResponse:
+    properties:
+      error:
+        example: given_not_found
+        type: string
+      message:
+        example: Registered dose not found
+        type: string
+    type: object
+  GivenRequest:
+    properties:
+      givenAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      note:
+        example: medio sobre
+        type: string
+      utcOffsetMinutes:
+        description: UTCOffsetMinutes is the device's zone, to read the local date
+          of givenAt against the consultation's.
+        example: -360
+        type: integer
     type: object
   GrowthChart:
     properties:
@@ -8210,6 +8247,164 @@ paths:
       security:
       - ClerkSession: []
       summary: Add doses to the end of a medication's treatment
+      tags:
+      - consultations
+  /consultations/{consultationId}/medications/{medicationId}/given:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Registers one time an «en caso de» medication was given: when and an optional note, with who registered it.
+        The app only records it; it never says when the next one could be. Any person who sees the consultation may
+        register (a Caregiver too), on any plan.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: When it was given and an optional note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/GivenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GivenDoseResponse'
+        "400":
+          description: 'givenAt: required|future|before_consultation; note: too_long;
+            medicationId: not_as_needed|record_only'
+          schema:
+            $ref: '#/definitions/ConsultationValidationErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: The session cannot see this consultation
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication in this consultation
+          schema:
+            $ref: '#/definitions/MedicationNotFoundResponse'
+        "409":
+          description: medication_ended
+          schema:
+            $ref: '#/definitions/GivenErrorResponse'
+        "422":
+          description: given_limit_exceeded
+          schema:
+            $ref: '#/definitions/GivenErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Register that an as-needed medication was given
+      tags:
+      - consultations
+  /consultations/{consultationId}/medications/{medicationId}/given/{givenId}:
+    delete:
+      description: Only who registered it or a person who can do everything; allowed
+        with the medication no longer used.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: Registered dose UUID
+        in: path
+        name: givenId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: Not its author and not a person who can do everything
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication or registered dose
+          schema:
+            $ref: '#/definitions/GivenNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: Delete a registered dose of an as-needed medication
+      tags:
+      - consultations
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Replaces the hour and the note. Only who registered it or a person who can do everything; allowed with the
+        medication no longer used.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: Registered dose UUID
+        in: path
+        name: givenId
+        required: true
+        type: string
+      - description: The new hour and note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/GivenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GivenDoseResponse'
+        "400":
+          description: 'givenAt: required|future|before_consultation; note: too_long'
+          schema:
+            $ref: '#/definitions/ConsultationValidationErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: Not its author and not a person who can do everything
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication or registered dose
+          schema:
+            $ref: '#/definitions/GivenNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: Correct a registered dose of an as-needed medication
       tags:
       - consultations
   /consultations/{consultationId}/my-reminders:

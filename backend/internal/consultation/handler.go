@@ -112,7 +112,9 @@ type givenDoseResponse struct {
 	// RecordedByName is the first name of who registered it; null once that account was purged.
 	RecordedByName *string `json:"recordedByName" example:"Luis"`
 	// CanEdit: the viewer registered it, or can do everything.
-	CanEdit   bool    `json:"canEdit" example:"true"`
+	CanEdit bool `json:"canEdit" example:"true"`
+	// Mine: the viewer's own account registered it (what the screen compares to ask «¿Registrar otra?», never the first name).
+	Mine      bool    `json:"mine" example:"true"`
 	UpdatedAt *string `json:"updatedAt" example:"2026-12-03T09:20:00Z"`
 } // @name GivenDoseResponse
 
@@ -1091,12 +1093,14 @@ func toAsNeededResponse(info *AsNeededInfo, v viewer) *asNeededResponse {
 }
 
 func toGivenDoseResponse(g GivenDose, v viewer) givenDoseResponse {
+	mine := g.RecordedBy != nil && v.ID != uuid.Nil && *g.RecordedBy == v.ID
 	out := givenDoseResponse{
 		ID:             g.ID.String(),
 		GivenAt:        g.GivenAt.UTC().Format(time.RFC3339),
 		Note:           g.Note,
 		RecordedByName: g.RecordedByName,
-		CanEdit:        v.Full || (g.RecordedBy != nil && v.ID != uuid.Nil && *g.RecordedBy == v.ID),
+		CanEdit:        v.Full || mine,
+		Mine:           mine,
 	}
 	if g.UpdatedAt != nil {
 		formatted := g.UpdatedAt.UTC().Format(time.RFC3339)

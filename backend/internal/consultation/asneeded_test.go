@@ -341,6 +341,8 @@ func TestHandler_AsNeeded_CreateAndDetailJSON(t *testing.T) {
 	require.Equal(t, "medio sobre", info.Last["note"])
 	require.Equal(t, false, info.Last["canEdit"], "a Mark viewer does not correct somebody else's")
 	require.Equal(t, true, info.Doses[1]["canEdit"], "…but corrects their own")
+	require.Equal(t, false, info.Last["mine"])
+	require.Equal(t, true, info.Doses[1]["mine"])
 	require.Equal(t, info.Last["id"], info.Doses[0]["id"])
 
 	full, _ := routerAs(t, access.Access{Level: access.Full})

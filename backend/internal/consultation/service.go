@@ -376,3 +376,18 @@ func uniqueCodes(codes []string) []string {
 func fieldIndex(prefix string, i int, field string) string {
 	return prefix + "[" + strconv.Itoa(i) + "]." + field
 }
+
+// RecordGiven registers one time an as-needed medication was given (specs/095), by the actor.
+func (s *Service) RecordGiven(ctx context.Context, consultationID, medicationID uuid.UUID, in GivenInput, actor Actor) (*GivenDose, error) {
+	return s.repo.RecordGiven(ctx, consultationID, medicationID, in, actor)
+}
+
+// UpdateGiven corrects the hour and the note of a registered dose; only its author or who can do everything.
+func (s *Service) UpdateGiven(ctx context.Context, consultationID, medicationID, givenID uuid.UUID, in GivenInput, actor Actor) (*GivenDose, error) {
+	return s.repo.UpdateGiven(ctx, consultationID, medicationID, givenID, in, actor)
+}
+
+// DeleteGiven deletes a registered dose; only its author or who can do everything.
+func (s *Service) DeleteGiven(ctx context.Context, consultationID, medicationID, givenID uuid.UUID, actor Actor) error {
+	return s.repo.DeleteGiven(ctx, consultationID, medicationID, givenID, actor)
+}

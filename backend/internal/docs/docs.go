@@ -5868,6 +5868,237 @@ const docTemplate = `{
                 }
             }
         },
+        "/consultations/{consultationId}/medications/{medicationId}/given": {
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Registers one time an «en caso de» medication was given: when and an optional note, with who registered it.\nThe app only records it; it never says when the next one could be. Any person who sees the consultation may\nregister (a Caregiver too), on any plan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Register that an as-needed medication was given",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "When it was given and an optional note",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GivenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "givenAt: required|future|before_consultation; note: too_long; medicationId: not_as_needed|record_only",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationValidationErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this consultation",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication in this consultation",
+                        "schema": {
+                            "$ref": "#/definitions/MedicationNotFoundResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "medication_ended",
+                        "schema": {
+                            "$ref": "#/definitions/GivenErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "given_limit_exceeded",
+                        "schema": {
+                            "$ref": "#/definitions/GivenErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/consultations/{consultationId}/medications/{medicationId}/given/{givenId}": {
+            "delete": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Only who registered it or a person who can do everything; allowed with the medication no longer used.",
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Delete a registered dose of an as-needed medication",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Registered dose UUID",
+                        "name": "givenId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not its author and not a person who can do everything",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication or registered dose",
+                        "schema": {
+                            "$ref": "#/definitions/GivenNotFoundResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Replaces the hour and the note. Only who registered it or a person who can do everything; allowed with the\nmedication no longer used.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Correct a registered dose of an as-needed medication",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Registered dose UUID",
+                        "name": "givenId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The new hour and note",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GivenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "givenAt: required|future|before_consultation; note: too_long",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationValidationErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not its author and not a person who can do everything",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication or registered dose",
+                        "schema": {
+                            "$ref": "#/definitions/GivenNotFoundResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/consultations/{consultationId}/my-reminders": {
             "put": {
                 "security": [
@@ -10761,6 +10992,11 @@ const docTemplate = `{
                     "type": "string",
                     "example": "a1b2c3d4-0000-0000-0000-000000000000"
                 },
+                "mine": {
+                    "description": "Mine: the viewer's own account registered it (what the screen compares to ask «¿Registrar otra?», never the first name).",
+                    "type": "boolean",
+                    "example": true
+                },
                 "note": {
                     "type": "string",
                     "example": "medio sobre"
@@ -10773,6 +11009,50 @@ const docTemplate = `{
                 "updatedAt": {
                     "type": "string",
                     "example": "2026-12-03T09:20:00Z"
+                }
+            }
+        },
+        "GivenErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "medication_ended"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "The medication is no longer used"
+                }
+            }
+        },
+        "GivenNotFoundResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "given_not_found"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Registered dose not found"
+                }
+            }
+        },
+        "GivenRequest": {
+            "type": "object",
+            "properties": {
+                "givenAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "note": {
+                    "type": "string",
+                    "example": "medio sobre"
+                },
+                "utcOffsetMinutes": {
+                    "description": "UTCOffsetMinutes is the device's zone, to read the local date of givenAt against the consultation's.",
+                    "type": "integer",
+                    "example": -360
                 }
             }
         },

@@ -338,7 +338,6 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 	return nil
 }
 
-// scheduleValue is a frequency or a duration as the database keeps it: NULL for an as-needed medication, which has none.
 // hasScheduled reports whether any medication of the consultation has a schedule.
 func hasScheduled(c *Consultation) bool {
 	for _, m := range c.Medications {
@@ -349,6 +348,7 @@ func hasScheduled(c *Consultation) bool {
 	return false
 }
 
+// scheduleValue is a frequency or a duration as the database keeps it: NULL for an as-needed medication, which has none.
 func scheduleValue(med *Medication, n int) *int {
 	if med.Kind == KindAsNeeded {
 		return nil
