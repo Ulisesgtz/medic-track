@@ -92,11 +92,13 @@ func TestStatus_NeverCreatesTheRegistry(t *testing.T) {
 func TestStatus_DevWithoutRegistryWouldBeRecognized(t *testing.T) {
 	pool, _ := newTestDB(t)
 	ctx := context.Background()
-	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(&logRecorder{})))
+	require.NoError(t, Up(ctx, pool, devFS(), upOptions(&logRecorder{})))
 	_, err := pool.Exec(ctx, `DROP TABLE schema_migrations`)
 	require.NoError(t, err)
 
-	r, err := Status(ctx, pool, realPlus(map[string]string{"0044_probe.sql": "CREATE TABLE probe (id int);"}))
+	withProbe := devFS()
+	withProbe["0044_probe.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE probe (id int);")}
+	r, err := Status(ctx, pool, withProbe)
 	require.NoError(t, err)
 	require.True(t, r.WouldBaseline)
 	require.Empty(t, r.BaselineMissing)

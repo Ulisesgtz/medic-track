@@ -45,21 +45,29 @@ func countRows(t *testing.T, pool *pgxpool.Pool, where string) int {
 	return n
 }
 
-func TestUp_EmptyDatabaseAppliesAll43AndASecondRunAppliesNothing(t *testing.T) {
+// realCount is how many migrations the binary carries: a new migration must not break these tests.
+func realCount(t *testing.T) int {
+	t.Helper()
+	got, err := Load(migrations.FS)
+	require.NoError(t, err)
+	return len(got)
+}
+
+func TestUp_EmptyDatabaseAppliesAllAndASecondRunAppliesNothing(t *testing.T) {
 	pool, _ := newTestDB(t)
 	ctx := context.Background()
 	rec := &logRecorder{}
 
 	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(rec)))
-	require.Equal(t, 43, countRows(t, pool, `WHERE how = 'executed'`))
+	require.Equal(t, realCount(t), countRows(t, pool, `WHERE how = 'executed'`))
 	require.True(t, tableExists(t, pool, "accounts"))
 	require.Contains(t, rec.text(), "aplicada 0001_create_catalog_tables")
-	require.Contains(t, rec.text(), "al día (43)")
+	require.Contains(t, rec.text(), fmt.Sprintf("al día (%d)", realCount(t)))
 
 	second := &logRecorder{}
 	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(second)))
 	require.NotContains(t, second.text(), "aplicada")
-	require.Contains(t, second.text(), "al día (43)")
+	require.Contains(t, second.text(), fmt.Sprintf("al día (%d)", realCount(t)))
 }
 
 func TestUp_AppliesOnlyWhatIsNew(t *testing.T) {
@@ -109,10 +117,10 @@ func TestUp_TwentyConcurrentCopiesApplyEachVersionOnce(t *testing.T) {
 	pool, err := pgxpool.New(ctx, dsn)
 	require.NoError(t, err)
 	defer pool.Close()
-	require.Equal(t, 43, countRows(t, pool, `WHERE how = 'executed'`))
+	require.Equal(t, realCount(t), countRows(t, pool, `WHERE how = 'executed'`))
 	var distinct int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(DISTINCT version) FROM schema_migrations`).Scan(&distinct))
-	require.Equal(t, 43, distinct)
+	require.Equal(t, realCount(t), distinct)
 }
 
 func TestUp_ARegisteredVersionTheCodeDoesNotKnowOnlyGetsLogged(t *testing.T) {
