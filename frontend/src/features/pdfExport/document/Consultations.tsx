@@ -147,11 +147,14 @@ function PrescriptionThumb({ src, page }: { src: string | null; page: number }) 
 /** An «en caso de» medication: its indication and each registered dose; no schedule, marks or counts (it has none). */
 function AsNeededMedication({ med, rule, label }: { med: ExportMedication; rule: boolean; label: boolean }) {
   return (
-    <View style={[s.medication, rule ? s.medicationRule : {}, label ? { paddingTop: 0 } : {}]} wrap={false}>
-      {label && <Text style={[s.labelCaps, { marginBottom: px(10) }]}>{DOC.medications}</Text>}
-      <View style={s.medicationHead}>
-        <Text style={s.medicationName}>{med.name}</Text>
-        <Text style={s.medicationLine}>{asNeededLine(med)}</Text>
+    <View style={[s.medication, rule ? s.medicationRule : {}, label ? { paddingTop: 0 } : {}]}>
+      {/* The block may break between doses (a long record is taller than a page); the head stays with the first dose line. */}
+      <View wrap={false} minPresenceAhead={30}>
+        {label && <Text style={[s.labelCaps, { marginBottom: px(10) }]}>{DOC.medications}</Text>}
+        <View style={s.medicationHead}>
+          <Text style={s.medicationName}>{med.name}</Text>
+          <Text style={s.medicationLine}>{asNeededLine(med)}</Text>
+        </View>
       </View>
       {givenLines(med).map((line, i) => (
         <Text key={i} style={s.record}>
