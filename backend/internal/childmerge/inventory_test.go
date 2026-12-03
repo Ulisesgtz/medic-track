@@ -12,6 +12,8 @@ import (
 
 // The tables the union moves or merges (repository.go and childrecord.MergeInto) and the ones it leaves alone on purpose.
 // A new table that hangs from a child must be put in one of the two lists, deciding what a union does with its rows.
+// as_needed_doses (specs/095) has no child_id: it hangs from medications and travels with its consultation (see
+// TestMerge_AsNeededDosesKeepTheirAuthor), so it needs no entry of its own here.
 var (
 	mergeMoves = []string{
 		"consultations", "consultation_symptoms", "consultation_appointments", "supplement_routines", "vaccine_records",
