@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -17,9 +17,9 @@ function stubItems(items: AsNeededItem[], status = 200) {
   return fetchMock
 }
 
-function renderBlock(subject: Parameters<typeof AsNeededBlock>[0]['subject'], variant: 'phone' | 'desktop' = 'phone') {
+function renderBlock(subject: Parameters<typeof AsNeededBlock>[0]['subject'], variant: 'phone' | 'desktop' = 'phone', client = new QueryClient()) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <AsNeededBlock subject={subject} variant={variant} />
       </MemoryRouter>
@@ -64,6 +64,21 @@ describe('the «En caso de» block (specs/095, US3)', () => {
     await user.click(await screen.findByRole('button', { name: /^Registrar toma/ }))
 
     expect(screen.getByRole('dialog', { name: 'Registrar toma' })).toBeInTheDocument()
+  })
+
+  it('closes the dialog when its medication leaves the list, and shows the fresh data while it is open', async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    stubItems([item(), item({ medicationId: 'm2', consultationId: 'c2', name: 'Salbutamol' })])
+    renderBlock({ kind: 'child', childId: 'ch1' }, 'phone', client)
+    await user.click(await screen.findByRole('button', { name: 'Registrar toma: Motrin 5 ml' }))
+    expect(screen.getByRole('dialog', { name: 'Registrar toma' })).toBeInTheDocument()
+
+    stubItems([item({ medicationId: 'm2', consultationId: 'c2', name: 'Salbutamol' })])
+    await act(() => client.invalidateQueries({ queryKey: ['as-needed'] }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Registrar toma' })).not.toBeInTheDocument())
+    expect(screen.getByText('Salbutamol')).toBeInTheDocument()
   })
 
   it('shows nothing with no medication', async () => {

@@ -5,7 +5,6 @@ import { AS_NEEDED } from './asNeededText'
 import { useAsNeeded } from './hooks'
 import { lastLine } from './logic'
 import { RecordGivenDialog } from './RecordGivenDialog'
-import type { AsNeededItem } from './types'
 
 interface AsNeededBlockProps {
   /** Whose medications: a child's or a person's own. */
@@ -24,9 +23,11 @@ const outline =
  */
 export function AsNeededBlock({ subject, variant }: AsNeededBlockProps) {
   const query = useAsNeeded(subject)
-  const [recording, setRecording] = useState<AsNeededItem | null>(null)
+  const [recordingId, setRecordingId] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const items = query.data ?? []
+  // The dialog follows the current list: if its medication is gone (ended elsewhere) it closes, and it shows the fresh numbers.
+  const recording = items.find((it) => it.medicationId === recordingId) ?? null
   if (items.length === 0) return null
   const desktop = variant === 'desktop'
   const now = new Date()
@@ -49,7 +50,7 @@ export function AsNeededBlock({ subject, variant }: AsNeededBlockProps) {
                 aria-label={`${AS_NEEDED.record}: ${it.name}`}
                 onClick={(e) => {
                   opener.current = e.currentTarget
-                  setRecording(it)
+                  setRecordingId(it.medicationId)
                 }}
                 className={outline}
               >
@@ -64,7 +65,7 @@ export function AsNeededBlock({ subject, variant }: AsNeededBlockProps) {
           consultationId={recording.consultationId}
           medicationId={recording.medicationId}
           info={{ count: recording.count, last: recording.last, doses: recording.last ? [recording.last] : [] }}
-          onClose={() => setRecording(null)}
+          onClose={() => setRecordingId(null)}
           opener={opener}
         />
       )}
