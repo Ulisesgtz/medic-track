@@ -37,6 +37,7 @@ var purgeSteps = []purgeStep{
 	// 1. What the person wrote on other accounts' rows stays, without their name.
 	{"doses", `UPDATE doses SET taken_by_account_id = NULL WHERE taken_by_account_id = $1`},
 	{"supplement_doses", `UPDATE supplement_doses SET taken_by_account_id = NULL WHERE taken_by_account_id = $1`},
+	{"as_needed_doses", `UPDATE as_needed_doses SET recorded_by_account_id = NULL WHERE recorded_by_account_id = $1`},
 	{"doses", `UPDATE doses SET taken_by_child_device_id = NULL WHERE taken_by_child_device_id IN (` + ownChildLinks + `)`},
 	{"supplement_doses", `UPDATE supplement_doses SET taken_by_child_device_id = NULL WHERE taken_by_child_device_id IN (` + ownChildLinks + `)`},
 	{"supplement_routines", `UPDATE supplement_routines SET created_by_account_id = NULL WHERE created_by_account_id = $1 AND account_id <> $1`},
@@ -87,6 +88,7 @@ var purgeSteps = []purgeStep{
 	{"illness_log_entries", `DELETE FROM illness_log_entries WHERE account_id = $1`},
 	{"consultation_symptoms", `DELETE FROM consultation_symptoms WHERE account_id = $1`},
 	{"doses", `DELETE FROM doses WHERE id IN (` + ownDoses + `)`},
+	{"as_needed_doses", `DELETE FROM as_needed_doses WHERE medication_id IN (` + ownMedications + `)`},
 	{"medication_extensions", `DELETE FROM medication_extensions WHERE medication_id IN (` + ownMedications + `)`},
 	{"medications", `DELETE FROM medications WHERE consultation_id IN (` + ownConsultations + `)`},
 	{"consultation_appointments", `DELETE FROM consultation_appointments WHERE account_id = $1`},
