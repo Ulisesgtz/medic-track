@@ -180,12 +180,12 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 **Prueba independiente**: quickstart 12.
 
-- [ ] T027 [P] [US4] En `frontend/src/features/consultations/prescriptionText.ts` (+ `prescriptionText.test.ts`), hacer que `MedicationHint` gane `asNeeded?: boolean` e `indication?: string`.
+- [X] T027 [P] [US4] En `frontend/src/features/consultations/prescriptionText.ts` (+ `prescriptionText.test.ts`), hacer que `MedicationHint` gane `asNeeded?: boolean` e `indication?: string`.
   - Detectar en el bloque del medicamento, sin acentos ni mayúsculas y con límites de palabra: `en caso de`, `si hay`, `si presenta`, `por razon necesaria`, `prn` y `sos`.
   - La indicación se copia desde esa frase hasta el fin de la línea, en el texto original, recortada a 200.
   - Con `asNeeded`, no proponer `frequencyHours` ni `durationDays`.
   - Casos de prueba: «MOTRIN SUSP. 5 ML EN CASO DE FIEBRE», «PARACETAMOL C/8 HRS SI HAY DOLOR» (la indicación conserva «si hay dolor», el resto de la línea no) y «SALBUTAMOL PRN». Agregar también un caso que no debe cambiar, como «AMOXICILINA C/8 HRS POR 7 DIAS» o «ROSAS» (que contiene «sos» sin límite de palabra).
-- [ ] T028 [US4] En `frontend/src/features/consultations/ConsultationForm.tsx`, al rellenar con el OCR, poner `kind = 'as_needed'` e `indication` en los medicamentos propuestos así.
+- [X] T028 [US4] En `frontend/src/features/consultations/ConsultationForm.tsx`, al rellenar con el OCR, poner `kind = 'as_needed'` e `indication` en los medicamentos propuestos así.
   - Entran en el mismo registro de «lo escrito por el OCR» de la #118, para que cambiar de foto lo limpie.
   - Respetar un cambio del padre a «Con horario».
 

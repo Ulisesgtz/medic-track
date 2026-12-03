@@ -287,6 +287,16 @@ export function ConsultationForm({
       setSuggested((prev) => new Set(prev).add(path))
     }
 
+    // specs/095: «en caso de» is proposed like any other suggestion — only on a row the parent has not used for a schedule, written
+    // into `written` so a new photo takes it back, and the parent can switch it to «Con horario» afterwards.
+    function proposeAsNeeded(index: number, indication: string | undefined) {
+      const row = getValues(`medications.${index}`)
+      if (row.kind !== 'scheduled' || row.frequencyHours || row.durationDays || row.startTime) return
+      setValue(`medications.${index}.kind`, 'as_needed')
+      written.set(`medications.${index}.kind`, 'as_needed')
+      fill(`medications.${index}.indication`, indication)
+    }
+
     async function applyHints() {
       const hints = extractPrescriptionHints(suggestion as string)
       fill('doctorName', hints.doctorName)
@@ -310,6 +320,7 @@ export function ConsultationForm({
         }
         const med = meds[index]
         fill(`medications.${index}.name`, med.name)
+        if (med.asNeeded) proposeAsNeeded(index, med.indication)
         fill(`medications.${index}.frequencyHours`, med.frequencyHours ? `c/${med.frequencyHours} h` : undefined)
         fill(`medications.${index}.durationDays`, med.durationDays ? `${med.durationDays} días` : undefined)
         setOcrProgress({ current: index + 1, total: meds.length })
@@ -322,7 +333,8 @@ export function ConsultationForm({
       cancelled = true
       setSuggested(new Set())
       for (const [path, value] of written) {
-        if (getValues(path) === value) setValue(path, '' as never)
+        // The kind goes back to its default, not to an empty text.
+        if (getValues(path) === value) setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
       }
       if (appendedCount > 0) {
         const currentCount = getValues('medications').length

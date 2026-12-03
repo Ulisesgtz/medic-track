@@ -7,6 +7,10 @@ export interface MedicationHint {
   name?: string
   frequencyHours?: string
   durationDays?: string
+  /** specs/095: the reading found «en caso de» (or an equivalent): proposes that kind, with `indication`, and no schedule. */
+  asNeeded?: boolean
+  /** The phrase from the trigger to the end of its line, as written, up to 200 characters. */
+  indication?: string
 }
 
 const LETTERS = 'A-Za-zÁÉÍÓÚÑáéíóúñ'
@@ -81,12 +85,41 @@ function durationDaysFrom(block: string): string | undefined {
   return String(Number(m[1]) * DAYS_PER_UNIT[unit])
 }
 
-function frequencyAndDurationHints(block: string): Pick<MedicationHint, 'frequencyHours' | 'durationDays'> {
+// «en caso de», «si hay», «si presenta», «por razón necesaria», PRN and SOS, as whole words, read without accents or case.
+const AS_NEEDED_PHRASE = /\b(?:en caso de|si hay|si presenta|por razon necesaria|prn|sos)\b/
+const MAX_INDICATION = 200
+const ACCENTS: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: 'u' }
+
+/** Lower case and no accents, character by character, so an index in the result is an index in the original. */
+const fold = (text: string) => text.toLowerCase().replace(/[áéíóúü]/g, (c) => ACCENTS[c])
+
+/** Where the as-needed phrase starts in the text, or -1. */
+const asNeededAt = (text: string) => fold(text).search(AS_NEEDED_PHRASE)
+
+/** The indication: from the phrase to the end of its line, as written (specs/095). */
+function indicationOf(block: string, start: number): string {
+  const end = block.indexOf('\n', start)
+  return block.slice(start, end === -1 ? undefined : end).trim().slice(0, MAX_INDICATION)
+}
+
+/** A name read up to the instructions: without the as-needed phrase or the «C/» of «C/8 HRS» that follows it. */
+function cleanName(name: string): string {
+  const at = asNeededAt(name)
+  return (at === -1 ? name : name.slice(0, at)).replace(/\s+/g, ' ').replace(/\s+c\/$/i, '').trim()
+}
+
+/**
+ * What the reading says about how to take it: an as-needed medication proposes the kind and the indication and no schedule
+ * (specs/095); the rest, the frequency and the duration as before. Only ever a proposal the parent confirms.
+ */
+function instructionHints(block: string): Omit<MedicationHint, 'name'> {
+  const at = asNeededAt(block)
+  if (at !== -1) return { asNeeded: true, indication: indicationOf(block, at) }
   return { frequencyHours: block.match(FREQUENCY)?.[1], durationDays: durationDaysFrom(block) }
 }
 
 // The name stops at the first digit (a dosage), a colon, a newline or "cada" (start of the instructions), whichever comes first.
-const NUMBERED_NAME = /^\d{1,2}\.\s*([A-Za-zÁÉÍÓÚÑáéíóúñ/ ]+?)(?=\d|\n|:|cada\b)/i
+const NUMBERED_NAME = /^\d{1,2}\.\s*([A-Za-zÁÉÍÓÚÑáéíóúñ/. ]+?)(?=\d|\n|:|cada\b|$)/i
 
 /** One medication per numbered line ("1. AMOXICILINA 500MG ... cada 8 horas por 7 días"). */
 function extractNumberedMedications(ocrText: string): MedicationHint[] {
@@ -95,7 +128,7 @@ function extractNumberedMedications(ocrText: string): MedicationHint[] {
   for (const block of blocks) {
     const nameMatch = block.match(NUMBERED_NAME)
     if (!nameMatch) continue
-    meds.push({ name: nameMatch[1].replace(/\s+/g, ' ').trim(), ...frequencyAndDurationHints(block) })
+    meds.push({ name: cleanName(nameMatch[1]), ...instructionHints(block) })
   }
   return meds
 }
@@ -111,7 +144,7 @@ function extractUnlistedMedications(ocrText: string): MedicationHint[] {
   return matches.map((match, i) => {
     const start = match.index ?? 0
     const end = matches[i + 1]?.index ?? ocrText.length
-    return { name: match[1].trim(), ...frequencyAndDurationHints(ocrText.slice(start, end)) }
+    return { name: cleanName(match[1]), ...instructionHints(ocrText.slice(start, end)) }
   })
 }
 

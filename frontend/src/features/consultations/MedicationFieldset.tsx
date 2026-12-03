@@ -239,7 +239,7 @@ export function MedicationFieldset({
             rows={2}
             maxLength={INDICATION_MAX}
             aria-describedby={`indication-help-${index}`}
-            className={`${fieldMultiline} text-[15px]`}
+            className={`${fieldMultiline} text-[15px] ${suggested?.has(id('indication')) ? 'border-2 border-bright' : ''}`}
             {...register(`medications.${index}.indication`, { validate: (value, form) => scheduled(form, index) || validIndication(value) })}
           />
           <p id={`indication-help-${index}`} className="text-[13px] text-slate-600">

@@ -113,3 +113,74 @@ describe('ConsultationForm, a medication «en caso de» (specs/095)', () => {
     expect(byId('medications.0.indication').value).toBe('')
   })
 })
+
+// specs/095 (US4): the reading proposes «en caso de» like any other suggestion: editable, never over what the parent did.
+describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function recognizeAs(text: string) {
+    const tesseract = await import('tesseract.js')
+    vi.mocked(tesseract.default.recognize).mockResolvedValue({ data: { text } } as never)
+  }
+  const photo = () => new File(['fake-bytes'], 'receta.jpg', { type: 'image/jpeg' })
+  const READING = '1. MOTRIN SUSP. 5 ML EN CASO DE FIEBRE\n2. AMOXICILINA 500 MG cada 8 horas por 7 días'
+
+  it.each(['phone', 'desktop'] as const)('%s: the medication is proposed as «En caso de» with its indication and no schedule', async (variant) => {
+    await recognizeAs(READING)
+    const user = userEvent.setup()
+    renderForm(variant)
+
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+    expect(screen.getAllByRole('button', { name: 'En caso de', pressed: true })).toHaveLength(1)
+    expect(byId('medications.0.name')).toHaveValue('MOTRIN SUSP.')
+    expect(byId('medications.0.indication')).toHaveValue('EN CASO DE FIEBRE')
+    expect(byId('medications.0.frequencyHours')).toBeNull()
+    expect(byId('medications.1.frequencyHours')).toHaveValue('c/8 h')
+    expect(byId('medications.1.indication')).toBeNull()
+  })
+
+  it('the parent can go back to «Con horario» and what they chose stays', async () => {
+    await recognizeAs(READING)
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+
+    await user.click(screen.getAllByRole('button', { name: 'Con horario' })[0])
+
+    expect(byId('medications.0.indication')).toBeNull()
+    expect(byId('medications.0.frequencyHours')).not.toBeNull()
+  })
+
+  it('a row where the parent already typed a schedule is left as it was', async () => {
+    await recognizeAs(READING)
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.type(byId('medications.0.frequencyHours'), 'c/6 h')
+
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+
+    expect(byId('medications.0.frequencyHours')).toHaveValue('c/6 h')
+    expect(byId('medications.0.indication')).toBeNull()
+  })
+
+  it('a second photo takes back what the first one proposed, kind included', async () => {
+    await recognizeAs(READING)
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+
+    await recognizeAs('1. PARACETAMOL 500 MG cada 6 horas por 3 días')
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['otra'], 'otra.jpg', { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(byId('medications.0.name')).toHaveValue('PARACETAMOL'), { timeout: 5000 })
+    expect(byId('medications.0.indication')).toBeNull()
+    expect(byId('medications.0.frequencyHours')).toHaveValue('c/6 h')
+    expect(screen.getAllByRole('button', { name: 'Con horario', pressed: true }).length).toBeGreaterThan(0)
+  })
+})
