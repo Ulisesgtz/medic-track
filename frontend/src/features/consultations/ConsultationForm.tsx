@@ -10,6 +10,7 @@ import { SYMPTOMS_QUERY_KEY } from '../../shared/catalog/useCatalog'
 import { MedicationFieldset } from './MedicationFieldset'
 import { parsePositiveInt } from './parsePositiveInt'
 import { useOcrSuggestion } from './useOcrSuggestion'
+import { extractMedications, extractPrescriptionHints } from './prescriptionText'
 import { AppointmentFields } from '../appointments/AppointmentFields'
 import { createAppointment } from '../appointments/api'
 import {
@@ -61,105 +62,6 @@ const emptyMedication: MedicationFormValues = {
   startTime: '',
 }
 
-
-interface PrescriptionHints {
-  doctorName?: string
-  consultDate?: string
-}
-
-interface MedicationHint {
-  name?: string
-  frequencyHours?: string
-  durationDays?: string
-}
-
-/**
- * Best-effort doctor/date guesses from OCR-extracted free text (FR-006) —
- * never authoritative. Every hint only ever fills a field the parent left
- * empty, and stays fully editable/overwritable before Guardar (Principio I).
- */
-function extractPrescriptionHints(ocrText: string): PrescriptionHints {
-  const doctorMatch = ocrText.match(
-    /dra?\.?[ \t]+([A-Za-zÁÉÍÓÚÑáéíóúñ.]+(?:[ \t]+[A-Za-zÁÉÍÓÚÑáéíóúñ.]+){1,3})/i,
-  )
-  // Prefer a date explicitly labeled "fecha" (the consult date) over the
-  // first date-shaped number anywhere in the text (which could be a
-  // birthdate, license validity, etc.) — fall back to that loose match
-  // only when no labeled date is found.
-  const dateMatch =
-    ocrText.match(/fecha\s*:?\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/i) ??
-    ocrText.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/)
-
-  let consultDate: string | undefined
-  if (dateMatch) {
-    const [, day, month, yearRaw] = dateMatch
-    const year = yearRaw.length === 2 ? `20${yearRaw}` : yearRaw
-    consultDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-  }
-
-  return {
-    doctorName: doctorMatch ? doctorMatch[1].trim() : undefined,
-    consultDate,
-  }
-}
-
-function frequencyAndDurationHints(block: string): Pick<MedicationHint, 'frequencyHours' | 'durationDays'> {
-  const frequencyMatch = block.match(/cada\s*(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s*(?:hrs?\.?|horas?)/i)
-  const durationMatch = block.match(/(?:por|durante)\s*(\d{1,3})\s*d[ií]as?/i)
-  return {
-    frequencyHours: frequencyMatch ? frequencyMatch[1] : undefined,
-    durationDays: durationMatch ? durationMatch[1] : undefined,
-  }
-}
-
-/** One medication per numbered line ("1. AMOXICILINA 500MG ... cada 8 horas por 7 días"). */
-function extractNumberedMedications(ocrText: string): MedicationHint[] {
-  const blocks = ocrText.split(/(?=^\d{1,2}\.\s)/m).filter((block) => /^\d{1,2}\.\s/.test(block))
-  const meds: MedicationHint[] = []
-  for (const block of blocks) {
-    // Stop the name at the first digit (a dosage number), newline, or the
-    // word "cada" (start of the frequency instructions) — whichever comes
-    // first — so a medication with no dosage number right after its name
-    // (e.g. a liquid measured only by "cada N horas") doesn't swallow the
-    // instructions into the name.
-    const nameMatch = block.match(/^\d{1,2}\.\s*([A-Za-zÁÉÍÓÚÑáéíóúñ/ ]+?)(?=\d|\n|cada\b)/i)
-    if (!nameMatch) continue
-    meds.push({
-      name: nameMatch[1].replace(/\s+/g, ' ').trim(),
-      ...frequencyAndDurationHints(block),
-    })
-  }
-  return meds
-}
-
-/**
- * Fallback for prescriptions with no numbered list — one entry per
- * "NAME ###mg" occurrence found anywhere in the text (e.g. "Amoxicilina
- * 250mg ... cada 8 horas ... 5 dias\nParacetamol 500mg ..."), rather than
- * just the first one, so a prescription with several unlisted medications
- * still surfaces all of them.
- */
-function extractUnlistedMedications(ocrText: string): MedicationHint[] {
-  const nameRegex = /([A-Za-zÁÉÍÓÚÑáéíóúñ]+(?:[ /][A-Za-zÁÉÍÓÚÑáéíóúñ]+){0,2})\s*\d{2,4}\s*mg/gi
-  const matches = [...ocrText.matchAll(nameRegex)]
-  return matches.map((match, i) => {
-    const start = match.index ?? 0
-    const end = matches[i + 1]?.index ?? ocrText.length
-    return { name: match[1].trim(), ...frequencyAndDurationHints(ocrText.slice(start, end)) }
-  })
-}
-
-/**
- * Best-effort medication guesses from OCR-extracted free text (FR-006) —
- * never authoritative. Prescriptions with a numbered medication list yield
- * one entry per line; otherwise falls back to one entry per unlisted
- * "NAME ###mg" occurrence.
- */
-function extractMedications(ocrText: string): MedicationHint[] {
-  const numbered = extractNumberedMedications(ocrText)
-  if (numbered.length > 0) return numbered
-  return extractUnlistedMedications(ocrText)
-}
 
 /** Editing a saved consultation (specs/051) instead of creating one. */
 export interface ConsultationEdit {
@@ -360,12 +262,16 @@ export function ConsultationForm({
     // (e.g. the parent selects a second photo before the stagger finishes)
     // the cleanup below can remove exactly the ones it added and no others.
     let appendedCount = 0
+    // What this run wrote into fields (path -> value): when the next photo replaces this suggestion, whatever the
+    // parent did not touch since is cleared so the new reading can fill it. An edited field is never cleared.
+    const written = new Map<Path<ConsultationFormValues>, string>()
 
     // Fills a field only if the parent left it empty, and marks it as an
     // OCR suggestion (bright border) so it's visibly "to review" (Principio I).
     function fill(path: Path<ConsultationFormValues>, value: string | undefined) {
       if (!value || getValues(path)) return
       setValue(path, value as never)
+      written.set(path, value)
       setSuggested((prev) => new Set(prev).add(path))
     }
 
@@ -403,6 +309,9 @@ export function ConsultationForm({
     return () => {
       cancelled = true
       setSuggested(new Set())
+      for (const [path, value] of written) {
+        if (getValues(path) === value) setValue(path, '' as never)
+      }
       if (appendedCount > 0) {
         const currentCount = getValues('medications').length
         const start = currentCount - appendedCount

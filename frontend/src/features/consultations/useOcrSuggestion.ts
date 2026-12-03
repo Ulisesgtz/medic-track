@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { uprightForOcr } from './uprightPhoto'
+import { MAX_OCR_SIDE, uprightForOcr } from './uprightPhoto'
+import { bestRotation, needsRotationProbe, rotatedCopy } from './orientation'
 import { OCR_CORE_PATH, OCR_LANG_PATH, OCR_WORKER_PATH } from './ocrAssets'
 
 /** A word read from a photo: its text, the engine's confidence (0-100), the letter height in pixels and the line it sits on. */
@@ -32,6 +33,58 @@ function wordsOf(blocks: Block[] | null | undefined): OcrWord[] {
   return out
 }
 
+type Tesseract = typeof import('tesseract.js')
+
+interface Reading {
+  text: string
+  confidence: number | undefined
+  words: OcrWord[] | null
+}
+
+/** One reading of an image. With `words` the engine's blocks are kept (needs its own worker). */
+async function readImage(tesseract: Tesseract, image: Blob | File, withWords: boolean, logger: Logger): Promise<Reading> {
+  if (!withWords) {
+    const result = await tesseract.recognize(image, 'spa', { ...ocrAssets, logger })
+    return { text: result.data.text.trim(), confidence: result.data.confidence, words: null }
+  }
+  const worker = await tesseract.createWorker('spa', 1, { ...ocrAssets, logger })
+  try {
+    const result = await worker.recognize(image, {}, { blocks: true })
+    return { text: result.data.text.trim(), confidence: result.data.confidence, words: wordsOf(result.data.blocks as Block[] | null) }
+  } finally {
+    await worker.terminate()
+  }
+}
+
+/** One worker for the small orientation probes; they never move the progress bar. */
+async function openProbeWorker(tesseract: Tesseract) {
+  const worker = await tesseract.createWorker('spa', 1, { ...ocrAssets, logger: () => undefined })
+  return {
+    score: async (image: Blob) => (await worker.recognize(image)).data.confidence,
+    terminate: async () => {
+      await worker.terminate()
+    },
+  }
+}
+
+/**
+ * Reads the upright copy; if the engine is unsure (the text may run sideways in the pixels, no EXIF involved) tries the
+ * photo turned 90, 270 and 180 degrees on a small copy and, when one reads well, reads that one in full. Any failure
+ * in the extra steps keeps the first reading.
+ */
+async function readOriented(tesseract: Tesseract, image: Blob | File, withWords: boolean, logger: Logger, stillCurrent: () => boolean): Promise<Reading> {
+  const first = await readImage(tesseract, image, withWords, logger)
+  if (!needsRotationProbe(first.confidence) || !stillCurrent()) return first
+  const best = await bestRotation(image, { rotate: rotatedCopy, openWorker: () => openProbeWorker(tesseract), stillCurrent })
+  if (!best || !stillCurrent()) return first
+  try {
+    const rotated = await rotatedCopy(image, best.degrees, MAX_OCR_SIDE)
+    return rotated ? await readImage(tesseract, rotated, withWords, logger) : first
+  } catch {
+    return first
+  }
+}
+
 /**
  * Runs OCR on a prescription photo entirely in the browser via tesseract.js
  * (research.md — the photo never reaches any third-party service). Exposes
@@ -55,6 +108,8 @@ export function useOcrSuggestion() {
     setIsRunning(true)
     setProgress(0)
     setWords(null)
+    // The previous photo's suggestion is gone from the moment a new photo is chosen, not when its reading ends.
+    setSuggestion(null)
     try {
       const { default: Tesseract } = await import('tesseract.js')
       const logger: Logger = (message) => {
@@ -62,23 +117,9 @@ export function useOcrSuggestion() {
           setProgress(message.progress)
         }
       }
-      let text: string
-      let found: OcrWord[] | null = null
       // iPhone photos are stored sideways with an EXIF tag the engine ignores: read an upright copy.
       const image = await uprightForOcr(file)
-      if (options.words) {
-        const worker = await Tesseract.createWorker('spa', 1, { ...ocrAssets, logger })
-        try {
-          const result = await worker.recognize(image, {}, { blocks: true })
-          text = result.data.text.trim()
-          found = wordsOf(result.data.blocks as Block[] | null)
-        } finally {
-          await worker.terminate()
-        }
-      } else {
-        const result = await Tesseract.recognize(image, 'spa', { ...ocrAssets, logger })
-        text = result.data.text.trim()
-      }
+      const { text, words: found } = await readOriented(Tesseract, image, Boolean(options.words), logger, () => requestId === requestIdRef.current)
       if (requestId !== requestIdRef.current) return // superseded by a newer photo
       setSuggestion(text.length > 0 ? text : null)
       setWords(found)
