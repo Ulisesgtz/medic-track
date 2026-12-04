@@ -32,15 +32,28 @@ async function consultationViaApi(request: import('@playwright/test').APIRequest
   return { id: created.id as string, motrinId: created.medications[1].id as string }
 }
 
-/** A few minutes ago, but never before the start of the local day: the first minutes after midnight would be «yesterday» for the app. */
-function recentInstant(minutesAgo: number): Date {
-  const earlier = new Date(Date.now() - minutesAgo * 60_000)
-  return earlier.getDate() === new Date().getDate() ? earlier : new Date()
+/**
+ * A few minutes ago, cut to the minute (the dialog registers its own with minute precision, so a second would make the
+ * order depend on the clock) and always a minute strictly before the one a dialog opened now would register, without
+ * crossing local midnight (before it, the dose would be «yesterday» for the app). In the day's first minute there is no
+ * such minute: it waits for the next one.
+ */
+async function recentInstant(minutesAgo: number): Promise<Date> {
+  for (;;) {
+    const now = new Date()
+    const thisMinute = new Date(now)
+    thisMinute.setSeconds(0, 0)
+    const startOfDay = new Date(now)
+    startOfDay.setHours(0, 0, 0, 0)
+    const earlier = new Date(Math.max(thisMinute.getTime() - minutesAgo * 60_000, startOfDay.getTime()))
+    if (earlier < thisMinute) return earlier
+    await new Promise((resolve) => setTimeout(resolve, 61_000 - now.getSeconds() * 1000 - now.getMilliseconds()))
+  }
 }
 
-const givenViaApi = (request: import('@playwright/test').APIRequestContext, token: string, consultationId: string, medicationId: string, note: string | null = null) =>
+const givenViaApi = async (request: import('@playwright/test').APIRequestContext, token: string, consultationId: string, medicationId: string, note: string | null = null) =>
   apiPost(request, token, `/consultations/${consultationId}/medications/${medicationId}/given`, {
-    givenAt: recentInstant(2).toISOString(),
+    givenAt: (await recentInstant(2)).toISOString(),
     note,
     utcOffsetMinutes: localToday().offset,
   })
@@ -145,7 +158,7 @@ for (const design of designs) {
       const anaDose = detail.medications[1].asNeeded.doses.find((d: { recordedByName: string }) => d.recordedByName === 'Ana')
       const refused = await guest.context.request.patch(`http://localhost:8080/consultations/${consultation.id}/medications/${consultation.motrinId}/given/${anaDose.id}`, {
         headers: { Authorization: `Bearer ${guest.token}` },
-        data: { givenAt: recentInstant(1).toISOString(), note: 'ajena' },
+        data: { givenAt: (await recentInstant(1)).toISOString(), note: 'ajena' },
       })
       expect(refused.status()).toBe(403)
       await guest.context.close()
