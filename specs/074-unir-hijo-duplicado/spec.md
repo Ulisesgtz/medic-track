@@ -143,7 +143,7 @@ que en la historia 1.
   resumen**: al confirmar, la app revisa otra vez que la persona pueda todo en los dos hijos; si ya no, no une y lo dice
   con palabras neutras.
 - **Dos hijos propios elegidos para el mismo hijo de la familia**: no se permite; uno por uno.
-- **La persona es dueña de su propia familia con invitados**: hoy no puede aceptar otra familia (spec 032); no cambia.
+- **La persona es dueña de su propia familia con invitados**: hoy no puede aceptar otra familia (spec 032; lo hace cumplir la spec 096).
 - **El hijo propio está en pausa por eliminación de cuenta**: no se puede aceptar con la cuenta en pausa (spec 070).
 - **Sin conexión**: la pantalla y la unión necesitan conexión («Esta pantalla necesita conexión.», spec 067); la copia
   sin conexión del hijo que desaparece se borra con el siguiente 404.
