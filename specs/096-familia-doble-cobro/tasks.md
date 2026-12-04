@@ -101,7 +101,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 - [X] T014 [US1] En `InvitationPage.tsx`:
   - con `emailMatches` y cuenta, leer la suscripción propia con la consulta que ya usa Planes (reutilizar el hook o `api` de `features/plans/`, sin duplicar la petición);
   - antes de «Aceptar», mostrar el aviso A (`renewing`, con la fecha formateada como en Planes) o A2 (`manual`). Nada con `none`.
-  - Si la suscripción tarda o falla, no bloquear «Aceptar» y no mostrar aviso.
+  - Si la suscripción tarda o falla, no bloquear «Aceptar» y no mostrar aviso (mientras carga, ningún aviso: ni A ni A2). Si se acepta con la lectura aún en curso, se espera hasta 5 s después de aceptar y, con renovación activa, se muestra el paso C (FR-001, ajustado tras la revisión del PR #121).
   Pruebas: los tres casos y el error.
 - [X] T015 [US1] En `InvitationPage.tsx`, después de que `accept` responde bien:
   - con `renewing`, **no navegar**: mostrar el paso C en la misma tarjeta, con «Cancelar mi renovación» (sólido) y «Ahora no» (secundario, foco inicial);
