@@ -475,38 +475,13 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, ErrEmailMismatch
 	}
 	if inv.status == string(StatusAccepted) && inv.memberID != nil {
-		// Idempotent for the same person: their membership, if it is still theirs and active.
-		member, err := memberByID(ctx, tx, *inv.memberID)
-		if err == nil && member.AccountID == accountID {
-			return member, nil
-		}
-		return nil, ErrInvitationNotFound
+		return replayAcceptance(ctx, tx, inv, accountID)
 	}
 	if inv.status != string(StatusPending) || inv.expired {
 		return nil, ErrInvitationNotFound
 	}
-
-	plans, err := lockAccounts(ctx, tx, inv.familyID, accountID)
-	if err != nil {
+	if err := checkMayJoin(ctx, tx, inv, accountID); err != nil {
 		return nil, err
-	}
-	if plans[inv.familyID] != planPaid {
-		return nil, ErrPlanRequired
-	}
-	if accountID == inv.familyID {
-		return nil, ErrAlreadyMember
-	}
-	var inAFamily bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, accountID).Scan(&inAFamily); err != nil {
-		return nil, fmt.Errorf("checking the person's family: %w", err)
-	}
-	if inAFamily {
-		return nil, ErrAlreadyInFamily
-	}
-	if has, err := ownerHasGuests(ctx, tx, accountID); err != nil {
-		return nil, err
-	} else if has {
-		return nil, ErrOwnerHasGuests
 	}
 
 	var memberID uuid.UUID
@@ -528,6 +503,46 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, fmt.Errorf("committing the acceptance: %w", err)
 	}
 	return member, nil
+}
+
+// replayAcceptance is the same person accepting again: their membership, if it is still theirs and active (idempotent).
+func replayAcceptance(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID) (*Member, error) {
+	member, err := memberByID(ctx, tx, *inv.memberID)
+	if err == nil && member.AccountID == accountID {
+		return member, nil
+	}
+	return nil, ErrInvitationNotFound
+}
+
+// checkMayJoin locks the family's owner and the person together (in id order, see lockAccounts) and then decides whether the
+// person can join: the owner is still on the paid plan, it isn't the owner's own family, the person isn't in a family already
+// (one at a time) and their own family has nobody in it (specs/096). Nothing is written.
+func checkMayJoin(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID) error {
+	plans, err := lockAccounts(ctx, tx, inv.familyID, accountID)
+	if err != nil {
+		return err
+	}
+	if plans[inv.familyID] != planPaid {
+		return ErrPlanRequired
+	}
+	if accountID == inv.familyID {
+		return ErrAlreadyMember
+	}
+	var inAFamily bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, accountID).Scan(&inAFamily); err != nil {
+		return fmt.Errorf("checking the person's family: %w", err)
+	}
+	if inAFamily {
+		return ErrAlreadyInFamily
+	}
+	has, err := ownerHasGuests(ctx, tx, accountID)
+	if err != nil {
+		return err
+	}
+	if has {
+		return ErrOwnerHasGuests
+	}
+	return nil
 }
 
 func memberByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*Member, error) {

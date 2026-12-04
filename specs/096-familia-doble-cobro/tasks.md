@@ -23,7 +23,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 ## Fase 1: Configuración
 
-- [ ] T001 Crear una base de pruebas propia para la rama (p. ej. `peditrack_t096`, a partir de `DATABASE_URL` de `backend/.env.local` sin imprimirla) y aplicarle todas las migraciones con `cd backend && go run ./cmd/migrate apply`. Correr `go test ./internal/family/... ./internal/payments/...` en verde como línea base.
+- [X] T001 Crear una base de pruebas propia para la rama (p. ej. `peditrack_t096`, a partir de `DATABASE_URL` de `backend/.env.local` sin imprimirla) y aplicarle todas las migraciones con `cd backend && go run ./cmd/migrate apply`. Correr `go test ./internal/family/... ./internal/payments/...` en verde como línea base.
 
 ---
 
@@ -31,7 +31,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 **Propósito**: el candado ordenado de `Accept`, que usan las reglas de US2 y US3.
 
-- [ ] T002 En `backend/internal/family/repository.go`, `Accept`:
+- [X] T002 En `backend/internal/family/repository.go`, `Accept`:
   - reemplazar el `lockOwner` de la dueña que invita por **un solo** `SELECT id, plan::text FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE` con las dos cuentas (la dueña que invita y la persona que acepta), en orden de id, sin interbloqueo (research R3);
   - leer de ahí el plan de la dueña para la revisión de `ErrPlanRequired`, que sigue igual.
   Prueba en `backend/internal/family/` (archivo de pruebas de aceptar): todos los casos actuales de `Accept` siguen pasando (idempotente, `email_mismatch`, vencida, plan, `already_member`, `already_in_family`).
@@ -48,37 +48,37 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 ### Backend
 
-- [ ] T003 [US2] En `backend/internal/family/errors.go` agregar `ErrOwnerHasGuests`. En `backend/internal/family/handler.go`, en `writeError`, mapearlo a **409 `owner_has_guests`** como los demás 409 (respuesta esperada, no un 500). Prueba del mapeo en el `_test.go` del handler.
-- [ ] T004 [US2] En `backend/internal/family/repository.go`, `Accept`, después del candado de T002 y antes del `INSERT`: si existe un `family_members` con `family_account_id = persona AND status = 'active'` **o** una `family_invitations` con `family_account_id = persona AND status = 'pending' AND expires_at >= now()`, devolver `ErrOwnerHasGuests` sin escribir nada.
+- [X] T003 [US2] En `backend/internal/family/errors.go` agregar `ErrOwnerHasGuests`. En `backend/internal/family/handler.go`, en `writeError`, mapearlo a **409 `owner_has_guests`** como los demás 409 (respuesta esperada, no un 500). Prueba del mapeo en el `_test.go` del handler.
+- [X] T004 [US2] En `backend/internal/family/repository.go`, `Accept`, después del candado de T002 y antes del `INSERT`: si existe un `family_members` con `family_account_id = persona AND status = 'active'` **o** una `family_invitations` con `family_account_id = persona AND status = 'pending' AND expires_at >= now()`, devolver `ErrOwnerHasGuests` sin escribir nada.
   Pruebas (Postgres real):
   - una dueña con una integrante activa → `ErrOwnerHasGuests`, sin membresía nueva, y la invitación sigue `pending`;
   - una dueña con solo una invitación pendiente vigente → igual;
   - una dueña con solo una invitación **vencida** → acepta;
   - una dueña sin invitados → acepta;
   - una persona sin familia propia → acepta como hoy.
-- [ ] T005 [US2] En `backend/internal/family/repository.go`, función `OwnerHasGuests(ctx, accountID) (bool, error)`: la misma condición de T004, sin bloqueo, reutilizada por la vista previa. Si es posible, una sola expresión SQL compartida con T004 para no duplicar la regla (`dryer`). Pruebas: los mismos casos que T004.
-- [ ] T006 [US2] Vista previa de la invitación:
+- [X] T005 [US2] En `backend/internal/family/repository.go`, función `OwnerHasGuests(ctx, accountID) (bool, error)`: la misma condición de T004, sin bloqueo, reutilizada por la vista previa. Si es posible, una sola expresión SQL compartida con T004 para no duplicar la regla (`dryer`). Pruebas: los mismos casos que T004.
+- [X] T006 [US2] Vista previa de la invitación:
   - en `backend/internal/family/service.go`, `Preview`, calcular `OwnerHasGuests` para la cuenta de la persona con sesión, resuelta igual que en `Accept`;
   - devolver `false` si no tiene cuenta o si `EmailMatches` es `false`;
   - en `backend/internal/family/handler.go`, `previewResponse`, agregar `ownerHasGuests bool` (`json:"ownerHasGuests"`, siempre presente).
   Pruebas de servicio y handler: los cuatro casos (con invitados, sin invitados, sin cuenta, correo que no coincide).
-- [ ] T007 [US2] En `backend/internal/family/repository.go`, `CreateInvitation`:
+- [X] T007 [US2] En `backend/internal/family/repository.go`, `CreateInvitation`:
   - dentro de la transacción y **después** de `lockOwner`, si la cuenta dueña (`familyID`) es integrante activa de otra familia (`family_members` con `account_id = familyID AND status = 'active'`), devolver `ErrAlreadyInFamily` (409 `already_in_family`) sin crear nada (research R3).
   Pruebas:
   - el caso directo;
   - **concurrencia**: una dueña sin invitados crea una invitación y, al mismo tiempo, acepta la de otra familia; nunca quedan las dos cosas (o 409 al aceptar o 409 al crear). Dos goroutines con su propia conexión y una barrera, repetido varias veces.
-- [ ] T008 [US2] Prueba de concurrencia en Go (quickstart fila 12): dos dueñas que se invitaron mutuamente aceptan a la vez la invitación de la otra. Las dos reciben `ErrOwnerHasGuests`, sin interbloqueo (`40P01`) ni error inesperado.
-- [ ] T009 [US2] Regenerar Swagger (`backend/internal/docs/`) con el campo `ownerHasGuests` y el 409 `owner_has_guests` en los comentarios de los handlers de vista previa y aceptar.
+- [X] T008 [US2] Prueba de concurrencia en Go (quickstart fila 12): dos dueñas que se invitaron mutuamente aceptan a la vez la invitación de la otra. Las dos reciben `ErrOwnerHasGuests`, sin interbloqueo (`40P01`) ni error inesperado.
+- [X] T009 [US2] Regenerar Swagger (`backend/internal/docs/`) con el campo `ownerHasGuests` y el 409 `owner_has_guests` en los comentarios de los handlers de vista previa y aceptar.
 
 ### Frontend
 
-- [ ] T010 [P] [US2] En `frontend/src/features/family/types.ts` agregar `ownerHasGuests: boolean` a `InvitationPreview`. Actualizar las pruebas y los datos falsos de `api.test.ts` y `InvitationPage.test.tsx` que construyen una vista previa.
-- [ ] T011 [P] [US2] Crear `frontend/src/features/family/acceptText.ts` con los textos de `contracts/ui.md` (A, A2, B, C, «Listo…», la nota «También puedes hacerlo después en Planes.»), como funciones que reciben el nombre de pila de la dueña y la fecha ya formateada.
+- [X] T010 [P] [US2] En `frontend/src/features/family/types.ts` agregar `ownerHasGuests: boolean` a `InvitationPreview`. Actualizar las pruebas y los datos falsos de `api.test.ts` y `InvitationPage.test.tsx` que construyen una vista previa.
+- [X] T011 [P] [US2] Crear `frontend/src/features/family/acceptText.ts` con los textos de `contracts/ui.md` (A, A2, B, C, «Listo…», la nota «También puedes hacerlo después en Planes.»), como funciones que reciben el nombre de pila de la dueña y la fecha ya formateada.
   Crear `acceptText.test.ts`:
   - cada texto contiene la fecha y el nombre cuando corresponde;
   - el de C dice «No hay reembolso»;
   - **prueba de redacción**: ningún texto contiene «pagas de más», «doble cobro», «desperdici», «ahorra», «aprovecha», «no pierdas», «¡» ni «!».
-- [ ] T012 [US2] En `frontend/src/features/family/InvitationPage.tsx`, `Offer`:
+- [X] T012 [US2] En `frontend/src/features/family/InvitationPage.tsx`, `Offer`:
   - con `ownerHasGuests: true` mostrar el aviso B (tono informativo, no de error), con el enlace «Ir a Familia» (`/familia`), y **no** mostrar «Aceptar»;
   - en `messageOf`, el código `owner_has_guests` muestra el mismo aviso B (caso de otra pestaña).
   Pruebas en `InvitationPage.test.tsx`: sin «Aceptar» y con el enlace; el 409 al aceptar muestra el aviso B.

@@ -249,3 +249,14 @@ func TestTwoOwnersWhoInvitedEachOtherAcceptingAtOnceBothAreRefusedWithoutADeadlo
 		}
 	}
 }
+
+func TestOwnerHasGuests_ADatabaseFailureIsAnErrorNotAnAnswer(t *testing.T) {
+	e := newEnv(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	has, err := e.repo.OwnerHasGuests(ctx, uuid.New())
+
+	require.Error(t, err)
+	require.False(t, has)
+}
