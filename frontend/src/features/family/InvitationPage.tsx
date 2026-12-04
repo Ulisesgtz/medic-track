@@ -224,28 +224,23 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
   )
 }
 
+const FALLBACK_MESSAGE = 'No pudimos completar esto. Inténtalo de nuevo.'
+
+/** What each answer of the server says, by its kind; any other kind says the fallback. */
+const MESSAGES: Record<string, string> = {
+  email_mismatch: 'Esta invitación es para otro correo. Entra con el correo al que te llegó.',
+  email_not_verified: 'Tu correo todavía no está verificado. Verifícalo e inténtalo de nuevo.',
+  already_in_family: 'Ya perteneces a la familia de otra persona. Primero tendrías que salir de ella.',
+  owner_has_guests: `${OWNER_HAS_GUESTS.title} ${OWNER_HAS_GUESTS.body}`,
+  family_full: 'La familia ya tiene el máximo de personas.',
+  plan_required: 'La cuenta de quien te invitó ya no tiene el plan completo, así que no se puede aceptar ahora.',
+  invitation_not_found: 'Esta liga ya no sirve: se usó, venció o la cancelaron. Pídele a quien te invitó que te la envíe de nuevo.',
+  account_required: 'Primero necesitas tu cuenta de PediTrack.',
+}
+
 function messageOf(error: unknown): string {
   if (!(error instanceof FamilyApiError)) return 'No pudimos completar esto. Revisa tu conexión e inténtalo de nuevo.'
-  switch (error.kind) {
-    case 'email_mismatch':
-      return 'Esta invitación es para otro correo. Entra con el correo al que te llegó.'
-    case 'email_not_verified':
-      return 'Tu correo todavía no está verificado. Verifícalo e inténtalo de nuevo.'
-    case 'already_in_family':
-      return 'Ya perteneces a la familia de otra persona. Primero tendrías que salir de ella.'
-    case 'owner_has_guests':
-      return `${OWNER_HAS_GUESTS.title} ${OWNER_HAS_GUESTS.body}`
-    case 'family_full':
-      return 'La familia ya tiene el máximo de personas.'
-    case 'plan_required':
-      return 'La cuenta de quien te invitó ya no tiene el plan completo, así que no se puede aceptar ahora.'
-    case 'invitation_not_found':
-      return 'Esta liga ya no sirve: se usó, venció o la cancelaron. Pídele a quien te invitó que te la envíe de nuevo.'
-    case 'account_required':
-      return 'Primero necesitas tu cuenta de PediTrack.'
-    default:
-      return 'No pudimos completar esto. Inténtalo de nuevo.'
-  }
+  return MESSAGES[error.kind] ?? FALLBACK_MESSAGE
 }
 
 /** Where the invitation goes once it is answered: the choice about own children (specs/074) or the home. */
