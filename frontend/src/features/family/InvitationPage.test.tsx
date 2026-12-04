@@ -480,6 +480,54 @@ describe('InvitationPage and the own plan', () => {
     expect(await screen.findByText('home')).toBeInTheDocument()
   })
 
+  /** Same stub, but the subscription's answer is held until the test lets it go (or never). */
+  function holdSubscription(routes: Routes): { release: (reply: Reply) => void } {
+    stubApi(routes)
+    const original = globalThis.fetch
+    let release: (reply: Reply) => void = () => {}
+    const held = new Promise<Reply>((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (new URL(String(input)).pathname !== '/accounts/a1/subscription') return original(input, init)
+        const reply = await held
+        return { ok: true, status: 200, json: async () => reply.body ?? {} } as Response
+      }),
+    )
+    return { release }
+  }
+
+  it('waits for a slow subscription after accepting: tapping Aceptar before it loads still shows the step to cancel', async () => {
+    const { release } = holdSubscription(base)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByRole('button', { name: 'Aceptando…' })).toBeInTheDocument()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+
+    release({ body: renewing })
+    expect(await screen.findByText('Ya eres parte de la familia de Ana.')).toBeInTheDocument()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+  })
+
+  it('does not wait forever: when the subscription never answers, it goes where it always went after the limit', async () => {
+    holdSubscription(base)
+    renderPage()
+    await screen.findByRole('button', { name: 'Aceptar' })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+      await user.click(screen.getByRole('button', { name: 'Aceptar' }))
+      expect(screen.queryByText('home')).not.toBeInTheDocument()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await screen.findByText('home')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([false, true])('shows the notice, the step and the dialog in the layout with desktop=%s', async (desktop) => {
     stubMatchMedia(desktop)
     stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })

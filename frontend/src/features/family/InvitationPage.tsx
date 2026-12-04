@@ -19,8 +19,8 @@ import { formatInstant, namesText, ROLE_CAN, ROLE_CANNOT } from './roles'
 import { RoleChip } from './RoleChip'
 import { OwnPlanNotice } from './OwnPlanNotice'
 import { RenewalStep } from './RenewalStep'
-import { useOwnPlan } from './useOwnPlan'
-import { renewalStepTitle, type OwnPlanStanding, type Renewing } from './ownPlan'
+import { settledOwnPlan, useOwnPlan } from './useOwnPlan'
+import { renewalStepTitle, type Renewing } from './ownPlan'
 import type { Account } from '../home/types'
 import type { InvitationPreview, Membership } from './types'
 
@@ -254,17 +254,19 @@ function destinationAfterAccept(queryClient: QueryClient, role: InvitationPrevie
  * The two answers. Accepting with an own plan that renews keeps the person on the card (`renewal`, the step C of specs/096)
  * instead of navigating; every other accept goes where it always went.
  */
-function useAnswers(token: string, offer: InvitationPreview) {
+function useAnswers(token: string, offer: InvitationPreview, account: Account) {
   const { getToken } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [answerError, setAnswerError] = useState<string | null>(null)
   const [renewal, setRenewal] = useState<{ renewing: Renewing; to: string } | null>(null)
 
-  const accept = useMutation<Membership, Error, OwnPlanStanding>({
+  const accept = useMutation<Membership, Error, void>({
     mutationFn: async () => acceptInvitation(token, await getToken()),
-    onSuccess: async (_member, standing) => {
+    onSuccess: async () => {
       clearPendingInvitation()
+      // The button stays on «Aceptando…» while a subscription still being read is awaited (specs/096, R5).
+      const standing = await settledOwnPlan(queryClient, account, () => getToken())
       await queryClient.invalidateQueries({ queryKey: ['accounts', 'me'] })
       await queryClient.invalidateQueries({ queryKey: ['family'] })
       const to = destinationAfterAccept(queryClient, offer.role)
@@ -374,7 +376,7 @@ function AnswerButtons({ canAccept, busy, accepting, onAccept, onDecline }: Answ
 
 /** What the invitation offers, and the two answers. */
 function Offer({ token, offer, account }: { token: string; offer: InvitationPreview; account: Account }) {
-  const answers = useAnswers(token, offer)
+  const answers = useAnswers(token, offer, account)
   const { accept, decline, answerError, setAnswerError, renewal } = answers
   const standing = useOwnPlan(account, offer.emailMatches)
 
@@ -408,7 +410,7 @@ function Offer({ token, offer, account }: { token: string; offer: InvitationPrev
         accepting={accept.isPending}
         onAccept={() => {
           setAnswerError(null)
-          accept.mutate(standing)
+          accept.mutate()
         }}
         onDecline={() => {
           setAnswerError(null)

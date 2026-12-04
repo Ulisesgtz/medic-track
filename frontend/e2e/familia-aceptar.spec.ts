@@ -71,8 +71,7 @@ for (const design of designs) {
       const invitation = await inviteViaApi(page.context().request, owner.token, guest.email)
 
       await guest.page.goto(invitationUrl(invitation))
-      // Accepting never waits for the subscription to be read (it is not blocked if it is slow), so wait for the notice first.
-      await expect(guest.page.getByText('Tu plan propio sigue activo.')).toBeVisible()
+      // Tapping «Aceptar» without waiting for the notice: accepting waits for the subscription that is still being read.
       await guest.page.getByRole('button', { name: 'Aceptar' }).click()
       await expect(guest.page.getByRole('heading', { name: 'Ya eres parte de la familia de Ana.' })).toBeVisible()
       await guest.page.getByRole('button', { name: 'Ahora no' }).click()
