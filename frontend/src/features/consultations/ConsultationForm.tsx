@@ -163,6 +163,8 @@ export function ConsultationForm({
   const [suggested, setSuggested] = useState<ReadonlySet<string>>(new Set())
   // Medication rows the parent edited after a reading wrote into them: a later reading leaves them alone.
   const protectedRows = useRef<Set<number>>(new Set())
+  // Indexes of the rows the current reading appended: a new photo removes exactly these, never one the parent added later.
+  const appendedRows = useRef<number[]>([])
   const desktop = variant === 'desktop'
   // Specs/051: an edit that moves doses waits for the parent to confirm it (FR-012); the save button gets the focus back.
   const [pendingSave, setPendingSave] = useState<{ values: ConsultationFormValues; photo: File | null } | null>(null)
@@ -278,10 +280,9 @@ export function ConsultationForm({
   useEffect(() => {
     if (!suggestion) return
     let cancelled = false
-    // Tracks how many fieldsets THIS run appended, so if it gets superseded
-    // (e.g. the parent selects a second photo before the stagger finishes)
-    // the cleanup below can remove exactly the ones it added and no others.
-    let appendedCount = 0
+    // The rows THIS run appended are kept in `appendedRows` (kept in step by `removeMedication`), so if it gets superseded
+    // (e.g. the parent selects a second photo before the stagger finishes) the cleanup below removes exactly those.
+    appendedRows.current = []
     // What this run wrote into fields (path -> value): when the next photo replaces this suggestion, whatever the
     // parent did not touch since is cleared so the new reading can fill it. An edited field is never cleared.
     const written = new Map<Path<ConsultationFormValues>, string>()
@@ -328,7 +329,7 @@ export function ConsultationForm({
         if (index === undefined) {
           index = existingCount + (medIndex - open.length)
           append(emptyMedication)
-          appendedCount += 1
+          appendedRows.current.push(getValues('medications').length - 1)
           await new Promise((resolve) => setTimeout(resolve, MEDICATION_STAGGER_MS))
           if (cancelled) return
         }
@@ -355,12 +356,9 @@ export function ConsultationForm({
         if (edited.has(rowOf(path)) || getValues(path) !== value) continue
         setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
       }
-      let removed: number[] = []
-      if (appendedCount > 0) {
-        const start = getValues('medications').length - appendedCount
-        removed = Array.from({ length: appendedCount }, (_, i) => start + i).filter((i) => !edited.has(i))
-        if (removed.length > 0) remove(removed)
-      }
+      const removed = appendedRows.current.filter((i) => !edited.has(i))
+      appendedRows.current = []
+      if (removed.length > 0) remove(removed)
       const shift = (k: number) => k - removed.filter((r) => r < k).length
       protectedRows.current = new Set([...protectedRows.current, ...edited].map(shift))
     }
@@ -372,6 +370,7 @@ export function ConsultationForm({
   // occupies the old index (including one the parent typed themselves).
   function removeMedication(index: number) {
     remove(index)
+    appendedRows.current = appendedRows.current.filter((k) => k !== index).map((k) => (k > index ? k - 1 : k))
     protectedRows.current = new Set([...protectedRows.current].filter((k) => k !== index).map((k) => (k > index ? k - 1 : k)))
     setSuggested((prev) => {
       const next = new Set<string>()
