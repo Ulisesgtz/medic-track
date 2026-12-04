@@ -25,19 +25,28 @@ interface RenewalStepProps {
 export function RenewalStep({ accountId, ownerName, renewing, onDone }: RenewalStepProps) {
   const cancel = useCancelSubscription(accountId)
   const [confirming, setConfirming] = useState(false)
-  const [canceled, setCanceled] = useState(false)
+  const [receipt, setReceipt] = useState<Renewing | null>(null)
+  const canceled = receipt !== null
   const openerRef = useRef<HTMLButtonElement>(null)
   const notNowRef = useRef<HTMLButtonElement>(null)
-  const closeDialog = useCallback(() => setConfirming(false), [])
+  const continueRef = useRef<HTMLButtonElement>(null)
+  const { reset } = cancel
+  const closeDialog = useCallback(() => {
+    reset()
+    setConfirming(false)
+  }, [reset])
   useEffect(() => notNowRef.current?.focus(), [])
+  useEffect(() => {
+    if (canceled) continueRef.current?.focus()
+  }, [canceled])
 
   if (canceled) {
     return (
       <>
         <p role="status" className="text-base leading-relaxed text-body">
-          {renewalCanceled(paidThroughDay(renewing))}
+          {renewalCanceled(paidThroughDay(receipt))}
         </p>
-        <button type="button" onClick={onDone} className={solid}>
+        <button ref={continueRef} type="button" onClick={onDone} className={solid}>
           {CONTINUE}
         </button>
       </>
@@ -66,7 +75,7 @@ export function RenewalStep({ accountId, ownerName, renewing, onDone }: RenewalS
           tone="ink"
           busy={cancel.isPending}
           error={cancel.isError ? `${CANCEL_ERROR} ${CANCEL_LATER_NOTE}` : null}
-          onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setCanceled(true) })}
+          onConfirm={() => cancel.mutate(undefined, { onSuccess: (state) => setReceipt({ ...renewing, paidThrough: state.subscription?.paidThrough ?? renewing.paidThrough }) })}
           onCancel={closeDialog}
           opener={openerRef}
         />

@@ -9,11 +9,13 @@ export const SUBSCRIPTION_WAIT_MS = 5000
 
 /**
  * The person's own plan as the invitation sees it (specs/096): reads their subscription with the query Planes uses (same key, so
- * Planes and the invitation never ask twice). While it loads, or if it fails (no 404/403 when payments are not configured, or
+ * Planes and the invitation never ask twice). While it loads it says nothing; if it fails (no 404/403 when payments are not configured, or
  * any error), it is the account's own plan: it never blocks answering the invitation.
  */
 export function useOwnPlan(account: { id: string; plan: string }, enabled: boolean): OwnPlanStanding {
   const subscription = useSubscription(enabled ? account.id : undefined)
+  // While the read is still pending there is nothing to say: `manual` would be a wrong A2 for someone who renews (specs/096).
+  if (enabled && subscription.isPending) return { kind: 'none' }
   return ownPlanStanding(account, subscription.data)
 }
 

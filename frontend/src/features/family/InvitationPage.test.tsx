@@ -528,6 +528,57 @@ describe('InvitationPage and the own plan', () => {
     }
   })
 
+  it('does not show the notice of a plan given by hand while the subscription loads, and shows the right one when it arrives', async () => {
+    const { release } = holdSubscription({ ...base, 'GET /accounts/me': { body: paidAccount } })
+    renderPage()
+    await screen.findByRole('button', { name: 'Aceptar' })
+    expect(screen.queryByText('La familia de Ana incluye el plan completo para ti.')).not.toBeInTheDocument()
+
+    release({ body: renewing })
+    expect(await screen.findByText(/Tu plan propio sigue activo/)).toBeInTheDocument()
+    expect(screen.queryByText('La familia de Ana incluye el plan completo para ti.')).not.toBeInTheDocument()
+  })
+
+  it('does not show the error of a failed cancel again when the dialog is closed and opened', async () => {
+    stubApi({
+      ...base,
+      'GET /accounts/a1/subscription': { body: renewing },
+      'POST /accounts/a1/subscription/cancel': { status: 502, body: { error: 'provider_error' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    await within(dialog).findByText(/No se cambió nada/)
+    await user.click(within(dialog).getByRole('button', { name: 'Volver' }))
+
+    const again = await openCancelDialog(user)
+    expect(within(again).queryByText(/No se cambió nada/)).not.toBeInTheDocument()
+  })
+
+  it('moves the focus to «Continuar» after canceling', async () => {
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing }, 'POST /accounts/a1/subscription/cancel': { body: canceled } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    const next = await screen.findByRole('button', { name: 'Continuar' })
+    expect(next).toHaveFocus()
+  })
+
+  it('says in the receipt the date the server returned after canceling, not the one read before', async () => {
+    const returned = { ...canceled, subscription: { ...canceled.subscription, paidThrough: '2027-04-20T12:00:00Z' } }
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing }, 'POST /accounts/a1/subscription/cancel': { body: returned } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    expect(await screen.findByText('Listo: tu renovación quedó cancelada. Conservas tu plan hasta el 20 abr 2027.')).toBeInTheDocument()
+  })
+
   it.each([false, true])('shows the notice, the step and the dialog in the layout with desktop=%s', async (desktop) => {
     stubMatchMedia(desktop)
     stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
