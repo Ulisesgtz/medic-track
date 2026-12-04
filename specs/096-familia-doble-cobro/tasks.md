@@ -152,7 +152,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
   - `backend/CLAUDE.md`: fila de `internal/family` con `owner_has_guests`, el candado ordenado de las dos cuentas y el 409 de la carrera;
   - `frontend/CLAUDE.md`: `features/family/ownPlan.ts`, `acceptText.ts` y el paso C;
   - `BACKLOG.md`: marcar «Familia: quien ya paga o ya es dueña de una familia acepta otra invitación» como hecha en `specs/096-familia-doble-cobro/` y anotar lo que queda fuera (reembolsos, cancelar en automático, correo y «mudar» una familia).
-- [ ] T024 Validar la guía `quickstart.md` fila por fila y abrir el PR a `develop`.
+- [X] T024 Validar la guía `quickstart.md` fila por fila y abrir el PR a `develop`.
 
 ---
 
