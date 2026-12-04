@@ -261,6 +261,28 @@ describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', ()
     expect(byId('medications.2.name')).toBeNull()
   }, 15000)
 
+  it('a second photo never fills a row the parent typed by hand: what it reads goes to the other rows', async () => {
+    await recognizeAs('1. AMOXICILINA 500 MG cada 8 horas por 7 días')
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.0.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+    await user.click(screen.getByRole('button', { name: '+ Otro medicamento' }))
+    await user.type(byId('medications.1.name'), 'Vitamina D')
+
+    await recognizeAs('1. PARACETAMOL 500 MG cada 6 horas por 3 días\n2. NIMESULIDA 100 MG EN CASO DE DOLOR')
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['otra'], 'otra.jpg', { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(byId('medications.2.name')).toHaveValue('NIMESULIDA'), { timeout: 5000 })
+    expect(byId('medications.1.name')).toHaveValue('Vitamina D')
+    expect(byId('medications.1.frequencyHours')).toHaveValue('')
+    expect(byId('medications.1.durationDays')).toHaveValue('')
+    expect(byId('medications.1.indication')).toBeNull()
+    expect(byId('medications.0.name')).toHaveValue('PARACETAMOL')
+    expect(byId('medications.2.indication')).toHaveValue('EN CASO DE DOLOR')
+    expect(screen.getAllByRole('button', { name: 'En caso de', pressed: true })).toHaveLength(1)
+  }, 15000)
+
   it('a second photo takes back what the first one proposed, kind included', async () => {
     await recognizeAs(READING)
     const user = userEvent.setup()

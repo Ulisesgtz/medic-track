@@ -316,8 +316,12 @@ export function ConsultationForm({
       const meds = extractMedications(suggestion as string)
       if (meds.length === 0) return
       const existingCount = getValues('medications').length
-      // Rows the parent edited after an earlier reading are theirs: the new reading skips them whole.
-      const open = Array.from({ length: existingCount }, (_, i) => i).filter((i) => !protectedRows.current.has(i))
+      // The reading only uses rows the parent has not touched: empty ones (no name), which includes what an earlier reading
+      // wrote and the cleanup already emptied. A row with a name the OCR did not write — typed by hand, or kept after being
+      // edited — is theirs and the new reading skips it whole; what does not fit is appended below.
+      const open = Array.from({ length: existingCount }, (_, i) => i).filter(
+        (i) => !protectedRows.current.has(i) && !getValues(`medications.${i}.name`),
+      )
       setOcrProgress({ current: 0, total: meds.length })
 
       for (let medIndex = 0; medIndex < meds.length; medIndex++) {
