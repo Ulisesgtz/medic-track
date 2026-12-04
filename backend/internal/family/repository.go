@@ -140,6 +140,30 @@ func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) (string, error
 	return plan, nil
 }
 
+// lockAccounts takes the rows of several accounts in ONE statement ordered by id, so two requests that need the same pair
+// (two owners accepting each other's invitations) always queue in the same order and never deadlock (specs/096 research R3).
+// It returns the plan of each.
+func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := tx.Query(ctx, `SELECT id, plan::text FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("locking the accounts: %w", err)
+	}
+	defer rows.Close()
+	plans := make(map[uuid.UUID]string, len(ids))
+	for rows.Next() {
+		var id uuid.UUID
+		var plan string
+		if err := rows.Scan(&id, &plan); err != nil {
+			return nil, fmt.Errorf("reading a locked account: %w", err)
+		}
+		plans[id] = plan
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("locking the accounts: %w", err)
+	}
+	return plans, nil
+}
+
 // placesTaken counts the owner, the active people and the pending invitations that haven't expired (they hold a place),
 // leaving out one invitation (the one being resent or accepted).
 func placesTaken(ctx context.Context, tx pgx.Tx, familyID, exceptInvitation uuid.UUID) (int, error) {
@@ -429,11 +453,11 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, ErrInvitationNotFound
 	}
 
-	plan, err := lockOwner(ctx, tx, inv.familyID)
+	plans, err := lockAccounts(ctx, tx, inv.familyID, accountID)
 	if err != nil {
 		return nil, err
 	}
-	if plan != planPaid {
+	if plans[inv.familyID] != planPaid {
 		return nil, ErrPlanRequired
 	}
 	if accountID == inv.familyID {
