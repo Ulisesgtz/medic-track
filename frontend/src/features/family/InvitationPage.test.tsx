@@ -18,6 +18,7 @@ const preview = {
   email: 'papa@example.com',
   expiresAt: '2026-10-13T10:00:00Z',
   emailMatches: true,
+  ownerHasGuests: false,
 }
 const account = { id: 'a1', firstName: 'Luis', lastName: 'Pérez', email: 'luis@example.com', plan: 'free', children: [] }
 
@@ -181,6 +182,32 @@ describe('InvitationPage', () => {
     expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     expect(signOut).toHaveBeenCalled()
+  })
+
+  it('does not offer to accept to the owner of a family with people in it: it points to Familia', async () => {
+    stubApi({ 'GET /accounts/me': { body: account }, 'POST /family/invitations/preview': { body: { ...preview, ownerHasGuests: true } } })
+    renderPage()
+
+    expect(await screen.findByText(/Antes de unirte a otra familia/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Familia' })).toHaveAttribute('href', '/familia')
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument()
+  })
+
+  it('shows the same notice when the server refuses with owner_has_guests (another tab changed the family)', async () => {
+    stubApi({
+      'GET /accounts/me': { body: account },
+      'POST /family/invitations/preview': { body: preview },
+      'POST /family/invitations/accept': { status: 409, body: { error: 'owner_has_guests' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Aceptar' }))
+
+    expect(await screen.findByText(/Antes de unirte a otra familia/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Familia' })).toHaveAttribute('href', '/familia')
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('tells a link that was used, expired or canceled that it no longer works', async () => {

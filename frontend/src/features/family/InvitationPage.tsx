@@ -14,6 +14,7 @@ import { createAccount } from '../account-signup/api'
 import { NAME_MAX_LENGTH, NAME_PATTERN } from '../account-signup/types'
 import { acceptInvitation, declineInvitation, FamilyApiError, previewInvitation } from './api'
 import { clearPendingInvitation, readPendingInvitation, savePendingInvitation, tokenFromHash } from './pendingInvitation'
+import { GO_TO_FAMILY, OWNER_HAS_GUESTS } from './acceptText'
 import { formatInstant, namesText, ROLE_CAN, ROLE_CANNOT } from './roles'
 import { RoleChip } from './RoleChip'
 import type { Account } from '../home/types'
@@ -228,6 +229,8 @@ function messageOf(error: unknown): string {
       return 'Tu correo todavía no está verificado. Verifícalo e inténtalo de nuevo.'
     case 'already_in_family':
       return 'Ya perteneces a la familia de otra persona. Primero tendrías que salir de ella.'
+    case 'owner_has_guests':
+      return `${OWNER_HAS_GUESTS.title} ${OWNER_HAS_GUESTS.body}`
     case 'family_full':
       return 'La familia ya tiene el máximo de personas.'
     case 'plan_required':
@@ -287,6 +290,8 @@ function Offer({ token, offer, sessionEmail }: { token: string; offer: Invitatio
   }
 
   const busy = accept.isPending || decline.isPending
+  // Told by the preview, or by the server when another tab changed the family after the preview (specs/096).
+  const blockedByGuests = offer.ownerHasGuests || (accept.error instanceof FamilyApiError && accept.error.kind === 'owner_has_guests')
   // A backend that predates the mock doesn't send the names (both versions are deployed for a while).
   const childNames = offer.childrenFirstNames ?? []
   const names = namesText(childNames, 'los hijos de ' + offer.ownerName)
@@ -328,19 +333,27 @@ function Offer({ token, offer, sessionEmail }: { token: string; offer: Invitatio
           <span className="text-[15px] font-semibold text-ink">{formatInstant(offer.expiresAt)}</span>
         </div>
       </div>
-      {answerError && <Notice tone="error">{answerError}</Notice>}
+      {blockedByGuests ? (
+        <Notice tone="info" action={{ label: GO_TO_FAMILY, to: '/familia' }}>
+          <strong className="text-ink">{OWNER_HAS_GUESTS.title}</strong> {OWNER_HAS_GUESTS.body}
+        </Notice>
+      ) : (
+        answerError && <Notice tone="error">{answerError}</Notice>
+      )}
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setAnswerError(null)
-            accept.mutate()
-          }}
-          className={`${solid} flex-[1_1_160px]`}
-        >
-          {accept.isPending ? 'Aceptando…' : 'Aceptar'}
-        </button>
+        {!blockedByGuests && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setAnswerError(null)
+              accept.mutate()
+            }}
+            className={`${solid} flex-[1_1_160px]`}
+          >
+            {accept.isPending ? 'Aceptando…' : 'Aceptar'}
+          </button>
+        )}
         <button
           type="button"
           disabled={busy}
