@@ -127,26 +127,27 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 ## Fase 6: E2E y pulido
 
-- [ ] T018 En `frontend/e2e/helpers.ts`, agregar un helper que siembre por SQL (con `pg`, como `setAccountPlan`) una suscripción **activa** de una cuenta. Debe dejar:
+- [X] T018 En `frontend/e2e/helpers.ts`, agregar un helper que siembre por SQL (con `pg`, como `setAccountPlan`) una suscripción **activa** de una cuenta. Debe dejar:
   - en `subscriptions`: proveedor `fake`, estado `active`, `paid_through` y `next_renewal_at` a un año, más lo que exija el esquema de la `0027`;
   - en `accounts`: `plan = 'paid'` y `plan_source = 'subscription'`.
   Así cancelar funciona con `PAYMENTS_DRIVER=fake`. Antes de escribirlo, revisar en `backend/migrations/0027_subscriptions.sql` las columnas obligatorias.
-- [ ] T019 Crear `frontend/e2e/familia-aceptar.spec.ts` con los diseños de 390 y 1280 px:
+- [X] T019 Crear `frontend/e2e/familia-aceptar.spec.ts` con los diseños de 390 y 1280 px:
   - (a) una persona con suscripción activa abre la invitación de una familia de pago: ve el aviso A con la fecha, acepta, cancela su renovación, ve «Listo…» y en Planes la renovación aparece cancelada;
   - (b) lo mismo con «Ahora no»: en Planes la renovación sigue activa;
   - (c) plan dado a mano (`setAccountPlan('paid')` sin suscripción): aviso A2 y navegación directa;
   - (d) una dueña con una integrante activa: aviso B, sin «Aceptar», y un `POST /family/invitations/accept` directo responde 409 `owner_has_guests`;
   - (e) una dueña sin invitados acepta.
   Correrlo con `scripts/e2e-local.sh e2e/familia-aceptar.spec.ts` y con `E2E_PROJECT=webkit`. **Nunca** se prueba por primera vez en CI.
-- [ ] T020 [P] En `specs/074-unir-hijo-duplicado/spec.md`, línea 146 (caso límite «La persona es dueña de su propia familia con invitados»), cambiar «(spec 032); no cambia» por «(spec 032; lo hace cumplir la spec 096)».
-- [ ] T021 Pasada de ub-mode sobre lo nuevo:
+- [X] T020 [P] En `specs/074-unir-hijo-duplicado/spec.md`, línea 146 (caso límite «La persona es dueña de su propia familia con invitados»), cambiar «(spec 032); no cambia» por «(spec 032; lo hace cumplir la spec 096)».
+- [X] T021 Pasada de ub-mode sobre lo nuevo:
   - `crapper --no-coverage` (CRAP < 10; ojo con la complejidad de `Accept` e `InvitationPage`);
   - `dryer` (la regla de T004 y T005 sin duplicar);
   - `mutator` si corre en este equipo. Si no corre (OneDrive y Windows), dejar anotado el motivo.
-- [ ] T022 Cobertura:
+  - Resultado (2026-12-04): `crapper --no-coverage` sin funciones nuevas con CC ≥ 10 (`messageOf` pasó de switch a tabla; lo más alto de lo nuevo: `checkMayJoin` 8, `ownPlanStanding` 8); `dryer`: solo `acceptText.ts` (dos funciones con la misma forma y textos distintos, falso positivo). `mutator` **no corre en este equipo**: el frontend falla porque llama `npm` (que en Windows es `npm.cmd`) sin shell (`WinError 2`), y el de Go copia el repositorio a un directorio de trabajo donde el archivo embebido `invitation_email.html` queda como «irregular file» (OneDrive) y `go test` no compila. Sin esos mutantes, la cobertura de las pruebas (family 91 %, ownPlan/acceptText/OwnPlanNotice/RenewalStep al 100 % de líneas) es la evidencia.
+- [X] T022 Cobertura:
   - `cd backend && go test ./... -cover`, con `internal/family` arriba del 90 %;
   - `cd frontend && npx vitest run --coverage`, con lo nuevo arriba del 90 %.
-- [ ] T023 [P] Documentación:
+- [X] T023 [P] Documentación:
   - `CLAUDE.md`: entrada de la spec 096;
   - `backend/CLAUDE.md`: fila de `internal/family` con `owner_has_guests`, el candado ordenado de las dos cuentas y el 409 de la carrera;
   - `frontend/CLAUDE.md`: `features/family/ownPlan.ts`, `acceptText.ts` y el paso C;

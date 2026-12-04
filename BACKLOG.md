@@ -512,7 +512,12 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   bloquea del todo el campo; qué pasa con «Anotarlo también como medida de hoy» (spec 064) y con el peso del registro
   del hijo; los textos (neutros, Principio I: nada de «ya no necesita»); y que el servidor lo decida (no solo la
   pantalla).
-- **Familia: quien ya paga o ya es dueña de una familia acepta otra invitación** (anotado 2026-11-18, revisión tras la
+- ~~**Familia: quien ya paga o ya es dueña de una familia acepta otra invitación**~~ **Hecho en `specs/096-familia-doble-cobro/`**
+  (2026-12-04) — una dueña con integrantes o invitaciones vigentes no puede aceptar otra familia (409 `owner_has_guests`,
+  también en la vista previa y con las dos cuentas bloqueadas en orden), y quien tiene una suscripción propia ve el aviso
+  antes de aceptar y, después, el paso «Cancelar mi renovación» (siempre decisión suya, nunca se cancela sola). **Queda
+  fuera**: reembolsos, cancelar la renovación automáticamente, avisos por correo y «mudar» una familia (pasar a
+  los integrantes de una familia a otra). Texto original (anotado 2026-11-18, revisión tras la
   spec 074; specs 032/045). Hoy `family.Repository.Accept` solo revisa que la dueña que invita tenga el plan vigente y
   que la persona no sea ya **integrante** de otra familia. Dos huecos: (1) **su suscripción propia se sigue cobrando**:
   nada la cancela ni le avisa al aceptar (`covered_by_family` solo impide contratar una nueva); si une a sus hijos con
