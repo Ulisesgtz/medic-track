@@ -74,10 +74,15 @@ func toTakenByResponse(t *TakenBy, actor uuid.UUID) *takenByResponse {
 }
 
 type medicationResponse struct {
-	ID             string  `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
-	Name           string  `json:"name" example:"Amoxicilina"`
-	FrequencyHours int     `json:"frequencyHours" example:"8"`
-	DurationDays   int     `json:"durationDays" example:"5"`
+	ID   string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	Name string `json:"name" example:"Amoxicilina"`
+	// Kind is "scheduled" (frequency, duration and doses) or "as_needed" (specs/095: «en caso de», an indication and no schedule).
+	Kind string `json:"kind" example:"scheduled" enums:"scheduled,as_needed"`
+	// Indication is what the doctor said, as written; null for a scheduled medication.
+	Indication *string `json:"indication" example:"en caso de fiebre"`
+	// FrequencyHours and DurationDays are null for an as-needed medication.
+	FrequencyHours *int    `json:"frequencyHours" example:"8"`
+	DurationDays   *int    `json:"durationDays" example:"5"`
 	StartTime      *string `json:"startTime" example:"08:00"`
 	// EndedAt is when the parent ended the treatment early (specs/016); null while it runs.
 	EndedAt *string        `json:"endedAt" example:"2026-09-30T14:02:00Z"`
@@ -87,7 +92,31 @@ type medicationResponse struct {
 	ExtendableDoses int `json:"extendableDoses" example:"2"`
 	// Extensions are the parent's decisions to add doses to the end, oldest first.
 	Extensions []extensionResponse `json:"extensions"`
+	// AsNeeded is the registry of the times an as-needed medication was given; null for a scheduled one.
+	AsNeeded *asNeededResponse `json:"asNeeded"`
 } // @name MedicationResponse
+
+// asNeededResponse is what the family registered about an as-needed medication: how many times, the last one and all of them,
+// the most recent first. Never when the next one could be (Principio I).
+type asNeededResponse struct {
+	Count int                 `json:"count" example:"3"`
+	Last  *givenDoseResponse  `json:"last"`
+	Doses []givenDoseResponse `json:"doses"`
+} // @name AsNeededResponse
+
+// givenDoseResponse is one time an as-needed medication was given.
+type givenDoseResponse struct {
+	ID      string  `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	GivenAt string  `json:"givenAt" example:"2026-12-03T09:10:00Z"`
+	Note    *string `json:"note" example:"medio sobre"`
+	// RecordedByName is the first name of who registered it; null once that account was purged.
+	RecordedByName *string `json:"recordedByName" example:"Luis"`
+	// CanEdit: the viewer registered it, or can do everything.
+	CanEdit bool `json:"canEdit" example:"true"`
+	// Mine: the viewer's own account registered it (what the screen compares to ask «¿Registrar otra?», never the first name).
+	Mine      bool    `json:"mine" example:"true"`
+	UpdatedAt *string `json:"updatedAt" example:"2026-12-03T09:20:00Z"`
+} // @name GivenDoseResponse
 
 type extensionResponse struct {
 	CreatedAt     string `json:"createdAt" example:"2026-09-30T14:02:00Z"`
@@ -392,7 +421,11 @@ func toOverviewParts(overview *ChildOverview, actor uuid.UUID) ([]overviewDoseRe
 }
 
 type createMedicationRequest struct {
-	Name           string  `json:"name" example:"Amoxicilina"`
+	Name string `json:"name" example:"Amoxicilina"`
+	// Kind is "scheduled" (the default) or "as_needed" (specs/095): then Indication is required and frequencyHours,
+	// durationDays and startTime are ignored.
+	Kind           string  `json:"kind" example:"scheduled"`
+	Indication     string  `json:"indication" example:"en caso de fiebre"`
 	FrequencyHours int     `json:"frequencyHours" example:"8"`
 	DurationDays   int     `json:"durationDays" example:"5"`
 	StartTime      *string `json:"startTime" example:"08:00"`
@@ -461,7 +494,7 @@ func (h *Handler) CreateConsultation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.responder.WriteJSON(r.Context(), w, http.StatusCreated, toConsultationDetailResponse(c, actorOf(r.Context())), nil)
+	h.responder.WriteJSON(r.Context(), w, http.StatusCreated, toConsultationDetailResponse(c, viewerOf(r.Context())), nil)
 }
 
 // decodeCreate reads the body of a new consultation (a child's or a person's own, specs/058) into the service's input. On a
@@ -520,6 +553,8 @@ func (h *Handler) decodeCreate(w http.ResponseWriter, r *http.Request) (CreateCo
 	for _, m := range req.Medications {
 		input.Medications = append(input.Medications, CreateMedicationInput{
 			Name:           m.Name,
+			Kind:           m.Kind,
+			Indication:     m.Indication,
 			FrequencyHours: m.FrequencyHours,
 			DurationDays:   m.DurationDays,
 			StartTime:      m.StartTime,
@@ -777,7 +812,7 @@ func (h *Handler) GetConsultation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := toConsultationDetailResponse(c, actorOf(r.Context()))
+	resp := toConsultationDetailResponse(c, viewerOf(r.Context()))
 	// Someone who sees another person's own consultation (a Tutor it is shared with, specs/058) chooses its reminders.
 	if actor := actorOf(r.Context()); c.IsOwn() && actor != uuid.Nil && actor != c.AccountID {
 		on, err := h.service.OwnReminders(r.Context(), c.ID, actor)
@@ -895,7 +930,8 @@ func validationErrorBody(errs []ValidationError, message string) map[string]any 
 //	@Summary		End a medication's treatment early
 //	@Description	Records when the parent ended the treatment (irreversible). No dose is deleted: the ones whose
 //	@Description	time hadn't come turn "canceled" and stop being reminded. Idempotent: ending it again returns the
-//	@Description	same result (specs/016).
+//	@Description	same result (specs/016). An as-needed («en caso de») medication has no doses: it is always
+//	@Description	ended ("ya no se usa"), with or without registered doses, and never answers nothing_to_end (specs/095).
 //	@Tags			consultations
 //	@Produce		json
 //	@Param			consultationId	path		string	true	"Consultation UUID"
@@ -931,7 +967,7 @@ func (h *Handler) EndTreatment(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not end the treatment", nil)
 	default:
-		h.responder.WriteJSON(r.Context(), w, http.StatusOK, toMedicationResponse(med, actorOf(r.Context())), nil)
+		h.responder.WriteJSON(r.Context(), w, http.StatusOK, toMedicationResponse(med, viewerOf(r.Context())), nil)
 	}
 }
 
@@ -998,10 +1034,15 @@ func (h *Handler) ExtendTreatment(w http.ResponseWriter, r *http.Request) {
 			Field:   "medicationId",
 			Message: "nothing_to_extend",
 		}}, "One or more fields are invalid"), nil)
+	case errors.Is(err, ErrNotScheduled):
+		h.responder.WriteJSON(r.Context(), w, http.StatusBadRequest, validationErrorBody(ValidationErrors{{
+			Field:   "medicationId",
+			Message: "not_scheduled",
+		}}, "One or more fields are invalid"), nil)
 	case err != nil:
 		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not extend the treatment", nil)
 	default:
-		h.responder.WriteJSON(r.Context(), w, http.StatusOK, toMedicationResponse(med, actorOf(r.Context())), nil)
+		h.responder.WriteJSON(r.Context(), w, http.StatusOK, toMedicationResponse(med, viewerOf(r.Context())), nil)
 	}
 }
 
@@ -1014,7 +1055,63 @@ func medicationNotFoundBody() map[string]any {
 	return map[string]any{"error": "medication_not_found", "message": "Medication not found"}
 }
 
-func toMedicationResponse(m *Medication, actor uuid.UUID) medicationResponse {
+// viewer is who reads a response: their id, as a mark is compared by, and whether they can do everything (the owner or a Tutor).
+type viewer struct {
+	ID   uuid.UUID
+	Full bool
+}
+
+// viewerOf is the viewer of the request.
+func viewerOf(ctx context.Context) viewer {
+	v := viewer{ID: actorOf(ctx)}
+	if a, ok := access.FromContext(ctx); ok {
+		v.Full = a.Level >= access.Full
+	}
+	return v
+}
+
+// scheduleOf is a frequency or a duration for the JSON: null for an as-needed medication.
+func scheduleOf(m *Medication, n int) *int {
+	if m.Kind == KindAsNeeded {
+		return nil
+	}
+	return &n
+}
+
+func toAsNeededResponse(info *AsNeededInfo, v viewer) *asNeededResponse {
+	if info == nil {
+		return nil
+	}
+	out := &asNeededResponse{Count: info.Count, Doses: make([]givenDoseResponse, 0, len(info.Doses))}
+	for _, g := range info.Doses {
+		out.Doses = append(out.Doses, toGivenDoseResponse(g, v))
+	}
+	if info.Last != nil {
+		last := toGivenDoseResponse(*info.Last, v)
+		out.Last = &last
+	}
+	return out
+}
+
+func toGivenDoseResponse(g GivenDose, v viewer) givenDoseResponse {
+	mine := g.RecordedBy != nil && v.ID != uuid.Nil && *g.RecordedBy == v.ID
+	out := givenDoseResponse{
+		ID:             g.ID.String(),
+		GivenAt:        g.GivenAt.UTC().Format(time.RFC3339),
+		Note:           g.Note,
+		RecordedByName: g.RecordedByName,
+		CanEdit:        v.Full || mine,
+		Mine:           mine,
+	}
+	if g.UpdatedAt != nil {
+		formatted := g.UpdatedAt.UTC().Format(time.RFC3339)
+		out.UpdatedAt = &formatted
+	}
+	return out
+}
+
+func toMedicationResponse(m *Medication, v viewer) medicationResponse {
+	actor := v.ID
 	doses := make([]doseResponse, 0, len(m.Doses))
 	for _, d := range m.Doses {
 		doses = append(doses, toDoseResponse(&d, actor))
@@ -1036,13 +1133,16 @@ func toMedicationResponse(m *Medication, actor uuid.UUID) medicationResponse {
 	return medicationResponse{
 		ID:              m.ID.String(),
 		Name:            m.Name,
-		FrequencyHours:  m.FrequencyHours,
-		DurationDays:    m.DurationDays,
+		Kind:            kindOrDefault(m.Kind),
+		Indication:      m.Indication,
+		FrequencyHours:  scheduleOf(m, m.FrequencyHours),
+		DurationDays:    scheduleOf(m, m.DurationDays),
 		StartTime:       m.StartTime,
 		EndedAt:         endedAt,
 		Doses:           doses,
 		ExtendableDoses: m.ExtendableDoses,
 		Extensions:      extensions,
+		AsNeeded:        toAsNeededResponse(asNeededOf(m), v),
 	}
 }
 
@@ -1065,7 +1165,7 @@ func childIDOf(c *Consultation) *string {
 	return &id
 }
 
-func toConsultationDetailResponse(c *Consultation, actor uuid.UUID) consultationDetailResponse {
+func toConsultationDetailResponse(c *Consultation, actor viewer) consultationDetailResponse {
 	medications := make([]medicationResponse, 0, len(c.Medications))
 	for i := range c.Medications {
 		medications = append(medications, toMedicationResponse(&c.Medications[i], actor))
@@ -1101,4 +1201,13 @@ func toEditedResponse(c *Consultation) *editedResponse {
 		by = *c.EditedBy
 	}
 	return &editedResponse{At: c.EditedAt.UTC().Format(time.RFC3339Nano), By: by}
+}
+
+// asNeededOf is what was registered about an as-needed medication: nothing yet for one just created (its response is
+// built from what was saved, not read again); null for a scheduled one.
+func asNeededOf(m *Medication) *AsNeededInfo {
+	if m.Kind == KindAsNeeded && m.AsNeeded == nil {
+		return &AsNeededInfo{}
+	}
+	return m.AsNeeded
 }

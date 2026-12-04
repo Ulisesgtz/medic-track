@@ -64,8 +64,20 @@ export interface ExportDoseCounts {
   sequence: string
 }
 
+/** One time an «en caso de» medication was given: when, the family's note and who registered it (first name). */
+export interface ExportGivenDose {
+  at: string
+  note: string | null
+  by: string | null
+}
+
 export interface ExportMedication {
   name: string
+  /** `as_needed` has an indication and `given`, and no schedule (its frequency and duration are 0, its counts empty). */
+  kind: 'scheduled' | 'as_needed'
+  indication: string | null
+  /** The registered doses of an «en caso de» medication, most recent first; empty for a scheduled one. */
+  given: ExportGivenDose[]
   frequencyHours: number
   durationDays: number
   /** "HH:MM"; null in a record-only consultation. */

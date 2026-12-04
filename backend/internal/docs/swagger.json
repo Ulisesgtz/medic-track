@@ -297,6 +297,58 @@
                 }
             }
         },
+        "/accounts/{accountId}/as-needed": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "GET /children/{childId}/as-needed for the person's own consultations (no child); never a child's.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "A person's own «en caso de» medications in use",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account UUID of the person",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AsNeededListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this person's consultations",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed account id",
+                        "schema": {
+                            "$ref": "#/definitions/AccountNotFoundResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/accounts/{accountId}/children": {
             "post": {
                 "security": [
@@ -3126,6 +3178,58 @@
                 }
             }
         },
+        "/children/{childId}/as-needed": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The medications of kind as_needed not yet ended, of the child's consultations that keep registrations (not\nrecord-only), with the last registered dose and how many there are. The most recently given first. The app\nonly lists what the family registered; it never says when the next one could be.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "A child's «en caso de» medications in use",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AsNeededListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this child",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed child id",
+                        "schema": {
+                            "$ref": "#/definitions/ChildNotFoundResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/children/{childId}/consultations": {
             "get": {
                 "security": [
@@ -5719,7 +5823,7 @@
                         "ClerkSession": []
                     }
                 ],
-                "description": "Records when the parent ended the treatment (irreversible). No dose is deleted: the ones whose\ntime hadn't come turn \"canceled\" and stop being reminded. Idempotent: ending it again returns the\nsame result (specs/016).",
+                "description": "Records when the parent ended the treatment (irreversible). No dose is deleted: the ones whose\ntime hadn't come turn \"canceled\" and stop being reminded. Idempotent: ending it again returns the\nsame result (specs/016). An as-needed («en caso de») medication has no doses: it is always\nended (\"ya no se usa\"), with or without registered doses, and never answers nothing_to_end (specs/095).",
                 "produces": [
                     "application/json"
                 ],
@@ -5855,6 +5959,237 @@
                         "description": "A person's own treatment, not on the paid plan (own_consultations, specs/058)",
                         "schema": {
                             "$ref": "#/definitions/PlanLimitResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/consultations/{consultationId}/medications/{medicationId}/given": {
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Registers one time an «en caso de» medication was given: when and an optional note, with who registered it.\nThe app only records it; it never says when the next one could be. Any person who sees the consultation may\nregister (a Caregiver too), on any plan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Register that an as-needed medication was given",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "When it was given and an optional note",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GivenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "givenAt: required|future|before_consultation; note: too_long; medicationId: not_as_needed|record_only",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationValidationErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot see this consultation",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication in this consultation",
+                        "schema": {
+                            "$ref": "#/definitions/MedicationNotFoundResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "medication_ended",
+                        "schema": {
+                            "$ref": "#/definitions/GivenErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "given_limit_exceeded",
+                        "schema": {
+                            "$ref": "#/definitions/GivenErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/consultations/{consultationId}/medications/{medicationId}/given/{givenId}": {
+            "delete": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Only who registered it or a person who can do everything; allowed with the medication no longer used.",
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Delete a registered dose of an as-needed medication",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Registered dose UUID",
+                        "name": "givenId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not its author and not a person who can do everything",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication or registered dose",
+                        "schema": {
+                            "$ref": "#/definitions/GivenNotFoundResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Replaces the hour and the note. Only who registered it or a person who can do everything; allowed with the\nmedication no longer used.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "consultations"
+                ],
+                "summary": "Correct a registered dose of an as-needed medication",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Consultation UUID",
+                        "name": "consultationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Medication UUID",
+                        "name": "medicationId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Registered dose UUID",
+                        "name": "givenId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The new hour and note",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GivenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "givenAt: required|future|before_consultation; note: too_long",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationValidationErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not its author and not a person who can do everything",
+                        "schema": {
+                            "$ref": "#/definitions/ConsultationSessionErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such medication or registered dose",
+                        "schema": {
+                            "$ref": "#/definitions/GivenNotFoundResponse"
                         }
                     }
                 }
@@ -8167,6 +8502,76 @@
                 }
             }
         },
+        "AsNeededItemResponse": {
+            "type": "object",
+            "properties": {
+                "consultationDate": {
+                    "type": "string",
+                    "example": "2026-11-28"
+                },
+                "consultationId": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000001"
+                },
+                "count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "doctorName": {
+                    "type": "string",
+                    "example": "Dra. Pérez"
+                },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "last": {
+                    "description": "Last is the most recent registered dose; null while none was registered.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/GivenDoseResponse"
+                        }
+                    ]
+                },
+                "medicationId": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Motrin 5 ml"
+                }
+            }
+        },
+        "AsNeededListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AsNeededItemResponse"
+                    }
+                }
+            }
+        },
+        "AsNeededResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "doses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GivenDoseResponse"
+                    }
+                },
+                "last": {
+                    "$ref": "#/definitions/GivenDoseResponse"
+                }
+            }
+        },
         "CabinetErrorResponse": {
             "type": "object",
             "properties": {
@@ -10058,6 +10463,21 @@
                 }
             }
         },
+        "ExportGivenDose": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "by": {
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "note": {
+                    "type": "string"
+                }
+            }
+        },
         "ExportIllnessConsultation": {
             "type": "object",
             "properties": {
@@ -10171,6 +10591,20 @@
                 "frequencyHours": {
                     "type": "integer",
                     "example": 8
+                },
+                "given": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ExportGivenDose"
+                    }
+                },
+                "indication": {
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" or \"as_needed\" (specs/095): an as-needed medication has an indication and the doses the family\nregistered in given, and no schedule (frequencyHours and durationDays are 0 and its dose counts are empty).",
+                    "type": "string",
+                    "example": "scheduled"
                 },
                 "lastDoseAt": {
                     "type": "string"
@@ -10716,6 +11150,86 @@
                 "received": {
                     "type": "integer",
                     "example": 2
+                }
+            }
+        },
+        "GivenDoseResponse": {
+            "type": "object",
+            "properties": {
+                "canEdit": {
+                    "description": "CanEdit: the viewer registered it, or can do everything.",
+                    "type": "boolean",
+                    "example": true
+                },
+                "givenAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "mine": {
+                    "description": "Mine: the viewer's own account registered it (what the screen compares to ask «¿Registrar otra?», never the first name).",
+                    "type": "boolean",
+                    "example": true
+                },
+                "note": {
+                    "type": "string",
+                    "example": "medio sobre"
+                },
+                "recordedByName": {
+                    "description": "RecordedByName is the first name of who registered it; null once that account was purged.",
+                    "type": "string",
+                    "example": "Luis"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:20:00Z"
+                }
+            }
+        },
+        "GivenErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "medication_ended"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "The medication is no longer used"
+                }
+            }
+        },
+        "GivenNotFoundResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "given_not_found"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Registered dose not found"
+                }
+            }
+        },
+        "GivenRequest": {
+            "type": "object",
+            "properties": {
+                "givenAt": {
+                    "type": "string",
+                    "example": "2026-12-03T09:10:00Z"
+                },
+                "note": {
+                    "type": "string",
+                    "example": "medio sobre"
+                },
+                "utcOffsetMinutes": {
+                    "description": "UTCOffsetMinutes is the device's zone, to read the local date of givenAt against the consultation's.",
+                    "type": "integer",
+                    "example": -360
                 }
             }
         },
@@ -11410,6 +11924,14 @@
         "MedicationResponse": {
             "type": "object",
             "properties": {
+                "asNeeded": {
+                    "description": "AsNeeded is the registry of the times an as-needed medication was given; null for a scheduled one.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/AsNeededResponse"
+                        }
+                    ]
+                },
                 "doses": {
                     "type": "array",
                     "items": {
@@ -11438,12 +11960,27 @@
                     }
                 },
                 "frequencyHours": {
+                    "description": "FrequencyHours and DurationDays are null for an as-needed medication.",
                     "type": "integer",
                     "example": 8
                 },
                 "id": {
                     "type": "string",
                     "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "indication": {
+                    "description": "Indication is what the doctor said, as written; null for a scheduled medication.",
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" (frequency, duration and doses) or \"as_needed\" (specs/095: «en caso de», an indication and no schedule).",
+                    "type": "string",
+                    "enum": [
+                        "scheduled",
+                        "as_needed"
+                    ],
+                    "example": "scheduled"
                 },
                 "name": {
                     "type": "string",
@@ -12399,6 +12936,15 @@
                     "type": "string",
                     "example": "a1b2c3d4-0000-0000-0000-000000000000"
                 },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind and Indication as when creating (specs/095); the kind of a saved medication cannot change (400 kind_change).",
+                    "type": "string",
+                    "example": "scheduled"
+                },
                 "name": {
                     "type": "string",
                     "example": "Amoxicilina"
@@ -13206,6 +13752,15 @@
                 "frequencyHours": {
                     "type": "integer",
                     "example": 8
+                },
+                "indication": {
+                    "type": "string",
+                    "example": "en caso de fiebre"
+                },
+                "kind": {
+                    "description": "Kind is \"scheduled\" (the default) or \"as_needed\" (specs/095): then Indication is required and frequencyHours,\ndurationDays and startTime are ignored.",
+                    "type": "string",
+                    "example": "scheduled"
                 },
                 "name": {
                     "type": "string",

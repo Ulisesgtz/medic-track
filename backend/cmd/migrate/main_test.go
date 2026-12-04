@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/migrate"
 	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
 
@@ -212,21 +214,38 @@ func TestRun_StatusMarksANewerVersion(t *testing.T) {
 	require.Contains(t, stdout, "más nueva que este código")
 }
 
+// devFS is what DEV had when the applier was introduced (the migrations up to BaselineVersion): a newer migration is applied
+// on top of the baseline, so this test starts from DEV's state and not from every migration.
+func devFS() fstest.MapFS {
+	out := fstest.MapFS{}
+	entries, _ := migrations.FS.ReadDir(".")
+	for _, e := range entries {
+		var version int
+		if _, err := fmt.Sscanf(e.Name(), "%04d_", &version); err != nil || version > migrate.BaselineVersion {
+			continue
+		}
+		data, _ := migrations.FS.ReadFile(e.Name())
+		out[e.Name()] = &fstest.MapFile{Data: data}
+	}
+	return out
+}
+
 func TestRun_StatusOfDevWithoutRegistrySaysWhatTheApiWouldDo(t *testing.T) {
 	dsn := newDB(t)
 	e := map[string]string{"DATABASE_URL": dsn}
-	code, _, stderr := runWith(t, migrations.FS, e, "apply")
+	dev := devFS()
+	code, _, stderr := runWith(t, dev, e, "apply")
 	require.Equal(t, 0, code, stderr)
 	execSQL(t, dsn, "DROP TABLE schema_migrations")
 
-	code, stdout, _ := runWith(t, migrations.FS, e, "status")
+	code, stdout, _ := runWith(t, dev, e, "status")
 	require.Equal(t, 0, code)
 	require.Contains(t, stdout, "Al arrancar, el API reconocerá la 0001–0043 sin ejecutarlas y aplicará 0")
 	require.Contains(t, stdout, "se reconocerá")
 	require.False(t, hasRegistry(t, dsn))
 
 	execSQL(t, dsn, "DROP TABLE child_device_links CASCADE")
-	code, stdout, _ = runWith(t, migrations.FS, e, "status")
+	code, stdout, _ = runWith(t, dev, e, "status")
 	require.Equal(t, 1, code)
 	require.Contains(t, stdout, "No se reconocería: falta lo de la 0029 (tabla child_device_links)")
 }

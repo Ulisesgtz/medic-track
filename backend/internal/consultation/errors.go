@@ -53,6 +53,18 @@ var (
 	// ErrPhotoLimit is returned when the account already keeps MaxPhotosPerAccount prescription photos: the consultation can
 	// still be saved, without a photo.
 	ErrPhotoLimit = errors.New("the account reached its limit of prescription photos")
+
+	// The as-needed medications (specs/095).
+	ErrNotAsNeeded             = errors.New("the medication has a schedule")
+	ErrNotScheduled            = errors.New("the medication is as needed: it has no schedule")
+	ErrMedicationEnded         = errors.New("the medication is no longer used")
+	ErrRecordOnly              = errors.New("the consultation is only a record")
+	ErrGivenNotFound           = errors.New("given dose not found")
+	ErrGivenForbidden          = errors.New("not allowed to change this given dose")
+	ErrGivenLimit              = errors.New("the medication reached its limit of registered doses")
+	ErrKindChange              = errors.New("the kind of a medication does not change")
+	ErrGivenFuture             = errors.New("the given dose is in the future")
+	ErrGivenBeforeConsultation = errors.New("the given dose is before the consultation")
 )
 
 // MaxPhotosPerAccount is how many consultations with a prescription photo one account can keep (every plan). Past it a

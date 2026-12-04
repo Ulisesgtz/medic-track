@@ -97,10 +97,10 @@ func TestLoad_ExecutableSQLIsCleanButChecksumIsOfTheOriginal(t *testing.T) {
 	require.NotContains(t, executableSQL(got[0].SQL), "BEGIN;")
 }
 
-func TestLoad_RealMigrationsAre1To43WithoutGaps(t *testing.T) {
+func TestLoad_RealMigrationsAreNumberedWithoutGaps(t *testing.T) {
 	got, err := Load(migrations.FS)
 	require.NoError(t, err)
-	require.Len(t, got, 43)
+	require.NotEmpty(t, got)
 	for i, m := range got {
 		require.Equal(t, i+1, m.Version)
 	}

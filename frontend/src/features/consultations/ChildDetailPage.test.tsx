@@ -103,10 +103,11 @@ interface Api {
   supplements?: unknown[]
   activities?: unknown[]
   paidPlan?: boolean
+  asNeeded?: unknown[]
 }
 
 /** Routes every fetch of the page by URL. */
-function stubApi({ list = consultations, listStatus = 200, overview = day, overviewOk = true, supplements = [], activities = [], paidPlan = true }: Api = {}) {
+function stubApi({ list = consultations, listStatus = 200, overview = day, overviewOk = true, supplements = [], activities = [], paidPlan = true, asNeeded = [] }: Api = {}) {
   const fetchMock = vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
     const url = String(input)
     const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
@@ -117,6 +118,7 @@ function stubApi({ list = consultations, listStatus = 200, overview = day, overv
       const routines = kind === 'activity' ? activities : supplements
       return json({ routines, activeCount: routines.length, limit: 10, paidPlan })
     }
+    if (url.includes('/as-needed')) return json({ items: asNeeded })
     if (url.includes('/appointments')) return json({ next: null, history: [], paidPlan })
     if (url.includes('/device-links')) return json({ links: [] })
     if (url.includes('/family')) return json({ members: [{ id: 'm1' }, { id: 'm2' }], invitations: [] })
@@ -156,6 +158,17 @@ afterEach(() => {
 })
 
 describe('ChildDetailPage — phone (design A)', () => {
+  it.each([false, true])('shows «En caso de» right after «Hoy» (web: %s)', async (web) => {
+    if (web) useWeb()
+    stubApi({ asNeeded: [{ medicationId: 'mm1', consultationId: 'k1', doctorName: 'Dra. Ruiz', consultationDate: '2026-10-01', name: 'Motrin 5 ml', indication: 'en caso de fiebre', last: null, count: 0 }] })
+    renderPage()
+
+    const block = await screen.findByRole('region', { name: 'En caso de' })
+    expect(within(block).getByText('Motrin 5 ml')).toBeInTheDocument()
+    const today = await screen.findByRole('region', { name: 'Hoy' })
+    expect(today.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('says the child was not found, with a way home', async () => {
     stubApi({ listStatus: 404 })
     renderPage('missing')

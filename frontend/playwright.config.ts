@@ -32,6 +32,7 @@ const CROSS_BROWSER_SPECS = [
   'errores-cliente',
   'ficha-del-hijo',
   'bitacora',
+  'en-caso-de',
   'toma-desde-el-aviso',
   'fotos-r2',
   'app-tras-despliegue',

@@ -15,6 +15,8 @@ describe('shouldPersist', () => {
     [['vaccinations', 'c1']],
     [['vaccine-photos', 'c1']],
     [['family']],
+    [['as-needed', 'c1']],
+    [['as-needed', 'person:a1']],
     [['illness-log', 'c1', 'list', 'all']],
     [['illness-log', 'person:a1', 'recent', 3]],
     [['child-device', 'overview', 'c1', 'x']],

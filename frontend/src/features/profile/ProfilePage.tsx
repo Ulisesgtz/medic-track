@@ -22,6 +22,7 @@ import type { OverviewDose } from '../consultations/types'
 import { AppShell } from '../home/AppShell'
 import { HOME } from '../home/homeText'
 import { useSidebarSession } from '../home/useSidebarSession'
+import { AsNeededBlock } from '../asNeeded/AsNeededBlock'
 import { PlanAvisoCompacto } from '../plans/PlanAvisoCompacto'
 import { useAcknowledgePersonalNotice, usePersonalRoutines } from '../supplements/hooks'
 import { MY_DAY, initials } from '../supplements/myDayText'
@@ -271,6 +272,7 @@ export function ProfilePage() {
           <div className="mx-auto flex max-w-[904px] flex-col gap-6">
             {header}
             {today}
+            {me && <AsNeededBlock subject={me} variant="desktop" />}
             {sections && (
               <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
                 <div className="flex min-w-0 flex-col gap-6">{sections}</div>
@@ -289,6 +291,7 @@ export function ProfilePage() {
           {header}
           <div className="flex flex-col gap-5 px-5 leading-[normal]">
             {today}
+            {me && <AsNeededBlock subject={me} variant="phone" />}
             {treatment && <TreatmentCard treatment={treatment} variant="phone" />}
             {appointment}
             {sections}

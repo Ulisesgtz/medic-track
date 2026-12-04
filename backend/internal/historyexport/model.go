@@ -86,7 +86,12 @@ const (
 
 // Medication is one medication of a consultation as the document shows it.
 type Medication struct {
-	Name           string
+	Name string
+	// Kind is consultation.KindScheduled or KindAsNeeded; an as-needed one has an Indication, the doses the family
+	// registered in Given (most recent first) and no schedule (specs/095).
+	Kind           string
+	Indication     *string
+	Given          []Given
 	FrequencyHours int
 	DurationDays   int
 	StartTime      *string
@@ -96,6 +101,13 @@ type Medication struct {
 	FirstDoseAt    *time.Time
 	LastDoseAt     *time.Time
 	LastMark       *Mark
+}
+
+// Given is one registered dose of an «en caso de» medication: when, the family's note and the author's first name.
+type Given struct {
+	At   time.Time
+	Note *string
+	By   string
 }
 
 // Extension is one time the treatment was extended («Se recorrió el 15 sep · +2 tomas»).

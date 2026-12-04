@@ -477,10 +477,11 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
 - ~~**Ficha de datos permanentes del hijo**~~ **Hecho en `specs/073-ficha-del-hijo/`** (2026-11-17) — alergias, tipo de sangre, padecimientos y pediatra de cabecera, escritos
   tal cual por el padre; visibles en el detalle del hijo y en la portada del PDF. Hoy el hijo solo tiene nombre, fecha
   de nacimiento, talla y peso. (También aparece como «ficha de emergencia» en `docs/analisis-famitrack.md`.)
-- **Medicamento «por razón necesaria» (PRN)** — hoy todo medicamento exige frecuencia, duración y primera toma;
-  «paracetamol solo si hay fiebre» no cabe. Un medicamento sin horario con «Registrar toma ahora» y «Última: hace 5 h».
-  La app solo muestra la hora de la última toma: **nunca** dice «ya puedes dar otra» ni calcula intervalos. Toca el
-  modelo de tomas (hoy materializadas al crear), los recordatorios (no avisa) y «tratamiento activo».
+- ~~**Medicamento «por razón necesaria» (PRN)**~~ **Hecho en `specs/095-medicamento-en-caso-de/` (2026-12-03)** — «en caso de»
+  (nunca «PRN»): indicación escrita por el padre o propuesta por el OCR, sin horario, tomas ni avisos; se registra cada toma
+  con su hora y quién, y la app **nunca** dice «ya puedes dar otra». **Queda fuera**: que el teléfono del hijo registre
+  tomas, ver las tomas «en caso de» en el calendario o en la bitácora de la enfermedad (spec 082), el bloque en la tarjeta
+  del hijo del inicio y el OCR de líneas «en caso de» sin numerar.
 - ~~**Registro de temperatura y síntomas durante la enfermedad**~~ **Hecho en `specs/082-bitacora-enfermedad/`**
   (2026-11-28) — una bitácora con hora por hijo y por titular («38.5 °C a las 03:00», «vomitó»), en lista (cualquier
   plan) y en gráfica de lo anotado (plan completo), **sin umbrales de fiebre ni colores**; entra en el PDF, en la

@@ -46,10 +46,14 @@ export async function fetchChildOverview(subject: SubjectRef, from: Date, to: Da
 
 export interface CreateMedicationPayload {
   name: string
-  frequencyHours: number
-  durationDays: number
+  /** Specs/095: `scheduled` (the default) or `as_needed`: «en caso de», with an indication and no schedule. */
+  kind?: 'scheduled' | 'as_needed'
+  indication?: string
+  /** The schedule is left out of an `as_needed` medication. */
+  frequencyHours?: number
+  durationDays?: number
   /** `null` on a record-only consultation (specs/024): it has no schedule. */
-  startTime: string | null
+  startTime?: string | null
 }
 
 export interface CreateConsultationPayload {

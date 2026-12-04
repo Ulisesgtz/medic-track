@@ -120,6 +120,7 @@ export function subjectOfKey(queryKey: readonly unknown[]): string | null {
     case 'vaccinations':
     case 'vaccine-photos':
     case 'illness-log':
+    case 'as-needed':
       return typeof a === 'string' ? a : null
     case 'routines':
       if (a === 'personal') return typeof b === 'string' ? `person:${b}` : null

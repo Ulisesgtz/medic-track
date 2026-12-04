@@ -66,3 +66,57 @@ describe('prescriptionText', () => {
     expect(extractPrescriptionHints('sin fecha').consultDate).toBeUndefined()
   })
 })
+
+// specs/095 (US4): the reading only PROPOSES «en caso de»; the parent confirms it in the form.
+describe('prescriptionText — «en caso de»', () => {
+  it('proposes the kind and the indication, and no schedule, for «EN CASO DE»', () => {
+    const [med] = extractMedications('1. MOTRIN SUSP. 5 ML EN CASO DE FIEBRE')
+
+    expect(med).toMatchObject({ name: 'MOTRIN SUSP.', asNeeded: true, indication: 'EN CASO DE FIEBRE' })
+    expect(med.frequencyHours).toBeUndefined()
+    expect(med.durationDays).toBeUndefined()
+  })
+
+  it("keeps the doctor's interval as text inside the indication, proposes no schedule and stops at the end of the line", () => {
+    const [med] = extractMedications('1. PARACETAMOL C/8 HRS SI HAY DOLOR\n2. AMOXICILINA 500 MG cada 8 horas por 7 días')
+
+    expect(med).toMatchObject({ name: 'PARACETAMOL', asNeeded: true, indication: 'C/8 HRS SI HAY DOLOR' })
+    expect(med.frequencyHours).toBeUndefined()
+    expect(med.durationDays).toBeUndefined()
+  })
+
+  it('keeps «cada 6 horas» written right before the phrase, and does not reach back over other words', () => {
+    expect(extractMedications('1. IBUPROFENO cada 6 horas en caso de fiebre')[0].indication).toBe('cada 6 horas en caso de fiebre')
+    expect(extractMedications('1. IBUPROFENO 5 ML cada 6 horas por 3 días en caso de fiebre')[0].indication).toBe('en caso de fiebre')
+  })
+
+  it('finds the phrase with several spaces between its words, and keeps the original text', () => {
+    expect(extractMedications('1. PARACETAMOL 500 MG SI  HAY DOLOR')[0]).toMatchObject({ asNeeded: true, indication: 'SI  HAY DOLOR' })
+    expect(extractMedications('1. MOTRIN EN   CASO  DE FIEBRE')[0]).toMatchObject({ name: 'MOTRIN', asNeeded: true, indication: 'EN   CASO  DE FIEBRE' })
+    expect(extractMedications('1. LORATADINA por razón  necesaria')[0]).toMatchObject({ asNeeded: true })
+  })
+
+  it('reads the other phrases without caring for accents or case', () => {
+    expect(extractMedications('1. SALBUTAMOL PRN')[0]).toMatchObject({ name: 'SALBUTAMOL', asNeeded: true, indication: 'PRN' })
+    expect(extractMedications('1. KETOROLACO SOS')[0]).toMatchObject({ asNeeded: true, indication: 'SOS' })
+    expect(extractMedications('1. IBUPROFENO si presenta fiebre')[0]).toMatchObject({ asNeeded: true, indication: 'si presenta fiebre' })
+    expect(extractMedications('1. LORATADINA por razón necesaria')[0]).toMatchObject({ asNeeded: true, indication: 'por razón necesaria' })
+  })
+
+  it('also reads it from an unnumbered «NAME ### mg» reading', () => {
+    expect(extractMedications('PARACETAMOL 500 mg si hay dolor')[0]).toMatchObject({ name: 'PARACETAMOL', asNeeded: true, indication: 'si hay dolor' })
+  })
+
+  it('keeps the indication within 200 characters', () => {
+    const [med] = extractMedications(`1. MOTRIN en caso de ${'x'.repeat(300)}`)
+
+    expect(med.indication).toHaveLength(200)
+  })
+
+  it('does not change a medication with a schedule, nor match inside another word', () => {
+    expect(extractMedications('1. AMOXICILINA 500 MG cada 8 horas por 7 días')[0]).toEqual({ name: 'AMOXICILINA', frequencyHours: '8', durationDays: '7' })
+    for (const text of ['1. ROSAS', '1. CASOS 5 ML CADA 8 HRS', '1. PRNX 5 ML', '1. ASOSA 5 ML']) {
+      expect(extractMedications(text)[0]?.asNeeded).toBeUndefined()
+    }
+  })
+})

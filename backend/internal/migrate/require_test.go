@@ -48,10 +48,10 @@ func TestRequireCurrent_IncompleteBaselineIsMismatch(t *testing.T) {
 func TestRequireCurrent_DevWithoutTheRegistryIsFineAndNothingIsCreated(t *testing.T) {
 	pool, _ := newTestDB(t)
 	ctx := context.Background()
-	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(&logRecorder{})))
+	require.NoError(t, Up(ctx, pool, devFS(), upOptions(&logRecorder{})))
 	_, err := pool.Exec(ctx, `DROP TABLE schema_migrations`)
 	require.NoError(t, err)
-	require.NoError(t, RequireCurrent(ctx, pool, migrations.FS), "the baseline would be recognized: nothing is missing")
+	require.NoError(t, RequireCurrent(ctx, pool, devFS()), "the baseline would be recognized: nothing is missing")
 	require.False(t, tableExists(t, pool, "schema_migrations"))
 }
 

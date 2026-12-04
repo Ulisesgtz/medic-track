@@ -394,7 +394,8 @@ describe('ConsultationForm', () => {
       expect(byId('notes')).not.toHaveClass('border-bright')
       // The OCR never marks symptoms nor writes notes (specs/012 FR-017).
       expect(byId('notes')).toHaveValue('')
-      expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
+      // The only pressed button is the medication's kind (specs/095), which starts on «Con horario»; no symptom is marked.
+      expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['Con horario'])
     })
 
     it('never overwrites fields the parent already filled in (FR-006, Principio I)', async () => {

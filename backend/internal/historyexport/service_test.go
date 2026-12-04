@@ -246,6 +246,32 @@ func TestBuild_ARecordOnlyConsultationAndNoRunningTreatment(t *testing.T) {
 	require.Empty(t, doc.Vaccinations)
 }
 
+// Specs/095: an «en caso de» medication goes in the document with its indication and each registered dose with who
+// registered it, and no count or schedule of doses (it has none); the running treatment ignores it.
+func TestBuild_AnAsNeededMedicationCarriesItsIndicationAndItsGivenDoses(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	f := newFamily(t, pool, account.PlanPaid)
+	c := consult(t, pool, f, today(), "Dra. Laura Cázares",
+		consultation.CreateMedicationInput{Name: "Motrin", Kind: consultation.KindAsNeeded, Indication: "En caso de fiebre"})
+	svc := consultation.NewService(consultation.NewRepository(pool))
+	note := "con comida"
+	_, err := svc.RecordGiven(ctx, c.ID, c.Medications[0].ID, consultation.GivenInput{GivenAt: time.Now(), Note: &note}, consultation.Actor{AccountID: f.accountID, Full: true})
+	require.NoError(t, err)
+
+	doc, err := newService(pool).Build(ctx, f.childID, everything)
+	require.NoError(t, err)
+	med := doc.Consultations[0].Medications[0]
+	require.Equal(t, consultation.KindAsNeeded, med.Kind)
+	require.Equal(t, "En caso de fiebre", *med.Indication)
+	require.Len(t, med.Given, 1)
+	require.Equal(t, "con comida", *med.Given[0].Note)
+	require.Equal(t, "Ana", med.Given[0].By)
+	require.Zero(t, med.Doses.Total)
+	require.Nil(t, med.FirstDoseAt)
+	require.Nil(t, doc.ActiveTreatment, "an as-needed medication is never a running treatment")
+}
+
 // capture keeps what the Responder would write to error_logs.
 type capture struct {
 	mu      sync.Mutex

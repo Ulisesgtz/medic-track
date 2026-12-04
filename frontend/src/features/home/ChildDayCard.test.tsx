@@ -102,6 +102,16 @@ describe('ChildDayCard', () => {
     expect(within(c).getByText(/5 años/)).toBeInTheDocument()
   })
 
+  it("never asks for or shows the child's «En caso de» medications: the home card is the same (specs/095)", async () => {
+    stub({ doses: [dose('due', '12:00')] })
+    renderCard()
+    const c = await card()
+    await within(c).findByText('1 por marcar')
+
+    expect(calls.some((call) => call.url.includes('/as-needed'))).toBe(false)
+    expect(within(c).queryByText('En caso de')).not.toBeInTheDocument()
+  })
+
   it('all marked so far: the mint chip, and still the next dose that is to come', async () => {
     stub({ doses: [dose('taken', '08:00'), dose('pending', '20:00')] })
     renderCard()

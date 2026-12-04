@@ -117,6 +117,8 @@ export const DOC = {
   photoOnPage: (page: number) => `Foto en p. ${page}`,
   continuesOn: (page: number) => `Continúa en la página ${page}`,
   continuation: '(continuación)',
+  asNeeded: (indication: string) => `En caso de · ${indication}`,
+  noGiven: 'Aún no hay tomas registradas.',
   every: (hours: number) => `cada ${hours} h`,
   days: (n: number) => plural(n, 'día', 'días'),
   firstDose: (time: string, day: string) => `primera toma ${time} del ${day}`,

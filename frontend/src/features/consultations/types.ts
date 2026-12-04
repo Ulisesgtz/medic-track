@@ -1,4 +1,5 @@
 import type { Symptom } from '../../shared/catalog/api'
+import type { AsNeededInfo } from '../asNeeded/types'
 
 export type { Symptom }
 
@@ -61,9 +62,16 @@ export interface MedicationExtension {
 export interface Medication {
   id: string
   name: string
-  frequencyHours: number
-  durationDays: number
+  /** specs/095: `scheduled` (frequency, duration, doses) or `as_needed` («en caso de»: an indication and no schedule). Optional: an older backend doesn't send it (= scheduled). */
+  kind?: 'scheduled' | 'as_needed'
+  /** What the doctor said, as written; null for a scheduled medication. */
+  indication?: string | null
+  /** Null for an as-needed medication. */
+  frequencyHours: number | null
+  durationDays: number | null
   startTime: string | null
+  /** The registry of the times an as-needed medication was given; null for a scheduled one. */
+  asNeeded?: AsNeededInfo | null
   /** When the parent ended the treatment early (specs/016); null while it runs. */
   endedAt: string | null
   doses: Dose[]

@@ -28,6 +28,7 @@ export const EDIT_TEXT = {
   hasMarks: 'Un medicamento que quitaste tiene tomas marcadas, así que se queda. Te mostramos la versión guardada.',
   cantRemove: 'Tiene tomas marcadas: no se puede quitar.',
   ended: 'El tratamiento terminó: su horario ya no cambia.',
+  givenBeforeDate: 'Hay tomas registradas de un medicamento «en caso de» con una fecha anterior a la que elegiste. Elige una fecha igual o anterior a la de la primera toma registrada; la consulta sigue como estaba.',
   error: 'No se pudieron guardar los cambios. Intenta de nuevo; la consulta sigue como estaba.',
 } as const
 

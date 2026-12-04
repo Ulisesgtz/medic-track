@@ -231,7 +231,16 @@ func (s *Service) addVaccinations(ctx context.Context, childID uuid.UUID, photos
 func medicationOf(m consultation.Medication) Medication {
 	out := Medication{
 		Name: m.Name, FrequencyHours: m.FrequencyHours, DurationDays: m.DurationDays, StartTime: m.StartTime, EndedAt: m.EndedAt,
-		Extensions: []Extension{},
+		Extensions: []Extension{}, Kind: m.Kind, Indication: m.Indication, Given: []Given{},
+	}
+	if m.AsNeeded != nil {
+		for _, g := range m.AsNeeded.Doses {
+			by := ""
+			if g.RecordedByName != nil {
+				by = *g.RecordedByName
+			}
+			out.Given = append(out.Given, Given{At: g.GivenAt, Note: g.Note, By: by})
+		}
 	}
 	for _, e := range m.Extensions {
 		out.Extensions = append(out.Extensions, Extension{CreatedAt: e.CreatedAt, AddedDoses: e.AddedDoses})

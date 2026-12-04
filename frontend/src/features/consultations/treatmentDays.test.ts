@@ -304,3 +304,12 @@ describe('the week of the phone calendar (specs/056)', () => {
     expect(shortDay('2026-10-04')).toBe('4 oct')
   })
 })
+
+describe('numbered, with a medication «en caso de» (specs/095)', () => {
+  it('leaves it out: the ones with a schedule keep 1, 2 without a gap', () => {
+    const asNeeded: Medication = { ...med('Motrin', []), kind: 'as_needed', indication: 'en caso de fiebre', frequencyHours: null, durationDays: null }
+    const list = numbered([med('A', [['2026-09-30', '08:00']]), asNeeded, med('B', [['2026-09-30', '09:00']])])
+
+    expect(list.map((m) => [m.medication.name, m.number])).toEqual([['A', 1], ['B', 2]])
+  })
+})

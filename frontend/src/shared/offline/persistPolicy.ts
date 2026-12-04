@@ -22,6 +22,7 @@ export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
   'vaccine-photos',
   'child-record',
   'illness-log',
+  'as-needed',
   'family',
   'child-device',
   'catalog',

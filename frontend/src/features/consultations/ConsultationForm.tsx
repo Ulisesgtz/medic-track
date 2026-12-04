@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchSymptoms, type Symptom } from '../../shared/catalog/api'
 import { SYMPTOMS_QUERY_KEY } from '../../shared/catalog/useCatalog'
 import { MedicationFieldset } from './MedicationFieldset'
-import { parsePositiveInt } from './parsePositiveInt'
+
 import { useOcrSuggestion } from './useOcrSuggestion'
 import { extractMedications, extractPrescriptionHints } from './prescriptionText'
 import { AppointmentFields } from '../appointments/AppointmentFields'
@@ -28,7 +28,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { EDIT_TEXT } from './editText'
-import { hasScheduleChange, toUpdatePayload, type MedicationFlags } from './editValues'
+import { hasScheduleChange, toMedicationPayload, toUpdatePayload, type MedicationFlags } from './editValues'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { missingFieldsText } from './missingFields'
 import { SymptomPicker } from './SymptomPicker'
@@ -38,6 +38,10 @@ export interface MedicationFormValues {
   /** The saved medication this row edits (specs/051); absent for a new one. */
   medicationId?: string
   name: string
+  /** Specs/095: with a schedule (the default) or «en caso de», which has an indication and no schedule. */
+  kind: 'scheduled' | 'as_needed'
+  /** What the doctor said, as the parent wrote it; only an «en caso de» medication has one. */
+  indication: string
   frequencyHours: string
   durationDays: string
   startTime: string
@@ -57,6 +61,8 @@ export interface ConsultationFormValues {
 
 const emptyMedication: MedicationFormValues = {
   name: '',
+  kind: 'scheduled',
+  indication: '',
   frequencyHours: '',
   durationDays: '',
   startTime: '',
@@ -102,6 +108,12 @@ interface ConsultationFormProps {
 }
 
 const MEDICATION_STAGGER_MS = 180
+
+/** The medication row a form path belongs to, or -1 for a field outside the medications. */
+function rowOf(path: string): number {
+  const match = /^medications\.(\d+)\./.exec(path)
+  return match ? Number(match[1]) : -1
+}
 
 // Mocks 04/14: every field of the "Leído de tu receta" group carries the bright
 // border ("proposed by the OCR, confirm it"); the notes box is a plain field.
@@ -149,6 +161,10 @@ export function ConsultationForm({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [ocrProgress, setOcrProgress] = useState<{ current: number; total: number } | null>(null)
   const [suggested, setSuggested] = useState<ReadonlySet<string>>(new Set())
+  // Medication rows the parent edited after a reading wrote into them: a later reading leaves them alone.
+  const protectedRows = useRef<Set<number>>(new Set())
+  // Indexes of the rows the current reading appended: a new photo removes exactly these, never one the parent added later.
+  const appendedRows = useRef<number[]>([])
   const desktop = variant === 'desktop'
   // Specs/051: an edit that moves doses waits for the parent to confirm it (FR-012); the save button gets the focus back.
   const [pendingSave, setPendingSave] = useState<{ values: ConsultationFormValues; photo: File | null } | null>(null)
@@ -177,6 +193,18 @@ export function ConsultationForm({
   const [apptErrors, setApptErrors] = useState<AppointmentErrors>({})
   const apptTouched = hasAppointment(appt) || appt.note !== '' || JSON.stringify(appt.notices) !== JSON.stringify(emptyAppointmentValues().notices)
   const recordOnly = useWatch({ control, name: 'recordOnly' })
+  const watchedMedications = useWatch({ control, name: 'medications' })
+  // Specs/095: changing the kind empties what the other kind uses, so nothing stale is sent or kept.
+  function changeKind(index: number, kind: 'scheduled' | 'as_needed') {
+    setValue(`medications.${index}.kind`, kind, { shouldDirty: true })
+    if (kind === 'as_needed') {
+      setValue(`medications.${index}.frequencyHours`, '')
+      setValue(`medications.${index}.durationDays`, '')
+      setValue(`medications.${index}.startTime`, '')
+    } else {
+      setValue(`medications.${index}.indication`, '')
+    }
+  }
 
   // A typed field or a chosen photo (which OCR may have autofilled from) is worth a confirmation.
   const dirty = isDirty || photoFile !== null || apptTouched
@@ -202,13 +230,7 @@ export function ConsultationForm({
         notes: values.notes,
         symptomCodes: values.symptomCodes,
         recordOnly: values.recordOnly,
-        medications: values.medications.map((m) => ({
-          name: m.name,
-          frequencyHours: parsePositiveInt(m.frequencyHours) ?? 0,
-          durationDays: parsePositiveInt(m.durationDays) ?? 0,
-          // A record-only consultation has no schedule (specs/024): no start time is sent, even if one was typed.
-          startTime: values.recordOnly ? null : m.startTime,
-        })),
+        medications: values.medications.map(toMedicationPayload(values.recordOnly)),
         // Start times are read in the parent's own time zone (their offset on the consult date).
         utcOffsetMinutes: -new Date(`${values.consultDate}T00:00:00`).getTimezoneOffset(),
       }
@@ -258,10 +280,9 @@ export function ConsultationForm({
   useEffect(() => {
     if (!suggestion) return
     let cancelled = false
-    // Tracks how many fieldsets THIS run appended, so if it gets superseded
-    // (e.g. the parent selects a second photo before the stagger finishes)
-    // the cleanup below can remove exactly the ones it added and no others.
-    let appendedCount = 0
+    // The rows THIS run appended are kept in `appendedRows` (kept in step by `removeMedication`), so if it gets superseded
+    // (e.g. the parent selects a second photo before the stagger finishes) the cleanup below removes exactly those.
+    appendedRows.current = []
     // What this run wrote into fields (path -> value): when the next photo replaces this suggestion, whatever the
     // parent did not touch since is cleared so the new reading can fill it. An edited field is never cleared.
     const written = new Map<Path<ConsultationFormValues>, string>()
@@ -275,6 +296,18 @@ export function ConsultationForm({
       setSuggested((prev) => new Set(prev).add(path))
     }
 
+    // specs/095: «en caso de» is proposed like any other suggestion — only on a row the parent has not used for a schedule, written
+    // into `written` so a new photo takes it back, and the parent can switch it to «Con horario» afterwards.
+    function proposeAsNeeded(index: number, indication: string | undefined) {
+      const row = getValues(`medications.${index}`)
+      // A medication already saved on the server never changes kind (the server answers `kind_change`).
+      if (row.medicationId !== undefined) return
+      if (row.kind !== 'scheduled' || row.frequencyHours || row.durationDays || row.startTime) return
+      setValue(`medications.${index}.kind`, 'as_needed')
+      written.set(`medications.${index}.kind`, 'as_needed')
+      fill(`medications.${index}.indication`, indication)
+    }
+
     async function applyHints() {
       const hints = extractPrescriptionHints(suggestion as string)
       fill('doctorName', hints.doctorName)
@@ -283,24 +316,33 @@ export function ConsultationForm({
       const meds = extractMedications(suggestion as string)
       if (meds.length === 0) return
       const existingCount = getValues('medications').length
+      // The reading only uses rows the parent has not touched: empty ones (no name), which includes what an earlier reading
+      // wrote and the cleanup already emptied. A row with a name the OCR did not write — typed by hand, or kept after being
+      // edited — is theirs and the new reading skips it whole; what does not fit is appended below.
+      const open = Array.from({ length: existingCount }, (_, i) => i).filter(
+        (i) => !protectedRows.current.has(i) && !getValues(`medications.${i}.name`),
+      )
       setOcrProgress({ current: 0, total: meds.length })
 
-      for (let index = 0; index < meds.length; index++) {
+      for (let medIndex = 0; medIndex < meds.length; medIndex++) {
         if (cancelled) return
         // Adds each medication with a short pause so a long prescription
         // reveals itself progressively instead of dumping every fieldset
         // at once (UI/UX guidance: visible incremental progress).
-        if (index >= existingCount) {
+        let index = open[medIndex]
+        if (index === undefined) {
+          index = existingCount + (medIndex - open.length)
           append(emptyMedication)
-          appendedCount += 1
+          appendedRows.current.push(getValues('medications').length - 1)
           await new Promise((resolve) => setTimeout(resolve, MEDICATION_STAGGER_MS))
           if (cancelled) return
         }
-        const med = meds[index]
+        const med = meds[medIndex]
         fill(`medications.${index}.name`, med.name)
+        if (med.asNeeded) proposeAsNeeded(index, med.indication)
         fill(`medications.${index}.frequencyHours`, med.frequencyHours ? `c/${med.frequencyHours} h` : undefined)
         fill(`medications.${index}.durationDays`, med.durationDays ? `${med.durationDays} días` : undefined)
-        setOcrProgress({ current: index + 1, total: meds.length })
+        setOcrProgress({ current: medIndex + 1, total: meds.length })
       }
       if (!cancelled) setOcrProgress(null)
     }
@@ -309,14 +351,20 @@ export function ConsultationForm({
     return () => {
       cancelled = true
       setSuggested(new Set())
+      // A row where the parent changed anything this run wrote is theirs: kept whole (name, kind, indication...).
+      const edited = new Set<number>()
       for (const [path, value] of written) {
-        if (getValues(path) === value) setValue(path, '' as never)
+        if (getValues(path) !== value && rowOf(path) >= 0) edited.add(rowOf(path))
       }
-      if (appendedCount > 0) {
-        const currentCount = getValues('medications').length
-        const start = currentCount - appendedCount
-        remove(Array.from({ length: appendedCount }, (_, i) => start + i))
+      for (const [path, value] of written) {
+        if (edited.has(rowOf(path)) || getValues(path) !== value) continue
+        setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
       }
+      const removed = appendedRows.current.filter((i) => !edited.has(i))
+      appendedRows.current = []
+      if (removed.length > 0) remove(removed)
+      const shift = (k: number) => k - removed.filter((r) => r < k).length
+      protectedRows.current = new Set([...protectedRows.current, ...edited].map(shift))
     }
   }, [suggestion, getValues, setValue, append, remove])
 
@@ -326,6 +374,8 @@ export function ConsultationForm({
   // occupies the old index (including one the parent typed themselves).
   function removeMedication(index: number) {
     remove(index)
+    appendedRows.current = appendedRows.current.filter((k) => k !== index).map((k) => (k > index ? k - 1 : k))
+    protectedRows.current = new Set([...protectedRows.current].filter((k) => k !== index).map((k) => (k > index ? k - 1 : k)))
     setSuggested((prev) => {
       const next = new Set<string>()
       for (const path of prev) {
@@ -475,7 +525,9 @@ export function ConsultationForm({
     ? mutation.error instanceof ConsultationApiError && mutation.error.kind === 'symptom_not_available'
       ? 'Uno de los síntomas que elegiste ya no está disponible. Revisa la lista e intenta de nuevo.'
       : edit
-      ? EDIT_TEXT.error
+      ? mutation.error instanceof ConsultationApiError && mutation.error.details?.some((d) => d.field === 'consultDate' && d.message === 'given_before_date')
+        ? EDIT_TEXT.givenBeforeDate
+        : EDIT_TEXT.error
       : mutation.error instanceof ConsultationApiError
       ? mutation.error.message
       : 'Ocurrió un error al guardar la consulta. Intenta de nuevo.'
@@ -598,6 +650,10 @@ export function ConsultationForm({
           suggested={suggested}
           variant={variant}
           recordOnly={recordOnly}
+          kind={watchedMedications?.[index]?.kind ?? 'scheduled'}
+          onKindChange={(kind) => changeKind(index, kind)}
+          kindLocked={edit !== undefined && field.medicationId !== undefined}
+          indicationValue={watchedMedications?.[index]?.indication ?? ''}
           ended={edit !== undefined && field.medicationId !== undefined && edit.flags[field.medicationId]?.ended === true}
         />
       ))}

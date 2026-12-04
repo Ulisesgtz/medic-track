@@ -152,6 +152,14 @@ INSERT INTO appointment_muted (appointment_id, account_id) VALUES (':XAppointmen
 INSERT INTO child_device_links (id, child_id, account_id, name, created_by_account_id, status, revoked_at, revoked_by_account_id, expires_at)
   VALUES (':XLink', ':CX', ':X', 'Tel Pablo', ':A', 'revoked', now(), ':A', now());
 
+-- As-needed medications (specs/095): A's own, with a dose B registered, and X's, with a dose A registered.
+INSERT INTO medications (id, consultation_id, name, kind, indication)
+  VALUES ('22222222-0000-0000-0001-:N1', '11111111-0000-0000-0000-:N1', 'Motrin', 'as_needed', 'En caso de fiebre'),
+         ('22222222-0000-0000-0001-:N2', ':XConsultation', 'Paracetamol', 'as_needed', 'En caso de dolor');
+INSERT INTO as_needed_doses (id, medication_id, given_at, note, recorded_by_account_id) VALUES
+  ('bbbbbbbb-0000-0000-0000-:N1', '22222222-0000-0000-0001-:N1', now(), 'nota de A', ':B'),
+  ('bbbbbbbb-0000-0000-0000-:N2', '22222222-0000-0000-0001-:N2', now(), 'nota de X', ':A');
+
 -- Unions of children (specs/074): B joined a child into A's Mateo, and A joined one into X's Pablo.
 INSERT INTO child_merges (family_account_id, target_child_id, source_account_id, merged_by_account_id, counts)
   VALUES (':A', ':C1', ':B', ':B', '{}'), (':X', ':CX', ':A', ':A', '{}');
@@ -429,4 +437,32 @@ func TestPurge_QueuesTheObjectsOfItsPhotosInTheSameTransaction(t *testing.T) {
 		queued = append(queued, k)
 	}
 	require.ElementsMatch(t, keys, queued, "its three photos are queued; the other family's stays untouched")
+}
+
+// specs/095: the registered doses of an as-needed medication go with its consultation; the ones the purged account registered
+// on another family's medication stay, without its name.
+func TestPurge_AsNeededDosesGoWithTheirMedicationOrStayAuthorless(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+
+	purge(t, pool, w.A)
+
+	var n int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A'`).Scan(&n))
+	require.Zero(t, n, "the dose of A's own medication is deleted with it")
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de X' AND recorded_by_account_id IS NULL`).Scan(&n))
+	require.Equal(t, 1, n, "what A registered on X's medication stays, without A")
+}
+
+func TestPurge_AsNeededDosesRegisteredByAPurgedMemberStayAuthorless(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+
+	purge(t, pool, w.B) // B registered a dose on A's Motrin
+
+	var n int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A' AND recorded_by_account_id IS NULL`).Scan(&n))
+	require.Equal(t, 1, n)
 }

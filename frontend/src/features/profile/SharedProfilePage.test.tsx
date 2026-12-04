@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SharedProfilePage } from './SharedProfilePage'
 import { SharedProfilesLinks } from './SharedProfilesLinks'
@@ -46,7 +47,15 @@ function renderAt(path = '/personas/l1') {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/personas/:accountId" element={<SharedProfilePage />} />
+          <Route
+            path="/personas/:accountId"
+            element={
+              <>
+                <Link to="/personas/l2">otra persona</Link>
+                <SharedProfilePage />
+              </>
+            }
+          />
           <Route path="/home" element={<div>HOME</div>} />
         </Routes>
       </MemoryRouter>
@@ -83,6 +92,36 @@ describe('SharedProfilePage', () => {
       expect(screen.queryByRole('link', { name: 'Nueva consulta' })).not.toBeInTheDocument()
     })
   }
+
+  it.each([false, true])('shows their «En caso de» medications to register (web: %s)', async (web) => {
+    stubWeb(web)
+    api({ 'GET /accounts/l1/as-needed': { body: { items: [{ medicationId: 'mm1', consultationId: 'k1', doctorName: 'Dra. Ruiz', consultationDate: '2026-10-01', name: 'Motrin 5 ml', indication: 'en caso de fiebre', last: null, count: 0 }] } } })
+    renderAt()
+    const block = await screen.findByRole('region', { name: 'En caso de' })
+    expect(within(block).getByText('en caso de fiebre')).toBeInTheDocument()
+  })
+
+  it('does not carry an open «Registrar toma» dialog over to another person', async () => {
+    stubWeb(false)
+    const items = { body: { items: [{ medicationId: 'mm1', consultationId: 'k1', doctorName: 'Dra. Ruiz', consultationDate: '2026-10-01', name: 'Motrin 5 ml', indication: 'en caso de fiebre', last: null, count: 0 }] } }
+    api({
+      'GET /accounts/me': { body: account({ sharedProfiles: [{ accountId: 'l1', firstName: 'Luis' }, { accountId: 'l2', firstName: 'Rosa' }] }) },
+      'GET /accounts/l1/as-needed': items,
+      'GET /accounts/l2/as-needed': items,
+      'GET /accounts/l2/overview': { body: { accountId: 'l2', doses: [], activeTreatment: null } },
+      'GET /accounts/l2/consultations': { body: { accountId: 'l2', consultations: [] } },
+      'GET /accounts/l2/appointments': { body: { next: null, history: [], paidPlan: true } },
+    })
+    const user = userEvent.setup()
+    renderAt()
+    await user.click(await screen.findByRole('button', { name: /^Registrar toma/ }))
+    expect(screen.getByRole('dialog', { name: 'Registrar toma' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'otra persona' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rosa' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Registrar toma' })).not.toBeInTheDocument()
+  })
 
   it('shows their log read only: «Ver toda la bitácora», never «Anotar»', async () => {
     stubWeb(false)

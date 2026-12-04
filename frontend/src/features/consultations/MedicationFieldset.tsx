@@ -1,10 +1,23 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
-import { errorClass, fieldMedication, labelClass } from '../../shared/ui/formStyles'
+import { errorClass, fieldMedication, fieldMultiline, labelClass } from '../../shared/ui/formStyles'
+import { selectedFill } from '../../shared/ui/selection'
+import { AS_NEEDED } from '../asNeeded/asNeededText'
 import type { ConsultationFormValues } from './ConsultationForm'
 import { parsePositiveInt } from './parsePositiveInt'
 import { EDIT_TEXT } from './editText'
 
 const validPositive = (value: string) => parsePositiveInt(value) !== null
+
+/** The longest indication the server keeps, and from where the counter shows (specs/095). */
+export const INDICATION_MAX = 200
+const INDICATION_COUNTER_FROM = 160
+
+/** The schedule's rules only apply to a medication with a schedule: an «en caso de» has none (specs/095). */
+const scheduled = (form: ConsultationFormValues, index: number) => form.medications[index]?.kind !== 'as_needed'
+const validIndication = (value: string) => value.trim().length > 0 && value.trim().length <= INDICATION_MAX
+
+const segment = 'min-h-11 flex-1 cursor-pointer rounded-xl border-[1.5px] px-3 text-[14px] font-extrabold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+const segmentOff = 'border-slate-300 bg-surface text-ink'
 
 const field = fieldMedication
 const plain = `${field} border-[1.5px] border-slate-300`
@@ -37,6 +50,13 @@ interface MedicationFieldsetProps {
   ended?: boolean
   /** Specs/051: a saved medication with a marked dose — it can't be removed, and says so where «Quitar» would be. */
   hasMarks?: boolean
+  /** Specs/095: the kind chosen for this medication: with a schedule or «en caso de». */
+  kind?: 'scheduled' | 'as_needed'
+  onKindChange?: (kind: 'scheduled' | 'as_needed') => void
+  /** Specs/095: a saved medication keeps its kind (the server answers 400 kind_change). */
+  kindLocked?: boolean
+  /** The indication as typed so far, for its counter. */
+  indicationValue?: string
 }
 
 /**
@@ -65,7 +85,12 @@ export function MedicationFieldset({
   recordOnly = false,
   ended = false,
   hasMarks = false,
+  kind = 'scheduled',
+  onKindChange,
+  kindLocked = false,
+  indicationValue = '',
 }: MedicationFieldsetProps) {
+  const asNeeded = kind === 'as_needed'
   const medErrors = errors.medications?.[index]
   const fixed = ended ? 'cursor-not-allowed bg-slate-50 text-slate-500' : ''
   const cls = (name: string) =>
@@ -103,9 +128,32 @@ export function MedicationFieldset({
         {hasMarks && <span className="text-right text-[13px] font-semibold text-slate-600">{EDIT_TEXT.cantRemove}</span>}
       </div>
 
+      <div role="group" aria-label={AS_NEEDED.kindLabel} className="flex gap-2">
+        {(['scheduled', 'as_needed'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={kind === option}
+            disabled={kindLocked}
+            aria-describedby={kindLocked ? `kind-fixed-${index}` : undefined}
+            onClick={() => onKindChange?.(option)}
+            className={`${segment} ${kind === option ? selectedFill : segmentOff}`}
+          >
+            {option === 'scheduled' ? AS_NEEDED.scheduledOption : AS_NEEDED.asNeededOption}
+          </button>
+        ))}
+      </div>
+      {kindLocked && (
+        <p id={`kind-fixed-${index}`} className="-mt-1 text-[13px] font-semibold text-slate-600">
+          {AS_NEEDED.kindFixed}
+        </p>
+      )}
+
       <div
         className={
-          desktop
+          asNeeded
+            ? 'flex min-w-0 flex-col gap-3.5'
+            : desktop
             ? 'grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_7rem] @min-[720px]:grid-cols-[minmax(0,1fr)_7rem_7rem_10rem]'
             : 'flex min-w-0 flex-col gap-3.5'
         }
@@ -124,6 +172,7 @@ export function MedicationFieldset({
           {medErrors?.name && <p className={error}>Escribe el nombre del medicamento.</p>}
         </div>
 
+        {!asNeeded && (
         <div className={desktop ? 'contents' : 'flex gap-2.5'}>
           <div className={`flex min-w-0 flex-col gap-2 ${desktop ? '' : 'flex-1'}`}>
             <label htmlFor={id('frequencyHours')} className={desktop ? label : 'sr-only'}>
@@ -137,7 +186,7 @@ export function MedicationFieldset({
               readOnly={ended}
               aria-describedby={endedNote}
               className={`${cls('frequencyHours')} text-[15px]`}
-              {...register(`medications.${index}.frequencyHours`, { validate: validPositive })}
+              {...register(`medications.${index}.frequencyHours`, { validate: (value, form) => !scheduled(form, index) || validPositive(value) })}
             />
             {medErrors?.frequencyHours && <p className={error}>Escribe cada cuántas horas (ej. 8).</p>}
           </div>
@@ -153,7 +202,7 @@ export function MedicationFieldset({
               readOnly={ended}
               aria-describedby={endedNote}
               className={`${cls('durationDays')} text-[15px]`}
-              {...register(`medications.${index}.durationDays`, { validate: validPositive })}
+              {...register(`medications.${index}.durationDays`, { validate: (value, form) => !scheduled(form, index) || validPositive(value) })}
             />
             {medErrors?.durationDays && <p className={error}>Escribe cuántos días (ej. 7).</p>}
           </div>
@@ -171,15 +220,37 @@ export function MedicationFieldset({
                 readOnly={ended}
                 aria-describedby={endedNote}
                 className={`${plain} ${fixed} text-[15px]`}
-                {...register(`medications.${index}.startTime`, { validate: startTimeRule })}
+                {...register(`medications.${index}.startTime`, { validate: (value, form) => !scheduled(form, index) || startTimeRule(value, form) })}
               />
               {medErrors?.startTime && <p className={error}>{START_TIME_MESSAGE}</p>}
             </div>
           )}
         </div>
+        )}
       </div>
 
-      {!desktop && !recordOnly && (
+      {asNeeded && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <label htmlFor={id('indication')} className={label}>
+            {AS_NEEDED.indication}
+          </label>
+          <textarea
+            id={id('indication')}
+            rows={2}
+            maxLength={INDICATION_MAX}
+            aria-describedby={`indication-help-${index}`}
+            className={`${fieldMultiline} text-[15px] ${suggested?.has(id('indication')) ? 'border-2 border-bright' : ''}`}
+            {...register(`medications.${index}.indication`, { validate: (value, form) => scheduled(form, index) || validIndication(value) })}
+          />
+          <p id={`indication-help-${index}`} className="text-[13px] text-slate-600">
+            {AS_NEEDED.indicationHelp}
+            {indicationValue.length >= INDICATION_COUNTER_FROM && <span className="ml-2 font-semibold">{AS_NEEDED.indicationCount(indicationValue.length)}</span>}
+          </p>
+          {medErrors?.indication && <p className={error}>{AS_NEEDED.errIndication}</p>}
+        </div>
+      )}
+
+      {!desktop && !recordOnly && !asNeeded && (
         // Half the row minus half the 10px gap: exactly the width of the frequency field above.
         <div className="flex w-[calc(50%-5px)] min-w-0 flex-col gap-2">
           <label htmlFor={id('startTime')} className={label}>
@@ -194,7 +265,7 @@ export function MedicationFieldset({
             // iOS Safari draws time inputs with their own minimum width and ignores the box's: without
             // appearance-none the field ran past the card's edge on the iPhone.
             className={`${plain} ${fixed} appearance-none text-[15px] [&::-webkit-date-and-time-value]:text-left`}
-            {...register(`medications.${index}.startTime`, { validate: startTimeRule })}
+            {...register(`medications.${index}.startTime`, { validate: (value, form) => !scheduled(form, index) || startTimeRule(value, form) })}
           />
           {medErrors?.startTime && <p className={error}>{START_TIME_MESSAGE}</p>}
         </div>

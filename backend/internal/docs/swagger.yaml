@@ -311,6 +311,54 @@ definitions:
         example: true
         type: boolean
     type: object
+  AsNeededItemResponse:
+    properties:
+      consultationDate:
+        example: "2026-11-28"
+        type: string
+      consultationId:
+        example: a1b2c3d4-0000-0000-0000-000000000001
+        type: string
+      count:
+        example: 3
+        type: integer
+      doctorName:
+        example: Dra. Pérez
+        type: string
+      indication:
+        example: en caso de fiebre
+        type: string
+      last:
+        allOf:
+        - $ref: '#/definitions/GivenDoseResponse'
+        description: Last is the most recent registered dose; null while none was
+          registered.
+      medicationId:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      name:
+        example: Motrin 5 ml
+        type: string
+    type: object
+  AsNeededListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/AsNeededItemResponse'
+        type: array
+    type: object
+  AsNeededResponse:
+    properties:
+      count:
+        example: 3
+        type: integer
+      doses:
+        items:
+          $ref: '#/definitions/GivenDoseResponse'
+        type: array
+      last:
+        $ref: '#/definitions/GivenDoseResponse'
+    type: object
   CabinetErrorResponse:
     properties:
       error:
@@ -1655,6 +1703,16 @@ definitions:
         example: "2026-10-24"
         type: string
     type: object
+  ExportGivenDose:
+    properties:
+      at:
+        type: string
+      by:
+        example: Luis
+        type: string
+      note:
+        type: string
+    type: object
   ExportIllnessConsultation:
     properties:
       date:
@@ -1734,6 +1792,18 @@ definitions:
       frequencyHours:
         example: 8
         type: integer
+      given:
+        items:
+          $ref: '#/definitions/ExportGivenDose'
+        type: array
+      indication:
+        type: string
+      kind:
+        description: |-
+          Kind is "scheduled" or "as_needed" (specs/095): an as-needed medication has an indication and the doses the family
+          registered in given, and no schedule (frequencyHours and durationDays are 0 and its dose counts are empty).
+        example: scheduled
+        type: string
       lastDoseAt:
         type: string
       lastMark:
@@ -2132,6 +2202,67 @@ definitions:
         type: string
       received:
         example: 2
+        type: integer
+    type: object
+  GivenDoseResponse:
+    properties:
+      canEdit:
+        description: 'CanEdit: the viewer registered it, or can do everything.'
+        example: true
+        type: boolean
+      givenAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      mine:
+        description: 'Mine: the viewer''s own account registered it (what the screen
+          compares to ask «¿Registrar otra?», never the first name).'
+        example: true
+        type: boolean
+      note:
+        example: medio sobre
+        type: string
+      recordedByName:
+        description: RecordedByName is the first name of who registered it; null once
+          that account was purged.
+        example: Luis
+        type: string
+      updatedAt:
+        example: "2026-12-03T09:20:00Z"
+        type: string
+    type: object
+  GivenErrorResponse:
+    properties:
+      error:
+        example: medication_ended
+        type: string
+      message:
+        example: The medication is no longer used
+        type: string
+    type: object
+  GivenNotFoundResponse:
+    properties:
+      error:
+        example: given_not_found
+        type: string
+      message:
+        example: Registered dose not found
+        type: string
+    type: object
+  GivenRequest:
+    properties:
+      givenAt:
+        example: "2026-12-03T09:10:00Z"
+        type: string
+      note:
+        example: medio sobre
+        type: string
+      utcOffsetMinutes:
+        description: UTCOffsetMinutes is the device's zone, to read the local date
+          of givenAt against the consultation's.
+        example: -360
         type: integer
     type: object
   GrowthChart:
@@ -2617,6 +2748,11 @@ definitions:
     type: object
   MedicationResponse:
     properties:
+      asNeeded:
+        allOf:
+        - $ref: '#/definitions/AsNeededResponse'
+        description: AsNeeded is the registry of the times an as-needed medication
+          was given; null for a scheduled one.
       doses:
         items:
           $ref: '#/definitions/DoseResponse'
@@ -2642,10 +2778,24 @@ definitions:
           $ref: '#/definitions/ExtensionResponse'
         type: array
       frequencyHours:
+        description: FrequencyHours and DurationDays are null for an as-needed medication.
         example: 8
         type: integer
       id:
         example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      indication:
+        description: Indication is what the doctor said, as written; null for a scheduled
+          medication.
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: 'Kind is "scheduled" (frequency, duration and doses) or "as_needed"
+          (specs/095: «en caso de», an indication and no schedule).'
+        enum:
+        - scheduled
+        - as_needed
+        example: scheduled
         type: string
       name:
         example: Amoxicilina
@@ -3364,6 +3514,14 @@ definitions:
           a new one. A medication left out is removed.
         example: a1b2c3d4-0000-0000-0000-000000000000
         type: string
+      indication:
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: Kind and Indication as when creating (specs/095); the kind of
+          a saved medication cannot change (400 kind_change).
+        example: scheduled
+        type: string
       name:
         example: Amoxicilina
         type: string
@@ -3967,6 +4125,15 @@ definitions:
       frequencyHours:
         example: 8
         type: integer
+      indication:
+        example: en caso de fiebre
+        type: string
+      kind:
+        description: |-
+          Kind is "scheduled" (the default) or "as_needed" (specs/095): then Indication is required and frequencyHours,
+          durationDays and startTime are ignored.
+        example: scheduled
+        type: string
       name:
         example: Amoxicilina
         type: string
@@ -4321,6 +4488,40 @@ paths:
       summary: Add an appointment of the person themself, with no consultation
       tags:
       - appointments
+  /accounts/{accountId}/as-needed:
+    get:
+      description: GET /children/{childId}/as-needed for the person's own consultations
+        (no child); never a child's.
+      parameters:
+      - description: Account UUID of the person
+        in: path
+        name: accountId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/AsNeededListResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: The session cannot see this person's consultations
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: Malformed account id
+          schema:
+            $ref: '#/definitions/AccountNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: A person's own «en caso de» medications in use
+      tags:
+      - consultations
   /accounts/{accountId}/children:
     post:
       consumes:
@@ -6264,6 +6465,42 @@ paths:
       summary: Add an appointment to a child, with no consultation
       tags:
       - appointments
+  /children/{childId}/as-needed:
+    get:
+      description: |-
+        The medications of kind as_needed not yet ended, of the child's consultations that keep registrations (not
+        record-only), with the last registered dose and how many there are. The most recently given first. The app
+        only lists what the family registered; it never says when the next one could be.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/AsNeededListResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: The session cannot see this child
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: Malformed child id
+          schema:
+            $ref: '#/definitions/ChildNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: A child's «en caso de» medications in use
+      tags:
+      - consultations
   /children/{childId}/consultations:
     get:
       description: Lists a child's medical consultations (date, doctor, notes, marked
@@ -8041,7 +8278,8 @@ paths:
       description: |-
         Records when the parent ended the treatment (irreversible). No dose is deleted: the ones whose
         time hadn't come turn "canceled" and stop being reminded. Idempotent: ending it again returns the
-        same result (specs/016).
+        same result (specs/016). An as-needed («en caso de») medication has no doses: it is always
+        ended ("ya no se usa"), with or without registered doses, and never answers nothing_to_end (specs/095).
       parameters:
       - description: Consultation UUID
         in: path
@@ -8138,6 +8376,164 @@ paths:
       security:
       - ClerkSession: []
       summary: Add doses to the end of a medication's treatment
+      tags:
+      - consultations
+  /consultations/{consultationId}/medications/{medicationId}/given:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Registers one time an «en caso de» medication was given: when and an optional note, with who registered it.
+        The app only records it; it never says when the next one could be. Any person who sees the consultation may
+        register (a Caregiver too), on any plan.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: When it was given and an optional note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/GivenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GivenDoseResponse'
+        "400":
+          description: 'givenAt: required|future|before_consultation; note: too_long;
+            medicationId: not_as_needed|record_only'
+          schema:
+            $ref: '#/definitions/ConsultationValidationErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: The session cannot see this consultation
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication in this consultation
+          schema:
+            $ref: '#/definitions/MedicationNotFoundResponse'
+        "409":
+          description: medication_ended
+          schema:
+            $ref: '#/definitions/GivenErrorResponse'
+        "422":
+          description: given_limit_exceeded
+          schema:
+            $ref: '#/definitions/GivenErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Register that an as-needed medication was given
+      tags:
+      - consultations
+  /consultations/{consultationId}/medications/{medicationId}/given/{givenId}:
+    delete:
+      description: Only who registered it or a person who can do everything; allowed
+        with the medication no longer used.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: Registered dose UUID
+        in: path
+        name: givenId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: Not its author and not a person who can do everything
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication or registered dose
+          schema:
+            $ref: '#/definitions/GivenNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: Delete a registered dose of an as-needed medication
+      tags:
+      - consultations
+    patch:
+      consumes:
+      - application/json
+      description: |-
+        Replaces the hour and the note. Only who registered it or a person who can do everything; allowed with the
+        medication no longer used.
+      parameters:
+      - description: Consultation UUID
+        in: path
+        name: consultationId
+        required: true
+        type: string
+      - description: Medication UUID
+        in: path
+        name: medicationId
+        required: true
+        type: string
+      - description: Registered dose UUID
+        in: path
+        name: givenId
+        required: true
+        type: string
+      - description: The new hour and note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/GivenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GivenDoseResponse'
+        "400":
+          description: 'givenAt: required|future|before_consultation; note: too_long'
+          schema:
+            $ref: '#/definitions/ConsultationValidationErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "403":
+          description: Not its author and not a person who can do everything
+          schema:
+            $ref: '#/definitions/ConsultationSessionErrorResponse'
+        "404":
+          description: No such medication or registered dose
+          schema:
+            $ref: '#/definitions/GivenNotFoundResponse'
+      security:
+      - ClerkSession: []
+      summary: Correct a registered dose of an as-needed medication
       tags:
       - consultations
   /consultations/{consultationId}/my-reminders:

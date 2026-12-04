@@ -274,4 +274,37 @@ describe('the history PDF', () => {
     const { pages } = await pagesOf({ ...base, request: { ...base.request, sections: { ...base.request.sections, illnessLog: true } }, data: { ...base.data, illnessLog: [] } })
     expect(pages.join(' ')).not.toContain('Bitácora')
   })
+
+  // specs/095: an «en caso de» medication says its indication and each registered dose, and draws no marks or counts.
+  it('an «en caso de» medication: its indication and its registered doses, with no schedule, marks or counts', async () => {
+    const base = input(CASE_A)
+    const [first, ...rest] = base.data.consultations
+    const motrin = {
+      name: 'Motrin', kind: 'as_needed' as const, indication: 'si hay fiebre', frequencyHours: 0, durationDays: 0, startTime: null, endedAt: null,
+      extensions: [], doses: { taken: 0, unregistered: 0, due: 0, pending: 0, total: 0, sequence: '' }, firstDoseAt: null, lastDoseAt: null, lastMark: null,
+      given: [{ at: at(2026, 12, 3, 3, 10), note: 'con comida', by: 'Luis' }, { at: at(2026, 12, 2, 21, 0), note: null, by: null }],
+    }
+    const { pages } = await pagesOf({ ...base, data: { ...base.data, consultations: [{ ...first, medications: [...first.medications, motrin] }, ...rest] } })
+    const all = pages.join(' ')
+    expect(all).toContain('Motrin')
+    expect(all).toContain('En caso de · si hay fiebre')
+    expect(all).toContain('3 dic 03:10 · por Luis · con comida')
+    expect(all).toContain('2 dic 21:00')
+    expect(all).not.toContain('Aún no hay tomas registradas.')
+    expect(all).not.toMatch(/sin registro de tomas en la app/)
+  })
+
+  it('an «en caso de» medication with more doses than fit a page breaks between doses and loses none', async () => {
+    const base = input(CASE_A)
+    const [first, ...rest] = base.data.consultations
+    const given = Array.from({ length: 160 }, (_, i) => ({ at: at(2026, 12, 3, 0, 0), note: `nota ${i}`, by: 'Luis' }))
+    const motrin = {
+      name: 'Motrin', kind: 'as_needed' as const, indication: 'si hay fiebre', frequencyHours: 0, durationDays: 0, startTime: null, endedAt: null,
+      extensions: [], doses: { taken: 0, unregistered: 0, due: 0, pending: 0, total: 0, sequence: '' }, firstDoseAt: null, lastDoseAt: null, lastMark: null, given,
+    }
+    const { pages } = await pagesOf({ ...base, data: { ...base.data, consultations: [{ ...first, medications: [...first.medications, motrin] }, ...rest] } })
+    const all = pages.join(' ')
+    expect(all).toContain('nota 0')
+    expect(all).toContain('nota 159')
+  })
 })

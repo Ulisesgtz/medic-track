@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"testing/fstest"
 
@@ -9,6 +10,22 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/migrations"
 )
+
+// devFS is what DEV had when the applier was introduced: the migrations up to BaselineVersion, as they were then. Newer ones are
+// applied on top of the baseline, so the tests that rebuild DEV's state start from this and not from every migration.
+func devFS() fstest.MapFS {
+	out := fstest.MapFS{}
+	entries, _ := migrations.FS.ReadDir(".")
+	for _, e := range entries {
+		var version int
+		if _, err := fmt.Sscanf(e.Name(), "%04d_", &version); err != nil || version > BaselineVersion {
+			continue
+		}
+		data, _ := migrations.FS.ReadFile(e.Name())
+		out[e.Name()] = &fstest.MapFile{Data: data}
+	}
+	return out
+}
 
 func TestBaselineObjects_HaveExactlyVersions1To43(t *testing.T) {
 	require.Equal(t, 43, BaselineVersion)
@@ -56,18 +73,18 @@ func TestBaselineObjects_ThePre0023ConstraintShapeDoesNotCountAsThe0023(t *testi
 func TestUp_RecognizesTheBaselineWithoutRunningAnySQL(t *testing.T) {
 	pool, _ := newTestDB(t)
 	ctx := context.Background()
-	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(&logRecorder{})))
+	require.NoError(t, Up(ctx, pool, devFS(), upOptions(&logRecorder{})))
 	_, err := pool.Exec(ctx, `DROP TABLE schema_migrations`)
 	require.NoError(t, err)
 
 	rec := &logRecorder{}
-	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(rec)))
+	require.NoError(t, Up(ctx, pool, devFS(), upOptions(rec)))
 	require.Equal(t, 43, countRows(t, pool, `WHERE how = 'baseline'`))
 	require.Equal(t, 43, countRows(t, pool, ``))
 	require.Contains(t, rec.text(), "reconocidas 0001–0043")
 	require.NotContains(t, rec.text(), "aplicada")
 
-	migs, err := Load(migrations.FS)
+	migs, err := Load(devFS())
 	require.NoError(t, err)
 	for _, m := range migs {
 		var sum, name string
@@ -80,18 +97,12 @@ func TestUp_RecognizesTheBaselineWithoutRunningAnySQL(t *testing.T) {
 func TestUp_AfterTheBaselineAppliesWhatIsNew(t *testing.T) {
 	pool, _ := newTestDB(t)
 	ctx := context.Background()
-	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(&logRecorder{})))
+	require.NoError(t, Up(ctx, pool, devFS(), upOptions(&logRecorder{})))
 	_, err := pool.Exec(ctx, `DROP TABLE schema_migrations`)
 	require.NoError(t, err)
 
-	extended := fstest.MapFS{"0044_probe.sql": &fstest.MapFile{Data: []byte("CREATE TABLE probe (id int);")}}
-	real, err := migrations.FS.ReadDir(".")
-	require.NoError(t, err)
-	for _, e := range real {
-		data, err := migrations.FS.ReadFile(e.Name())
-		require.NoError(t, err)
-		extended[e.Name()] = &fstest.MapFile{Data: data}
-	}
+	extended := devFS()
+	extended["0044_probe.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE probe (id int);")}
 
 	rec := &logRecorder{}
 	require.NoError(t, Up(ctx, pool, extended, upOptions(rec)))
@@ -122,7 +133,7 @@ func TestUp_ADatabaseWithoutAccountsAppliesEverythingFrom0001(t *testing.T) {
 	ctx := context.Background()
 	rec := &logRecorder{}
 	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(rec)))
-	require.Equal(t, 43, countRows(t, pool, `WHERE how = 'executed'`))
+	require.Equal(t, realCount(t), countRows(t, pool, `WHERE how = 'executed'`))
 	require.Equal(t, 0, countRows(t, pool, `WHERE how = 'baseline'`))
 	require.NotContains(t, rec.text(), "reconocidas")
 }
@@ -136,7 +147,7 @@ func TestUp_ANonEmptyRegistryDoesNotEvaluateTheBaselineAgain(t *testing.T) {
 
 	rec := &logRecorder{}
 	require.NoError(t, Up(ctx, pool, migrations.FS, upOptions(rec)))
-	require.Contains(t, rec.text(), "al día (43)")
+	require.Contains(t, rec.text(), fmt.Sprintf("al día (%d)", realCount(t)))
 }
 
 func TestUp_ARegisteredVersionWithAnotherChecksumStopsWithoutApplyingAnything(t *testing.T) {

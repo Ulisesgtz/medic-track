@@ -530,3 +530,29 @@ func TestMerge_AnActivityKeepsItsType(t *testing.T) {
 	require.Equal(t, w.anaChild, child)
 	require.Equal(t, "sports", kind)
 }
+
+// Specs/095: the registered doses of an «en caso de» medication hang from the medication, so they travel with their
+// consultation and keep who registered them (there is nothing of their own to move).
+func TestMerge_AsNeededDosesKeepTheirAuthor(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	var med, byLaura, byAna uuid.UUID
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO medications (consultation_id, name, kind, indication)
+		VALUES ($1, 'Motrin', 'as_needed', 'En caso de fiebre') RETURNING id`, w.consultation).Scan(&med))
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO as_needed_doses (medication_id, given_at, note, recorded_by_account_id)
+		VALUES ($1, now() - interval '3 hours', 'nota', $2) RETURNING id`, med, w.laura).Scan(&byLaura))
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO as_needed_doses (medication_id, given_at, recorded_by_account_id)
+		VALUES ($1, now() - interval '1 hour', $2) RETURNING id`, med, w.ana).Scan(&byAna))
+
+	_, err := childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(nil))
+	require.NoError(t, err)
+
+	var consultationChild, author uuid.UUID
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT c.child_id FROM as_needed_doses g JOIN medications m ON m.id = g.medication_id
+		JOIN consultations c ON c.id = m.consultation_id WHERE g.id = $1`, byLaura).Scan(&consultationChild))
+	require.Equal(t, w.anaChild, consultationChild, "the dose follows its consultation to the family's child")
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT recorded_by_account_id FROM as_needed_doses WHERE id = $1`, byLaura).Scan(&author))
+	require.Equal(t, w.laura, author)
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT recorded_by_account_id FROM as_needed_doses WHERE id = $1`, byAna).Scan(&author))
+	require.Equal(t, w.ana, author)
+}
