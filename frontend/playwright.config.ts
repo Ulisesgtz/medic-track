@@ -23,6 +23,7 @@ const CROSS_BROWSER_SPECS = [
   'autenticacion',
   'account-signup',
   'familia',
+  'familia-aceptar',
   'nueva-consulta-movil',
   'nueva-consulta-web',
   'detalle-consulta-movil',
