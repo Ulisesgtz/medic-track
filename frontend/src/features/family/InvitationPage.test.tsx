@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuth } from '@clerk/react'
 import { InvitationPage } from './InvitationPage'
+import { stubMatchMedia } from '../vaccinations/vaccinationsApi.test-utils'
 import { readPendingInvitation, savePendingInvitation } from './pendingInvitation'
 
 vi.mock('@clerk/react', () => ({ useAuth: vi.fn() }))
 
 type Reply = { status?: number; body?: unknown }
+type Routes = Record<string, Reply | Reply[]>
 
 const preview = {
   ownerName: 'Ana',
@@ -18,10 +20,11 @@ const preview = {
   email: 'papa@example.com',
   expiresAt: '2026-10-13T10:00:00Z',
   emailMatches: true,
+  ownerHasGuests: false,
 }
 const account = { id: 'a1', firstName: 'Luis', lastName: 'Pérez', email: 'luis@example.com', plan: 'free', children: [] }
 
-function stubApi(routes: Record<string, Reply>) {
+function stubApi(routes: Routes) {
   const calls: { method: string; path: string; url: string; body?: unknown }[] = []
   vi.stubGlobal(
     'fetch',
@@ -29,7 +32,8 @@ function stubApi(routes: Record<string, Reply>) {
       const url = new URL(String(input))
       const method = init?.method ?? 'GET'
       calls.push({ method, path: url.pathname, url: url.toString(), body: init?.body ? JSON.parse(String(init.body)) : undefined })
-      const reply = routes[`${method} ${url.pathname}`] ?? { status: 204 }
+      const planned = routes[`${method} ${url.pathname}`] ?? { status: 204 }
+      const reply = Array.isArray(planned) ? (planned.length > 1 ? planned.shift()! : planned[0]) : planned
       const status = reply.status ?? 200
       return { ok: status < 300, status, json: async () => reply.body ?? {} } as Response
     }),
@@ -46,6 +50,7 @@ function renderPage(hash = '#SECRET') {
         <Routes>
           <Route path="/familia/invitacion" element={<InvitationPage />} />
           <Route path="/home" element={<p>home</p>} />
+          <Route path="/familia/como-seguir" element={<p>como seguir</p>} />
           <Route path="/login" element={<p>login</p>} />
         </Routes>
       </MemoryRouter>
@@ -183,6 +188,32 @@ describe('InvitationPage', () => {
     expect(signOut).toHaveBeenCalled()
   })
 
+  it('does not offer to accept to the owner of a family with people in it: it points to Familia', async () => {
+    stubApi({ 'GET /accounts/me': { body: account }, 'POST /family/invitations/preview': { body: { ...preview, ownerHasGuests: true } } })
+    renderPage()
+
+    expect(await screen.findByText(/Antes de unirte a otra familia/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Familia' })).toHaveAttribute('href', '/familia')
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument()
+  })
+
+  it('shows the same notice when the server refuses with owner_has_guests (another tab changed the family)', async () => {
+    stubApi({
+      'GET /accounts/me': { body: account },
+      'POST /family/invitations/preview': { body: preview },
+      'POST /family/invitations/accept': { status: 409, body: { error: 'owner_has_guests' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Aceptar' }))
+
+    expect(await screen.findByText(/Antes de unirte a otra familia/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Familia' })).toHaveAttribute('href', '/familia')
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('tells a link that was used, expired or canceled that it no longer works', async () => {
     savePendingInvitation('SECRET')
     stubApi({ 'GET /accounts/me': { body: account }, 'POST /family/invitations/preview': { status: 404, body: { error: 'invitation_not_found' } } })
@@ -274,5 +305,287 @@ describe('InvitationPage', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'No pudimos cargar tu cuenta' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+})
+
+// Specs/096: the person's own plan, before and after accepting.
+describe('InvitationPage and the own plan', () => {
+  const renewing = {
+    available: true,
+    price: { amount: 499, currency: 'MXN', period: 'year' },
+    canSubscribe: false,
+    blockedReason: 'already_paid',
+    coveredBy: null,
+    subscription: { status: 'active', paidThrough: '2027-03-12T12:00:00Z', renews: true, nextRenewalAt: '2027-03-12T12:00:00Z', graceUntil: null, endedAt: null, checkoutUrl: null },
+  }
+  const canceled = { ...renewing, subscription: { ...renewing.subscription, renews: false, status: 'canceled' } }
+  const paidAccount = { ...account, plan: 'paid' }
+  const base = { 'GET /accounts/me': { body: account }, 'POST /family/invitations/preview': { body: preview }, 'POST /family/invitations/accept': { body: { id: 'm1' } } }
+  const cancelCalls = (calls: { method: string; path: string }[]) => calls.filter((c) => c.path === '/accounts/a1/subscription/cancel')
+  const notFound = { status: 404, body: { error: 'not_found' } }
+
+  async function acceptWithRenewal(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByText(/Tu plan propio sigue activo/)
+    await user.click(screen.getByRole('button', { name: 'Aceptar' }))
+  }
+  async function openCancelDialog(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Cancelar mi renovación' }))
+    return screen.findByRole('dialog')
+  }
+
+  it('says before accepting that the own plan keeps renewing, with the date, and still offers to accept', async () => {
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
+    renderPage()
+    expect(await screen.findByText(/Tu plan propio sigue activo/)).toBeInTheDocument()
+    expect(screen.getByText(/Se renueva el 12 mar 2027/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Aceptar' })).toBeInTheDocument()
+  })
+
+  it('says the family includes the plan when it was given by hand (no subscription)', async () => {
+    stubApi({ ...base, 'GET /accounts/me': { body: paidAccount }, 'GET /accounts/a1/subscription': notFound })
+    renderPage()
+    expect(await screen.findByText('La familia de Ana incluye el plan completo para ti.')).toBeInTheDocument()
+    expect(screen.queryByText(/Tu plan propio sigue activo/)).not.toBeInTheDocument()
+  })
+
+  it('says nothing about the plan when the subscription is canceled, and never blocks Aceptar', async () => {
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: canceled } })
+    renderPage()
+    await screen.findByRole('button', { name: 'Aceptar' })
+    expect(screen.queryByText(/plan propio/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/incluye el plan completo/)).not.toBeInTheDocument()
+  })
+
+  it('does not block Aceptar when reading the subscription fails', async () => {
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { status: 500, body: { error: 'internal_error' } } })
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Aceptar' })).toBeEnabled()
+    expect(screen.queryByText(/plan propio/)).not.toBeInTheDocument()
+  })
+
+  it('shows no plan notice to a person who owns a family with guests', async () => {
+    stubApi({ ...base, 'POST /family/invitations/preview': { body: { ...preview, ownerHasGuests: true } }, 'GET /accounts/a1/subscription': { body: renewing } })
+    renderPage()
+    await screen.findByText(/Antes de unirte a otra familia/)
+    expect(screen.queryByText(/Tu plan propio sigue activo/)).not.toBeInTheDocument()
+  })
+
+  it('after accepting with a renewing plan stays on the card with the focus on «Ahora no», and cancels nothing by itself', async () => {
+    const calls = stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+
+    expect(await screen.findByText('Ya eres parte de la familia de Ana.')).toBeInTheDocument()
+    expect(screen.getByText(/se renueva el 12 mar 2027/)).toBeInTheDocument()
+    expect(screen.getByText(/No hay reembolso/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar mi renovación' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ahora no' })).toHaveFocus()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(0)
+  })
+
+  it('«Ahora no» goes home and never cancels the renewal', async () => {
+    const calls = stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    await user.click(await screen.findByRole('button', { name: 'Ahora no' }))
+
+    expect(await screen.findByText('home')).toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(0)
+  })
+
+  it('«Ahora no» goes to the choice about own children when the person has them', async () => {
+    const withChild = { ...account, children: [{ id: 'c1', firstName: 'Luis', lastName: 'Jr', birthDate: '2020-01-01', height: null, weight: null }] }
+    stubApi({ ...base, 'GET /accounts/me': { body: withChild }, 'GET /accounts/a1/subscription': { body: renewing } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    await user.click(await screen.findByRole('button', { name: 'Ahora no' }))
+    expect(await screen.findByText('como seguir')).toBeInTheDocument()
+  })
+
+  it('NEVER cancels the renewal without the confirmation: the button only opens the dialog and «Volver» closes it without a call', async () => {
+    const calls = stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+
+    expect(within(dialog).getByText('¿Cancelar la renovación?')).toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Cancelar mi renovación' })).toBeInTheDocument()
+  })
+
+  it('cancels only after the confirmation, says it is done and continues home', async () => {
+    const calls = stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing }, 'POST /accounts/a1/subscription/cancel': { body: canceled } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+
+    expect(await screen.findByText('Listo: tu renovación quedó cancelada. Conservas tu plan hasta el 12 mar 2027.')).toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Ahora no' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText('home')).toBeInTheDocument()
+  })
+
+  it('says the renewal was not changed when canceling fails, gives the note and lets the person retry', async () => {
+    const calls = stubApi({
+      ...base,
+      'GET /accounts/a1/subscription': { body: renewing },
+      'POST /accounts/a1/subscription/cancel': [{ status: 502, body: { error: 'provider_error' } }, { body: canceled }],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+
+    expect(await within(dialog).findByText(/No se pudo cancelar la renovación. No se cambió nada./)).toBeInTheDocument()
+    expect(within(dialog).getByText(/También puedes hacerlo después en Planes./)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    expect(await screen.findByText(/Listo: tu renovación quedó cancelada/)).toBeInTheDocument()
+    expect(cancelCalls(calls)).toHaveLength(2)
+  })
+
+  it('lets the person close the dialog after a failure and tap «Ahora no» with the renewal untouched', async () => {
+    stubApi({
+      ...base,
+      'GET /accounts/a1/subscription': { body: renewing },
+      'POST /accounts/a1/subscription/cancel': { status: 502, body: { error: 'provider_error' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    await within(dialog).findByText(/No se cambió nada/)
+    await user.click(within(dialog).getByRole('button', { name: 'Volver' }))
+    await user.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(await screen.findByText('home')).toBeInTheDocument()
+  })
+
+  it('goes straight home after accepting with a plan given by hand', async () => {
+    stubApi({ ...base, 'GET /accounts/me': { body: paidAccount }, 'GET /accounts/a1/subscription': notFound })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByText('home')).toBeInTheDocument()
+  })
+
+  /** Same stub, but the subscription's answer is held until the test lets it go (or never). */
+  function holdSubscription(routes: Routes): { release: (reply: Reply) => void } {
+    stubApi(routes)
+    const original = globalThis.fetch
+    let release: (reply: Reply) => void = () => {}
+    const held = new Promise<Reply>((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (new URL(String(input)).pathname !== '/accounts/a1/subscription') return original(input, init)
+        const reply = await held
+        return { ok: true, status: 200, json: async () => reply.body ?? {} } as Response
+      }),
+    )
+    return { release }
+  }
+
+  it('waits for a slow subscription after accepting: tapping Aceptar before it loads still shows the step to cancel', async () => {
+    const { release } = holdSubscription(base)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByRole('button', { name: 'Aceptando…' })).toBeInTheDocument()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+
+    release({ body: renewing })
+    expect(await screen.findByText('Ya eres parte de la familia de Ana.')).toBeInTheDocument()
+    expect(screen.queryByText('home')).not.toBeInTheDocument()
+  })
+
+  it('does not wait forever: when the subscription never answers, it goes where it always went after the limit', async () => {
+    holdSubscription(base)
+    renderPage()
+    await screen.findByRole('button', { name: 'Aceptar' })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+      await user.click(screen.getByRole('button', { name: 'Aceptar' }))
+      expect(screen.queryByText('home')).not.toBeInTheDocument()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await screen.findByText('home')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not show the notice of a plan given by hand while the subscription loads, and shows the right one when it arrives', async () => {
+    const { release } = holdSubscription({ ...base, 'GET /accounts/me': { body: paidAccount } })
+    renderPage()
+    await screen.findByRole('button', { name: 'Aceptar' })
+    expect(screen.queryByText('La familia de Ana incluye el plan completo para ti.')).not.toBeInTheDocument()
+
+    release({ body: renewing })
+    expect(await screen.findByText(/Tu plan propio sigue activo/)).toBeInTheDocument()
+    expect(screen.queryByText('La familia de Ana incluye el plan completo para ti.')).not.toBeInTheDocument()
+  })
+
+  it('does not show the error of a failed cancel again when the dialog is closed and opened', async () => {
+    stubApi({
+      ...base,
+      'GET /accounts/a1/subscription': { body: renewing },
+      'POST /accounts/a1/subscription/cancel': { status: 502, body: { error: 'provider_error' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    await within(dialog).findByText(/No se cambió nada/)
+    await user.click(within(dialog).getByRole('button', { name: 'Volver' }))
+
+    const again = await openCancelDialog(user)
+    expect(within(again).queryByText(/No se cambió nada/)).not.toBeInTheDocument()
+  })
+
+  it('moves the focus to «Continuar» after canceling', async () => {
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing }, 'POST /accounts/a1/subscription/cancel': { body: canceled } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    const next = await screen.findByRole('button', { name: 'Continuar' })
+    expect(next).toHaveFocus()
+  })
+
+  it('says in the receipt the date the server returned after canceling, not the one read before', async () => {
+    const returned = { ...canceled, subscription: { ...canceled.subscription, paidThrough: '2027-04-20T12:00:00Z' } }
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing }, 'POST /accounts/a1/subscription/cancel': { body: returned } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    const dialog = await openCancelDialog(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }))
+    expect(await screen.findByText('Listo: tu renovación quedó cancelada. Conservas tu plan hasta el 20 abr 2027.')).toBeInTheDocument()
+  })
+
+  it.each([false, true])('shows the notice, the step and the dialog in the layout with desktop=%s', async (desktop) => {
+    stubMatchMedia(desktop)
+    stubApi({ ...base, 'GET /accounts/a1/subscription': { body: renewing } })
+    const user = userEvent.setup()
+    renderPage()
+    await acceptWithRenewal(user)
+    expect(await screen.findByText('Ya eres parte de la familia de Ana.')).toBeInTheDocument()
+    expect(await openCancelDialog(user)).toBeInTheDocument()
   })
 })

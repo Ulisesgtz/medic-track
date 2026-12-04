@@ -68,6 +68,8 @@ export interface InvitationPreview {
   expiresAt: string
   /** The session's verified e-mail is the invited one (only that account can accept). */
   emailMatches: boolean
+  /** The session's own account owns a family with people or pending invitations, so it can't accept (always false otherwise). */
+  ownerHasGuests: boolean
 }
 
 export interface Membership {

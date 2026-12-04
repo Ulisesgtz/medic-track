@@ -111,9 +111,12 @@ type previewResponse struct {
 	// ChildrenFirstNames: whom the invitation asks the person to look after (first names only).
 	ChildrenFirstNames []string `json:"childrenFirstNames" example:"Mateo,Sofía"`
 	Email              string   `json:"email" example:"papa@ejemplo.com"`
-	ExpiresAt      string `json:"expiresAt" example:"2026-10-13T14:00:00Z"`
+	ExpiresAt          string   `json:"expiresAt" example:"2026-10-13T14:00:00Z"`
 	// EmailMatches: the session's verified e-mail is the invited one (only that account can accept).
 	EmailMatches bool `json:"emailMatches" example:"true"`
+	// OwnerHasGuests: the session's own account owns a family with active people or pending invitations (so it can't accept).
+	// Always false without an account or when the e-mail isn't the invited one: it never says anything about another account.
+	OwnerHasGuests bool `json:"ownerHasGuests" example:"false"`
 } // @name InvitationPreviewResponse
 
 type membershipResponse struct {
@@ -208,7 +211,9 @@ func planBody() map[string]string {
 	}
 }
 
-func errorBody(code, message string) map[string]string { return map[string]string{"error": code, "message": message} }
+func errorBody(code, message string) map[string]string {
+	return map[string]string{"error": code, "message": message}
+}
 
 // clerkUser returns the session's Clerk user id; the route is behind RequireSession, this only guards against it being
 // wired without.
@@ -241,6 +246,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		h.responder.WriteJSON(ctx, w, http.StatusConflict, errorBody("account_required", "A PediTrack account is required"), nil)
 	case errors.Is(err, ErrAlreadyInFamily):
 		h.responder.WriteJSON(ctx, w, http.StatusConflict, errorBody("already_in_family", "This person already belongs to a family"), nil)
+	case errors.Is(err, ErrOwnerHasGuests):
+		h.responder.WriteJSON(ctx, w, http.StatusConflict, errorBody("owner_has_guests", "The person's own family still has people or invitations"), nil)
 	case errors.Is(err, ErrEmailMismatch):
 		h.responder.WriteJSON(ctx, w, http.StatusForbidden, errorBody("email_mismatch", "The session's e-mail is not the invited one"), nil)
 	case errors.Is(err, ErrEmailNotVerified):
@@ -447,6 +454,7 @@ func (h *Handler) PreviewInvitation(w http.ResponseWriter, r *http.Request) {
 	h.responder.WriteJSON(r.Context(), w, http.StatusOK, previewResponse{
 		OwnerName: p.OwnerName, Role: string(p.Role), ChildFirstName: p.ChildFirstName, ChildrenFirstNames: names, Email: p.Email,
 		ExpiresAt: timeText(p.ExpiresAt), EmailMatches: p.EmailMatches,
+		OwnerHasGuests: p.OwnerHasGuests,
 	}, nil)
 }
 
@@ -464,7 +472,7 @@ func (h *Handler) PreviewInvitation(w http.ResponseWriter, r *http.Request) {
 //	@Success		200		{object}	membershipResponse
 //	@Failure		403		{object}	errorResponseDoc		"The e-mail is not the invited one, or is not verified"
 //	@Failure		404		{object}	errorResponseDoc		"Invitation not found"
-//	@Failure		409		{object}	errorResponseDoc		"No account yet, or already in a family"
+//	@Failure		409		{object}	errorResponseDoc		"No account yet, already in a family, or owner_has_guests: the person's own family still has people or invitations"
 //	@Failure		422		{object}	planLimitResponseDoc	"The family's owner is no longer on the paid plan"
 //	@Security		ClerkSession
 //	@Failure		401	{object}	sessionErrorResponseDoc	"No valid Clerk session"

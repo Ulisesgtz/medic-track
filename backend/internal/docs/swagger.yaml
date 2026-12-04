@@ -2707,6 +2707,12 @@ definitions:
       expiresAt:
         example: "2026-10-13T14:00:00Z"
         type: string
+      ownerHasGuests:
+        description: |-
+          OwnerHasGuests: the session's own account owns a family with active people or pending invitations (so it can't accept).
+          Always false without an account or when the e-mail isn't the invited one: it never says anything about another account.
+        example: false
+        type: boolean
       ownerName:
         example: Ana
         type: string
@@ -8831,7 +8837,8 @@ paths:
           schema:
             $ref: '#/definitions/FamilyErrorResponse'
         "409":
-          description: No account yet, or already in a family
+          description: 'No account yet, already in a family, or owner_has_guests:
+            the person''s own family still has people or invitations'
           schema:
             $ref: '#/definitions/FamilyErrorResponse'
         "422":

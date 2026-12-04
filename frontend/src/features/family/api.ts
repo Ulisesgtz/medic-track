@@ -19,6 +19,7 @@ export type FamilyErrorKind =
   | 'email_not_verified'
   | 'account_required'
   | 'already_in_family'
+  | 'owner_has_guests'
   | 'unknown'
 
 export class FamilyApiError extends ApiError<FamilyErrorKind> {}
@@ -43,6 +44,7 @@ const KIND_BY_CODE: Record<string, FamilyErrorKind> = {
   email_not_verified: 'email_not_verified',
   account_required: 'account_required',
   already_in_family: 'already_in_family',
+  owner_has_guests: 'owner_has_guests',
 }
 
 function toError(status: number, body: ErrorBody, fallback: string): FamilyApiError {

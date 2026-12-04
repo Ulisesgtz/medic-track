@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/mailer"
@@ -140,6 +141,55 @@ func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) (string, error
 	return plan, nil
 }
 
+// lockAccounts takes the rows of several accounts in ONE statement ordered by id, so two requests that need the same pair
+// (two owners accepting each other's invitations) always queue in the same order and never deadlock (specs/096 research R3).
+// It returns the plan of each.
+func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := tx.Query(ctx, `SELECT id, plan::text FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("locking the accounts: %w", err)
+	}
+	defer rows.Close()
+	plans := make(map[uuid.UUID]string, len(ids))
+	for rows.Next() {
+		var id uuid.UUID
+		var plan string
+		if err := rows.Scan(&id, &plan); err != nil {
+			return nil, fmt.Errorf("reading a locked account: %w", err)
+		}
+		plans[id] = plan
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("locking the accounts: %w", err)
+	}
+	return plans, nil
+}
+
+// ownerHasGuestsSQL is the ONE definition of «this account's family has somebody in it»: an active person or a pending
+// invitation that hasn't expired (the same ones that hold a place, see placesTaken). $1 is the account.
+const ownerHasGuestsSQL = `
+	SELECT EXISTS (SELECT 1 FROM family_members WHERE family_account_id = $1 AND status = 'active')
+	    OR EXISTS (SELECT 1 FROM family_invitations WHERE family_account_id = $1 AND status = 'pending' AND expires_at >= now())`
+
+// rowQuerier is what the pool and a transaction share.
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func ownerHasGuests(ctx context.Context, q rowQuerier, accountID uuid.UUID) (bool, error) {
+	var has bool
+	if err := q.QueryRow(ctx, ownerHasGuestsSQL, accountID).Scan(&has); err != nil {
+		return false, fmt.Errorf("checking the family's people: %w", err)
+	}
+	return has, nil
+}
+
+// OwnerHasGuests tells whether the account's own family has active people or pending invitations. It locks nothing: it is
+// what the invitation's preview shows; Accept asks the same question under its locks.
+func (r *Repository) OwnerHasGuests(ctx context.Context, accountID uuid.UUID) (bool, error) {
+	return ownerHasGuests(ctx, r.pool, accountID)
+}
+
 // placesTaken counts the owner, the active people and the pending invitations that haven't expired (they hold a place),
 // leaving out one invitation (the one being resent or accepted).
 func placesTaken(ctx context.Context, tx pgx.Tx, familyID, exceptInvitation uuid.UUID) (int, error) {
@@ -211,6 +261,9 @@ func (r *Repository) CreateInvitation(ctx context.Context, familyID, invitedBy u
 	if plan != planPaid {
 		return nil, ErrPlanRequired
 	}
+	if err := ownerLeftForAnotherFamily(ctx, tx, familyID); err != nil {
+		return nil, err
+	}
 
 	var already bool
 	if err := tx.QueryRow(ctx, `
@@ -269,6 +322,19 @@ func (r *Repository) CreateInvitation(ctx context.Context, familyID, invitedBy u
 	return &inv, nil
 }
 
+// ownerLeftForAnotherFamily: the owner may have gone to another family since the request was read. With their row locked this
+// decides, and an invitation can't be created or resent in a family they no longer own (specs/096 research R3).
+func ownerLeftForAnotherFamily(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) error {
+	var member bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, ownerID).Scan(&member); err != nil {
+		return fmt.Errorf("checking the owner's family: %w", err)
+	}
+	if member {
+		return ErrAlreadyInFamily
+	}
+	return nil
+}
+
 // Resend gives a pending invitation a new token (its hash) and a new date, and the old link stops working. A place has to
 // be free if it had expired. ErrInvitationNotFound if it isn't a pending invitation of that family.
 func (r *Repository) Resend(ctx context.Context, familyID, invitationID uuid.UUID, tokenHash []byte, mail EmailRequest) (*Invitation, error) {
@@ -284,6 +350,9 @@ func (r *Repository) Resend(ctx context.Context, familyID, invitationID uuid.UUI
 	}
 	if plan != planPaid {
 		return nil, ErrPlanRequired
+	}
+	if err := ownerLeftForAnotherFamily(ctx, tx, familyID); err != nil {
+		return nil, err
 	}
 	taken, err := placesTaken(ctx, tx, familyID, invitationID)
 	if err != nil {
@@ -418,33 +487,13 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, ErrEmailMismatch
 	}
 	if inv.status == string(StatusAccepted) && inv.memberID != nil {
-		// Idempotent for the same person: their membership, if it is still theirs and active.
-		member, err := memberByID(ctx, tx, *inv.memberID)
-		if err == nil && member.AccountID == accountID {
-			return member, nil
-		}
-		return nil, ErrInvitationNotFound
+		return replayAcceptance(ctx, tx, inv, accountID)
 	}
 	if inv.status != string(StatusPending) || inv.expired {
 		return nil, ErrInvitationNotFound
 	}
-
-	plan, err := lockOwner(ctx, tx, inv.familyID)
-	if err != nil {
+	if err := checkMayJoin(ctx, tx, inv, accountID); err != nil {
 		return nil, err
-	}
-	if plan != planPaid {
-		return nil, ErrPlanRequired
-	}
-	if accountID == inv.familyID {
-		return nil, ErrAlreadyMember
-	}
-	var inAFamily bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, accountID).Scan(&inAFamily); err != nil {
-		return nil, fmt.Errorf("checking the person's family: %w", err)
-	}
-	if inAFamily {
-		return nil, ErrAlreadyInFamily
 	}
 
 	var memberID uuid.UUID
@@ -453,7 +502,7 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id
 	`, inv.familyID, accountID, inv.role, inv.childID, inv.invitedBy, inv.consentBy, inv.consentAt).Scan(&memberID); err != nil {
-		return nil, fmt.Errorf("adding the member: %w", err)
+		return nil, mapAcceptInsertError(err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE family_invitations SET status = 'accepted', responded_at = now(), member_id = $2 WHERE id = $1`, inv.id, memberID); err != nil {
 		return nil, fmt.Errorf("closing the invitation: %w", err)
@@ -466,6 +515,57 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, fmt.Errorf("committing the acceptance: %w", err)
 	}
 	return member, nil
+}
+
+// mapAcceptInsertError turns the unique index of "one active family per person" into the domain answer. The ordered lock in
+// Accept makes the check before the insert enough in practice; this is the guard for any path that reaches the index first
+// (specs/096, T017), so two accepts at once are a 409 and never a 500.
+func mapAcceptInsertError(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "uq_family_members_active_person" {
+		return ErrAlreadyInFamily
+	}
+	return fmt.Errorf("adding the member: %w", err)
+}
+
+// replayAcceptance is the same person accepting again: their membership, if it is still theirs and active (idempotent).
+func replayAcceptance(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID) (*Member, error) {
+	member, err := memberByID(ctx, tx, *inv.memberID)
+	if err == nil && member.AccountID == accountID {
+		return member, nil
+	}
+	return nil, ErrInvitationNotFound
+}
+
+// checkMayJoin locks the family's owner and the person together (in id order, see lockAccounts) and then decides whether the
+// person can join: the owner is still on the paid plan, it isn't the owner's own family, the person isn't in a family already
+// (one at a time) and their own family has nobody in it (specs/096). Nothing is written.
+func checkMayJoin(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID) error {
+	plans, err := lockAccounts(ctx, tx, inv.familyID, accountID)
+	if err != nil {
+		return err
+	}
+	if plans[inv.familyID] != planPaid {
+		return ErrPlanRequired
+	}
+	if accountID == inv.familyID {
+		return ErrAlreadyMember
+	}
+	var inAFamily bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, accountID).Scan(&inAFamily); err != nil {
+		return fmt.Errorf("checking the person's family: %w", err)
+	}
+	if inAFamily {
+		return ErrAlreadyInFamily
+	}
+	has, err := ownerHasGuests(ctx, tx, accountID)
+	if err != nil {
+		return err
+	}
+	if has {
+		return ErrOwnerHasGuests
+	}
+	return nil
 }
 
 func memberByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) (*Member, error) {

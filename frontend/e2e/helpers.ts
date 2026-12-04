@@ -57,6 +57,30 @@ export async function setAccountPlan(accountId: string, plan: Plan) {
 }
 
 /**
+ * Gives an account an **active** subscription that renews in a year (specs/096), straight in the database, so a test can
+ * start from «a person who already pays» without going through the fake provider's payment page. The API runs with
+ * `PAYMENTS_DRIVER=fake`, which doesn't know this subscription: canceling it is a call the fake answers «not found», which the
+ * service counts as canceled (`Service.Cancel`). `last_checked_at` is set so the reconciliation leaves it alone. Test accounts only.
+ */
+export async function seedActiveSubscription(accountId: string) {
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL ?? 'postgres://root:abcd1234@localhost:5432/pediTrack?sslmode=disable',
+  })
+  await client.connect()
+  try {
+    await client.query(
+      `INSERT INTO subscriptions (account_id, provider, provider_subscription_id, status, paid_through, next_renewal_at, last_checked_at)
+       VALUES ($1, 'fake', $2, 'active', now() + interval '1 year', now() + interval '1 year', now())`,
+      [accountId, `fake_seed_${accountId}`],
+    )
+    const result = await client.query(`UPDATE accounts SET plan = 'paid', plan_source = 'subscription' WHERE id = $1`, [accountId])
+    expect(result.rowCount, `the account ${accountId} exists`).toBe(1)
+  } finally {
+    await client.end()
+  }
+}
+
+/**
  * A fresh, recognisable test address: the marker lets the global teardown delete every user
  * the suite made, and `+clerk_test` makes Clerk accept the fixed verification code.
  */
