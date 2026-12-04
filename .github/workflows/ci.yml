@@ -6,6 +6,8 @@ name: CI
 on:
   pull_request:
     branches: [develop, master]
+    # ready_for_review: marking a draft as ready starts the run (the E2E are skipped while it is a draft).
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [develop, master]
 
@@ -13,6 +15,64 @@ env:
   DATABASE_URL: postgres://postgres:postgres@localhost:5432/peditrack_test?sslmode=disable
 
 jobs:
+  changes:
+    name: Cambios — ¿hace falta E2E?
+    # The E2E matrix takes ~18 min (every test signs in against the ONE shared Clerk instance), so it is not run for a draft PR
+    # or for a change that only touches documentation. This job decides the second case. It FAILS OPEN: if anything is unclear
+    # (diff fails, empty list, unknown base) the output is «true» and the E2E run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.decide.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether the E2E are needed
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          files=""
+          ok=true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --name-only "origin/${BASE_REF}...HEAD")" || ok=false
+          else
+            if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              ok=false
+            else
+              files="$(git diff --name-only "${BEFORE_SHA}..${HEAD_SHA}")" || ok=false
+            fi
+          fi
+
+          e2e=true
+          relevant=""
+          if [ "$ok" = "true" ] && [ -n "$files" ]; then
+            # App-relevant: under backend/, frontend/, scripts/ or .github/ and not a Markdown file.
+            relevant="$(printf '%s\n' "$files" | grep -E '^(backend|frontend|scripts|\.github)/' | grep -Ev '\.md$' || true)"
+            if [ -z "$relevant" ]; then
+              e2e=false
+            fi
+          fi
+
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "Decision: e2e=$e2e"
+          if [ -n "$relevant" ]; then
+            echo "Relevant files:"
+            printf '%s\n' "$relevant"
+          fi
+          if [ "$e2e" = "false" ]; then
+            echo "E2E omitidas: el cambio solo toca documentación." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$ok" != "true" ] || [ -z "$files" ]; then
+            echo "E2E necesarias: no se pudo determinar el cambio, se corren por si acaso." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "E2E necesarias: el cambio toca código de la app." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   migrations-check:
     name: Migraciones
     # Only in a PR: it compares against the base branch (specs/091, contracts/ci-check.md).
@@ -126,6 +186,9 @@ jobs:
     # Pinned, never ubuntu-latest: on 2026-11-07 GitHub moved ubuntu-latest to 26.04 and Playwright's WebKit (built for 24.04)
     # stopped launching (libicudata.so.74 missing) — every PR failed for a reason outside the code. Move it on purpose.
     runs-on: ubuntu-24.04
+    needs: changes
+    # Skipped on purpose for a draft PR and for docs-only changes (see the `changes` job); the gate below accepts that.
+    if: needs.changes.outputs.e2e == 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
     # The suite is split in five jobs (~2 min of tests each instead of ~12 in one): Chromium, which runs every spec, in three shards,
     # and Firefox and WebKit, which run only the CROSS_BROWSER_SPECS of playwright.config.ts. Each job has its own API and database
     # and installs only its browser. The «Frontend — Playwright E2E gate» job below sums them up.
@@ -307,14 +370,32 @@ jobs:
   frontend-e2e-gate:
     # The one check to look at (the name it always had): green only if all five E2E jobs passed.
     name: Frontend — Playwright E2E gate
-    needs: frontend-e2e
+    needs: [changes, frontend-e2e]
     if: always()
     # Pinned, never ubuntu-latest: on 2026-11-07 GitHub moved ubuntu-latest to 26.04 and Playwright's WebKit (built for 24.04)
     # stopped launching (libicudata.so.74 missing) — every PR failed for a reason outside the code. Move it on purpose.
     runs-on: ubuntu-24.04
     steps:
-      - name: All E2E jobs passed
-        run: test "${{ needs.frontend-e2e.result }}" = "success"
+      - name: All E2E jobs passed, or were skipped on purpose
+        # Passes when the E2E succeeded, or when they were skipped (draft PR / docs-only) and `changes` itself succeeded.
+        # Skipped because `changes` failed, failure and cancelled all fail the gate.
+        env:
+          E2E_RESULT: ${{ needs.frontend-e2e.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          E2E_NEEDED: ${{ needs.changes.outputs.e2e }}
+        run: |
+          if [ "$E2E_RESULT" = "success" ]; then
+            echo "E2E pasaron." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$E2E_RESULT" = "skipped" ] && [ "$CHANGES_RESULT" = "success" ]; then
+            if [ "$E2E_NEEDED" = "false" ]; then
+              echo "E2E omitidas: el cambio solo toca documentación." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "E2E omitidas: el PR es un borrador." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "E2E fallaron o no se pudieron decidir (E2E: $E2E_RESULT, cambios: $CHANGES_RESULT)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
   site:
     name: Site — unit tests + >90% coverage + E2E
