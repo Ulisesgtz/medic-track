@@ -55,7 +55,7 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
   `OPS_API_KEY`); las de producción se generan nuevas. **También (2026-12-02)**: el token de R2 de `peditrack-photos-dev`
   (`PHOTOS_R2_*`) y la llave de las fotos (`PHOTO_AGE_IDENTITIES`): token nuevo y borrar el viejo; llave nueva al inicio,
   `go run ./cmd/photos rekey --apply` y retirar la vieja (`RESPALDOS.md`, «Rotar la llave de las fotos»).
-- **`LANZAMIENTO.md`**: una sola lista ordenada, con casillas, para el día del lanzamiento.
+- ~~**`LANZAMIENTO.md`**~~ — **hecho** el 2026-12-04 (`feature/098-lista-lanzamiento`): la lista ordenada con casillas, del DEV a producción, con las 8 decisiones abiertas al inicio y los documentos que quedaron desactualizados al final. Desde ahora lo que falta para lanzar se marca ahí.
 - **De la revisión de seguridad (bugfix/083), pendientes**: confirmar en Railway de producción `TRUSTED_PROXY_HOPS` según si el
   API pasa por Cloudflare (con un salto de más o de menos, `X-Forwarded-For` deja evadir el límite de peticiones),
   `CLERK_AUTHORIZED_PARTIES`, `MERCADOPAGO_WEBHOOK_SECRET` y que `SWAGGER_ENABLED` no esté en `true`; y decidir

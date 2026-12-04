@@ -17,6 +17,7 @@ Pediatric health-record app for parents in Mexico. Built with Spec-Kit (Spec-Dri
 | DEV environment guide (deployed: `https://dev.pedi-track.com` + `https://api-dev.pedi-track.com` — Railway backend + Postgres, Cloudflare Pages frontend, DNS at **Cloudflare** since 2026-10-11 —the domain is still registered and renewed at HostGator—, domain mail by Cloudflare Email Routing, branch `develop`) | `DEPLOY.md`; backend image: `backend/Dockerfile` + `backend/railway.json` |
 | Guide for the people who test the DEV environment (install on iPhone/Android, what to try, a message to send) | `PROBAR.md` |
 | Database backups: owner's activation steps, how to restore, keys (spec 069; **not active yet**) | `RESPALDOS.md` |
+| Launch checklist: every step from DEV to production, in order, with checkboxes (decisions, accounts and keys, Railway, backups and photos, app, site, Clerk, Mercado Pago, DNS, legal, launch day) | `LANZAMIENTO.md` |
 | Public marketing site (`pedi-track.com`: home, features, plans, privacy, FAQ, install, blog, legal; static HTML, spec 080) | `site/` — see `site/CLAUDE.md`; owner's launch steps in `DEPLOY.md`, «Sitio público y producción» |
 
 ## Current features
