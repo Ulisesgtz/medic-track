@@ -182,7 +182,7 @@ description: "Tareas de la spec 095: medicamento «en caso de» (por razón nece
 
 - [X] T027 [P] [US4] En `frontend/src/features/consultations/prescriptionText.ts` (+ `prescriptionText.test.ts`), hacer que `MedicationHint` gane `asNeeded?: boolean` e `indication?: string`.
   - Detectar en el bloque del medicamento, sin acentos ni mayúsculas y con límites de palabra: `en caso de`, `si hay`, `si presenta`, `por razon necesaria`, `prn` y `sos`.
-  - La indicación se copia desde esa frase hasta el fin de la línea, en el texto original, recortada a 200.
+  - La indicación se copia desde esa frase hasta el fin de la línea, en el texto original, recortada a 200. Excepción: si el médico escribió antes de la frase un intervalo («C/8 HRS SI HAY DOLOR»), la indicación empieza en ese intervalo y lo conserva como texto (ver el caso de prueba de abajo).
   - Con `asNeeded`, no proponer `frequencyHours` ni `durationDays`.
   - Casos de prueba: «MOTRIN SUSP. 5 ML EN CASO DE FIEBRE», «PARACETAMOL C/8 HRS SI HAY DOLOR» (la indicación conserva el intervalo que escribió el médico como texto, «C/8 HRS SI HAY DOLOR», hasta el fin de la línea y no más; no se propone frecuencia ni duración) y «SALBUTAMOL PRN». Agregar también un caso que no debe cambiar, como «AMOXICILINA C/8 HRS POR 7 DIAS» o «ROSAS» (que contiene «sos» sin límite de palabra).
 - [X] T028 [US4] En `frontend/src/features/consultations/ConsultationForm.tsx`, al rellenar con el OCR, poner `kind = 'as_needed'` e `indication` en los medicamentos propuestos así.
