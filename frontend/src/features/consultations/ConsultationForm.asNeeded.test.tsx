@@ -168,7 +168,7 @@ describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', ()
     expect(byId('medications.0.indication')).toBeNull()
   })
 
-  it('a second photo keeps «En caso de» on a row whose indication the parent edited, and takes back the rest', async () => {
+  it('a second photo keeps a row the parent edited whole, name included, and the new reading goes to the rows they did not touch', async () => {
     await recognizeAs(READING)
     const user = userEvent.setup()
     renderForm('phone')
@@ -179,10 +179,69 @@ describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', ()
     await recognizeAs('1. PARACETAMOL 500 MG cada 6 horas por 3 días')
     await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['otra'], 'otra.jpg', { type: 'image/jpeg' }))
 
-    await waitFor(() => expect(byId('medications.0.name')).toHaveValue('PARACETAMOL'), { timeout: 5000 })
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('PARACETAMOL'), { timeout: 5000 })
+    expect(byId('medications.0.name')).toHaveValue('MOTRIN SUSP.')
     expect(byId('medications.0.indication')).toHaveValue('EN CASO DE FIEBRE o dolor')
+    expect(byId('medications.1.frequencyHours')).toHaveValue('c/6 h')
     expect(screen.getAllByRole('button', { name: 'En caso de', pressed: true })).toHaveLength(1)
-    expect(byId('medications.0.frequencyHours')).toBeNull()
+  }, 15000)
+
+  it('a second photo keeps an edited «En caso de» row that the first reading added (not only the first row)', async () => {
+    await recognizeAs('1. AMOXICILINA 500 MG cada 8 horas por 7 días\n2. NIMESULIDA 100 MG EN CASO DE DOLOR')
+    const user = userEvent.setup()
+    renderForm('phone')
+    await user.upload(screen.getByLabelText('Foto de la receta'), photo())
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('NIMESULIDA'), { timeout: 5000 })
+    await user.type(byId('medications.1.indication'), ' o molestia')
+
+    await recognizeAs('1. PARACETAMOL 500 MG cada 6 horas por 3 días')
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['otra'], 'otra.jpg', { type: 'image/jpeg' }))
+
+    await waitFor(() => expect(byId('medications.0.name')).toHaveValue('PARACETAMOL'), { timeout: 5000 })
+    expect(byId('medications.1.name')).toHaveValue('NIMESULIDA')
+    expect(byId('medications.1.indication')).toHaveValue('EN CASO DE DOLOR o molestia')
+    expect(screen.getAllByRole('button', { name: 'En caso de', pressed: true })).toHaveLength(1)
+  }, 15000)
+
+  it('in an edit the reading never changes the kind of a medication that is already saved', async () => {
+    await recognizeAs('1. MOTRIN SUSP. 5 ML EN CASO DE FIEBRE\n2. AMOXICILINA 500 MG cada 8 horas por 7 días')
+    const user = userEvent.setup()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const values = {
+      doctorName: 'Dra. López',
+      consultDate: '2026-01-15',
+      notes: '',
+      symptomCodes: [],
+      recordOnly: false,
+      medications: [{ medicationId: 'm1', name: '', kind: 'scheduled' as const, indication: '', frequencyHours: '', durationDays: '', startTime: '' }],
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/nueva']}>
+          <Routes>
+            <Route
+              path="/nueva"
+              element={
+                <ConsultationForm
+                  childId="child-1"
+                  variant="phone"
+                  cancelTo="/hijo"
+                  onSuccess={vi.fn()}
+                  edit={{ consultationId: 'c1', values, version: 'v1', flags: {}, symptoms: [] }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, photo())
+
+    await waitFor(() => expect(byId('medications.1.name')).toHaveValue('AMOXICILINA'), { timeout: 5000 })
+    expect(byId('medications.0.indication')).toBeNull()
+    expect(byId('medications.0.frequencyHours')).not.toBeNull()
+    expect(byId('medications.1.indication')).toBeNull()
   }, 15000)
 
   it('a second photo takes back what the first one proposed, kind included', async () => {

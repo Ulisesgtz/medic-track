@@ -109,6 +109,12 @@ interface ConsultationFormProps {
 
 const MEDICATION_STAGGER_MS = 180
 
+/** The medication row a form path belongs to, or -1 for a field outside the medications. */
+function rowOf(path: string): number {
+  const match = /^medications\.(\d+)\./.exec(path)
+  return match ? Number(match[1]) : -1
+}
+
 // Mocks 04/14: every field of the "Leído de tu receta" group carries the bright
 // border ("proposed by the OCR, confirm it"); the notes box is a plain field.
 const ocrField = fieldProposed
@@ -155,6 +161,8 @@ export function ConsultationForm({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [ocrProgress, setOcrProgress] = useState<{ current: number; total: number } | null>(null)
   const [suggested, setSuggested] = useState<ReadonlySet<string>>(new Set())
+  // Medication rows the parent edited after a reading wrote into them: a later reading leaves them alone.
+  const protectedRows = useRef<Set<number>>(new Set())
   const desktop = variant === 'desktop'
   // Specs/051: an edit that moves doses waits for the parent to confirm it (FR-012); the save button gets the focus back.
   const [pendingSave, setPendingSave] = useState<{ values: ConsultationFormValues; photo: File | null } | null>(null)
@@ -291,6 +299,8 @@ export function ConsultationForm({
     // into `written` so a new photo takes it back, and the parent can switch it to «Con horario» afterwards.
     function proposeAsNeeded(index: number, indication: string | undefined) {
       const row = getValues(`medications.${index}`)
+      // A medication already saved on the server never changes kind (the server answers `kind_change`).
+      if (row.medicationId !== undefined) return
       if (row.kind !== 'scheduled' || row.frequencyHours || row.durationDays || row.startTime) return
       setValue(`medications.${index}.kind`, 'as_needed')
       written.set(`medications.${index}.kind`, 'as_needed')
@@ -305,25 +315,29 @@ export function ConsultationForm({
       const meds = extractMedications(suggestion as string)
       if (meds.length === 0) return
       const existingCount = getValues('medications').length
+      // Rows the parent edited after an earlier reading are theirs: the new reading skips them whole.
+      const open = Array.from({ length: existingCount }, (_, i) => i).filter((i) => !protectedRows.current.has(i))
       setOcrProgress({ current: 0, total: meds.length })
 
-      for (let index = 0; index < meds.length; index++) {
+      for (let medIndex = 0; medIndex < meds.length; medIndex++) {
         if (cancelled) return
         // Adds each medication with a short pause so a long prescription
         // reveals itself progressively instead of dumping every fieldset
         // at once (UI/UX guidance: visible incremental progress).
-        if (index >= existingCount) {
+        let index = open[medIndex]
+        if (index === undefined) {
+          index = existingCount + (medIndex - open.length)
           append(emptyMedication)
           appendedCount += 1
           await new Promise((resolve) => setTimeout(resolve, MEDICATION_STAGGER_MS))
           if (cancelled) return
         }
-        const med = meds[index]
+        const med = meds[medIndex]
         fill(`medications.${index}.name`, med.name)
         if (med.asNeeded) proposeAsNeeded(index, med.indication)
         fill(`medications.${index}.frequencyHours`, med.frequencyHours ? `c/${med.frequencyHours} h` : undefined)
         fill(`medications.${index}.durationDays`, med.durationDays ? `${med.durationDays} días` : undefined)
-        setOcrProgress({ current: index + 1, total: meds.length })
+        setOcrProgress({ current: medIndex + 1, total: meds.length })
       }
       if (!cancelled) setOcrProgress(null)
     }
@@ -332,19 +346,23 @@ export function ConsultationForm({
     return () => {
       cancelled = true
       setSuggested(new Set())
+      // A row where the parent changed anything this run wrote is theirs: kept whole (name, kind, indication...).
+      const edited = new Set<number>()
       for (const [path, value] of written) {
-        if (path.endsWith('.kind')) {
-          // The kind goes back to «Con horario» unless the parent edited the proposed indication: then they are using it.
-          const indicationPath = path.replace(/\.kind$/, '.indication') as Path<ConsultationFormValues>
-          const edited = written.has(indicationPath) && getValues(indicationPath) !== written.get(indicationPath)
-          if (getValues(path) === value && !edited) setValue(path, 'scheduled' as never)
-        } else if (getValues(path) === value) setValue(path, '' as never)
+        if (getValues(path) !== value && rowOf(path) >= 0) edited.add(rowOf(path))
       }
+      for (const [path, value] of written) {
+        if (edited.has(rowOf(path)) || getValues(path) !== value) continue
+        setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
+      }
+      let removed: number[] = []
       if (appendedCount > 0) {
-        const currentCount = getValues('medications').length
-        const start = currentCount - appendedCount
-        remove(Array.from({ length: appendedCount }, (_, i) => start + i))
+        const start = getValues('medications').length - appendedCount
+        removed = Array.from({ length: appendedCount }, (_, i) => start + i).filter((i) => !edited.has(i))
+        if (removed.length > 0) remove(removed)
       }
+      const shift = (k: number) => k - removed.filter((r) => r < k).length
+      protectedRows.current = new Set([...protectedRows.current, ...edited].map(shift))
     }
   }, [suggestion, getValues, setValue, append, remove])
 
@@ -354,6 +372,7 @@ export function ConsultationForm({
   // occupies the old index (including one the parent typed themselves).
   function removeMedication(index: number) {
     remove(index)
+    protectedRows.current = new Set([...protectedRows.current].filter((k) => k !== index).map((k) => (k > index ? k - 1 : k)))
     setSuggested((prev) => {
       const next = new Set<string>()
       for (const path of prev) {
