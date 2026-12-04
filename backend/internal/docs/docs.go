@@ -6535,7 +6535,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "No account yet, or already in a family",
+                        "description": "No account yet, already in a family, or owner_has_guests: the person's own family still has people or invitations",
                         "schema": {
                             "$ref": "#/definitions/FamilyErrorResponse"
                         }
@@ -11872,6 +11872,11 @@ const docTemplate = `{
                 "expiresAt": {
                     "type": "string",
                     "example": "2026-10-13T14:00:00Z"
+                },
+                "ownerHasGuests": {
+                    "description": "OwnerHasGuests: the session's own account owns a family with active people or pending invitations (so it can't accept).\nAlways false without an account or when the e-mail isn't the invited one: it never says anything about another account.",
+                    "type": "boolean",
+                    "example": false
                 },
                 "ownerName": {
                     "type": "string",

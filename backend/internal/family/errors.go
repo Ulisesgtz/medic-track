@@ -24,6 +24,9 @@ var (
 	ErrAccountRequired = errors.New("a PediTrack account is required")
 	// ErrAlreadyInFamily: the person already belongs to a family as an invited person (one at a time).
 	ErrAlreadyInFamily = errors.New("already in a family")
+	// ErrOwnerHasGuests: the person owns a family that still has active people or pending invitations, so they can't join
+	// another one until those are taken care of (specs/096).
+	ErrOwnerHasGuests = errors.New("the owner of a family has people in it")
 	// ErrMemberNotFound: no such active member in that family.
 	ErrMemberNotFound = errors.New("member not found")
 	// ErrCannotRemoveTutor: a Tutor can't be removed by anyone else, not even by the owner (custody, research R10).

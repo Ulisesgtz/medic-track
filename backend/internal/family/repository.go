@@ -164,6 +164,31 @@ func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...uuid.UUID) (map[uuid.UU
 	return plans, nil
 }
 
+// ownerHasGuestsSQL is the ONE definition of «this account's family has somebody in it»: an active person or a pending
+// invitation that hasn't expired (the same ones that hold a place, see placesTaken). $1 is the account.
+const ownerHasGuestsSQL = `
+	SELECT EXISTS (SELECT 1 FROM family_members WHERE family_account_id = $1 AND status = 'active')
+	    OR EXISTS (SELECT 1 FROM family_invitations WHERE family_account_id = $1 AND status = 'pending' AND expires_at >= now())`
+
+// rowQuerier is what the pool and a transaction share.
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func ownerHasGuests(ctx context.Context, q rowQuerier, accountID uuid.UUID) (bool, error) {
+	var has bool
+	if err := q.QueryRow(ctx, ownerHasGuestsSQL, accountID).Scan(&has); err != nil {
+		return false, fmt.Errorf("checking the family's people: %w", err)
+	}
+	return has, nil
+}
+
+// OwnerHasGuests tells whether the account's own family has active people or pending invitations. It locks nothing: it is
+// what the invitation's preview shows; Accept asks the same question under its locks.
+func (r *Repository) OwnerHasGuests(ctx context.Context, accountID uuid.UUID) (bool, error) {
+	return ownerHasGuests(ctx, r.pool, accountID)
+}
+
 // placesTaken counts the owner, the active people and the pending invitations that haven't expired (they hold a place),
 // leaving out one invitation (the one being resent or accepted).
 func placesTaken(ctx context.Context, tx pgx.Tx, familyID, exceptInvitation uuid.UUID) (int, error) {
@@ -234,6 +259,14 @@ func (r *Repository) CreateInvitation(ctx context.Context, familyID, invitedBy u
 	}
 	if plan != planPaid {
 		return nil, ErrPlanRequired
+	}
+	// The owner may have gone to another family since the request was read: with their row locked this decides, and an
+	// invitation can't be left hanging in a family they no longer own (specs/096 research R3).
+	var owned bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, familyID).Scan(&owned); err != nil {
+		return nil, fmt.Errorf("checking the owner's family: %w", err)
+	} else if owned {
+		return nil, ErrAlreadyInFamily
 	}
 
 	var already bool
@@ -469,6 +502,11 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 	}
 	if inAFamily {
 		return nil, ErrAlreadyInFamily
+	}
+	if has, err := ownerHasGuests(ctx, tx, accountID); err != nil {
+		return nil, err
+	} else if has {
+		return nil, ErrOwnerHasGuests
 	}
 
 	var memberID uuid.UUID

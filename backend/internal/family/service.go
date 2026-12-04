@@ -264,7 +264,25 @@ func (s *Service) Preview(ctx context.Context, clerkUserID, token string) (*Prev
 	if email, err := s.emails.VerifiedEmail(ctx, clerkUserID); err == nil {
 		p.EmailMatches = normalizeEmail(email) == p.Email
 	}
+	if p.EmailMatches {
+		p.OwnerHasGuests, err = s.ownerHasGuests(ctx, clerkUserID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return p, nil
+}
+
+// ownerHasGuests is the same question Accept asks, for the session's own account; a session with no account has no family.
+func (s *Service) ownerHasGuests(ctx context.Context, clerkUserID string) (bool, error) {
+	accountID, err := s.repo.AccountIDByClerk(ctx, clerkUserID)
+	if errors.Is(err, ErrAccountRequired) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return s.repo.OwnerHasGuests(ctx, accountID)
 }
 
 // Accept makes the session's person a member of the family of the invitation behind the token.

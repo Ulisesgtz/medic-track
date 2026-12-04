@@ -96,8 +96,10 @@ type Preview struct {
 	// Child role, only theirs): the invitation says whom the person is asked to look after.
 	ChildrenFirstNames []string
 	Email              string
-	ExpiresAt      time.Time
-	EmailMatches   bool
+	ExpiresAt          time.Time
+	EmailMatches       bool
+	// OwnerHasGuests is for the caller to fill, like EmailMatches (specs/096).
+	OwnerHasGuests bool
 }
 
 // View is the family context of a session (GET /family).
