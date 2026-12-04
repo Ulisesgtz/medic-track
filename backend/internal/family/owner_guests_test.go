@@ -260,3 +260,39 @@ func TestOwnerHasGuests_ADatabaseFailureIsAnErrorNotAnAnswer(t *testing.T) {
 	require.Error(t, err)
 	require.False(t, has)
 }
+
+func TestResend_AnOwnerWhoMovedToAnotherFamilyCannotResendTheOldInvitation(t *testing.T) {
+	e := newEnv(t)
+	other := e.newPerson(t, account.PlanPaid, true)
+	owner := e.newPerson(t, account.PlanPaid, true)
+	target := e.newPerson(t, account.PlanFree, true)
+	ctx := context.Background()
+	oldID, _ := e.invite(t, owner, target, "caregiver")
+	// The invitation expired, so it no longer counts as a guest and the owner may accept another family.
+	_, err := e.pool.Exec(ctx, `UPDATE family_invitations SET expires_at = now() - interval '1 day' WHERE id = $1`, oldID)
+	require.NoError(t, err)
+	_, payload := e.invite(t, other, owner, "tutor")
+	code, out := e.do(t, owner.clerkID, http.MethodPost, "/family/invitations/accept", payload)
+	require.Equal(t, http.StatusOK, code, out)
+
+	var before []byte
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT token_hash FROM family_invitations WHERE id = $1`, oldID).Scan(&before))
+	// The service decided the family before the move: the repository decides again under the lock.
+	_, err = e.repo.Resend(ctx, owner.accountID, uuid.MustParse(oldID), family.HashToken("nuevo"), family.EmailRequest{})
+
+	require.ErrorIs(t, err, family.ErrAlreadyInFamily)
+	var after []byte
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT token_hash FROM family_invitations WHERE id = $1`, oldID).Scan(&after))
+	require.Equal(t, before, after, "the row was not changed")
+}
+
+func TestResend_APaidOwnerWithoutAnotherFamilyStillResends(t *testing.T) {
+	e := newEnv(t)
+	owner := e.newPerson(t, account.PlanPaid, true)
+	target := e.newPerson(t, account.PlanFree, true)
+	id, _ := e.invite(t, owner, target, "caregiver")
+
+	code, out := e.do(t, owner.clerkID, http.MethodPost, "/family/invitations/"+id+"/resend", "")
+
+	require.Equal(t, http.StatusOK, code, out)
+}

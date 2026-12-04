@@ -261,13 +261,8 @@ func (r *Repository) CreateInvitation(ctx context.Context, familyID, invitedBy u
 	if plan != planPaid {
 		return nil, ErrPlanRequired
 	}
-	// The owner may have gone to another family since the request was read: with their row locked this decides, and an
-	// invitation can't be left hanging in a family they no longer own (specs/096 research R3).
-	var owned bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, familyID).Scan(&owned); err != nil {
-		return nil, fmt.Errorf("checking the owner's family: %w", err)
-	} else if owned {
-		return nil, ErrAlreadyInFamily
+	if err := ownerLeftForAnotherFamily(ctx, tx, familyID); err != nil {
+		return nil, err
 	}
 
 	var already bool
@@ -327,6 +322,19 @@ func (r *Repository) CreateInvitation(ctx context.Context, familyID, invitedBy u
 	return &inv, nil
 }
 
+// ownerLeftForAnotherFamily: the owner may have gone to another family since the request was read. With their row locked this
+// decides, and an invitation can't be created or resent in a family they no longer own (specs/096 research R3).
+func ownerLeftForAnotherFamily(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) error {
+	var member bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active')`, ownerID).Scan(&member); err != nil {
+		return fmt.Errorf("checking the owner's family: %w", err)
+	}
+	if member {
+		return ErrAlreadyInFamily
+	}
+	return nil
+}
+
 // Resend gives a pending invitation a new token (its hash) and a new date, and the old link stops working. A place has to
 // be free if it had expired. ErrInvitationNotFound if it isn't a pending invitation of that family.
 func (r *Repository) Resend(ctx context.Context, familyID, invitationID uuid.UUID, tokenHash []byte, mail EmailRequest) (*Invitation, error) {
@@ -342,6 +350,9 @@ func (r *Repository) Resend(ctx context.Context, familyID, invitationID uuid.UUI
 	}
 	if plan != planPaid {
 		return nil, ErrPlanRequired
+	}
+	if err := ownerLeftForAnotherFamily(ctx, tx, familyID); err != nil {
+		return nil, err
 	}
 	taken, err := placesTaken(ctx, tx, familyID, invitationID)
 	if err != nil {
