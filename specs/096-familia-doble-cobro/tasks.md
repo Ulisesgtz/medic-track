@@ -119,7 +119,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 ## Fase 5: Historia de Usuario 3 - Aceptar dos veces a la vez no da un error del servidor (Prioridad: P3)
 
-- [ ] T017 [US3] En `backend/internal/family/repository.go`, `Accept`: si el `INSERT` en `family_members` falla con un `*pgconn.PgError` de código `23505` sobre `uq_family_members_active_person`, devolver `ErrAlreadyInFamily`. Usar una función pequeña local a `family`, como `mapInsertError` de `internal/account`. Pruebas:
+- [X] T017 [US3] En `backend/internal/family/repository.go`, `Accept`: si el `INSERT` en `family_members` falla con un `*pgconn.PgError` de código `23505` sobre `uq_family_members_active_person`, devolver `ErrAlreadyInFamily`. Usar una función pequeña local a `family`, como `mapInsertError` de `internal/account`. Pruebas:
   - unitaria de la función con un `PgError` falso;
   - concurrencia en Postgres real (quickstart fila 10): dos aceptaciones simultáneas de la misma persona a familias distintas dan una con éxito y otra con `ErrAlreadyInFamily`. El handler responde 409 y no se escribe ninguna fila 500 en `error_logs`.
 

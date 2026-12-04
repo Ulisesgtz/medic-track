@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/mailer"
@@ -490,7 +491,7 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id
 	`, inv.familyID, accountID, inv.role, inv.childID, inv.invitedBy, inv.consentBy, inv.consentAt).Scan(&memberID); err != nil {
-		return nil, fmt.Errorf("adding the member: %w", err)
+		return nil, mapAcceptInsertError(err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE family_invitations SET status = 'accepted', responded_at = now(), member_id = $2 WHERE id = $1`, inv.id, memberID); err != nil {
 		return nil, fmt.Errorf("closing the invitation: %w", err)
@@ -503,6 +504,17 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 		return nil, fmt.Errorf("committing the acceptance: %w", err)
 	}
 	return member, nil
+}
+
+// mapAcceptInsertError turns the unique index of "one active family per person" into the domain answer. The ordered lock in
+// Accept makes the check before the insert enough in practice; this is the guard for any path that reaches the index first
+// (specs/096, T017), so two accepts at once are a 409 and never a 500.
+func mapAcceptInsertError(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "uq_family_members_active_person" {
+		return ErrAlreadyInFamily
+	}
+	return fmt.Errorf("adding the member: %w", err)
 }
 
 // replayAcceptance is the same person accepting again: their membership, if it is still theirs and active (idempotent).
