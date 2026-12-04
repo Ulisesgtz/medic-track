@@ -93,17 +93,17 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
 
 **Prueba independiente**: quickstart filas 1–6.
 
-- [ ] T013 [P] [US1] Crear `frontend/src/features/family/ownPlan.ts`, una función pura `ownPlanStanding(account, subscriptionState)`. Devuelve:
+- [X] T013 [P] [US1] Crear `frontend/src/features/family/ownPlan.ts`, una función pura `ownPlanStanding(account, subscriptionState)`. Devuelve:
   - `{ kind: 'renewing', nextRenewalAt, paidThrough }` si `subscription.status ∈ {active, grace}` y `renews === true`;
   - `{ kind: 'manual' }` si `account.plan === 'paid'` y no hay suscripción abierta, o la información de suscripción no está disponible;
   - `{ kind: 'none' }` en cualquier otro caso: sin plan, cancelada, pendiente o terminada.
   `ownPlan.test.ts` cubre todos los estados de la spec 045 (`pending`, `active`, `grace`, `canceled`, `ended`), `renews` falso, la suscripción nula y la cuenta `free`.
-- [ ] T014 [US1] En `InvitationPage.tsx`:
+- [X] T014 [US1] En `InvitationPage.tsx`:
   - con `emailMatches` y cuenta, leer la suscripción propia con la consulta que ya usa Planes (reutilizar el hook o `api` de `features/plans/`, sin duplicar la petición);
   - antes de «Aceptar», mostrar el aviso A (`renewing`, con la fecha formateada como en Planes) o A2 (`manual`). Nada con `none`.
   - Si la suscripción tarda o falla, no bloquear «Aceptar» y no mostrar aviso.
   Pruebas: los tres casos y el error.
-- [ ] T015 [US1] En `InvitationPage.tsx`, después de que `accept` responde bien:
+- [X] T015 [US1] En `InvitationPage.tsx`, después de que `accept` responde bien:
   - con `renewing`, **no navegar**: mostrar el paso C en la misma tarjeta, con «Cancelar mi renovación» (sólido) y «Ahora no» (secundario, foco inicial);
   - «Cancelar mi renovación» abre el `ConfirmDialog` de Planes con `cancelDialog(paidThrough)`, y al confirmar usa `useCancelSubscription`;
   - con éxito, el texto «Listo…» y «Continuar»;
@@ -111,7 +111,7 @@ description: "Tareas de la spec 096: aceptar una invitación a una familia sin d
   - «Continuar» y «Ahora no» navegan a donde se navega hoy (`/familia/como-seguir` o `/home`, con la misma regla);
   - con `manual` o `none`, se navega directo, como hoy.
   Pruebas: cancelar con éxito, cancelar con error y reintento, «Ahora no», y navegación directa sin renovación. También que **nunca** se llama a cancelar sin confirmar.
-- [ ] T016 [US1] Revisar que el contenido nuevo sale en los dos diseños (la `Card` existente con `useIsDesktop`, research R6): una prueba a cada ancho o con `useIsDesktop` simulado, y sin clases `lg:` que mezclen diseños.
+- [X] T016 [US1] Revisar que el contenido nuevo sale en los dos diseños (la `Card` existente con `useIsDesktop`, research R6): una prueba a cada ancho o con `useIsDesktop` simulado, y sin clases `lg:` que mezclen diseños.
 
 **Punto de control**: US1 completa (quickstart 1–6).
 

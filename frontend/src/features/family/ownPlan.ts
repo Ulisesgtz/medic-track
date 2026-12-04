@@ -1,3 +1,5 @@
+import { renewingAfter } from './acceptText'
+import { dayOf } from '../plans/subscriptionText'
 import type { SubscriptionState } from '../plans/types'
 
 /**
@@ -14,3 +16,14 @@ export function ownPlanStanding(account: { plan: string }, state: SubscriptionSt
   }
   return !sub && account.plan === 'paid' ? { kind: 'manual' } : { kind: 'none' }
 }
+
+export type Renewing = Extract<OwnPlanStanding, { kind: 'renewing' }>
+
+/** The next charge as the person's own calendar day, formatted as Planes does («12 mar 2027»). */
+export const renewalDay = (renewing: Renewing): string => dayOf(renewing.nextRenewalAt ?? renewing.paidThrough)
+
+/** Until when what was paid lasts, formatted as Planes does. */
+export const paidThroughDay = (renewing: Renewing): string => dayOf(renewing.paidThrough ?? renewing.nextRenewalAt)
+
+/** The title of the card of step C («Ya eres parte de la familia de Ana.»). */
+export const renewalStepTitle = (ownerName: string, renewing: Renewing): string => renewingAfter(ownerName, renewalDay(renewing)).title

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Logo } from '../../shared/ui/Logo'
 import { FormField } from '../../shared/ui/FormField'
 import { fieldBorder, fieldModal } from '../../shared/ui/formStyles'
@@ -17,8 +17,12 @@ import { clearPendingInvitation, readPendingInvitation, savePendingInvitation, t
 import { GO_TO_FAMILY, OWNER_HAS_GUESTS } from './acceptText'
 import { formatInstant, namesText, ROLE_CAN, ROLE_CANNOT } from './roles'
 import { RoleChip } from './RoleChip'
+import { OwnPlanNotice } from './OwnPlanNotice'
+import { RenewalStep } from './RenewalStep'
+import { useOwnPlan } from './useOwnPlan'
+import { renewalStepTitle, type OwnPlanStanding, type Renewing } from './ownPlan'
 import type { Account } from '../home/types'
-import type { InvitationPreview } from './types'
+import type { InvitationPreview, Membership } from './types'
 
 const solid =
   'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70'
@@ -159,7 +163,7 @@ function WithSession({ token }: { token: string }) {
       </Card>
     )
   }
-  return <Offer token={token} offer={preview.data} sessionEmail={account.data.email} />
+  return <Offer token={token} offer={preview.data} account={account.data} />
 }
 
 /** A person invited who has no PediTrack account yet: the minimum — their name — and an account with no children. */
@@ -244,24 +248,33 @@ function messageOf(error: unknown): string {
   }
 }
 
-/** What the invitation offers, and the two answers. */
-function Offer({ token, offer, sessionEmail }: { token: string; offer: InvitationPreview; sessionEmail: string }) {
+/** Where the invitation goes once it is answered: the choice about own children (specs/074) or the home. */
+function destinationAfterAccept(queryClient: QueryClient, role: InvitationPreview['role']): string {
+  const fresh = queryClient.getQueryData<Account>(['accounts', 'me'])
+  const hasOwnChildren = fresh ? fresh.children.some((c) => (c.accountId ?? fresh.id) === fresh.id) : false
+  return hasOwnChildren && (role === 'tutor' || role === 'caregiver') ? '/familia/como-seguir' : '/home'
+}
+
+/**
+ * The two answers. Accepting with an own plan that renews keeps the person on the card (`renewal`, the step C of specs/096)
+ * instead of navigating; every other accept goes where it always went.
+ */
+function useAnswers(token: string, offer: InvitationPreview) {
   const { getToken } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const logout = useLogout()
   const [answerError, setAnswerError] = useState<string | null>(null)
-  // Specs/074: a Tutor or Caregiver who already had children of their own is asked what to do with them before the home.
+  const [renewal, setRenewal] = useState<{ renewing: Renewing; to: string } | null>(null)
 
-  const accept = useMutation({
+  const accept = useMutation<Membership, Error, OwnPlanStanding>({
     mutationFn: async () => acceptInvitation(token, await getToken()),
-    onSuccess: async () => {
+    onSuccess: async (_member, standing) => {
       clearPendingInvitation()
       await queryClient.invalidateQueries({ queryKey: ['accounts', 'me'] })
       await queryClient.invalidateQueries({ queryKey: ['family'] })
-      const fresh = queryClient.getQueryData<Account>(['accounts', 'me'])
-      const hasOwnChildren = fresh ? fresh.children.some((c) => (c.accountId ?? fresh.id) === fresh.id) : false
-      navigate(hasOwnChildren && (offer.role === 'tutor' || offer.role === 'caregiver') ? '/familia/como-seguir' : '/home', { replace: true })
+      const to = destinationAfterAccept(queryClient, offer.role)
+      if (standing.kind === 'renewing') setRenewal({ renewing: standing, to })
+      else navigate(to, { replace: true })
     },
     onError: (e) => setAnswerError(messageOf(e)),
   })
@@ -273,32 +286,35 @@ function Offer({ token, offer, sessionEmail }: { token: string; offer: Invitatio
     },
     onError: (e) => setAnswerError(messageOf(e)),
   })
+  const finish = () => navigate(renewal?.to ?? '/home', { replace: true })
+  return { accept, decline, answerError, setAnswerError, renewal, finish }
+}
 
-  if (!offer.emailMatches) {
-    return (
-      <Card overline="Invitación" title="Esta invitación es para otro correo">
-        <p className="text-base leading-relaxed text-body">
-          Entraste como <strong className="text-ink [overflow-wrap:anywhere]">{sessionEmail}</strong>. La invitación es para:
-        </p>
-        <p className="rounded-[14px] bg-hint px-4 py-3.5 text-[15px] font-bold text-ink [overflow-wrap:anywhere]">{offer.email}</p>
-        <p className="text-base leading-relaxed text-body">Cierra sesión y vuelve a abrir la liga con ese correo.</p>
-        <button type="button" onClick={() => void logout()} className={solid}>
-          Cerrar sesión
-        </button>
-      </Card>
-    )
-  }
+function WrongEmail({ offer, sessionEmail }: { offer: InvitationPreview; sessionEmail: string }) {
+  const logout = useLogout()
+  return (
+    <Card overline="Invitación" title="Esta invitación es para otro correo">
+      <p className="text-base leading-relaxed text-body">
+        Entraste como <strong className="text-ink [overflow-wrap:anywhere]">{sessionEmail}</strong>. La invitación es para:
+      </p>
+      <p className="rounded-[14px] bg-hint px-4 py-3.5 text-[15px] font-bold text-ink [overflow-wrap:anywhere]">{offer.email}</p>
+      <p className="text-base leading-relaxed text-body">Cierra sesión y vuelve a abrir la liga con ese correo.</p>
+      <button type="button" onClick={() => void logout()} className={solid}>
+        Cerrar sesión
+      </button>
+    </Card>
+  )
+}
 
-  const busy = accept.isPending || decline.isPending
-  // Told by the preview, or by the server when another tab changed the family after the preview (specs/096).
-  const blockedByGuests = offer.ownerHasGuests || (accept.error instanceof FamilyApiError && accept.error.kind === 'owner_has_guests')
-  // A backend that predates the mock doesn't send the names (both versions are deployed for a while).
+/** Who invites, the role, the medical-data warning and the invited e-mail. */
+function OfferSummary({ offer }: { offer: InvitationPreview }) {
+  // A backend that predates the mock does not send the names (both versions are deployed for a while).
   const childNames = offer.childrenFirstNames ?? []
   const names = namesText(childNames, 'los hijos de ' + offer.ownerName)
   const count = childNames.length
   const cannot = ROLE_CANNOT[offer.role]
   return (
-    <Card overline="Invitación" title={`${offer.ownerName} te invita a su familia`}>
+    <>
       <p className="-mt-1.5 text-base leading-relaxed text-body">Para ayudar a cuidar a {names}.</p>
       <div className="flex flex-col gap-2.5">
         <span className="self-start">
@@ -333,39 +349,77 @@ function Offer({ token, offer, sessionEmail }: { token: string; offer: Invitatio
           <span className="text-[15px] font-semibold text-ink">{formatInstant(offer.expiresAt)}</span>
         </div>
       </div>
+    </>
+  )
+}
+
+interface AnswerButtonsProps {
+  canAccept: boolean
+  busy: boolean
+  accepting: boolean
+  onAccept: () => void
+  onDecline: () => void
+}
+
+/** «Aceptar» (not while the person owns a family with guests) and «Rechazar». */
+function AnswerButtons({ canAccept, busy, accepting, onAccept, onDecline }: AnswerButtonsProps) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      {canAccept && (
+        <button type="button" disabled={busy} onClick={onAccept} className={`${solid} flex-[1_1_160px]`}>
+          {accepting ? 'Aceptando…' : 'Aceptar'}
+        </button>
+      )}
+      <button type="button" disabled={busy} onClick={onDecline} className={`${outline} flex-[1_1_160px]`}>
+        Rechazar
+      </button>
+    </div>
+  )
+}
+
+/** What the invitation offers, and the two answers. */
+function Offer({ token, offer, account }: { token: string; offer: InvitationPreview; account: Account }) {
+  const answers = useAnswers(token, offer)
+  const { accept, decline, answerError, setAnswerError, renewal } = answers
+  const standing = useOwnPlan(account, offer.emailMatches)
+
+  if (!offer.emailMatches) return <WrongEmail offer={offer} sessionEmail={account.email} />
+  if (renewal) {
+    return (
+      <Card overline="Invitación" title={renewalStepTitle(offer.ownerName, renewal.renewing)}>
+        <RenewalStep accountId={account.id} ownerName={offer.ownerName} renewing={renewal.renewing} onDone={answers.finish} />
+      </Card>
+    )
+  }
+
+  // Told by the preview, or by the server when another tab changed the family after the preview (specs/096).
+  const blockedByGuests = offer.ownerHasGuests || (accept.error instanceof FamilyApiError && accept.error.kind === 'owner_has_guests')
+  return (
+    <Card overline="Invitación" title={`${offer.ownerName} te invita a su familia`}>
+      <OfferSummary offer={offer} />
       {blockedByGuests ? (
         <Notice tone="info" action={{ label: GO_TO_FAMILY, to: '/familia' }}>
           <strong className="text-ink">{OWNER_HAS_GUESTS.title}</strong> {OWNER_HAS_GUESTS.body}
         </Notice>
       ) : (
-        answerError && <Notice tone="error">{answerError}</Notice>
+        <>
+          <OwnPlanNotice standing={standing} ownerName={offer.ownerName} />
+          {answerError && <Notice tone="error">{answerError}</Notice>}
+        </>
       )}
-      <div className="flex flex-wrap gap-3">
-        {!blockedByGuests && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setAnswerError(null)
-              accept.mutate()
-            }}
-            className={`${solid} flex-[1_1_160px]`}
-          >
-            {accept.isPending ? 'Aceptando…' : 'Aceptar'}
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setAnswerError(null)
-            decline.mutate()
-          }}
-          className={`${outline} flex-[1_1_160px]`}
-        >
-          Rechazar
-        </button>
-      </div>
+      <AnswerButtons
+        canAccept={!blockedByGuests}
+        busy={accept.isPending || decline.isPending}
+        accepting={accept.isPending}
+        onAccept={() => {
+          setAnswerError(null)
+          accept.mutate(standing)
+        }}
+        onDecline={() => {
+          setAnswerError(null)
+          decline.mutate()
+        }}
+      />
     </Card>
   )
 }

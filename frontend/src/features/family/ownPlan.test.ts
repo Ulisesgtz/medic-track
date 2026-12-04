@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownPlanStanding } from './ownPlan'
+import { ownPlanStanding, paidThroughDay, renewalDay } from './ownPlan'
 import type { SubscriptionInfo, SubscriptionState, SubscriptionStatus } from '../plans/types'
 
 const info = (status: SubscriptionStatus, renews: boolean): SubscriptionInfo => ({
@@ -51,5 +51,17 @@ describe('ownPlanStanding', () => {
     expect(ownPlanStanding(paid, undefined)).toEqual({ kind: 'manual' })
     expect(ownPlanStanding(free, undefined)).toEqual({ kind: 'none' })
     expect(ownPlanStanding(paid, {} as SubscriptionState)).toEqual({ kind: 'manual' })
+  })
+})
+
+describe('renewalDay and paidThroughDay', () => {
+  const renewing = { kind: 'renewing' as const, nextRenewalAt: '2027-03-12T12:00:00Z', paidThrough: '2027-04-01T12:00:00Z' }
+  it('format the instants like Planes does', () => {
+    expect(renewalDay(renewing)).toBe('12 mar 2027')
+    expect(paidThroughDay(renewing)).toBe('01 abr 2027')
+  })
+  it('fall back on the other instant when one is missing', () => {
+    expect(renewalDay({ ...renewing, nextRenewalAt: null })).toBe('01 abr 2027')
+    expect(paidThroughDay({ ...renewing, paidThrough: null })).toBe('12 mar 2027')
   })
 })
