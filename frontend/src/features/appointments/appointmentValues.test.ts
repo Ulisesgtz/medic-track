@@ -68,4 +68,15 @@ describe('doctor, place and link (specs/044)', () => {
     expect(own).toMatchObject({ doctor: 'Dra. Pérez', location: 'Clínica', locationUrl: 'https://x.com/y' })
     expect(valuesOfAppointment(appointment({ doctorName: 'Dra. López' })).doctor).toBe('')
   })
+
+  it('the directory doctor: undefined when the form does not ask (the saved link stays), null removes it, an id sets it (specs/099)', () => {
+    expect(toAppointmentInput({ ...typed }).doctorId).toBeUndefined()
+    expect(JSON.stringify(toAppointmentInput({ ...typed }))).not.toContain('doctorId')
+    expect(toAppointmentInput({ ...typed, doctorId: null }).doctorId).toBeNull()
+    expect(toAppointmentInput({ ...typed, doctorId: 'd1' }).doctorId).toBe('d1')
+    const own = valuesOfAppointment(appointment({ consultationId: null, doctor: { id: 'd1', specialty: null, phone: null } }))
+    expect(own.doctorId).toBe('d1')
+    expect(valuesOfAppointment(appointment({ consultationId: null })).doctorId).toBeNull()
+    expect(valuesOfAppointment(appointment({ doctor: { id: 'd1', specialty: null, phone: null } })).doctorId).toBeUndefined()
+  })
 })

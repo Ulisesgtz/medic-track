@@ -28,7 +28,7 @@ describe('versionOf', () => {
 describe('valuesOfDetail and flagsOf', () => {
   it('the saved consultation as the form values, with each medication id', () => {
     expect(valuesOfDetail(detail())).toEqual({
-      doctorName: 'Dra. López', consultDate: '2026-10-18', notes: 'Fiebre', symptomCodes: ['fever'], recordOnly: false,
+      doctorName: 'Dra. López', doctorId: null, consultDate: '2026-10-18', notes: 'Fiebre', symptomCodes: ['fever'], recordOnly: false,
       medications: [{ medicationId: 'm1', name: 'Amoxicilina', kind: 'scheduled', indication: '', frequencyHours: '8', durationDays: '7', startTime: '08:00' }],
     })
     expect(valuesOfDetail(detail({ recordOnly: true, medications: [med({ startTime: null })] })).medications[0].startTime).toBe('')

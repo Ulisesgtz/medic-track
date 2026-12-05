@@ -20,6 +20,7 @@ import {
 import type { AppointmentErrors, AppointmentValues } from './appointmentValues'
 import type { NoticeInput } from './types'
 import { selectedFill } from '../../shared/ui/selection'
+import { DoctorField } from '../doctors/DoctorField'
 
 interface AppointmentFieldsProps {
   value: AppointmentValues
@@ -153,16 +154,16 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
           <label htmlFor="appointment-doctor" className={labelClass}>
             ¿Con quién es la cita?
           </label>
-          <input
+          <DoctorField
             id="appointment-doctor"
-            type="text"
-            value={value.doctor}
-            onChange={(e) => set({ doctor: e.target.value })}
-            aria-invalid={errors.doctor ? true : undefined}
-            aria-describedby={errors.doctor ? 'appointment-doctor-error' : undefined}
-            autoComplete="off"
+            name={value.doctor}
+            doctorId={value.doctorId ?? null}
+            onChange={(doctor, doctorId) => set({ doctor, doctorId })}
+            invalid={!!errors.doctor}
+            describedBy={errors.doctor ? 'appointment-doctor-error' : undefined}
             maxLength={200}
-            className={`${fieldRoutine} ${fieldBorder(!!errors.doctor)}`}
+            inputClassName={`${fieldRoutine} ${fieldBorder(!!errors.doctor)}`}
+            where="esta cita"
           />
           {errors.doctor && (
             <span id="appointment-doctor-error" className={errorClass}>

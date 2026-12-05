@@ -55,6 +55,14 @@ export const DOCTORS = {
   limitReached: 'Tu familia ya guarda 200 doctores, el máximo. Quita uno para agregar otro.',
   leaveTitle: '¿Salir sin guardar?',
   leaveBody: 'Lo que escribiste en este doctor no se guardará.',
+  // The «Doctor» field of a consultation and of an appointment (mock D).
+  fieldListLabel: 'Doctores de tu directorio',
+  saveToDirectory: 'Guardar en el directorio',
+  saveToDirectoryBody: 'Lo verá toda la familia. Lo demás lo puedes completar después en Doctores.',
+  notNow: 'Ahora no',
+  change: 'Cambiar',
+  close: 'Cerrar',
+  chosenDoctor: 'Doctor elegido',
   // Offline (spec 067).
   addNeedsConnection: 'Agregar necesita conexión.',
   saveNeedsConnection: 'Guardar necesita conexión.',
@@ -80,3 +88,9 @@ export const searchInMaps = (query: string) => `Buscar «${query}» en Google Ma
 
 /** The line under a name: «Pediatra · Hospital Ángeles», or only what there is. */
 export const specialtyPlace = (specialty: string | null, place: string | null) => [specialty, place].filter((part) => !!part).join(' · ')
+
+/** «Dr. Ernesto Vela» no está en tu directorio. Se guardará escrito así en esta consulta. (`where`: «esta consulta» / «esta cita»). */
+export const notInDirectory = (name: string, where: string) => `«${name}» no está en tu directorio. Se guardará escrito así en ${where}.`
+
+/** The accessible name of «Cambiar» in the chosen doctor's pill. */
+export const changeDoctor = (name: string) => `Cambiar doctor, ahora ${name}`

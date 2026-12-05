@@ -12,6 +12,8 @@ export interface AppointmentValues {
   note: string
   /** The appointment's own doctor (asked only when it has no consultation). */
   doctor: string
+  /** The directory doctor chosen (specs/099): undefined when the form doesn't ask for the doctor (the saved link stays). */
+  doctorId?: string | null
   location: string
   /** An optional https link to the place (a Google Maps link). */
   locationUrl: string
@@ -37,6 +39,7 @@ export function valuesOfAppointment(a: Appointment): AppointmentValues {
     note: a.note,
     // The consultation's doctor is not the appointment's own: it is only kept when there is no consultation.
     doctor: a.consultationId === null ? a.doctorName : '',
+    doctorId: a.consultationId === null ? (a.doctor?.id ?? null) : undefined,
     location: a.location,
     locationUrl: a.locationUrl,
     notices: a.notices.map(toNoticeInput),
@@ -67,6 +70,7 @@ export function toAppointmentInput(v: AppointmentValues): AppointmentInput {
     utcOffsetMinutes: -start.getTimezoneOffset(),
     note: v.note.trim(),
     doctor: v.doctor.trim(),
+    doctorId: v.doctorId,
     location: v.location.trim(),
     locationUrl: v.locationUrl.trim(),
     notices: v.notices.map(toNoticeInput),

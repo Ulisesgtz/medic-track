@@ -46,6 +46,13 @@ export interface CreatedDoctor extends Doctor {
   linked: { consultations: number; appointments: number }
 }
 
+/** The directory doctor a consultation or an appointment shows beside the name written (specs/099): only while the link is valid. */
+export interface DoctorRef {
+  id: string
+  specialty: string | null
+  phone: string | null
+}
+
 /** The doctor's detail: only what the person looking can open (R3). */
 export interface DoctorDetail {
   doctor: Doctor
