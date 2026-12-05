@@ -127,34 +127,66 @@ export function subjectOfKey(queryKey: readonly unknown[]): string | null {
       return typeof a === 'string' ? a : null
     case 'appointments':
       return a === 'child' && typeof b === 'string' ? b : null
+    // The family's directory of doctors (spec 099): it is the owner's, so the list and the names are `[root, ownerId]` and a
+    // detail is `['doctor', doctorId, ownerId]`.
+    case 'doctors':
+    case 'doctor-names':
+      return typeof a === 'string' ? `directory:${a}` : null
+    case 'doctor':
+      return typeof b === 'string' ? `directory:${b}` : null
     default:
       return null
   }
 }
 
-/** Forget the answers of children and people the session no longer sees (`accounts/me` changed, FR-014). */
-export async function pruneSubjects(queryClient: QueryClient, allowed: ReadonlySet<string>): Promise<void> {
+/** Forget, in memory and on the phone, every kept answer whose subject `shouldForget` says goes. */
+async function forgetSubjects(queryClient: QueryClient, shouldForget: (subject: string) => boolean): Promise<void> {
+  const goes = (queryKey: readonly unknown[]) => {
+    const subject = subjectOfKey(queryKey)
+    return subject !== null && shouldForget(subject)
+  }
   const gone = queryClient
     .getQueryCache()
     .getAll()
-    .filter((q) => {
-      const subject = subjectOfKey(q.queryKey)
-      return subject !== null && !allowed.has(subject)
-    })
+    .filter((q) => goes(q.queryKey))
   for (const query of gone) await forgetQuery(queryClient, query.queryKey)
   if (!isInstalledPhone()) return
   for (const entry of await readAll()) {
-    const subject = subjectOfKey(entry.queryKey)
-    if (subject !== null && !allowed.has(subject)) await remove(entry.queryHash)
+    if (goes(entry.queryKey)) await remove(entry.queryHash)
   }
 }
 
-/** The subjects an account sees: its children, itself and the people who share with it. */
-export function allowedSubjects(account: { id: string; children: { id: string }[]; sharedProfiles?: { accountId: string }[] }): Set<string> {
+/** Forget the answers of children, people and directories the session no longer sees (`accounts/me` changed, FR-014). */
+export async function pruneSubjects(queryClient: QueryClient, allowed: ReadonlySet<string>): Promise<void> {
+  await forgetSubjects(queryClient, (subject) => !allowed.has(subject))
+}
+
+/** Forget every copy of a family's directory of doctors, memory and phone (the person left the family; spec 099). */
+export async function forgetDirectories(queryClient: QueryClient): Promise<void> {
+  await forgetSubjects(queryClient, (subject) => subject.startsWith('directory:'))
+}
+
+type SeenAccount = {
+  id: string
+  children: { id: string }[]
+  sharedProfiles?: { accountId: string }[]
+  family?: { role: string; ownerAccountId: string }
+}
+
+/** The directory of doctors an account uses: its own, or its family owner's (a Child-role member sees none). */
+function directoryOf(account: SeenAccount): string | null {
+  if (!account.family) return `directory:${account.id}`
+  return account.family.role === 'child' ? null : `directory:${account.family.ownerAccountId}`
+}
+
+/** The subjects an account sees: its children, itself, the people who share with it and the directory of doctors it uses. */
+export function allowedSubjects(account: SeenAccount): Set<string> {
+  const directory = directoryOf(account)
   return new Set([
     ...account.children.map((c) => c.id),
     `person:${account.id}`,
     ...(account.sharedProfiles ?? []).map((p) => `person:${p.accountId}`),
+    ...(directory ? [directory] : []),
   ])
 }
 

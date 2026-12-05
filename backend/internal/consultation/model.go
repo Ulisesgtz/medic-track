@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
@@ -19,8 +20,12 @@ type Consultation struct {
 	// ChildID is the child the consultation is of; uuid.Nil for a person's own consultation (specs/058).
 	ChildID uuid.UUID
 	// AccountID is the account it belongs to: the child's, or the person whose own consultation it is (specs/058).
-	AccountID   uuid.UUID
-	DoctorName  string
+	AccountID  uuid.UUID
+	DoctorName string
+	// DoctorID is the directory doctor asked for when creating; when read it is the valid link (specs/099). Doctor is what the
+	// responses show of it. The name written (DoctorName) is always kept.
+	DoctorID    *uuid.UUID
+	Doctor      *doctors.Ref
 	ConsultDate time.Time
 	Photo       []byte
 	// PhotoRef is where the photo lives when it is in the bucket (specs/084): set when creating (Photo keeps the bytes for the

@@ -389,6 +389,11 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 			*m.into = int(tag.RowsAffected())
 		}
 	}
+	// Specs/099: a doctor lives in one family's directory. Whatever moved to the family keeps its link only to a doctor of
+	// that family; the written name (doctor_name) stays, so nothing is lost, only the link to the other directory.
+	if err := unlinkForeignDoctors(ctx, tx, dst.ID, familyID); err != nil {
+		return nil, err
+	}
 	// medication_extensions.account_id is the account that owns the consultation, and it has no child column: it follows the
 	// consultations to the family (otherwise purging the source account would fail on it or delete the family's extension).
 	if _, err := tx.Exec(ctx, `
@@ -499,4 +504,17 @@ func (r *Repository) AccountByClerkUser(ctx context.Context, clerkUserID string)
 func (r *Repository) RequireFamily(ctx context.Context, actor uuid.UUID) error {
 	_, _, err := membership(ctx, r.pool, actor)
 	return err
+}
+
+// unlinkForeignDoctors leaves doctor_id NULL on the consultations and appointments of the child that point to a doctor
+// that is not in the directory of the family account the records now belong to.
+func unlinkForeignDoctors(ctx context.Context, tx pgx.Tx, childID, familyID uuid.UUID) error {
+	for _, table := range []string{"consultations", "consultation_appointments"} {
+		if _, err := tx.Exec(ctx, `UPDATE `+table+` t SET doctor_id = NULL
+			WHERE t.child_id = $1 AND t.doctor_id IS NOT NULL
+			  AND NOT EXISTS (SELECT 1 FROM family_doctors d WHERE d.id = t.doctor_id AND d.account_id = $2)`, childID, familyID); err != nil {
+			return fmt.Errorf("unlinking the doctors of %s: %w", table, err)
+		}
+	}
+	return nil
 }

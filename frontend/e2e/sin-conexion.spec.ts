@@ -119,6 +119,35 @@ test.describe('Sin conexión — app instalada en el teléfono (390 px)', () => 
     await expect(page.getByRole('heading', { name: 'Mateo' })).toBeVisible()
   })
 
+  test('los doctores guardados se ven sin señal y agregar pide conexión (spec 099)', async ({ page, context }) => {
+    await asInstalledApp(context)
+    const { accountId, token } = await seedChild(page, { withConsultation: false })
+    await apiPost(page.context().request, token, `/accounts/${accountId}/doctors`, {
+      name: 'Dra. Laura Méndez', specialty: 'Pediatra', phones: [{ number: '33 1234 5678', label: 'Consultorio' }], place: 'Hospital Ángeles', address: '', mapsUrl: '', note: '',
+    })
+    await page.goto('/doctores')
+    await serviceWorkerReady(page)
+    await expect(page.getByText('Dra. Laura Méndez')).toBeVisible()
+    await page.getByText('Dra. Laura Méndez').click()
+    await expect(page.getByRole('heading', { name: 'Dra. Laura Méndez', level: 1 })).toBeVisible()
+    await expect.poll(async () => (await keptKeys(page)).some((k) => k.includes('"doctor"'))).toBe(true)
+    await expect.poll(async () => (await keptKeys(page)).some((k) => k.includes('"doctors"'))).toBe(true)
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.locator('[data-offline-banner]')).toHaveText(/^Sin conexión · datos de/)
+    await expect(page.getByRole('heading', { name: 'Dra. Laura Méndez', level: 1 })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Llamar/ }).first()).toHaveAttribute('href', /^tel:/)
+
+    // The list from the copy, and adding one needs the network.
+    await page.goto('/doctores')
+    await expect(page.getByText('Dra. Laura Méndez')).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: '+ Agregar doctor' }).click()
+    await page.getByLabel(/Nombre del doctor/).fill('Dr. Nuevo')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByText('Agregar necesita conexión.')).toBeVisible()
+  })
+
   test('una cuenta que no confirmó «Antes de empezar» ve su inicio guardado sin la ventana, que vuelve con la red', async ({ page, context }) => {
     await asInstalledApp(context)
     await seedAccount(page, [{ firstName: 'Mateo', lastName: 'Morales', birthDate: '2021-03-14' }], { acknowledgeDisclaimer: false })

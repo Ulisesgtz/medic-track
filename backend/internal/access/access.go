@@ -140,8 +140,7 @@ func OwnLevelSQL(person string) string {
 // ownLevelCase over its account.
 func onConsultationQuery(actorWhere string) string {
 	return `
-		SELECT a.id, CASE WHEN k.child_id IS NULL THEN ` + ownLevelCase("k.account_id") + `
-		                  ELSE ` + levelCase("m.child_id = ch.id") + ` END
+		SELECT a.id, ` + ConsultationLevelSQL() + `
 		FROM accounts a
 		JOIN consultations k ON k.id = $2
 		LEFT JOIN children ch ON ch.id = k.child_id
@@ -149,6 +148,15 @@ func onConsultationQuery(actorWhere string) string {
 		LEFT JOIN family_members m
 		       ON m.account_id = a.id AND m.family_account_id = owner.id AND m.status = 'active'
 		WHERE ` + actorWhere
+}
+
+// ConsultationLevelSQL is the level an actor has over a consultation as an SQL expression (2, 1 or 0) over the aliases the
+// access queries use: `a` the actor account, `k` the consultation, `ch` its child (LEFT JOIN), `owner` the account that owns
+// it and `m` the actor's active membership in the owner's family (LEFT JOIN). The directory of doctors (specs/099) filters
+// with the very same rule, so it never lists a consultation the person could not open.
+func ConsultationLevelSQL() string {
+	return `CASE WHEN k.child_id IS NULL THEN ` + ownLevelCase("k.account_id") + `
+		                  ELSE ` + levelCase("m.child_id = ch.id") + ` END`
 }
 
 // onPersonQuery: access over a person's profile (specs/058: their own consultations, overview, history and appointments).
@@ -266,8 +274,7 @@ func (r *Repository) OnRoutine(ctx context.Context, clerkUserID string, routineI
 // onAppointmentQuery: access over a consultation's appointment (specs/033, part 2), resolved through its child.
 func onAppointmentQuery(actorWhere string) string {
 	return `
-		SELECT a.id, CASE WHEN ap.child_id IS NULL THEN ` + ownLevelCase("ap.account_id") + `
-		                  ELSE ` + levelCase("m.child_id = ch.id") + ` END
+		SELECT a.id, ` + AppointmentLevelSQL() + `
 		FROM accounts a
 		JOIN consultation_appointments ap ON ap.id = $2
 		LEFT JOIN children ch ON ch.id = ap.child_id
@@ -277,12 +284,40 @@ func onAppointmentQuery(actorWhere string) string {
 		WHERE ` + actorWhere
 }
 
+// AppointmentLevelSQL is ConsultationLevelSQL for an appointment `ap` (the same aliases `a`, `ch`, `owner` and `m`).
+func AppointmentLevelSQL() string {
+	return `CASE WHEN ap.child_id IS NULL THEN ` + ownLevelCase("ap.account_id") + `
+		                  ELSE ` + levelCase("m.child_id = ch.id") + ` END`
+}
+
 // OnAppointment is what the Clerk session can do with the appointment (resolved through its child).
 func (r *Repository) OnAppointment(ctx context.Context, clerkUserID string, appointmentID uuid.UUID) (Access, error) {
 	if clerkUserID == "" {
 		return Access{Level: None}, nil
 	}
 	return r.run(ctx, onAppointmentQuery(byClerkUser), clerkUserID, appointmentID)
+}
+
+// onDoctorQuery: access over a doctor of the family's directory (specs/099): the rule of the family's owner account the doctor
+// belongs to, the same as the medicine cabinet's. A doctor that does not exist gives no row, so it is None.
+func onDoctorQuery(actorWhere string) string {
+	return `
+		SELECT a.id, ` + levelCase("FALSE") + `
+		FROM accounts a
+		JOIN family_doctors d ON d.id = $2
+		JOIN accounts owner ON owner.id = d.account_id
+		LEFT JOIN family_members m
+		       ON m.account_id = a.id AND m.family_account_id = owner.id AND m.status = 'active'
+		WHERE ` + actorWhere
+}
+
+// OnDoctor is what the Clerk session can do with a doctor of the family's directory (None when it does not exist or is of
+// another family).
+func (r *Repository) OnDoctor(ctx context.Context, clerkUserID string, doctorID uuid.UUID) (Access, error) {
+	if clerkUserID == "" {
+		return Access{Level: None}, nil
+	}
+	return r.run(ctx, onDoctorQuery(byClerkUser), clerkUserID, doctorID)
 }
 
 // RowQuerier is a pool or a transaction.

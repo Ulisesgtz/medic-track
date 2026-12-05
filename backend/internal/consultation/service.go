@@ -43,7 +43,9 @@ type CreateMedicationInput struct {
 // mirroring the POST /children/{childId}/consultations request body
 // (contracts/post-consultations.md).
 type CreateConsultationInput struct {
-	DoctorName  string
+	DoctorName string
+	// DoctorID is the directory doctor chosen (specs/099): kept only if it is a valid link when the consultation is written.
+	DoctorID    *uuid.UUID
 	ConsultDate time.Time
 	Photo       []byte
 	Notes       string
@@ -209,6 +211,7 @@ func consultationFrom(input CreateConsultationInput) (*Consultation, error) {
 
 	c := &Consultation{
 		DoctorName:       input.DoctorName,
+		DoctorID:         input.DoctorID,
 		ConsultDate:      input.ConsultDate,
 		Photo:            input.Photo,
 		Notes:            input.Notes,

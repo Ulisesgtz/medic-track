@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
-import { telHref } from './callLink'
+import { telHref } from '../../shared/phone'
 import { hasText } from './recordModel'
 import { RECORD, bloodLabel, updatedLine } from './recordText'
 import type { ChildRecord } from './types'

@@ -1,4 +1,5 @@
 import type { Symptom } from '../../shared/catalog/api'
+import type { DoctorRef } from '../doctors/types'
 import type { AsNeededInfo } from '../asNeeded/types'
 
 export type { Symptom }
@@ -13,6 +14,8 @@ export interface HistoryOptions {
 export interface ConsultationSummary {
   id: string
   doctorName: string
+  /** The directory doctor, while the link is valid (specs/099). */
+  doctor?: DoctorRef | null
   consultDate: string
   /** "Notas previas a la consulta" — the old free-text symptoms of earlier consultations. */
   notes: string
@@ -90,6 +93,8 @@ export interface ConsultationDetail {
   /** The account it belongs to: the child's, or the person whose own consultation it is (specs/058). Absent from an older backend. */
   accountId?: string
   doctorName: string
+  /** The directory doctor, while the link is valid (specs/099). */
+  doctor?: DoctorRef | null
   consultDate: string
   photoBase64: string
   /** Only on the phone's offline copy (specs/067): the prescription was there and wasn't kept (FR-010). Never from the server. */

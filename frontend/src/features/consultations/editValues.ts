@@ -22,6 +22,7 @@ export function versionOf(detail: ConsultationDetail): string {
 export function valuesOfDetail(detail: ConsultationDetail): ConsultationFormValues {
   return {
     doctorName: detail.doctorName,
+    doctorId: detail.doctor?.id ?? null,
     consultDate: detail.consultDate,
     notes: detail.notes,
     symptomCodes: detail.symptoms.map((s) => s.code),
@@ -93,6 +94,7 @@ export function toUpdatePayload(values: ConsultationFormValues, version: string,
   return {
     expectedVersion: version,
     doctorName: values.doctorName,
+    doctorId: values.doctorId,
     consultDate: values.consultDate,
     photoBase64,
     notes: values.notes,

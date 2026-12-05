@@ -209,6 +209,7 @@ describe('ConsultationForm, the reading proposes «en caso de» (specs/095)', ()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const values = {
       doctorName: 'Dra. López',
+      doctorId: null,
       consultDate: '2026-01-15',
       notes: '',
       symptomCodes: [],

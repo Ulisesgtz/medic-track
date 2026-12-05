@@ -32,6 +32,7 @@ import { hasScheduleChange, toMedicationPayload, toUpdatePayload, type Medicatio
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { missingFieldsText } from './missingFields'
 import { SymptomPicker } from './SymptomPicker'
+import { DoctorField } from '../doctors/DoctorField'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 
 export interface MedicationFormValues {
@@ -49,6 +50,8 @@ export interface MedicationFormValues {
 
 export interface ConsultationFormValues {
   doctorName: string
+  /** The family's directory doctor chosen for the name (specs/099), or null while it is only text. */
+  doctorId: string | null
   consultDate: string
   /** "Notas previas a la consulta" (specs/012). */
   notes: string
@@ -180,6 +183,7 @@ export function ConsultationForm({
   } = useForm<ConsultationFormValues>({
     defaultValues: edit?.values ?? {
       doctorName: '',
+      doctorId: null,
       consultDate: '',
       notes: '',
       symptomCodes: [],
@@ -193,6 +197,15 @@ export function ConsultationForm({
   const [apptErrors, setApptErrors] = useState<AppointmentErrors>({})
   const apptTouched = hasAppointment(appt) || appt.note !== '' || JSON.stringify(appt.notices) !== JSON.stringify(emptyAppointmentValues().notices)
   const recordOnly = useWatch({ control, name: 'recordOnly' })
+  // The «Doctor» field is controlled (specs/099): what is written, and the directory doctor chosen for it. The name is still
+  // required and the OCR still fills it as text when it is empty.
+  const doctorRegistration = register('doctorName', { required: true })
+  const doctorName = useWatch({ control, name: 'doctorName' })
+  const doctorId = useWatch({ control, name: 'doctorId' })
+  function chooseDoctor(name: string, id: string | null) {
+    setValue('doctorName', name, { shouldDirty: true, shouldValidate: submitCount > 0 })
+    setValue('doctorId', id, { shouldDirty: true })
+  }
   const watchedMedications = useWatch({ control, name: 'medications' })
   // Specs/095: changing the kind empties what the other kind uses, so nothing stale is sent or kept.
   function changeKind(index: number, kind: 'scheduled' | 'as_needed') {
@@ -225,6 +238,7 @@ export function ConsultationForm({
       }
       const payload: CreateConsultationPayload = {
         doctorName: values.doctorName,
+        doctorId: values.doctorId,
         consultDate: values.consultDate,
         photoBase64,
         notes: values.notes,
@@ -358,6 +372,8 @@ export function ConsultationForm({
       }
       for (const [path, value] of written) {
         if (edited.has(rowOf(path)) || getValues(path) !== value) continue
+        // A doctor chosen from the directory is the parent's, even when its name is the very text the reading wrote.
+        if (path === 'doctorName' && getValues('doctorId')) continue
         setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
       }
       const removed = appendedRows.current.filter((i) => !edited.has(i))
@@ -613,7 +629,16 @@ export function ConsultationForm({
           <label htmlFor="doctorName" className={label}>
             Doctor
           </label>
-          <input id="doctorName" size={1} className={ocrFieldClass} {...register('doctorName', { required: true })} />
+          <DoctorField
+            id="doctorName"
+            name={doctorName}
+            doctorId={doctorId}
+            onChange={chooseDoctor}
+            inputClassName={ocrFieldClass}
+            invalid={!!errors.doctorName}
+            where="esta consulta"
+            inputRef={doctorRegistration.ref}
+          />
           {errors.doctorName && <p className={errorText}>El nombre del doctor es obligatorio</p>}
         </div>
         <div className="flex min-w-0 flex-col gap-2">

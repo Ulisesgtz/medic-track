@@ -18,6 +18,8 @@ export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
   'appointments',
   'cabinet',
   'cabinet-item',
+  'doctors',
+  'doctor',
   'vaccinations',
   'vaccine-photos',
   'child-record',

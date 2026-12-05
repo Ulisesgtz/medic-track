@@ -76,7 +76,7 @@ describe('MoreLinks', () => {
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('heading', { name: 'Recordatorios de tomas' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-5')
+    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-6')
   })
 
   it('«Cerrar sesión» signs out', async () => {
@@ -144,12 +144,12 @@ describe('MoreLinksList with the first-use guide row (specs/071, state F)', () =
     expect(onOpen).toHaveBeenCalledOnce()
   })
 
-  it('the web strip has six columns only with that row', () => {
+  it('the web strip has seven columns only with that row', () => {
     const { unmount } = renderIn(<MoreLinksList account={ana} variant="desktop" reminders={reminders} guideRow={{ show: true, onOpen: vi.fn(), busy: false }} />)
-    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-6')
+    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-7')
     unmount()
     renderIn(<MoreLinksList account={ana} variant="desktop" reminders={reminders} guideRow={{ show: false, onOpen: vi.fn(), busy: false }} />)
-    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-5')
+    expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-6')
     expect(screen.queryByRole('button', { name: /Primeros pasos/ })).not.toBeInTheDocument()
   })
 

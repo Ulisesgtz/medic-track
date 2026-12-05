@@ -2,11 +2,12 @@ package appointment
 
 import (
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/httpsurl"
 )
 
 func zone(offsetMinutes int) *time.Location { return time.FixedZone("", offsetMinutes*60) }
@@ -80,6 +81,7 @@ type Normalized struct {
 	UtcOffsetMinutes int
 	Note             string
 	Doctor           string
+	DoctorID         OptionalID
 	Location         string
 	LocationURL      string
 	Notices          []NoticeInput
@@ -95,7 +97,7 @@ func ValidateInput(in Input, consultDate string) (Normalized, ValidationErrors) 
 
 	out := Normalized{
 		StartsAt: in.StartsAt, UtcOffsetMinutes: in.UtcOffsetMinutes, Note: strings.TrimSpace(in.Note),
-		Doctor: strings.TrimSpace(in.Doctor), Location: strings.TrimSpace(in.Location), LocationURL: strings.TrimSpace(in.LocationURL),
+		Doctor: strings.TrimSpace(in.Doctor), DoctorID: in.DoctorID, Location: strings.TrimSpace(in.Location), LocationURL: strings.TrimSpace(in.LocationURL),
 	}
 	if utf8.RuneCountInString(out.Doctor) > MaxDoctorLength {
 		add("doctor", fmt.Sprintf("doctor must be at most %d characters", MaxDoctorLength))
@@ -201,8 +203,7 @@ func validateLocationURL(raw string) string {
 	if utf8.RuneCountInString(raw) > MaxLocationURLLength {
 		return fmt.Sprintf("the link must be at most %d characters", MaxLocationURLLength)
 	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+	if !httpsurl.Valid(raw) {
 		return "the link must be an https address"
 	}
 	return ""

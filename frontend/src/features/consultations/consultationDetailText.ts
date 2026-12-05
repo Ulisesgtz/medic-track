@@ -8,6 +8,7 @@ export const DETAIL = {
   treatment: 'Tratamiento',
   recordOnly: 'Solo registro · no genera tomas',
   data: 'Datos de la consulta',
+  doctor: 'Doctor',
   receipt: 'Receta',
   seeReceipt: 'Ver receta completa',
   photoNote: 'El texto se leyó en tu equipo; la foto se guarda solo en tu cuenta.',

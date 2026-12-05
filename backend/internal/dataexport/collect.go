@@ -202,6 +202,18 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 				nullif(b.note, ''), CASE WHEN ` + photos.HasCabinetPhotoSQL("b") + ` THEN 'fotos/botiquin/' || b.id::text ELSE NULL END
 			FROM medicine_cabinet_items b WHERE b.account_id = $1 ORDER BY lower(b.name), b.id`,
 			[]string{"id", "nombre", "concentracion", "cantidad", "unidad", "caducidad", "nota", "foto"}})
+			// Specs/099: the family's doctors directory, as the family wrote it (the first name of who added and who edited).
+			textTables = append(textTables, struct {
+				name, sql string
+				columns   []string
+			}{"doctores", `SELECT d.id::text, d.name, d.specialty, d.phone1, d.phone1_label, d.phone2, d.phone2_label, d.place, d.address,
+					d.maps_url, d.note, cb.first_name, d.created_at::text, ub.first_name, d.updated_at::text
+				FROM family_doctors d
+				LEFT JOIN accounts cb ON cb.id = d.created_by_account_id
+				LEFT JOIN accounts ub ON ub.id = d.updated_by_account_id
+				WHERE d.account_id = $1 ORDER BY lower(d.name), d.id`,
+				[]string{"id", "nombre", "especialidad", "telefono_1", "etiqueta_telefono_1", "telefono_2", "etiqueta_telefono_2", "consultorio",
+					"direccion", "liga_del_lugar", "nota", "agregado_por", "agregado_el", "editado_por", "editado_el"}})
 	}
 
 	for _, t := range textTables {

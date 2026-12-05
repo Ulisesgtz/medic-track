@@ -7,6 +7,7 @@ import { readAll, readMeta, resetIdbConnection, writeMeta } from './idbStore'
 import { OFFLINE_MAX_AGE_MS } from './persistPolicy'
 import {
   allowedSubjects,
+  forgetDirectories,
   forgetQuery,
   pruneExpired,
   pruneSubjects,
@@ -172,11 +173,46 @@ describe('subjects', () => {
     expect(subjectOfKey(['as-needed', 'person:a1'])).toBe('person:a1')
     expect(subjectOfKey(['as-needed', undefined])).toBeNull()
     expect(subjectOfKey(['routines', 'personal', undefined])).toBeNull()
+    // The family's directory of doctors (spec 099): the list, the names to import and each detail are the owner's.
+    expect(subjectOfKey(['doctors', 'o1'])).toBe('directory:o1')
+    expect(subjectOfKey(['doctor-names', 'o1'])).toBe('directory:o1')
+    expect(subjectOfKey(['doctor', 'd1', 'o1'])).toBe('directory:o1')
+    expect(subjectOfKey(['doctors', undefined])).toBeNull()
+    expect(subjectOfKey(['doctor', 'd1', undefined])).toBeNull()
+  })
+
+  it('lists the directory the session sees: its own, the family owner, none for the Child role', () => {
+    const base = { id: 'a1', children: [] }
+    expect(allowedSubjects(base).has('directory:a1')).toBe(true)
+    expect(allowedSubjects({ ...base, family: { role: 'tutor', ownerAccountId: 'o1' } })).toEqual(new Set(['person:a1', 'directory:o1']))
+    expect(allowedSubjects({ ...base, family: { role: 'child', ownerAccountId: 'o1' } })).toEqual(new Set(['person:a1']))
+  })
+
+  it('forgets, on the phone too, a directory the session no longer uses and keeps the one it does', async () => {
+    await startPersistence(client, 'user:u1')
+    client.setQueryData(['doctors', 'old'], { doctors: [] })
+    client.setQueryData(['doctor', 'd1', 'old'], { doctor: { id: 'd1' } })
+    client.setQueryData(['doctors', 'a1'], { doctors: [] })
+    client.setQueryData(['doctor', 'd2', 'a1'], { doctor: { id: 'd2' } })
+    await flush()
+    await pruneSubjects(client, new Set(['person:a1', 'directory:a1']))
+    expect((await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()).toEqual(['["doctor","d2","a1"]', '["doctors","a1"]'])
+    expect(client.getQueryData(['doctor', 'd1', 'old'])).toBeUndefined()
+  })
+
+  it('forgets every directory copy, also one only on the phone, when the person leaves the family', async () => {
+    await startPersistence(client, 'user:u1')
+    client.setQueryData(['doctor', 'd1', 'o1'], { doctor: { id: 'd1' } })
+    client.setQueryData(['consultation', 'k1'], { id: 'k1' })
+    await flush()
+    client.removeQueries({ queryKey: ['doctor'] })
+    await forgetDirectories(client)
+    expect((await readAll()).map((e) => e.queryKey[0])).toEqual(['consultation'])
   })
 
   it('lists the children, the person and who shares with them', () => {
-    expect(allowedSubjects({ id: 'a1', children: [{ id: 'c1' }], sharedProfiles: [{ accountId: 'a2' }] })).toEqual(new Set(['c1', 'person:a1', 'person:a2']))
-    expect(allowedSubjects({ id: 'a1', children: [] })).toEqual(new Set(['person:a1']))
+    expect(allowedSubjects({ id: 'a1', children: [{ id: 'c1' }], sharedProfiles: [{ accountId: 'a2' }] })).toEqual(new Set(['c1', 'person:a1', 'person:a2', 'directory:a1']))
+    expect(allowedSubjects({ id: 'a1', children: [] })).toEqual(new Set(['person:a1', 'directory:a1']))
   })
 
   it('forgets the children the session no longer sees', async () => {

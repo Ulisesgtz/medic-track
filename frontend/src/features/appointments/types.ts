@@ -1,3 +1,4 @@
+import type { DoctorRef } from '../doctors/types'
 // Mirrors specs/033-recordatorios-suplementos-citas/parte2/plan.md (the contract).
 
 /** `unmarked` («Pasó sin marcar») is derived by the server: a scheduled appointment whose local day already ended. */
@@ -32,6 +33,8 @@ export interface Appointment {
   /** Null for a person's own appointment (specs/058). */
   childId: string | null
   doctorName: string
+  /** The directory doctor, while the link is valid (specs/099); the name written is `doctorName`, always kept. */
+  doctor?: DoctorRef | null
   /** The consultation's date, "YYYY-MM-DD". */
   consultDate: string
   startsAt: string
@@ -72,6 +75,8 @@ export interface AppointmentInput {
   note: string
   /** The appointment's own doctor: needed when it has no consultation; empty on one that has → the consultation's. */
   doctor: string
+  /** A doctor of the family's directory (specs/099): absent keeps the saved link, null removes it, an id sets it. */
+  doctorId?: string | null
   location: string
   locationUrl: string
   notices: NoticeInput[]

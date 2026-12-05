@@ -4,9 +4,12 @@
 package appointment
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 )
 
 // Status is where an appointment is. `scheduled`, `done` and `canceled` are stored; `unmarked` («Pasó sin marcar») is derived:
@@ -65,9 +68,30 @@ type Input struct {
 	Notices          *[]NoticeInput `json:"notices"`
 	// Doctor is the appointment's own doctor; empty on an appointment of a consultation means «the consultation's».
 	Doctor string `json:"doctor"`
+	// DoctorID is a doctor of the family's directory (specs/099): absent keeps what is saved (when editing; a new one has
+	// none), null removes the link, an id sets it — kept only if it is a valid link when saved, otherwise no link, no error.
+	DoctorID OptionalID `json:"doctorId" swaggertype:"string"`
 	// Location is the place as the parent wrote it; LocationURL an optional https link to it (a Google Maps link).
 	Location    string `json:"location"`
 	LocationURL string `json:"locationUrl"`
+}
+
+// OptionalID is a JSON value that tells «absent» from «null»: Set is true when the field came in the body, ID nil for null (or
+// for something that is not a UUID, which can never be a valid link).
+type OptionalID struct {
+	Set bool
+	ID  *uuid.UUID
+}
+
+// UnmarshalJSON marks the field as sent.
+func (o *OptionalID) UnmarshalJSON(b []byte) error {
+	o.Set, o.ID = true, nil
+	var s *string
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil // not a string: no link
+	}
+	o.ID = doctors.ParseID(s)
+	return nil
 }
 
 // Notice is a stored notice with the instant it fires.
@@ -90,6 +114,9 @@ type Appointment struct {
 	AccountID        uuid.UUID
 	DoctorName       string
 	ConsultDate      string // "YYYY-MM-DD"
+	// DoctorID is the directory doctor while its link is valid (specs/099); Doctor is what the answers show of it.
+	DoctorID *uuid.UUID
+	Doctor   *doctors.Ref
 	StartsAt         time.Time
 	UtcOffsetMinutes int
 	Note             string

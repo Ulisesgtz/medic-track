@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 )
@@ -89,11 +90,51 @@ func childExists(ctx context.Context, q querier, childID uuid.UUID) (bool, error
 const childIDColumn = `coalesce(c.child_id, '00000000-0000-0000-0000-000000000000'::uuid)`
 
 // summaryColumns are the columns of the consultations list, in the order scanSummaries reads them (alias c).
-const summaryColumns = `c.id, ` + childIDColumn + `, c.account_id, c.doctor_name, c.consult_date, c.notes, c.created_at, c.record_only,
+var summaryColumns = `c.id, ` + childIDColumn + `, c.account_id, c.doctor_name, c.consult_date, c.notes, c.created_at, c.record_only,
 		       (SELECT count(*) FROM medications m WHERE m.consultation_id = c.id),
 		       COALESCE((SELECT array_agg(s.name ORDER BY s.sort_order)
 		                 FROM consultation_symptoms cs JOIN symptoms s ON s.code = cs.symptom_code
-		                 WHERE cs.consultation_id = c.id), '{}')`
+		                 WHERE cs.consultation_id = c.id), '{}'),
+		       ` + validDoctorColumn
+
+// validDoctorColumn is the consultation's directory doctor when its link is valid (specs/099), NULL otherwise.
+var validDoctorColumn = `CASE WHEN ` + doctors.ValidLinkSQL("c") + ` THEN c.doctor_id END`
+
+// attachDoctors fills Doctor of every consultation that has a valid DoctorID, with one query for all of them.
+func attachDoctors(ctx context.Context, q doctors.RowsQuerier, list []Consultation) error {
+	ids := make([]uuid.UUID, 0, len(list))
+	for i := range list {
+		if list[i].DoctorID != nil {
+			ids = append(ids, *list[i].DoctorID)
+		}
+	}
+	refs, err := doctors.LoadRefs(ctx, q, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if list[i].DoctorID == nil {
+			continue
+		}
+		if ref, ok := refs[*list[i].DoctorID]; ok {
+			list[i].Doctor = &ref
+		}
+	}
+	return nil
+}
+
+// summaries reads the rows of a list and fills the doctors of its consultations.
+func (r *Repository) summaries(ctx context.Context, rows pgx.Rows) ([]Consultation, error) {
+	list, err := scanSummaries(rows)
+	if err != nil {
+		return nil, err
+	}
+	rows.Close() // the connection is free for the doctors' query
+	if err := attachDoctors(ctx, r.pool, list); err != nil {
+		return nil, err
+	}
+	return list, nil
+}
 
 // GetByChild lists a child's consultations, most recent first (FR-001). It
 // returns ErrChildNotFound if no child exists for childID.
@@ -115,7 +156,7 @@ func (r *Repository) GetByChild(ctx context.Context, childID uuid.UUID) ([]Consu
 	}
 	defer rows.Close()
 
-	return scanSummaries(rows)
+	return r.summaries(ctx, rows)
 }
 
 // ListOwn lists a person's own consultations (specs/058), most recent first, in the shape of GetByChild.
@@ -132,7 +173,7 @@ func (r *Repository) ListOwn(ctx context.Context, accountID uuid.UUID) ([]Consul
 		return nil, fmt.Errorf("querying own consultations: %w", err)
 	}
 	defer rows.Close()
-	return scanSummaries(rows)
+	return r.summaries(ctx, rows)
 }
 
 // accountExists is ErrAccountNotFound when there is no account with that id.
@@ -153,7 +194,7 @@ func scanSummaries(rows pgx.Rows) ([]Consultation, error) {
 	consultations := make([]Consultation, 0)
 	for rows.Next() {
 		var c Consultation
-		if err := rows.Scan(&c.ID, &c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.MedicationCount, &c.SymptomNames); err != nil {
+		if err := rows.Scan(&c.ID, &c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.MedicationCount, &c.SymptomNames, &c.DoctorID); err != nil {
 			return nil, fmt.Errorf("scanning consultation: %w", err)
 		}
 		consultations = append(consultations, c)
@@ -252,6 +293,25 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 	if err := checkPhotoCap(ctx, tx, c.AccountID, c); err != nil {
 		return err
 	}
+	if err := insertConsultationRow(ctx, tx, c); err != nil {
+		return err
+	}
+	if err := insertSymptoms(ctx, tx, c); err != nil {
+		return err
+	}
+	for i := range c.Medications {
+		if err := insertMedication(ctx, tx, c, &c.Medications[i], now); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+	return nil
+}
+
+// insertConsultationRow writes the consultation itself and fills its id, creation time and, if it is linked, its doctor.
+func insertConsultationRow(ctx context.Context, tx pgx.Tx, c *Consultation) error {
 	stored := c.Photo
 	if stored == nil || c.PhotoRef != nil {
 		stored = []byte{} // the column is NOT NULL: "no photo", or one that lives in the bucket, is an empty one
@@ -261,80 +321,94 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 	if ref := c.PhotoRef; ref != nil {
 		object, size, kind = &ref.Object, &ref.Size, &ref.Type
 	}
-	err := tx.QueryRow(ctx, `
-		INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, notes, record_only, utc_offset_minutes,
+	// The doctor is kept only if it is a doctor of this family's directory right now (specs/099); otherwise no link, no error.
+	var err error
+	c.DoctorID, err = doctors.ValidOrNil(ctx, tx, c.DoctorID, c.AccountID)
+	if err != nil {
+		return err
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO consultations (child_id, account_id, doctor_name, doctor_id, consult_date, photo, notes, record_only, utc_offset_minutes,
 		                           photo_object, photo_size, photo_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, created_at
-	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.ConsultDate, stored, c.Notes, c.RecordOnly,
+	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.DoctorID, c.ConsultDate, stored, c.Notes, c.RecordOnly,
 		offsetMinutes(c.ScheduleLocation, c.ConsultDate), object, size, kind,
 	).Scan(&c.ID, &c.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("inserting consultation: %w", err)
 	}
+	if c.DoctorID == nil {
+		return nil
+	}
+	one := []Consultation{{DoctorID: c.DoctorID}}
+	if err := attachDoctors(ctx, tx, one); err != nil {
+		return err
+	}
+	c.Doctor = one[0].Doctor
+	return nil
+}
 
+// insertSymptoms writes the consultation's symptoms.
+func insertSymptoms(ctx context.Context, tx pgx.Tx, c *Consultation) error {
 	c.Symptoms = []Symptom{}
-	if codes := uniqueCodes(c.SymptomCodes); len(codes) > 0 {
-		// The child and the account are the consultation's own (the database checks the pair), never the request's, and
-		// only active catalog symptoms are accepted: fewer rows than (distinct) codes means one is unknown or retired, and
-		// the whole consultation is rolled back (specs/012 research R4).
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO consultation_symptoms (consultation_id, child_id, account_id, symptom_code)
-			SELECT co.id, co.child_id, co.account_id, s.code
-			FROM consultations co JOIN symptoms s ON s.code = ANY($2) AND s.active
-			WHERE co.id = $1
-		`, c.ID, codes)
-		if err != nil {
-			return fmt.Errorf("inserting consultation symptoms: %w", err)
-		}
-		if tag.RowsAffected() != int64(len(codes)) {
-			return ErrSymptomNotAvailable
-		}
-		if c.Symptoms, err = symptomsOf(ctx, tx, c.ID); err != nil {
-			return err
-		}
+	codes := uniqueCodes(c.SymptomCodes)
+	if len(codes) == 0 {
+		return nil
 	}
+	// The child and the account are the consultation's own (the database checks the pair), never the request's, and
+	// only active catalog symptoms are accepted: fewer rows than (distinct) codes means one is unknown or retired, and
+	// the whole consultation is rolled back (specs/012 research R4).
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO consultation_symptoms (consultation_id, child_id, account_id, symptom_code)
+		SELECT co.id, co.child_id, co.account_id, s.code
+		FROM consultations co JOIN symptoms s ON s.code = ANY($2) AND s.active
+		WHERE co.id = $1
+	`, c.ID, codes)
+	if err != nil {
+		return fmt.Errorf("inserting consultation symptoms: %w", err)
+	}
+	if tag.RowsAffected() != int64(len(codes)) {
+		return ErrSymptomNotAvailable
+	}
+	c.Symptoms, err = symptomsOf(ctx, tx, c.ID)
+	return err
+}
 
-	for i := range c.Medications {
-		med := &c.Medications[i]
-		med.ConsultationID = c.ID
+// insertMedication writes one medication of the consultation and, if it has a schedule, its doses.
+func insertMedication(ctx context.Context, tx pgx.Tx, c *Consultation, med *Medication, now time.Time) error {
+	med.ConsultationID = c.ID
+	err := tx.QueryRow(ctx, `
+		INSERT INTO medications (consultation_id, name, kind, indication, frequency_hours, duration_days, start_time, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
+		RETURNING id, created_at
+	`, med.ConsultationID, med.Name, kindOrDefault(med.Kind), med.Indication, scheduleValue(med, med.FrequencyHours), scheduleValue(med, med.DurationDays), med.StartTime,
+	).Scan(&med.ID, &med.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("inserting medication: %w", err)
+	}
+	if med.Kind == KindAsNeeded {
+		return nil // no schedule, so no doses (specs/095)
+	}
+	loc := c.ScheduleLocation
+	if loc == nil {
+		loc = c.ConsultDate.Location()
+	}
+	for _, scheduledAt := range generateDoseSchedule(c.ConsultDate, loc, med) {
+		dose := Dose{MedicationID: med.ID, ScheduledAt: scheduledAt, Status: StatusAt(scheduledAt, false, med.FrequencyHours, nil, now)}
 		err = tx.QueryRow(ctx, `
-			INSERT INTO medications (consultation_id, name, kind, indication, frequency_hours, duration_days, start_time, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
+			INSERT INTO doses (medication_id, scheduled_at)
+			VALUES ($1, $2)
 			RETURNING id, created_at
-		`, med.ConsultationID, med.Name, kindOrDefault(med.Kind), med.Indication, scheduleValue(med, med.FrequencyHours), scheduleValue(med, med.DurationDays), med.StartTime,
-		).Scan(&med.ID, &med.CreatedAt)
+		`, dose.MedicationID, dose.ScheduledAt,
+		).Scan(&dose.ID, &dose.CreatedAt)
 		if err != nil {
-			return fmt.Errorf("inserting medication: %w", err)
+			return fmt.Errorf("inserting dose: %w", err)
 		}
-
-		if med.Kind == KindAsNeeded {
-			continue // no schedule, so no doses (specs/095)
-		}
-		loc := c.ScheduleLocation
-		if loc == nil {
-			loc = c.ConsultDate.Location()
-		}
-		for _, scheduledAt := range generateDoseSchedule(c.ConsultDate, loc, med) {
-			dose := Dose{MedicationID: med.ID, ScheduledAt: scheduledAt, Status: StatusAt(scheduledAt, false, med.FrequencyHours, nil, now)}
-			err = tx.QueryRow(ctx, `
-				INSERT INTO doses (medication_id, scheduled_at)
-				VALUES ($1, $2)
-				RETURNING id, created_at
-			`, dose.MedicationID, dose.ScheduledAt,
-			).Scan(&dose.ID, &dose.CreatedAt)
-			if err != nil {
-				return fmt.Errorf("inserting dose: %w", err)
-			}
-			med.Doses = append(med.Doses, dose)
-		}
-		// A consultation of a past date already has unregistered doses: the same answer the detail gives (specs/020).
-		med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, nil))
+		med.Doses = append(med.Doses, dose)
 	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("committing transaction: %w", err)
-	}
+	// A consultation of a past date already has unregistered doses: the same answer the detail gives (specs/020).
+	med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, nil))
 	return nil
 }
 
@@ -497,6 +571,61 @@ func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*Consultation, 
 
 // getByID is GetByID, reading the photo only when asked (the history's PDF asks for each photo apart, specs/050).
 func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) (*Consultation, error) {
+	c, err := r.loadConsultationRow(ctx, id, withPhoto)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.attachDetails(ctx, c); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// attachDetails fills what hangs from the consultation: its doctor, symptoms, medications and, for each one, its doses and extensions.
+func (r *Repository) attachDetails(ctx context.Context, c *Consultation) error {
+	var err error
+	if c.DoctorID != nil {
+		one := []Consultation{{DoctorID: c.DoctorID}}
+		if err = attachDoctors(ctx, r.pool, one); err != nil {
+			return err
+		}
+		c.Doctor = one[0].Doctor
+	}
+	if c.Symptoms, err = symptomsOf(ctx, r.pool, c.ID); err != nil {
+		return err
+	}
+	if c.Medications, err = r.loadMedications(ctx, c.ID); err != nil {
+		return err
+	}
+	meds := make(map[uuid.UUID]*Medication, len(c.Medications))
+	for i := range c.Medications {
+		meds[c.Medications[i].ID] = &c.Medications[i]
+	}
+	if err = addGivenTo(ctx, r.pool, meds); err != nil {
+		return err
+	}
+	now := r.now()
+	for i := range c.Medications {
+		if err = r.attachSchedule(ctx, &c.Medications[i], now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// attachSchedule fills a medication's doses (with their status at `now`), how many could be extended and its extensions.
+func (r *Repository) attachSchedule(ctx context.Context, med *Medication, now time.Time) error {
+	var err error
+	if med.Doses, err = r.loadDoses(ctx, med, now); err != nil {
+		return err
+	}
+	med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, med.EndedAt))
+	med.Extensions, err = extensionsOf(ctx, r.pool, med.ID)
+	return err
+}
+
+// loadConsultationRow reads the consultation itself (and its photo, from the bucket or the column, if asked).
+func (r *Repository) loadConsultationRow(ctx context.Context, id uuid.UUID, withPhoto bool) (*Consultation, error) {
 	c := &Consultation{ID: id}
 	photo := "photo"
 	if !withPhoto {
@@ -504,12 +633,12 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	}
 	var stored storedPhoto
 	err := r.pool.QueryRow(ctx, `
-		SELECT coalesce(child_id, '00000000-0000-0000-0000-000000000000'::uuid), account_id, doctor_name, consult_date, `+photo+`,
-		       notes, created_at, record_only, edited_at, (SELECT first_name FROM accounts WHERE id = edited_by_account_id),
-		       photo_object, photo_size, photo_type
-		FROM consultations WHERE id = $1
+		SELECT coalesce(c.child_id, '00000000-0000-0000-0000-000000000000'::uuid), c.account_id, c.doctor_name, c.consult_date, `+photo+`,
+		       c.notes, c.created_at, c.record_only, c.edited_at, (SELECT first_name FROM accounts WHERE id = c.edited_by_account_id),
+		       c.photo_object, c.photo_size, c.photo_type, `+validDoctorColumn+`
+		FROM consultations c WHERE c.id = $1
 	`, id).Scan(&c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Photo, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.EditedAt, &c.EditedBy,
-		&stored.object, &stored.size, &stored.kind)
+		&stored.object, &stored.size, &stored.kind, &c.DoctorID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrConsultationNotFound
@@ -525,80 +654,65 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 			}
 		}
 	}
+	return c, nil
+}
 
-	if c.Symptoms, err = symptomsOf(ctx, r.pool, id); err != nil {
-		return nil, err
-	}
-
-	medRows, err := r.pool.Query(ctx, `
+// loadMedications reads the consultation's medications in the order they were created.
+func (r *Repository) loadMedications(ctx context.Context, id uuid.UUID) ([]Medication, error) {
+	rows, err := r.pool.Query(ctx, `
 		SELECT id, name, kind, indication, coalesce(frequency_hours, 0), coalesce(duration_days, 0), to_char(start_time, 'HH24:MI'), created_at, ended_at
 		FROM medications WHERE consultation_id = $1 ORDER BY created_at ASC, id ASC
 	`, id)
 	if err != nil {
 		return nil, fmt.Errorf("querying medications: %w", err)
 	}
-	defer medRows.Close()
-
-	for medRows.Next() {
+	defer rows.Close()
+	var meds []Medication
+	for rows.Next() {
 		med := Medication{ConsultationID: id}
 		var startTime *string
-		if err := medRows.Scan(&med.ID, &med.Name, &med.Kind, &med.Indication, &med.FrequencyHours, &med.DurationDays, &startTime, &med.CreatedAt, &med.EndedAt); err != nil {
+		if err := rows.Scan(&med.ID, &med.Name, &med.Kind, &med.Indication, &med.FrequencyHours, &med.DurationDays, &startTime, &med.CreatedAt, &med.EndedAt); err != nil {
 			return nil, fmt.Errorf("scanning medication: %w", err)
 		}
 		med.StartTime = startTime
-		c.Medications = append(c.Medications, med)
+		meds = append(meds, med)
 	}
-	if err := medRows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating medications: %w", err)
 	}
+	return meds, nil
+}
 
-	meds := make(map[uuid.UUID]*Medication, len(c.Medications))
-	for i := range c.Medications {
-		meds[c.Medications[i].ID] = &c.Medications[i]
+// loadDoses reads a medication's doses in time order, each with its status at `now` and who marked it.
+func (r *Repository) loadDoses(ctx context.Context, med *Medication, now time.Time) ([]Dose, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT d.id, d.scheduled_at, d.taken, d.created_at, d.covered_by_extension_id IS NOT NULL,
+		       COALESCE(d.taken_by_account_id, d.taken_by_child_device_id), COALESCE(a.first_name, tdc.first_name), d.taken_at
+		FROM doses d
+		LEFT JOIN accounts a ON a.id = d.taken_by_account_id
+		LEFT JOIN child_device_links tdl ON tdl.id = d.taken_by_child_device_id
+		LEFT JOIN children tdc ON tdc.id = tdl.child_id
+		WHERE d.medication_id = $1 ORDER BY d.scheduled_at ASC
+	`, med.ID)
+	if err != nil {
+		return nil, fmt.Errorf("querying doses: %w", err)
 	}
-	if err := addGivenTo(ctx, r.pool, meds); err != nil {
-		return nil, err
+	defer rows.Close()
+	var doses []Dose
+	for rows.Next() {
+		dose := Dose{MedicationID: med.ID}
+		var by markAuthor
+		if err := rows.Scan(&dose.ID, &dose.ScheduledAt, &dose.Taken, &dose.CreatedAt, &dose.Covered, &by.accountID, &by.name, &by.at); err != nil {
+			return nil, fmt.Errorf("scanning dose: %w", err)
+		}
+		dose.TakenBy = by.takenBy()
+		dose.Status = StatusAt(dose.ScheduledAt, dose.Taken, med.FrequencyHours, med.EndedAt, now)
+		doses = append(doses, dose)
 	}
-
-	now := r.now()
-	for i := range c.Medications {
-		med := &c.Medications[i]
-		doseRows, err := r.pool.Query(ctx, `
-			SELECT d.id, d.scheduled_at, d.taken, d.created_at, d.covered_by_extension_id IS NOT NULL,
-			       COALESCE(d.taken_by_account_id, d.taken_by_child_device_id), COALESCE(a.first_name, tdc.first_name), d.taken_at
-			FROM doses d
-			LEFT JOIN accounts a ON a.id = d.taken_by_account_id
-			LEFT JOIN child_device_links tdl ON tdl.id = d.taken_by_child_device_id
-			LEFT JOIN children tdc ON tdc.id = tdl.child_id
-			WHERE d.medication_id = $1 ORDER BY d.scheduled_at ASC
-		`, med.ID)
-		if err != nil {
-			return nil, fmt.Errorf("querying doses: %w", err)
-		}
-		for doseRows.Next() {
-			dose := Dose{MedicationID: med.ID}
-			var by markAuthor
-			if err := doseRows.Scan(&dose.ID, &dose.ScheduledAt, &dose.Taken, &dose.CreatedAt, &dose.Covered, &by.accountID, &by.name, &by.at); err != nil {
-				doseRows.Close()
-				return nil, fmt.Errorf("scanning dose: %w", err)
-			}
-			dose.TakenBy = by.takenBy()
-			dose.Status = StatusAt(dose.ScheduledAt, dose.Taken, med.FrequencyHours, med.EndedAt, now)
-			med.Doses = append(med.Doses, dose)
-		}
-		if err := doseRows.Err(); err != nil {
-			doseRows.Close()
-			return nil, fmt.Errorf("iterating doses: %w", err)
-		}
-		doseRows.Close()
-
-		med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, med.EndedAt))
-		if med.Extensions, err = extensionsOf(ctx, r.pool, med.ID); err != nil {
-			return nil, err
-		}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating doses: %w", err)
 	}
-
-	return c, nil
+	return doses, nil
 }
 
 // uncoveredUnregistered are the doses an extension would cover (specs/020): "sin registrar" and not yet taken into
@@ -803,102 +917,32 @@ func (r *Repository) ExtendTreatment(ctx context.Context, consultationID, medica
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// A person's own treatment is extended only on the paid plan (specs/058); a child's never asks. The account is locked
-	// before the medication: the order creating and editing take.
-	var accountID uuid.UUID
-	var own bool
-	if err := tx.QueryRow(ctx, `SELECT account_id, child_id IS NULL FROM consultations WHERE id = $1`, consultationID).Scan(&accountID, &own); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrMedicationNotFound
-		}
-		return nil, fmt.Errorf("reading the consultation: %w", err)
+	if err := requirePlanForOwnExtension(ctx, tx, consultationID); err != nil {
+		return nil, err
 	}
-	if own {
-		paid, err := personalPlanOf(ctx, tx, accountID, true)
-		if err != nil {
-			return nil, err
-		}
-		if !paid {
-			return nil, &PlanLimitError{Reason: PlanLimitOwnConsultations}
-		}
-	}
-
-	var frequencyHours int
-	var kind string
-	var endedAt *time.Time
-	if err := tx.QueryRow(ctx, `
-		SELECT kind, coalesce(frequency_hours, 0), ended_at FROM medications WHERE id = $1 AND consultation_id = $2 FOR UPDATE
-	`, medicationID, consultationID).Scan(&kind, &frequencyHours, &endedAt); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrMedicationNotFound
-		}
-		return nil, fmt.Errorf("locking medication: %w", err)
-	}
-	if kind == KindAsNeeded {
-		return nil, ErrNotScheduled // there is nothing to extend: no schedule
-	}
-	if endedAt != nil {
-		return nil, ErrNothingToExtend
-	}
-
-	now := r.now() // one reading for the whole decision
-	rows, err := tx.Query(ctx, `
-		SELECT id, scheduled_at, taken, covered_by_extension_id IS NOT NULL FROM doses WHERE medication_id = $1
-	`, medicationID)
+	frequencyHours, err := lockExtendableMedication(ctx, tx, consultationID, medicationID)
 	if err != nil {
-		return nil, fmt.Errorf("reading doses: %w", err)
+		return nil, err
 	}
-	var last time.Time
-	var covering []string
-	for rows.Next() {
-		var id uuid.UUID
-		var scheduledAt time.Time
-		var taken, covered bool
-		if err := rows.Scan(&id, &scheduledAt, &taken, &covered); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("scanning dose: %w", err)
-		}
-		if scheduledAt.After(last) {
-			last = scheduledAt
-		}
-		if !covered && StatusAt(scheduledAt, taken, frequencyHours, nil, now) == DoseStatusUnregistered {
-			covering = append(covering, id.String())
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating doses: %w", err)
+	last, covering, err := uncoveredAfter(ctx, tx, medicationID, frequencyHours, r.now()) // one reading of the clock for the whole decision
+	if err != nil {
+		return nil, err
 	}
 	if len(covering) == 0 {
 		return nil, ErrNothingToExtend
 	}
-
-	var extensionID uuid.UUID
-	if err := tx.QueryRow(ctx, `
-		INSERT INTO medication_extensions (medication_id, account_id, proposed_doses, added_doses)
-		SELECT $1, co.account_id, $2, $3
-		FROM consultations co WHERE co.id = $4
-		RETURNING id
-	`, medicationID, len(covering), doses, consultationID).Scan(&extensionID); err != nil {
-		return nil, fmt.Errorf("recording extension: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE doses SET covered_by_extension_id = $1 WHERE id = ANY($2::uuid[])
-	`, extensionID, covering); err != nil {
-		return nil, fmt.Errorf("covering doses: %w", err)
-	}
-	step := time.Duration(frequencyHours) * time.Hour
-	for k := 1; k <= doses; k++ {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO doses (medication_id, scheduled_at, added_by_extension_id) VALUES ($1, $2, $3)
-		`, medicationID, last.Add(time.Duration(k)*step), extensionID); err != nil {
-			return nil, fmt.Errorf("adding dose: %w", err)
-		}
+	if err := recordExtension(ctx, tx, consultationID, medicationID, covering, last, frequencyHours, doses); err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("committing extension: %w", err)
 	}
 
+	return r.medicationOf(ctx, consultationID, medicationID)
+}
+
+// medicationOf reads the consultation and answers one of its medications, ErrMedicationNotFound if it has none with that id.
+func (r *Repository) medicationOf(ctx context.Context, consultationID, medicationID uuid.UUID) (*Medication, error) {
 	c, err := r.GetByID(ctx, consultationID)
 	if err != nil {
 		return nil, err
@@ -909,6 +953,110 @@ func (r *Repository) ExtendTreatment(ctx context.Context, consultationID, medica
 		}
 	}
 	return nil, ErrMedicationNotFound
+}
+
+// requirePlanForOwnExtension: a person's own treatment is extended only on the paid plan (specs/058); a child's never asks. The
+// account is locked before the medication: the order creating and editing take.
+func requirePlanForOwnExtension(ctx context.Context, tx pgx.Tx, consultationID uuid.UUID) error {
+	var accountID uuid.UUID
+	var own bool
+	if err := tx.QueryRow(ctx, `SELECT account_id, child_id IS NULL FROM consultations WHERE id = $1`, consultationID).Scan(&accountID, &own); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrMedicationNotFound
+		}
+		return fmt.Errorf("reading the consultation: %w", err)
+	}
+	if !own {
+		return nil
+	}
+	paid, err := personalPlanOf(ctx, tx, accountID, true)
+	if err != nil {
+		return err
+	}
+	if !paid {
+		return &PlanLimitError{Reason: PlanLimitOwnConsultations}
+	}
+	return nil
+}
+
+// lockExtendableMedication locks the medication of the consultation and answers its frequency, or why it cannot be extended.
+func lockExtendableMedication(ctx context.Context, tx pgx.Tx, consultationID, medicationID uuid.UUID) (int, error) {
+	var frequencyHours int
+	var kind string
+	var endedAt *time.Time
+	if err := tx.QueryRow(ctx, `
+		SELECT kind, coalesce(frequency_hours, 0), ended_at FROM medications WHERE id = $1 AND consultation_id = $2 FOR UPDATE
+	`, medicationID, consultationID).Scan(&kind, &frequencyHours, &endedAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, ErrMedicationNotFound
+		}
+		return 0, fmt.Errorf("locking medication: %w", err)
+	}
+	if kind == KindAsNeeded {
+		return 0, ErrNotScheduled // there is nothing to extend: no schedule
+	}
+	if endedAt != nil {
+		return 0, ErrNothingToExtend
+	}
+	return frequencyHours, nil
+}
+
+// uncoveredAfter reads the medication's doses: the time of the last one and the ids of the unregistered ones no extension covers.
+func uncoveredAfter(ctx context.Context, tx pgx.Tx, medicationID uuid.UUID, frequencyHours int, now time.Time) (time.Time, []string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, scheduled_at, taken, covered_by_extension_id IS NOT NULL FROM doses WHERE medication_id = $1
+	`, medicationID)
+	if err != nil {
+		return time.Time{}, nil, fmt.Errorf("reading doses: %w", err)
+	}
+	defer rows.Close()
+	var last time.Time
+	var covering []string
+	for rows.Next() {
+		var id uuid.UUID
+		var scheduledAt time.Time
+		var taken, covered bool
+		if err := rows.Scan(&id, &scheduledAt, &taken, &covered); err != nil {
+			return time.Time{}, nil, fmt.Errorf("scanning dose: %w", err)
+		}
+		if scheduledAt.After(last) {
+			last = scheduledAt
+		}
+		if !covered && StatusAt(scheduledAt, taken, frequencyHours, nil, now) == DoseStatusUnregistered {
+			covering = append(covering, id.String())
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return time.Time{}, nil, fmt.Errorf("iterating doses: %w", err)
+	}
+	return last, covering, nil
+}
+
+// recordExtension writes the extension, covers the unregistered doses and appends the new ones after the last.
+func recordExtension(ctx context.Context, tx pgx.Tx, consultationID, medicationID uuid.UUID, covering []string, last time.Time, frequencyHours, doses int) error {
+	var extensionID uuid.UUID
+	if err := tx.QueryRow(ctx, `
+		INSERT INTO medication_extensions (medication_id, account_id, proposed_doses, added_doses)
+		SELECT $1, co.account_id, $2, $3
+		FROM consultations co WHERE co.id = $4
+		RETURNING id
+	`, medicationID, len(covering), doses, consultationID).Scan(&extensionID); err != nil {
+		return fmt.Errorf("recording extension: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE doses SET covered_by_extension_id = $1 WHERE id = ANY($2::uuid[])
+	`, extensionID, covering); err != nil {
+		return fmt.Errorf("covering doses: %w", err)
+	}
+	step := time.Duration(frequencyHours) * time.Hour
+	for k := 1; k <= doses; k++ {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO doses (medication_id, scheduled_at, added_by_extension_id) VALUES ($1, $2, $3)
+		`, medicationID, last.Add(time.Duration(k)*step), extensionID); err != nil {
+			return fmt.Errorf("adding dose: %w", err)
+		}
+	}
+	return nil
 }
 
 // GetOverview returns the doses of all the child's consultations scheduled in
