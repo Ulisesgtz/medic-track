@@ -41,7 +41,7 @@ function LinkedDoctor({ name, doctor, canView, nameClassName, labeled }: LookPro
       <div className="flex min-w-0 flex-col">
         <Label shown={labeled} />
         {canView ? (
-          <Link to={`/doctores/${doctor.id}`} className={`inline-flex min-h-11 items-center self-start hover:underline ${nameClassName} ${wrap}`}>
+          <Link to={`/doctores/${doctor.id}`} className={`inline-flex min-h-11 items-center self-start underline underline-offset-[3px] ${nameClassName.replace('text-ink', 'text-action')} ${wrap}`}>
             {name}
           </Link>
         ) : (

@@ -7,7 +7,7 @@ import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { DoctorRow } from './DoctorRow'
-import { CaregiverNote } from './DoctorParts'
+import { CaregiverNote, Plain } from './DoctorParts'
 import { card } from './doctorStyles'
 import { DOCTORS, countLabel, fromNamesLink, noResults } from './doctorsText'
 import { doctorsAccess } from './doctorsAccess'
@@ -174,9 +174,11 @@ export function DoctorsPage() {
       onRetry={() => void d.query.refetch()}
       phoneContent="gap-4 pt-1"
     >
-      {d.notAllowed && <NotAvailable />}
-      {d.onlySees && <CaregiverNote desktop={d.desktop} />}
-      {d.access.canView && <DirectoryContent query={d.query} desktop={d.desktop} canEdit={d.canEdit} ownerId={d.access.ownerId} />}
+      <Plain>
+        {d.notAllowed && <NotAvailable />}
+        {d.onlySees && <CaregiverNote desktop={d.desktop} />}
+        {d.access.canView && <DirectoryContent query={d.query} desktop={d.desktop} canEdit={d.canEdit} ownerId={d.access.ownerId} />}
+      </Plain>
     </RoutinePageFrame>
   )
 }

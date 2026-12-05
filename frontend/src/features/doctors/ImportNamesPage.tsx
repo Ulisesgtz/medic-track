@@ -5,7 +5,7 @@ import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { formatDateShortNoPad } from '../../shared/date'
 import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
-import { BackToListNotice } from './DoctorParts'
+import { BackToListNotice, Plain } from './DoctorParts'
 import { card } from './doctorStyles'
 import { DOCTORS, addNameLabel, namedConsultations, namesCount } from './doctorsText'
 import { doctorsAccess } from './doctorsAccess'
@@ -83,8 +83,10 @@ export function ImportNamesPage() {
       onRetry={() => void query.refetch()}
       phoneContent="gap-4 pt-1"
     >
-      {needsConnection(query) && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
-      {query.data && (query.data.length === 0 ? <BackToListNotice text={DOCTORS.fromNamesEmpty} /> : <Names names={query.data} desktop={desktop} />)}
+      <Plain>
+        {needsConnection(query) && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
+        {query.data && (query.data.length === 0 ? <BackToListNotice text={DOCTORS.fromNamesEmpty} /> : <Names names={query.data} desktop={desktop} />)}
+      </Plain>
     </RoutinePageFrame>
   )
 }

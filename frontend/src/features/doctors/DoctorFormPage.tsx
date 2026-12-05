@@ -12,7 +12,7 @@ import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { EMPTY_VALUES, MAX_PHONES, isDirty, mapsQuery, toInput, valuesOf, validate, type DoctorErrors, type DoctorField, type DoctorValues } from './doctorForm'
 import { DOCTORS, linkConsultations, phoneFieldLabel, searchInMaps } from './doctorsText'
-import { BackToListNotice, DoctorIcon } from './DoctorParts'
+import { BackToListNotice, DoctorIcon, Plain } from './DoctorParts'
 import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
 import { doctorsAccess } from './doctorsAccess'
 import { useDoctor, useSaveDoctor } from './hooks'
@@ -224,7 +224,7 @@ function DoctorFields({ form, desktop, fromNames }: { form: Form; desktop: boole
           id="doctor-note"
           value={form.values.note}
           onChange={(e) => form.setText('note', e.target.value)}
-          className={`${control(form.errors.note)} min-h-[98px] py-3 leading-normal`}
+          className={`${control(form.errors.note)} min-h-[98px] resize-none py-3 leading-normal`}
           {...describedBy('doctor-note', form.errors.note)}
         />
       </Field>
@@ -271,14 +271,16 @@ function DoctorFormScreen({ doctor }: { doctor?: Doctor }) {
       title={doctor ? DOCTORS.formEditTitle : DOCTORS.formAddTitle}
       maxWidth="max-w-[640px]"
     >
-      {form.notice && (
-        <p role="alert" className="rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body">
-          {form.notice}
-        </p>
-      )}
-      <DoctorFields form={form} desktop={desktop} fromNames={doctor ? undefined : fromNames} />
-      <FormActions form={form} desktop={desktop} />
-      {form.guard.dialog}
+      <Plain>
+        {form.notice && (
+          <p role="alert" className="rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body">
+            {form.notice}
+          </p>
+        )}
+        <DoctorFields form={form} desktop={desktop} fromNames={doctor ? undefined : fromNames} />
+        <FormActions form={form} desktop={desktop} />
+        {form.guard.dialog}
+      </Plain>
     </RoutinePageFrame>
   )
 }

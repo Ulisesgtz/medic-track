@@ -89,11 +89,12 @@ describe('DoctorPage', () => {
     renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId')
     expect(await screen.findByRole('heading', { name: /Próximas citas/ })).toBeInTheDocument()
     expect(screen.getByText('Jue 12 nov · 16:30')).toBeInTheDocument()
-    expect(screen.getByText('Mateo · Revisión')).toBeInTheDocument()
+    expect(screen.getByText('Revisión')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Jue 12 nov/ })).toHaveAttribute('href', '/children/child-1/citas')
     expect(screen.getByRole('link', { name: /12 oct 2026/ })).toHaveAttribute('href', '/consultations/c1')
-    expect(screen.getByText('Mateo · Tos · Fiebre')).toBeInTheDocument()
-    expect(screen.getByText('Tuya · Sin síntomas marcados')).toBeInTheDocument()
+    expect(screen.getByText('Tos · Fiebre')).toBeInTheDocument()
+    expect(screen.getByText('Sin síntomas marcados')).toBeInTheDocument()
+    expect(screen.getByText('Tuya')).toBeInTheDocument()
   })
 
   it('an empty section is one neutral line', async () => {

@@ -18,6 +18,8 @@ const ICONS = {
       </>
     ),
   },
+  // The chevron of a row that opens (18 px).
+  chevron: { size: 18, stroke: 2, shape: <path d="M9 6l6 6-6 6" /> },
   // The «opens outside» arrow of a link that leaves the app (15 px).
   external: { size: 15, stroke: 2.2, shape: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /> },
 }
@@ -33,6 +35,14 @@ export function DoctorIcon({ name }: { name: keyof typeof ICONS }) {
 }
 
 /** «Llamar» beside a phone: a `tel:` link (44 px target, outlined). Null when the number can't be dialed. */
+/**
+ * The directory's screens draw their text with the line height the design has (`normal`, not the app's 1.5): the wrapper takes no
+ * box of its own (`contents`), so the page's gaps stay the frame's, and what is inside inherits it.
+ */
+export function Plain({ children }: { children: React.ReactNode }) {
+  return <div className="contents leading-[normal]">{children}</div>
+}
+
 export function CallLink({ number, name, className = '' }: { number: string; name: string; className?: string }) {
   const href = telHref(number)
   if (!href) return null

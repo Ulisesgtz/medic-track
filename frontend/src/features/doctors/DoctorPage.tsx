@@ -8,7 +8,7 @@ import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { mapsTarget } from './doctorForm'
 import { DOCTORS, phoneTitle, specialtyPlace } from './doctorsText'
-import { BackToListNotice, CallLink, DoctorIcon } from './DoctorParts'
+import { BackToListNotice, CallLink, DoctorIcon, Plain } from './DoctorParts'
 import { card } from './doctorStyles'
 import { useDoctor } from './hooks'
 import { LinkedSections } from './LinkedSections'
@@ -90,7 +90,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
 
 function DoctorBody({ detail, desktop }: { detail: DoctorDetail; desktop: boolean }) {
   const { doctor, canEdit } = detail
-  const linked = <LinkedSections appointments={detail.upcomingAppointments} consultations={detail.consultations} />
+  const linked = <LinkedSections appointments={detail.upcomingAppointments} consultations={detail.consultations} desktop={desktop} />
   return (
     <div className={`flex flex-col gap-4 ${desktop ? 'max-w-[438px]' : ''}`}>
       <DoctorCard doctor={doctor} />
@@ -151,9 +151,11 @@ export function DoctorPage() {
       onRetry={() => void query.refetch()}
       phoneContent="gap-4 pt-1"
     >
-      {state === 'missing' && <BackToListNotice text={DOCTORS.notFound} />}
-      {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
-      {query.data && <DoctorBody detail={query.data} desktop={desktop} />}
+      <Plain>
+        {state === 'missing' && <BackToListNotice text={DOCTORS.notFound} />}
+        {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
+        {query.data && <DoctorBody detail={query.data} desktop={desktop} />}
+      </Plain>
     </RoutinePageFrame>
   )
 }
