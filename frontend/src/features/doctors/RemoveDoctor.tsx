@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
+import { isConnectionFailure } from '../../shared/offline/offlineGuard'
 import { DoctorsApiError } from './api'
 import { DOCTORS, removeBody, removeTitle } from './doctorsText'
 import { useDeleteDoctor } from './hooks'
 
 /** What a failed removal says: only the form's own sentences, never the server's text. */
-const removeFailure = (error: unknown) => (error instanceof DoctorsApiError && error.kind === 'offline' ? DOCTORS.removeNeedsConnection : DOCTORS.removeFailed)
+const removeFailure = (error: unknown) =>
+  isConnectionFailure(error) || (error instanceof DoctorsApiError && error.kind === 'offline') ? DOCTORS.removeNeedsConnection : DOCTORS.removeFailed
 
 /**
  * «Quitar del directorio» (mock B2): a text button that opens a confirmation. What was written in consultations and appointments stays

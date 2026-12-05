@@ -12,6 +12,8 @@ describe('shouldPersist', () => {
     [['appointments', 'child', 'c1']],
     [['cabinet', 'a1']],
     [['cabinet-item', 'i1']],
+    [['doctors', 'a1']],
+    [['doctor', 'd1']],
     [['vaccinations', 'c1']],
     [['vaccine-photos', 'c1']],
     [['family']],
