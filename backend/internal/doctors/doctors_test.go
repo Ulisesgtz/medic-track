@@ -530,8 +530,9 @@ func TestHandler_DatabaseUnavailable(t *testing.T) {
 	ownerOf, err := doctors.NewRepository(pool).OwnerOf(context.Background(), mustDoctor(t, pool, owner))
 	require.NoError(t, err)
 	require.Equal(t, owner.id, ownerOf)
-	_, err = doctors.ValidDoctorForAccount(context.Background(), closed, uuid.New(), owner.id)
+	valid, err := doctors.ValidDoctorForAccount(context.Background(), closed, uuid.New(), owner.id)
 	require.Error(t, err)
+	require.False(t, valid, "a failed check never says the doctor is valid")
 }
 
 func mustDoctor(t *testing.T, pool *pgxpool.Pool, owner person) uuid.UUID {

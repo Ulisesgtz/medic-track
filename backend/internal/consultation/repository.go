@@ -575,38 +575,53 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	if err != nil {
 		return nil, err
 	}
+	if err := r.attachDetails(ctx, c); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// attachDetails fills what hangs from the consultation: its doctor, symptoms, medications and, for each one, its doses and extensions.
+func (r *Repository) attachDetails(ctx context.Context, c *Consultation) error {
+	var err error
 	if c.DoctorID != nil {
 		one := []Consultation{{DoctorID: c.DoctorID}}
-		if err := attachDoctors(ctx, r.pool, one); err != nil {
-			return nil, err
+		if err = attachDoctors(ctx, r.pool, one); err != nil {
+			return err
 		}
 		c.Doctor = one[0].Doctor
 	}
-	if c.Symptoms, err = symptomsOf(ctx, r.pool, id); err != nil {
-		return nil, err
+	if c.Symptoms, err = symptomsOf(ctx, r.pool, c.ID); err != nil {
+		return err
 	}
-	if c.Medications, err = r.loadMedications(ctx, id); err != nil {
-		return nil, err
+	if c.Medications, err = r.loadMedications(ctx, c.ID); err != nil {
+		return err
 	}
 	meds := make(map[uuid.UUID]*Medication, len(c.Medications))
 	for i := range c.Medications {
 		meds[c.Medications[i].ID] = &c.Medications[i]
 	}
-	if err := addGivenTo(ctx, r.pool, meds); err != nil {
-		return nil, err
+	if err = addGivenTo(ctx, r.pool, meds); err != nil {
+		return err
 	}
 	now := r.now()
 	for i := range c.Medications {
-		med := &c.Medications[i]
-		if med.Doses, err = r.loadDoses(ctx, med, now); err != nil {
-			return nil, err
-		}
-		med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, med.EndedAt))
-		if med.Extensions, err = extensionsOf(ctx, r.pool, med.ID); err != nil {
-			return nil, err
+		if err = r.attachSchedule(ctx, &c.Medications[i], now); err != nil {
+			return err
 		}
 	}
-	return c, nil
+	return nil
+}
+
+// attachSchedule fills a medication's doses (with their status at `now`), how many could be extended and its extensions.
+func (r *Repository) attachSchedule(ctx context.Context, med *Medication, now time.Time) error {
+	var err error
+	if med.Doses, err = r.loadDoses(ctx, med, now); err != nil {
+		return err
+	}
+	med.ExtendableDoses = len(uncoveredUnregistered(med.Doses, med.EndedAt))
+	med.Extensions, err = extensionsOf(ctx, r.pool, med.ID)
+	return err
 }
 
 // loadConsultationRow reads the consultation itself (and its photo, from the bucket or the column, if asked).
@@ -923,6 +938,11 @@ func (r *Repository) ExtendTreatment(ctx context.Context, consultationID, medica
 		return nil, fmt.Errorf("committing extension: %w", err)
 	}
 
+	return r.medicationOf(ctx, consultationID, medicationID)
+}
+
+// medicationOf reads the consultation and answers one of its medications, ErrMedicationNotFound if it has none with that id.
+func (r *Repository) medicationOf(ctx context.Context, consultationID, medicationID uuid.UUID) (*Medication, error) {
 	c, err := r.GetByID(ctx, consultationID)
 	if err != nil {
 		return nil, err
