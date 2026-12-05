@@ -302,7 +302,7 @@ for (const design of designs) {
       await box.check()
       await page.getByRole('button', { name: 'Guardar' }).click()
       await expect(page.getByRole('heading', { name: 'Dr Pérez', level: 1 })).toBeVisible()
-      await expect(page.getByRole('heading', { name: /Consultas con este doctor/ })).toContainText('2')
+      await expect(page.getByRole('region', { name: 'Consultas con este doctor' })).toContainText('2')
       await expect(page.getByRole('main').locator(`a[href="/consultations/${first.id}"]`)).toBeVisible()
 
       // Without the box: the doctor is added and the consultation keeps the name as text.
