@@ -2,15 +2,17 @@
 
 ## Requisitos
 
-- `backend/.env.local` con `DATABASE_URL` y las llaves de Clerk de desarrollo (como siempre).
-- La migración `0045` se aplica sola al arrancar el API (spec 091); para las pruebas: `cd backend && go run ./cmd/migrate apply`.
+- `backend/.env.local` con `DATABASE_URL` y las llaves de Clerk de desarrollo (como siempre). **Go no lee ese archivo:** exporta las
+  variables en el shell antes de migrar y de probar (`set -a; . backend/.env.local; set +a`); sin `DATABASE_URL` el comando de migración
+  falla («falta DATABASE_URL») y las pruebas de base de datos se omiten.
+- La migración `0045` se aplica sola al arrancar el API (spec 091); para las pruebas: `(cd backend && go run ./cmd/migrate apply)`.
 
 ## Pruebas automáticas
 
 ```bash
-cd backend && go test ./internal/doctors/... ./internal/access/... ./internal/consultation/... ./internal/appointment/... \
-  ./internal/accountdeletion/... ./internal/childmerge/... ./internal/dataexport/... ./internal/server/... -cover
-cd frontend && npx vitest run --coverage
+(cd backend && go test ./internal/doctors/... ./internal/access/... ./internal/consultation/... ./internal/appointment/... \
+  ./internal/accountdeletion/... ./internal/childmerge/... ./internal/dataexport/... ./internal/server/... -cover)
+(cd frontend && npx vitest run --coverage)
 scripts/e2e-local.sh e2e/doctores.spec.ts            # Chromium; E2E_PROJECT=webkit para WebKit
 ```
 
