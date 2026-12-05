@@ -90,9 +90,31 @@ type detailResponse struct {
 	Doctor  doctorResponse `json:"doctor"`
 	CanEdit bool           `json:"canEdit" example:"true"`
 	// UpcomingAppointments and Consultations: what the session may open that is linked to this doctor.
-	UpcomingAppointments []any `json:"upcomingAppointments"`
-	Consultations        []any `json:"consultations"`
+	UpcomingAppointments []linkedAppointmentResponse  `json:"upcomingAppointments"`
+	Consultations        []linkedConsultationResponse `json:"consultations"`
 } // @name DoctorDetail
+
+type subjectResponse struct {
+	// ChildID and Name: a child's. Own is true for a person's own one (Name is theirs, Mine says it is the session's).
+	ChildID *string `json:"childId,omitempty" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	Name    string  `json:"name" example:"Mateo"`
+	Own     bool    `json:"own,omitempty" example:"false"`
+	Mine    bool    `json:"mine,omitempty" example:"false"`
+} // @name DoctorSubject
+
+type linkedAppointmentResponse struct {
+	ID          string          `json:"id"`
+	ScheduledAt string          `json:"scheduledAt" example:"2026-12-20T16:30:00Z"`
+	Subject     subjectResponse `json:"subject"`
+	Note        string          `json:"note"`
+} // @name DoctorLinkedAppointment
+
+type linkedConsultationResponse struct {
+	ID          string          `json:"id"`
+	ConsultDate string          `json:"consultDate" example:"2026-11-02"`
+	Subject     subjectResponse `json:"subject"`
+	Symptoms    []string        `json:"symptoms"`
+} // @name DoctorLinkedConsultation
 
 type errorDoc struct {
 	Error   string `json:"error" example:"doctor_not_found"`
@@ -113,6 +135,31 @@ func toResponse(d Doctor) doctorResponse {
 		out.UpdatedAt = &at
 	}
 	return out
+}
+
+func toSubject(s Subject) subjectResponse {
+	out := subjectResponse{Name: s.Name, Own: s.Own, Mine: s.Mine}
+	if s.ChildID != nil {
+		id := s.ChildID.String()
+		out.ChildID = &id
+	}
+	return out
+}
+
+func toLinked(appointments []LinkedAppointment, consultations []LinkedConsultation) ([]linkedAppointmentResponse, []linkedConsultationResponse) {
+	as := make([]linkedAppointmentResponse, 0, len(appointments))
+	for _, a := range appointments {
+		as = append(as, linkedAppointmentResponse{ID: a.ID.String(), ScheduledAt: a.ScheduledAt.UTC().Format(time.RFC3339), Subject: toSubject(a.Subject), Note: a.Note})
+	}
+	cs := make([]linkedConsultationResponse, 0, len(consultations))
+	for _, c := range consultations {
+		symptoms := c.Symptoms
+		if symptoms == nil {
+			symptoms = []string{}
+		}
+		cs = append(cs, linkedConsultationResponse{ID: c.ID.String(), ConsultDate: c.ConsultDate.Format("2006-01-02"), Subject: toSubject(c.Subject), Symptoms: symptoms})
+	}
+	return as, cs
 }
 
 func inputOf(req inputRequest) Input {
@@ -294,8 +341,14 @@ func (h *Handler) GetDoctor(w http.ResponseWriter, r *http.Request) {
 		h.writeError(ctx, w, err, actor, "Could not read the doctor")
 		return
 	}
+	appointments, consultations, err := h.service.Linked(ctx, doctorID, actor)
+	if err != nil {
+		h.writeError(ctx, w, err, actor, "Could not read what is linked to the doctor")
+		return
+	}
+	as, cs := toLinked(appointments, consultations)
 	h.responder.WriteJSON(ctx, w, http.StatusOK, detailResponse{
-		Doctor: toResponse(d), CanEdit: full, UpcomingAppointments: []any{}, Consultations: []any{},
+		Doctor: toResponse(d), CanEdit: full, UpcomingAppointments: as, Consultations: cs,
 	}, actorPtr(actor))
 }
 

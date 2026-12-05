@@ -70,8 +70,8 @@
 
 ## Fase 5: Historia 3 - El doctor en la consulta, en la cita y su historial (P2)
 
-- [ ] T028 [US3] Backend: `doctor: DoctorRef | null` (solo con `ValidLinkSQL`) en el listado, el detalle, el historial/búsqueda de consultas (de un hijo y propias) y en las respuestas de cita; pruebas (enlace válido, de otra familia tras salir = null, quitado = null)
-- [ ] T029 [US3] Backend: `GET /doctors/{doctorId}` agrega `upcomingAppointments` (programadas, por venir, orden por fecha) y `consultations` (orden por fecha desc) **filtradas por `ConsultationLevelSQL`/`AppointmentLevelSQL` ≥ 1 del actor** y con enlace válido; sujeto `{childId, name}` o `{own: true}` y síntomas; pruebas con un Tutor y una consulta propia privada de la dueña (SC-006)
+- [X] T028 [US3] Backend: `doctor: DoctorRef | null` (solo con `ValidLinkSQL`) en el listado, el detalle, el historial/búsqueda de consultas (de un hijo y propias) y en las respuestas de cita; pruebas (enlace válido, de otra familia tras salir = null, quitado = null)
+- [X] T029 [US3] Backend: `GET /doctors/{doctorId}` agrega `upcomingAppointments` (programadas, por venir, orden por fecha) y `consultations` (orden por fecha desc) **filtradas por `ConsultationLevelSQL`/`AppointmentLevelSQL` ≥ 1 del actor** y con enlace válido; sujeto `{childId, name}` o `{own: true}` y síntomas; pruebas con un Tutor y una consulta propia privada de la dueña (SC-006)
 - [ ] T030 [US3] `features/doctors/DoctorLink.tsx` (E, E1, E2): enlace de 44 px al detalle + «Llamar» si hay teléfono; texto simple sin enlace y «Guardar en el directorio» (solo `canEdit`) que crea y liga esta consulta o cita (`linkConsultationIds`/`linkAppointmentIds`); integrarlo en `ConsultationDetailPage.tsx` y `AppointmentCard.tsx`; pruebas
 - [ ] T031 [US3] `DoctorPage.tsx`: secciones «Próximas citas» y «Consultas con este doctor» con conteo, filas compactas del detalle del hijo (chip del sujeto, «Tuya», síntomas), vacío con línea punteada; tocar una abre su detalle; pruebas
 - [ ] T032 [US3] E2E: el nombre en la consulta abre al doctor; su detalle lista la consulta; una consulta escrita a mano es texto

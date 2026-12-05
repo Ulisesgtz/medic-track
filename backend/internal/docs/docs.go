@@ -10432,7 +10432,9 @@ const docTemplate = `{
                 },
                 "consultations": {
                     "type": "array",
-                    "items": {}
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkedConsultation"
+                    }
                 },
                 "doctor": {
                     "$ref": "#/definitions/Doctor"
@@ -10440,7 +10442,9 @@ const docTemplate = `{
                 "upcomingAppointments": {
                     "description": "UpcomingAppointments and Consultations: what the session may open that is linked to this doctor.",
                     "type": "array",
-                    "items": {}
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkedAppointment"
+                    }
                 }
             }
         },
@@ -10501,6 +10505,45 @@ const docTemplate = `{
                 }
             }
         },
+        "DoctorLinkedAppointment": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "scheduledAt": {
+                    "type": "string",
+                    "example": "2026-12-20T16:30:00Z"
+                },
+                "subject": {
+                    "$ref": "#/definitions/DoctorSubject"
+                }
+            }
+        },
+        "DoctorLinkedConsultation": {
+            "type": "object",
+            "properties": {
+                "consultDate": {
+                    "type": "string",
+                    "example": "2026-11-02"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "subject": {
+                    "$ref": "#/definitions/DoctorSubject"
+                },
+                "symptoms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "DoctorList": {
             "type": "object",
             "properties": {
@@ -10543,6 +10586,28 @@ const docTemplate = `{
                 "specialty": {
                     "type": "string",
                     "example": "Pediatra"
+                }
+            }
+        },
+        "DoctorSubject": {
+            "type": "object",
+            "properties": {
+                "childId": {
+                    "description": "ChildID and Name: a child's. Own is true for a person's own one (Name is theirs, Mine says it is the session's).",
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "mine": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Mateo"
+                },
+                "own": {
+                    "type": "boolean",
+                    "example": false
                 }
             }
         },

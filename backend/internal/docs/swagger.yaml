@@ -1476,14 +1476,16 @@ definitions:
         example: true
         type: boolean
       consultations:
-        items: {}
+        items:
+          $ref: '#/definitions/DoctorLinkedConsultation'
         type: array
       doctor:
         $ref: '#/definitions/Doctor'
       upcomingAppointments:
         description: 'UpcomingAppointments and Consultations: what the session may
           open that is linked to this doctor.'
-        items: {}
+        items:
+          $ref: '#/definitions/DoctorLinkedAppointment'
         type: array
     type: object
   DoctorErrorResponse:
@@ -1525,6 +1527,32 @@ definitions:
       consultations:
         type: integer
     type: object
+  DoctorLinkedAppointment:
+    properties:
+      id:
+        type: string
+      note:
+        type: string
+      scheduledAt:
+        example: "2026-12-20T16:30:00Z"
+        type: string
+      subject:
+        $ref: '#/definitions/DoctorSubject'
+    type: object
+  DoctorLinkedConsultation:
+    properties:
+      consultDate:
+        example: "2026-11-02"
+        type: string
+      id:
+        type: string
+      subject:
+        $ref: '#/definitions/DoctorSubject'
+      symptoms:
+        items:
+          type: string
+        type: array
+    type: object
   DoctorList:
     properties:
       canEdit:
@@ -1555,6 +1583,23 @@ definitions:
       specialty:
         example: Pediatra
         type: string
+    type: object
+  DoctorSubject:
+    properties:
+      childId:
+        description: 'ChildID and Name: a child''s. Own is true for a person''s own
+          one (Name is theirs, Mine says it is the session''s).'
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      mine:
+        example: false
+        type: boolean
+      name:
+        example: Mateo
+        type: string
+      own:
+        example: false
+        type: boolean
     type: object
   DoseNotFoundResponse:
     properties:

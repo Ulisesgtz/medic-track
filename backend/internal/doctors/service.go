@@ -2,6 +2,7 @@ package doctors
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -23,6 +24,11 @@ func (s *Service) List(ctx context.Context, ownerID uuid.UUID) ([]Doctor, error)
 // Get is one doctor.
 func (s *Service) Get(ctx context.Context, doctorID uuid.UUID) (Doctor, error) {
 	return s.repo.Get(ctx, doctorID)
+}
+
+// Linked is what is linked to the doctor and the actor may open (specs/099 research R3).
+func (s *Service) Linked(ctx context.Context, doctorID, actor uuid.UUID) ([]LinkedAppointment, []LinkedConsultation, error) {
+	return s.repo.Linked(ctx, doctorID, actor, time.Now())
 }
 
 // Create validates and adds a doctor, linking the consultations and appointments asked for that the actor may change.
