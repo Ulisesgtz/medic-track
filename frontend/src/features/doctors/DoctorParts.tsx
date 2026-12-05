@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { telHref } from '../../shared/phone'
 import { DOCTORS } from './doctorsText'
 
@@ -44,6 +45,18 @@ export function CallLink({ number, name, className = '' }: { number: string; nam
       <DoctorIcon name="phone" />
       {DOCTORS.call}
     </a>
+  )
+}
+
+/** A neutral sentence in a dashed box with the way back to the list (a doctor that is not there, nothing to add). */
+export function BackToListNotice({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col items-start gap-3.5 rounded-[22px] border-2 border-dashed border-hint-border px-[22px] py-6">
+      <p className="text-[16px] leading-normal text-body">{text}</p>
+      <Link to="/doctores" className="inline-flex min-h-11 items-center text-[15px] font-extrabold text-action underline">
+        {DOCTORS.backToList}
+      </Link>
+    </div>
   )
 }
 

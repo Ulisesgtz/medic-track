@@ -11,9 +11,18 @@ const FOUR = [
   doctor({ id: 'd4', name: 'Dra. Sofía Ruiz', specialty: 'Alergóloga', place: null, phones: [] }),
 ]
 
-function api(list: unknown, acc: unknown = account(), owner = 'a1') {
-  return stubApi({ 'GET /accounts/me': { body: acc }, [`GET /accounts/${owner}/doctors`]: { body: list } })
+function api(list: unknown, acc: unknown = account(), owner = 'a1', names: unknown[] = []) {
+  return stubApi({
+    'GET /accounts/me': { body: acc },
+    [`GET /accounts/${owner}/doctors`]: { body: list },
+    [`GET /accounts/${owner}/doctors/unlinked-names`]: { body: { names } },
+  })
 }
+
+const SOME_NAMES = [
+  { name: 'Dr Pérez', count: 3, lastDate: '2026-10-12', consultationIds: ['c1'] },
+  { name: 'Dr. Perez', count: 1, lastDate: '2026-03-02', consultationIds: ['c2'] },
+]
 
 const manyDoctors = (n: number) =>
   Array.from({ length: n }, (_, i) => doctor({ id: `x${i}`, name: `Dr. Número ${String(i).padStart(2, '0')}`, specialty: i === 3 ? 'Cardiólogo' : 'Pediatra', place: null, phones: [] }))
@@ -122,5 +131,29 @@ describe('DoctorsPage', () => {
     stubApi({ 'GET /accounts/me': { body: account() }, 'GET /accounts/a1/doctors': { status: 500, body: { error: 'boom' } } })
     renderAt('/doctores', <DoctorsPage />, '/doctores')
     expect(await screen.findByText(/No pudimos cargar los doctores/)).toBeInTheDocument()
+  })
+
+  it('offers «Agregar desde tus consultas» with how many names, in the list and inside the empty block', async () => {
+    api({ doctors: FOUR, canEdit: true }, account(), 'a1', SOME_NAMES)
+    const { unmount } = renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByRole('link', { name: 'Agregar desde tus consultas · 2 nombres' })).toHaveAttribute('href', '/doctores/desde-consultas')
+    unmount()
+    api({ doctors: [], canEdit: true }, account(), 'a1', SOME_NAMES.slice(0, 1))
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByRole('link', { name: 'Agregar desde tus consultas · 1 nombre' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: '+ Agregar doctor' })).toHaveLength(1)
+  })
+
+  it('has no link to the names when there are none, and who can only see never asks for them', async () => {
+    api({ doctors: FOUR, canEdit: true })
+    const { unmount } = renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('4 doctores')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Agregar desde tus consultas/ })).not.toBeInTheDocument()
+    unmount()
+    const mock = api({ doctors: FOUR, canEdit: false }, caregiver, 'owner', SOME_NAMES)
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('4 doctores')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Agregar desde tus consultas/ })).not.toBeInTheDocument()
+    expect(mock.mock.calls.some((c) => String(c[0]).includes('unlinked-names'))).toBe(false)
   })
 })

@@ -17,6 +17,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/botiquin/:itemId/editar',
   '/doctores',
   '/doctores/nuevo',
+  '/doctores/desde-consultas',
+  '/doctores/:doctorId/editar',
   '/doctores/:doctorId',
   '/children/:childId/editar',
   '/children/:childId/crecimiento',

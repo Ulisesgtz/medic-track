@@ -6,6 +6,7 @@ export const DOCTORS = {
   subtitle: 'Los doctores de tu familia, guardados una vez',
   backHome: '← Inicio',
   backList: '← Doctores',
+  back: '← Volver al doctor',
   add: '+ Agregar doctor',
   call: 'Llamar',
   empty: 'Aún no hay doctores. Guarda a los de tu familia una vez y elígelos al anotar consultas y citas.',
@@ -71,10 +72,54 @@ export const DOCTORS = {
   noConsultations: 'Aún no hay consultas ligadas a este doctor.',
   mine: 'Tuya',
   noSymptoms: 'Sin síntomas marcados',
+  // «Agregar desde tus consultas» (mock F) and the removal's dialog (mock B2).
+  fromNamesTitle: 'Agregar desde tus consultas',
+  fromNamesSubtitle: 'Nombres que ya escribieron en consultas anteriores.',
+  fromNamesNote: 'PediTrack no junta nombres por su cuenta. «Dr Pérez» y «Dr. Perez» salen como dos filas y tú decides cuáles agregar.',
+  fromNamesEmpty: 'No hay nombres por agregar. Los doctores que escriban en consultas nuevas y no estén en el directorio saldrán aquí.',
+  fromNamesLoadFailed: 'los nombres',
+  addName: 'Agregar',
+  removing: 'Quitando…',
+  removeFailed: 'No se pudo quitar. Intenta de nuevo.',
+  removeNeedsConnection: 'Quitar necesita conexión.',
   // Offline (spec 067).
   addNeedsConnection: 'Agregar necesita conexión.',
   saveNeedsConnection: 'Guardar necesita conexión.',
 } as const
+
+/** «Ligar las 3 consultas con este nombre» (the box of the form that comes from F; unchecked until the parent marks it). */
+export const linkConsultations = (n: number) => `Ligar ${n === 1 ? 'la consulta' : `las ${n} consultas`} con este nombre`
+
+/** «3 consultas · última el 12 oct 2026» / «1 consulta · 14 nov 2025» (a date already written like «12 oct 2026»). */
+export const namedConsultations = (count: number, date: string) => (count === 1 ? `1 consulta · ${date}` : `${count} consultas · última el ${date}`)
+
+/** «5 nombres» / «1 nombre». */
+export const namesCount = (n: number) => (n === 1 ? '1 nombre' : `${n} nombres`)
+
+/** «Agregar a Dr Pérez al directorio»: the accessible name of a row's «Agregar». */
+export const addNameLabel = (name: string) => `Agregar a ${name} al directorio`
+
+/** B2: «¿Quitar a Dra. Laura Méndez del directorio?». */
+export const removeTitle = (name: string) => `¿Quitar a ${name} del directorio?`
+
+/** B2's body, with the consultations and appointments the person sees (0 and 0 says only that it can be added again). */
+export function removeBody(consultations: number, appointments: number): string {
+  const again = 'No se puede deshacer, pero puedes volver a agregarlo.'
+  if (consultations === 0 && appointments === 0) return again
+  const verb = consultations + appointments === 1 ? 'que ya tiene su nombre lo conserva' : 'que ya tienen su nombre lo conservan'
+  return `${linkedThings(consultations, appointments)} ${verb} tal como están. Solo que en ellas el nombre quedará como texto: ya no abrirá este detalle ni tendrá «Llamar». ${again}`
+}
+
+/** «Las 4 consultas y las 2 citas», «La consulta», «Las 3 citas»: what the removal leaves as text, in the order of the design. */
+function linkedThings(consultations: number, appointments: number): string {
+  const c = consultations === 1 ? 'La consulta' : `Las ${consultations} consultas`
+  const a = appointments === 1 ? 'la cita' : `las ${appointments} citas`
+  if (consultations === 0) return a.charAt(0).toUpperCase() + a.slice(1)
+  return appointments === 0 ? c : `${c} y ${a}`
+}
+
+/** The value of the home's row «Doctores»: «4 doctores guardados», or an invitation to start when there are none. */
+export const doctorsSaved = (n: number) => (n === 0 ? 'Guarda a los doctores de tu familia' : n === 1 ? '1 doctor guardado' : `${n} doctores guardados`)
 
 /** «1 doctor» / «4 doctores». */
 export const countLabel = (n: number) => (n === 1 ? '1 doctor' : `${n} doctores`)

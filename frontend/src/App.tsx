@@ -43,6 +43,7 @@ import { CabinetItemPage } from './features/medicineCabinet/CabinetItemPage'
 import { DoctorsPage } from './features/doctors/DoctorsPage'
 import { DoctorFormPage } from './features/doctors/DoctorFormPage'
 import { DoctorPage } from './features/doctors/DoctorPage'
+import { ImportNamesPage } from './features/doctors/ImportNamesPage'
 import { GrowthPage } from './features/growth/GrowthPage'
 import { GrowthFormPage } from './features/growth/GrowthFormPage'
 import { IllnessLogPage } from './features/illnessLog/IllnessLogPage'
@@ -165,6 +166,22 @@ function App() {
                 element={
                   <RequireSession>
                     <DoctorFormPage key="new" />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/doctores/desde-consultas"
+                element={
+                  <RequireSession>
+                    <ImportNamesPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/doctores/:doctorId/editar"
+                element={
+                  <RequireSession>
+                    <DoctorFormPage key="edit" />
                   </RequireSession>
                 }
               />

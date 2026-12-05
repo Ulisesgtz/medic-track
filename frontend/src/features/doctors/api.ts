@@ -1,7 +1,7 @@
 import { ApiError, type ValidationErrorDetail } from '../../shared/apiError'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
 import { OfflineError } from '../../shared/offline/connectivity'
-import type { CreateDoctorInput, CreatedDoctor, Doctor, DoctorDetail, DoctorInput, DoctorList } from './types'
+import type { CreateDoctorInput, CreatedDoctor, Doctor, DoctorDetail, DoctorInput, DoctorList, UnlinkedName } from './types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -41,6 +41,11 @@ const base = (ownerId: string) => `/accounts/${ownerId}/doctors`
 
 export function fetchDoctors(ownerId: string, token: string | null): Promise<DoctorList> {
   return call('GET', base(ownerId), token, undefined, 'Unexpected error fetching the doctors')
+}
+
+export async function fetchUnlinkedNames(ownerId: string, token: string | null): Promise<UnlinkedName[]> {
+  const body = await call<{ names: UnlinkedName[] }>('GET', `${base(ownerId)}/unlinked-names`, token, undefined, 'Unexpected error fetching the names')
+  return body.names
 }
 
 export function fetchDoctor(doctorId: string, token: string | null): Promise<DoctorDetail> {

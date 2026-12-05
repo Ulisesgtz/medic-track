@@ -8,10 +8,11 @@ import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { mapsTarget } from './doctorForm'
 import { DOCTORS, phoneTitle, specialtyPlace } from './doctorsText'
-import { CallLink, DoctorIcon } from './DoctorParts'
+import { BackToListNotice, CallLink, DoctorIcon } from './DoctorParts'
 import { card } from './doctorStyles'
 import { useDoctor } from './hooks'
 import { LinkedSections } from './LinkedSections'
+import { RemoveDoctor } from './RemoveDoctor'
 import type { Doctor, DoctorDetail } from './types'
 
 const outline = 'inline-flex min-h-11 flex-none cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint'
@@ -87,17 +88,6 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
   )
 }
 
-function MissingDoctor() {
-  return (
-    <div className="flex flex-col items-start gap-3.5 rounded-[22px] border-2 border-dashed border-hint-border px-[22px] py-6">
-      <p className="text-[16px] leading-normal text-body">{DOCTORS.notFound}</p>
-      <Link to="/doctores" className="inline-flex min-h-11 items-center text-[15px] font-extrabold text-action underline">
-        {DOCTORS.backToList}
-      </Link>
-    </div>
-  )
-}
-
 function DoctorBody({ detail, desktop }: { detail: DoctorDetail; desktop: boolean }) {
   const { doctor, canEdit } = detail
   const linked = <LinkedSections appointments={detail.upcomingAppointments} consultations={detail.consultations} />
@@ -111,6 +101,7 @@ function DoctorBody({ detail, desktop }: { detail: DoctorDetail; desktop: boolea
           <Link to={`/doctores/${doctor.id}/editar`} className={`${outline} min-h-12 rounded-2xl px-6 text-[16px]`}>
             {DOCTORS.edit}
           </Link>
+          <RemoveDoctor doctorId={doctor.id} name={doctor.name} consultations={detail.consultations.length} appointments={detail.upcomingAppointments.length} />
         </div>
       )}
       {desktop && linked}
@@ -160,7 +151,7 @@ export function DoctorPage() {
       onRetry={() => void query.refetch()}
       phoneContent="gap-4 pt-1"
     >
-      {state === 'missing' && <MissingDoctor />}
+      {state === 'missing' && <BackToListNotice text={DOCTORS.notFound} />}
       {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
       {query.data && <DoctorBody detail={query.data} desktop={desktop} />}
     </RoutinePageFrame>

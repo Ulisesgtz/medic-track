@@ -9,9 +9,9 @@ import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { DoctorRow } from './DoctorRow'
 import { CaregiverNote } from './DoctorParts'
 import { card } from './doctorStyles'
-import { DOCTORS, countLabel, noResults } from './doctorsText'
+import { DOCTORS, countLabel, fromNamesLink, noResults } from './doctorsText'
 import { doctorsAccess } from './doctorsAccess'
-import { useDoctors } from './hooks'
+import { useDoctors, useUnlinkedNames } from './hooks'
 import { SEARCH_FROM, filterDoctors } from './sortKey'
 import type { Doctor } from './types'
 
@@ -19,6 +19,17 @@ function AddDoctorLink({ desktop, full }: { desktop: boolean; full: boolean }) {
   return (
     <Link to="/doctores/nuevo" className={`${pageHeaderButton('primary', desktop ? 'desktop' : 'phone', { tall: true })} ${full ? 'w-full' : ''}`}>
       {DOCTORS.add}
+    </Link>
+  )
+}
+
+/** «Agregar desde tus consultas · 5 nombres» (mock F): only for who can add, and only while some consultation carries a name that is not a doctor. */
+function FromNamesLink({ ownerId, canEdit }: { ownerId: string | undefined; canEdit: boolean }) {
+  const names = useUnlinkedNames(ownerId, canEdit).data
+  if (!canEdit || !names || names.length === 0) return null
+  return (
+    <Link to="/doctores/desde-consultas" className="inline-flex min-h-11 items-center self-start text-[15px] font-extrabold text-action underline underline-offset-[3px]">
+      {fromNamesLink(names.length)}
     </Link>
   )
 }
@@ -79,21 +90,23 @@ function NoMatches({ typed }: { typed: string }) {
   )
 }
 
-function EmptyDirectory({ desktop, canEdit }: { desktop: boolean; canEdit: boolean }) {
+function EmptyDirectory({ desktop, canEdit, ownerId }: { desktop: boolean; canEdit: boolean; ownerId: string | undefined }) {
   return (
     <div className="flex flex-col items-start gap-3.5 rounded-[22px] border-2 border-dashed border-hint-border px-[22px] py-6">
       <p className={`leading-normal text-body ${desktop ? 'max-w-[520px] text-[17px]' : 'text-[16px]'}`}>{DOCTORS.empty}</p>
       {canEdit && <AddDoctorLink desktop={desktop} full={false} />}
+      <FromNamesLink ownerId={ownerId} canEdit={canEdit} />
     </div>
   )
 }
 
 /** The loaded directory: the search (from nine doctors) and the list, or what to say when the search finds none. */
-function LoadedDirectory({ doctors, desktop }: { doctors: Doctor[]; desktop: boolean }) {
+function LoadedDirectory({ doctors, desktop, canEdit, ownerId }: { doctors: Doctor[]; desktop: boolean; canEdit: boolean; ownerId: string | undefined }) {
   const [typed, setTyped] = useState('')
   const shown = filterDoctors(doctors, typed)
   return (
     <>
+      <FromNamesLink ownerId={ownerId} canEdit={canEdit} />
       {doctors.length >= SEARCH_FROM && <SearchBox desktop={desktop} value={typed} onChange={setTyped} />}
       {shown.length > 0 ? <DoctorList doctors={shown} desktop={desktop} /> : <NoMatches typed={typed.trim()} />}
     </>
@@ -103,12 +116,16 @@ function LoadedDirectory({ doctors, desktop }: { doctors: Doctor[]; desktop: boo
 type Query = ReturnType<typeof useDoctors>
 
 /** What goes under the header, by the state of the request. */
-function DirectoryContent({ query, desktop, canEdit }: { query: Query; desktop: boolean; canEdit: boolean }) {
+function DirectoryContent({ query, desktop, canEdit, ownerId }: { query: Query; desktop: boolean; canEdit: boolean; ownerId: string | undefined }) {
   if (needsConnection(query)) return <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>
   if (query.isPending) return <DoctorsLoading />
   const doctors = query.data?.doctors
   if (!doctors) return null
-  return doctors.length === 0 ? <EmptyDirectory desktop={desktop} canEdit={canEdit} /> : <LoadedDirectory doctors={doctors} desktop={desktop} />
+  return doctors.length === 0 ? (
+    <EmptyDirectory desktop={desktop} canEdit={canEdit} ownerId={ownerId} />
+  ) : (
+    <LoadedDirectory doctors={doctors} desktop={desktop} canEdit={canEdit} ownerId={ownerId} />
+  )
 }
 
 /** What the page reads: who is looking, the request and what they can do. */
@@ -159,7 +176,7 @@ export function DoctorsPage() {
     >
       {d.notAllowed && <NotAvailable />}
       {d.onlySees && <CaregiverNote desktop={d.desktop} />}
-      {d.access.canView && <DirectoryContent query={d.query} desktop={d.desktop} canEdit={d.canEdit} />}
+      {d.access.canView && <DirectoryContent query={d.query} desktop={d.desktop} canEdit={d.canEdit} ownerId={d.access.ownerId} />}
     </RoutinePageFrame>
   )
 }

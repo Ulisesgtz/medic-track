@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { OfflineError } from '../../shared/offline/connectivity'
 import { DoctorFormPage } from './DoctorFormPage'
 import { account, bodyOf, callsOf, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
 
@@ -11,6 +12,15 @@ function api(post: { status?: number; body?: unknown } = { status: 201, body: SA
 }
 
 const open = () => renderAt('/doctores/nuevo', <DoctorFormPage />, '/doctores/nuevo')
+const FROM_NAMES = { pathname: '/doctores/nuevo', state: { fromNames: { name: 'Dr Pérez', count: 3, consultationIds: ['c1', 'c2', 'c3'] } } }
+const openFromNames = () => renderAt(FROM_NAMES, <DoctorFormPage />, '/doctores/nuevo')
+
+const SAVED_DOCTOR = {
+  id: 'd1', name: 'Dra. Laura Méndez', specialty: 'Pediatra', phones: [{ number: '33 1234 5678', label: 'Consultorio' }], place: 'Hospital Ángeles',
+  address: null, mapsUrl: null, note: null, createdBy: 'Ana', createdAt: '2026-12-04T10:00:00Z', updatedBy: null, updatedAt: null,
+}
+const detail = (over: Record<string, unknown> = {}) => ({ doctor: SAVED_DOCTOR, canEdit: true, upcomingAppointments: [], consultations: [], ...over })
+const openEdit = () => renderAt('/doctores/d1/editar', <DoctorFormPage />, '/doctores/:doctorId/editar')
 
 describe('DoctorFormPage', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -144,5 +154,78 @@ describe('DoctorFormPage', () => {
     expect(await screen.findByRole('heading', { name: 'Agregar doctor' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
+  })
+
+  it('from a name of «Agregar desde tus consultas»: the name comes typed and the box starts unchecked, so nothing is linked', async () => {
+    const mock = api()
+    openFromNames()
+    const user = userEvent.setup()
+    expect(await screen.findByLabelText(/Nombre del doctor/)).toHaveValue('Dr Pérez')
+    const box = screen.getByRole('checkbox', { name: 'Ligar las 3 consultas con este nombre' })
+    expect(box).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(bodyOf(mock, 'POST /accounts/a1/doctors')).toBeDefined())
+    expect(bodyOf(mock, 'POST /accounts/a1/doctors')).not.toHaveProperty('linkConsultationIds')
+  })
+
+  it('with the box checked it sends the ids of the consultations to link', async () => {
+    const mock = api()
+    openFromNames()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('checkbox', { name: 'Ligar las 3 consultas con este nombre' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(bodyOf(mock, 'POST /accounts/a1/doctors')).toBeDefined())
+    expect(bodyOf(mock, 'POST /accounts/a1/doctors')).toMatchObject({ name: 'Dr Pérez', linkConsultationIds: ['c1', 'c2', 'c3'] })
+  })
+
+  it('a plain new doctor has no box to link consultations', async () => {
+    api()
+    open()
+    await screen.findByLabelText(/Nombre del doctor/)
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('editing: the form comes with what is saved and a save replaces the doctor, then goes to its detail', async () => {
+    const mock = stubApi({
+      'GET /accounts/me': { body: account() },
+      'GET /doctors/d1': { body: detail() },
+      'PUT /doctors/d1': { body: SAVED_DOCTOR },
+    })
+    openEdit()
+    const user = userEvent.setup()
+    expect(await screen.findByRole('heading', { name: 'Editar doctor', level: 1 })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nombre del doctor/)).toHaveValue('Dra. Laura Méndez')
+    expect(screen.getByLabelText('Teléfono')).toHaveValue('33 1234 5678')
+    expect(screen.getByLabelText('Consultorio u hospital (opcional)')).toHaveValue('Hospital Ángeles')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Volver al doctor' })).toHaveAttribute('href', '/doctores/d1')
+    await user.clear(screen.getByLabelText('Consultorio u hospital (opcional)'))
+    await user.type(screen.getByLabelText('Consultorio u hospital (opcional)'), 'Hospital Real')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('DETALLE')).toBeInTheDocument()
+    expect(bodyOf(mock, 'PUT /doctors/d1')).toEqual({
+      name: 'Dra. Laura Méndez', specialty: 'Pediatra', phones: [{ number: '33 1234 5678', label: 'Consultorio' }], place: 'Hospital Real', address: '', mapsUrl: '', note: '',
+    })
+  })
+
+  it('editing offline says that saving needs a connection', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /doctors/d1': { body: detail() } })
+    openEdit()
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Nombre del doctor/), ' H.')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new OfflineError()))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Guardar necesita conexión.')).toBeInTheDocument()
+  })
+
+  it('who cannot edit goes back to the detail; a doctor that is not there says so', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /doctors/d1': { body: detail({ canEdit: false }) } })
+    const { unmount } = openEdit()
+    expect(await screen.findByText('DETALLE')).toBeInTheDocument()
+    unmount()
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /doctors/d1': { status: 404, body: { error: 'doctor_not_found', message: 'x' } } })
+    openEdit()
+    expect(await screen.findByText('No se encontró este doctor.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a Doctores' })).toHaveAttribute('href', '/doctores')
   })
 })

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { RoutinePageFrame } from '../supplements/RoutineFormPage'
@@ -8,13 +8,16 @@ import { useUnsavedWork } from '../../shared/appVersion/unsavedWork'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { useDiscardGuard } from '../../shared/ui/useDiscardGuard'
-import { EMPTY_VALUES, MAX_PHONES, isDirty, mapsQuery, toInput, validate, type DoctorErrors, type DoctorField, type DoctorValues } from './doctorForm'
-import { DOCTORS, phoneFieldLabel, searchInMaps } from './doctorsText'
-import { DoctorIcon } from './DoctorParts'
+import { needsConnection } from '../../shared/offline/queryView'
+import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
+import { EMPTY_VALUES, MAX_PHONES, isDirty, mapsQuery, toInput, valuesOf, validate, type DoctorErrors, type DoctorField, type DoctorValues } from './doctorForm'
+import { DOCTORS, linkConsultations, phoneFieldLabel, searchInMaps } from './doctorsText'
+import { BackToListNotice, DoctorIcon } from './DoctorParts'
 import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
 import { doctorsAccess } from './doctorsAccess'
-import { useSaveDoctor } from './hooks'
+import { useDoctor, useSaveDoctor } from './hooks'
 import { saveFailure } from './saveFailure'
+import type { Doctor, DoctorFormState } from './types'
 
 const BACK_TO = '/doctores'
 const labelText = 'text-[13px] font-bold text-ink'
@@ -43,21 +46,11 @@ const describedBy = (id: string, error: string | undefined) => ({ 'aria-invalid'
 type TextField = 'name' | 'specialty' | 'place' | 'address' | 'mapsUrl'
 type Leave = { preventDefault: () => void; defaultPrevented?: boolean; currentTarget?: EventTarget | null }
 
-/** The form's state and what saving does. Leaving with something typed asks first; a failed save never loses what was typed. */
-function useDoctorForm() {
-  const navigate = useNavigate()
-  const accountQuery = useCurrentAccount()
-  const save = useSaveDoctor(doctorsAccess(accountQuery.data).ownerId ?? '')
-  const [initial] = useState<DoctorValues>(EMPTY_VALUES)
-  const [values, setValues] = useState<DoctorValues>(EMPTY_VALUES)
+/** What is typed and its errors: the values, the setters that clear the error of the field they touch, and whether something changed. */
+function useFields(initial: DoctorValues) {
+  const [values, setValues] = useState<DoctorValues>(initial)
   const [errors, setErrors] = useState<DoctorErrors>({})
-  const [notice, setNotice] = useState<string | null>(null)
-
-  const dirty = isDirty(values, initial)
-  useUnsavedWork(dirty && !save.isSuccess)
-  const guard = useDiscardGuard({ isDirty: () => dirty && !save.isSuccess, title: DOCTORS.leaveTitle, body: DOCTORS.leaveBody })
   const clear = (...fields: DoctorField[]) => setErrors((e) => ({ ...e, ...Object.fromEntries(fields.map((f) => [f, undefined])) }))
-
   const setText = (field: TextField | 'note', text: string) => {
     setValues((v) => ({ ...v, [field]: text }))
     clear(field)
@@ -67,28 +60,58 @@ function useDoctorForm() {
     clear(`phone${index}` as DoctorField, `phone${index}Label` as DoctorField)
   }
   const addPhone = () => setValues((v) => ({ ...v, phones: [...v.phones, { number: '', label: '' }] }))
+  return { values, errors, setErrors, setText, setPhone, addPhone, dirty: isDirty(values, initial) }
+}
 
+/** What goes to the server: the doctor, plus the consultations to link when the box of mock F is checked. */
+const bodyOf = (values: DoctorValues, ids: string[] | undefined) => (ids ? { ...toInput(values), linkConsultationIds: ids } : toInput(values))
+
+/** What the form starts with: the saved doctor, or empty — or, from a name written in consultations (mock F), only that name. */
+const startValues = (doctor: Doctor | undefined, fromNames: DoctorFormState['fromNames']): DoctorValues =>
+  doctor ? valuesOf(doctor) : { ...EMPTY_VALUES, name: fromNames?.name ?? '' }
+
+/** Saving: checks at the door, sends, and says what failed in the form's own words. Never loses what was typed. */
+function useSubmit(doctor: Doctor | undefined, fields: ReturnType<typeof useFields>, ids: string[] | undefined) {
+  const navigate = useNavigate()
+  const accountQuery = useCurrentAccount()
+  const save = useSaveDoctor(doctorsAccess(accountQuery.data).ownerId ?? '', doctor?.id)
+  const [notice, setNotice] = useState<string | null>(null)
   const submit = () => {
-    const found = validate(values)
-    setErrors(found)
+    const found = validate(fields.values)
+    fields.setErrors(found)
     setNotice(null)
     if (Object.keys(found).length > 0) return
-    save.mutate(toInput(values), {
+    save.mutate(bodyOf(fields.values, ids), {
       onSuccess: (saved) => navigate(`/doctores/${saved.id}`, { replace: true }),
       onError: (e) => {
-        const failure = saveFailure(e)
-        if (failure.errors) setErrors(failure.errors)
+        const failure = saveFailure(e, !!doctor)
+        if (failure.errors) fields.setErrors(failure.errors)
         setNotice(failure.notice ?? null)
       },
     })
   }
+  return { submit, notice, saving: save.isPending, saved: save.isSuccess }
+}
 
-  const leave = (e: Leave) => guard.guardLink(e, BACK_TO)
+/** The form's state and what saving does. Leaving with something typed asks first. */
+function useDoctorForm(doctor: Doctor | undefined, fromNames: DoctorFormState['fromNames']) {
+  const navigate = useNavigate()
+  const backTo = doctor ? `${BACK_TO}/${doctor.id}` : BACK_TO
+  const [initial] = useState<DoctorValues>(() => startValues(doctor, fromNames))
+  const fields = useFields(initial)
+  const [link, setLink] = useState(false)
+  const { submit, notice, saving, saved } = useSubmit(doctor, fields, link ? fromNames?.consultationIds : undefined)
+  const unsaved = () => fields.dirty && !saved
+  useUnsavedWork(unsaved())
+  const guard = useDiscardGuard({ isDirty: unsaved, title: DOCTORS.leaveTitle, body: DOCTORS.leaveBody })
+
+  const leave = (e: Leave) => guard.guardLink(e, backTo)
   const cancel = (e: Leave) => {
     leave(e)
-    if (!e.defaultPrevented) navigate(BACK_TO)
+    if (!e.defaultPrevented) navigate(backTo)
   }
-  return { values, errors, notice, saving: save.isPending, guard, leave, cancel, setText, setPhone, addPhone, submit }
+  const { values, errors, setText, setPhone, addPhone } = fields
+  return { values, errors, notice, saving, guard, backTo, link, setLink, leave, cancel, setText, setPhone, addPhone, submit }
 }
 
 type Form = ReturnType<typeof useDoctorForm>
@@ -171,10 +194,21 @@ function MapsSearchLink({ values }: { values: DoctorValues }) {
   )
 }
 
-function DoctorFields({ form, desktop }: { form: Form; desktop: boolean }) {
+/** «Ligar las N consultas con este nombre»: unchecked until the parent marks it; only when the doctor comes from a name of mock F. */
+function LinkBox({ form, count }: { form: Form; count: number }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug text-ink">
+      <input type="checkbox" checked={form.link} onChange={(e) => form.setLink(e.target.checked)} className="mt-0.5 h-6 w-6 flex-none accent-action" />
+      <span>{linkConsultations(count)}</span>
+    </label>
+  )
+}
+
+function DoctorFields({ form, desktop, fromNames }: { form: Form; desktop: boolean; fromNames: DoctorFormState['fromNames'] }) {
   return (
     <div className={`${card} flex flex-col gap-[18px] ${desktop ? 'w-full p-[26px]' : 'p-[18px]'}`}>
       <TextInput form={form} id="doctor-name" field="name" label={DOCTORS.nameLabel} optional={false} placeholder="Dra. Laura Méndez" />
+      {fromNames && <LinkBox form={form} count={fromNames.count} />}
       <TextInput form={form} id="doctor-specialty" field="specialty" label={DOCTORS.specialtyLabel} optional placeholder={DOCTORS.specialtyPlaceholder} />
       {form.values.phones.map((_, i) => (
         <PhoneRow key={i} form={form} index={i} desktop={desktop} />
@@ -222,24 +256,71 @@ function FormActions({ form, desktop }: { form: Form; desktop: boolean }) {
   return <StickyActionBar variant={variant}>{desktop ? buttons : <div className="flex gap-2.5">{buttons}</div>}</StickyActionBar>
 }
 
-/**
- * `/doctores/nuevo` (specs/099, mock C–C2): one doctor as a page. Only the name is required; up to two phones, each with a label; the
- * place, the address, a Maps link and a note. A wrong field shows its error under it in ink, bold, with a 2 px border (the mock;
- * deviation 1). Leaving with something typed asks first; what was typed is never lost to a failed save.
- */
-export function DoctorFormPage() {
+function DoctorFormScreen({ doctor }: { doctor?: Doctor }) {
   const { isDesktop: desktop } = useSidebarSession()
-  const form = useDoctorForm()
+  const fromNames = (useLocation().state as DoctorFormState | null)?.fromNames
+  const form = useDoctorForm(doctor, doctor ? undefined : fromNames)
   return (
-    <RoutinePageFrame isDesktop={desktop} childId={undefined} backLabel={DOCTORS.backList} backTo={BACK_TO} backOnClick={form.leave} title={DOCTORS.formAddTitle} maxWidth="max-w-[640px]">
+    <RoutinePageFrame
+      isDesktop={desktop}
+      childId={undefined}
+      backLabel={doctor ? DOCTORS.back : DOCTORS.backList}
+      backTo={form.backTo}
+      backOnClick={form.leave}
+      title={doctor ? DOCTORS.formEditTitle : DOCTORS.formAddTitle}
+      maxWidth="max-w-[640px]"
+    >
       {form.notice && (
         <p role="alert" className="rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body">
           {form.notice}
         </p>
       )}
-      <DoctorFields form={form} desktop={desktop} />
+      <DoctorFields form={form} desktop={desktop} fromNames={doctor ? undefined : fromNames} />
       <FormActions form={form} desktop={desktop} />
       {form.guard.dialog}
     </RoutinePageFrame>
   )
+}
+
+type EditState = 'loading' | 'error' | 'missing' | 'offline'
+
+/** Why the edit form is not there yet: the 404 and the 403 are the same to the person (a removed doctor and a foreign one). */
+function editState(query: Pick<ReturnType<typeof useDoctor>, 'isError' | 'error' | 'fetchStatus' | 'data'>): EditState {
+  if (needsConnection(query)) return 'offline'
+  if (!query.isError) return 'loading'
+  return ['not_found', 'forbidden'].includes((query.error as { kind?: string } | null)?.kind ?? '') ? 'missing' : 'error'
+}
+
+/** `/doctores/:doctorId/editar` (mock C3): the same form with what is saved; only who can edit, else back to the detail. */
+function EditDoctor({ doctorId }: { doctorId: string }) {
+  const { isDesktop: desktop } = useSidebarSession()
+  const query = useDoctor(doctorId)
+  if (query.data && !query.data.canEdit) return <Navigate to={`${BACK_TO}/${doctorId}`} replace />
+  if (query.data) return <DoctorFormScreen doctor={query.data.doctor} />
+  const state = editState(query)
+  return (
+    <RoutinePageFrame
+      isDesktop={desktop}
+      childId={undefined}
+      backLabel={DOCTORS.backList}
+      backTo={BACK_TO}
+      title={state === 'missing' ? DOCTORS.title : DOCTORS.formEditTitle}
+      state={state === 'error' || state === 'loading' ? state : undefined}
+      errorWhat={DOCTORS.loadFailed}
+      onRetry={() => void query.refetch()}
+    >
+      {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
+      {state === 'missing' && <BackToListNotice text={DOCTORS.notFound} />}
+    </RoutinePageFrame>
+  )
+}
+
+/**
+ * `/doctores/nuevo` and `/doctores/:doctorId/editar` (specs/099, mock C–C3): one doctor as a page. Only the name is required; up to two phones, each with a label; the
+ * place, the address, a Maps link and a note. A wrong field shows its error under it in ink, bold, with a 2 px border (the mock;
+ * deviation 1). Leaving with something typed asks first; what was typed is never lost to a failed save.
+ */
+export function DoctorFormPage() {
+  const { doctorId } = useParams<{ doctorId: string }>()
+  return doctorId ? <EditDoctor doctorId={doctorId} /> : <DoctorFormScreen />
 }

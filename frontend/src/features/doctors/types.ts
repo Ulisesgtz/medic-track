@@ -83,6 +83,14 @@ export interface LinkedConsultation {
   symptoms: string[]
 }
 
+/** A name written in consultations that is not a doctor of the directory yet (state F). The consultations' ids only go back in a body. */
+export interface UnlinkedName {
+  name: string
+  count: number
+  lastDate: string
+  consultationIds: string[]
+}
+
 /** What the router's state carries from one doctors screen to another (never the address: Principio II). */
 export interface DoctorFormState {
   fromNames?: { name: string; count: number; consultationIds: string[] }
