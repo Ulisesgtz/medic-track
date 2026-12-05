@@ -1022,6 +1022,120 @@ const docTemplate = `{
                 }
             }
         },
+        "/accounts/{accountId}/doctors": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Alphabetical by name (without «Dr.»/«Dra.»), never by use. ` + "`" + `accountId` + "`" + ` is the family owner's. Any plan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "The family's directory of doctors",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The family owner's account UUID",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorList"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session is not in this family",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Any plan; at most 200 doctors per family. ` + "`" + `linkConsultationIds` + "`" + ` (≤ 500) and ` + "`" + `linkAppointmentIds` + "`" + ` (≤ 50) link existing records to the new doctor in the same transaction: only those the session may change, of this family and without a valid doctor; linking never edits the consultation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "Add a doctor to the family's directory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The family owner's account UUID",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The doctor",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DoctorCreateInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorCreated"
+                        }
+                    },
+                    "400": {
+                        "description": "An invalid field or an unreadable body",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session can't change this directory",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "doctor_limit_exceeded",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/accounts/{accountId}/export": {
             "post": {
                 "security": [
@@ -6331,6 +6445,170 @@ const docTemplate = `{
                 }
             }
         },
+        "/doctors/{doctorId}": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "With what the session may open that is linked to the doctor (consultations and next appointments).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "One doctor of the family's directory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Doctor UUID",
+                        "name": "doctorId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorDetail"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session is not in this family",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such doctor",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Any plan. The whole doctor is replaced and who edited it and when is stamped. The names written in consultations and appointments are not rewritten.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "Correct a doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Doctor UUID",
+                        "name": "doctorId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The doctor",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DoctorInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Doctor"
+                        }
+                    },
+                    "400": {
+                        "description": "An invalid field or an unreadable body",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session can't change this directory",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such doctor",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "For good. Consultations and appointments that linked it keep the name written (the link is cleared). Any plan.",
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "Remove a doctor from the directory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Doctor UUID",
+                        "name": "doctorId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session can't change this directory",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No such doctor",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/family": {
             "get": {
                 "security": [
@@ -9966,6 +10244,260 @@ const docTemplate = `{
                 "message": {
                     "type": "string",
                     "example": "The data could not be read"
+                }
+            }
+        },
+        "Doctor": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-12-04T18:00:00Z"
+                },
+                "createdBy": {
+                    "type": "string",
+                    "example": "Ana"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "mapsUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "phones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorPhone"
+                    }
+                },
+                "place": {
+                    "type": "string"
+                },
+                "specialty": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-12-05T18:00:00Z"
+                },
+                "updatedBy": {
+                    "type": "string",
+                    "example": "Luis"
+                }
+            }
+        },
+        "DoctorCreateInput": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "Av. Patria 1555, Zapopan, Jal."
+                },
+                "linkAppointmentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "linkConsultationIds": {
+                    "description": "LinkConsultationIDs and LinkAppointmentIDs: records to link to the new doctor (at most 500 and 50). Only the ones the\nsession may change, of this family and without a valid doctor are linked; the rest are ignored.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mapsUrl": {
+                    "type": "string",
+                    "example": "https://maps.app.goo.gl/abc"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Dra. Laura Méndez"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "phones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorPhone"
+                    }
+                },
+                "place": {
+                    "type": "string",
+                    "example": "Hospital Ángeles"
+                },
+                "specialty": {
+                    "type": "string",
+                    "example": "Pediatra"
+                }
+            }
+        },
+        "DoctorCreated": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-12-04T18:00:00Z"
+                },
+                "createdBy": {
+                    "type": "string",
+                    "example": "Ana"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "linked": {
+                    "$ref": "#/definitions/DoctorLinked"
+                },
+                "mapsUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "phones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorPhone"
+                    }
+                },
+                "place": {
+                    "type": "string"
+                },
+                "specialty": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-12-05T18:00:00Z"
+                },
+                "updatedBy": {
+                    "type": "string",
+                    "example": "Luis"
+                }
+            }
+        },
+        "DoctorDetail": {
+            "type": "object",
+            "properties": {
+                "canEdit": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "consultations": {
+                    "type": "array",
+                    "items": {}
+                },
+                "doctor": {
+                    "$ref": "#/definitions/Doctor"
+                },
+                "upcomingAppointments": {
+                    "description": "UpcomingAppointments and Consultations: what the session may open that is linked to this doctor.",
+                    "type": "array",
+                    "items": {}
+                }
+            }
+        },
+        "DoctorErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "doctor_not_found"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "DoctorInput": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "Av. Patria 1555, Zapopan, Jal."
+                },
+                "mapsUrl": {
+                    "type": "string",
+                    "example": "https://maps.app.goo.gl/abc"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Dra. Laura Méndez"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "phones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorPhone"
+                    }
+                },
+                "place": {
+                    "type": "string",
+                    "example": "Hospital Ángeles"
+                },
+                "specialty": {
+                    "type": "string",
+                    "example": "Pediatra"
+                }
+            }
+        },
+        "DoctorLinked": {
+            "type": "object",
+            "properties": {
+                "appointments": {
+                    "type": "integer"
+                },
+                "consultations": {
+                    "type": "integer"
+                }
+            }
+        },
+        "DoctorList": {
+            "type": "object",
+            "properties": {
+                "canEdit": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "doctors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/Doctor"
+                    }
+                }
+            }
+        },
+        "DoctorPhone": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "example": "Consultorio"
+                },
+                "number": {
+                    "type": "string",
+                    "example": "33 1234 5678"
                 }
             }
         },

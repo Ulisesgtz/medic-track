@@ -18,6 +18,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/appointment"
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -59,6 +60,8 @@ type Deps struct {
 	Vaccination *vaccination.Handler
 	// Cabinet: the family's medicine cabinet (specs/062).
 	Cabinet *cabinet.Handler
+	// Doctors: the family's directory of doctors (specs/099).
+	Doctors *doctors.Handler
 	// Growth: a child's measurements and the growth chart (specs/063).
 	Growth *growth.Handler
 	// IllnessLog: the log of temperature and symptoms during an illness (specs/082). Nil = the routes are not registered.
@@ -238,6 +241,9 @@ func NewRouter(d Deps) *chi.Mux {
 	fullAccount := authmw.RequireAccess(d.Responder, "accountId", access.Full, d.Access.OnAccount)
 	// The family's medicine cabinet (specs/062), by its owner account: Mark = see it (a Caregiver, a Tutor of a lapsed family).
 	seesAccount := authmw.RequireAccess(d.Responder, "accountId", access.Mark, d.Access.OnAccount)
+	// A doctor of the family's directory (specs/099), reached through the family's owner account it belongs to.
+	seesDoctor := authmw.RequireAccess(d.Responder, "doctorId", access.Mark, d.Access.OnDoctor)
+	fullDoctor := authmw.RequireAccess(d.Responder, "doctorId", access.Full, d.Access.OnDoctor)
 	// A person's own consultations (specs/058): Full = the person themself; Mark = a Tutor of their family while they share
 	// them (see, mark and search); nobody else, whatever their role.
 	seesPerson := authmw.RequireAccess(d.Responder, "accountId", access.Mark, d.Access.OnPerson)
@@ -270,6 +276,12 @@ func NewRouter(d Deps) *chi.Mux {
 		r.With(fullAccount).Put("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.UpdateItem)
 		r.With(fullAccount).Delete("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.DeleteItem)
 		r.With(seesAccount).Get("/accounts/{accountId}/medicine-cabinet/{itemId}/photo", d.Cabinet.GetPhoto)
+		// Specs/099: the family's directory of doctors. Any plan; the level is the family's (owner and Tutors write).
+		r.With(seesAccount).Get("/accounts/{accountId}/doctors", d.Doctors.ListDoctors)
+		r.With(fullAccount).Post("/accounts/{accountId}/doctors", d.Doctors.CreateDoctor)
+		r.With(seesDoctor).Get("/doctors/{doctorId}", d.Doctors.GetDoctor)
+		r.With(fullDoctor).Put("/doctors/{doctorId}", d.Doctors.UpdateDoctor)
+		r.With(fullDoctor).Delete("/doctors/{doctorId}", d.Doctors.DeleteDoctor)
 		r.With(ownsAccount).Post("/accounts/{accountId}/disclaimer-acceptance", d.Account.AcceptDisclaimer)
 		r.With(ownsAccount).Put("/accounts/{accountId}/first-use-guide", d.Account.SetFirstUseGuide)
 		// Hiding the person's own children while they are in somebody's family (specs/074): the person's own account, any plan.

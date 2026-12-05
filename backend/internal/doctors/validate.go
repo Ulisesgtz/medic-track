@@ -108,6 +108,15 @@ func phoneCode(number string) string {
 	if tooLong(number, maxNumber) {
 		return codeTooLong
 	}
+	if digits, ok := phoneDigits(number); !ok || digits < minDigits || digits > maxDigits {
+		return codeInvalid
+	}
+	return ""
+}
+
+// phoneDigits counts the digits of a number and says whether it only has what a phone may: digits, spaces, `- ( ) .` and a
+// `+` at the start.
+func phoneDigits(number string) (int, bool) {
 	digits := 0
 	for i, r := range number {
 		switch {
@@ -116,11 +125,8 @@ func phoneCode(number string) string {
 		case r == '+' && i == 0:
 		case strings.ContainsRune(" -().", r):
 		default:
-			return codeInvalid
+			return 0, false
 		}
 	}
-	if digits < minDigits || digits > maxDigits {
-		return codeInvalid
-	}
-	return ""
+	return digits, true
 }

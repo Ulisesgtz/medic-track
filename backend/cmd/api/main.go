@@ -41,6 +41,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/backup"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -348,6 +349,7 @@ func main() {
 		Appointment:       appointmentHandler,
 		Vaccination:       vaccinationHandler,
 		Cabinet:           cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool).WithPhotos(photoService)), responder),
+		Doctors:           doctors.NewHandler(doctors.NewService(doctors.NewRepository(pool)), responder),
 		Growth:            growthHandler,
 		IllnessLog:        illnessLogHandler,
 		ChildProfile:      childProfileHandler,

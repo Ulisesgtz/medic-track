@@ -1346,6 +1346,185 @@ definitions:
         example: The data could not be read
         type: string
     type: object
+  Doctor:
+    properties:
+      address:
+        type: string
+      createdAt:
+        example: "2026-12-04T18:00:00Z"
+        type: string
+      createdBy:
+        example: Ana
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      mapsUrl:
+        type: string
+      name:
+        type: string
+      note:
+        type: string
+      phones:
+        items:
+          $ref: '#/definitions/DoctorPhone'
+        type: array
+      place:
+        type: string
+      specialty:
+        type: string
+      updatedAt:
+        example: "2026-12-05T18:00:00Z"
+        type: string
+      updatedBy:
+        example: Luis
+        type: string
+    type: object
+  DoctorCreateInput:
+    properties:
+      address:
+        example: Av. Patria 1555, Zapopan, Jal.
+        type: string
+      linkAppointmentIds:
+        items:
+          type: string
+        type: array
+      linkConsultationIds:
+        description: |-
+          LinkConsultationIDs and LinkAppointmentIDs: records to link to the new doctor (at most 500 and 50). Only the ones the
+          session may change, of this family and without a valid doctor are linked; the rest are ignored.
+        items:
+          type: string
+        type: array
+      mapsUrl:
+        example: https://maps.app.goo.gl/abc
+        type: string
+      name:
+        example: Dra. Laura Méndez
+        type: string
+      note:
+        type: string
+      phones:
+        items:
+          $ref: '#/definitions/DoctorPhone'
+        type: array
+      place:
+        example: Hospital Ángeles
+        type: string
+      specialty:
+        example: Pediatra
+        type: string
+    type: object
+  DoctorCreated:
+    properties:
+      address:
+        type: string
+      createdAt:
+        example: "2026-12-04T18:00:00Z"
+        type: string
+      createdBy:
+        example: Ana
+        type: string
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      linked:
+        $ref: '#/definitions/DoctorLinked'
+      mapsUrl:
+        type: string
+      name:
+        type: string
+      note:
+        type: string
+      phones:
+        items:
+          $ref: '#/definitions/DoctorPhone'
+        type: array
+      place:
+        type: string
+      specialty:
+        type: string
+      updatedAt:
+        example: "2026-12-05T18:00:00Z"
+        type: string
+      updatedBy:
+        example: Luis
+        type: string
+    type: object
+  DoctorDetail:
+    properties:
+      canEdit:
+        example: true
+        type: boolean
+      consultations:
+        items: {}
+        type: array
+      doctor:
+        $ref: '#/definitions/Doctor'
+      upcomingAppointments:
+        description: 'UpcomingAppointments and Consultations: what the session may
+          open that is linked to this doctor.'
+        items: {}
+        type: array
+    type: object
+  DoctorErrorResponse:
+    properties:
+      error:
+        example: doctor_not_found
+        type: string
+      message:
+        type: string
+    type: object
+  DoctorInput:
+    properties:
+      address:
+        example: Av. Patria 1555, Zapopan, Jal.
+        type: string
+      mapsUrl:
+        example: https://maps.app.goo.gl/abc
+        type: string
+      name:
+        example: Dra. Laura Méndez
+        type: string
+      note:
+        type: string
+      phones:
+        items:
+          $ref: '#/definitions/DoctorPhone'
+        type: array
+      place:
+        example: Hospital Ángeles
+        type: string
+      specialty:
+        example: Pediatra
+        type: string
+    type: object
+  DoctorLinked:
+    properties:
+      appointments:
+        type: integer
+      consultations:
+        type: integer
+    type: object
+  DoctorList:
+    properties:
+      canEdit:
+        example: true
+        type: boolean
+      doctors:
+        items:
+          $ref: '#/definitions/Doctor'
+        type: array
+    type: object
+  DoctorPhone:
+    properties:
+      label:
+        example: Consultorio
+        type: string
+      number:
+        example: 33 1234 5678
+        type: string
+    type: object
   DoseNotFoundResponse:
     properties:
       error:
@@ -4983,6 +5162,83 @@ paths:
       summary: Record that the tutor acknowledged the "Antes de empezar" notice
       tags:
       - accounts
+  /accounts/{accountId}/doctors:
+    get:
+      description: Alphabetical by name (without «Dr.»/«Dra.»), never by use. `accountId`
+        is the family owner's. Any plan.
+      parameters:
+      - description: The family owner's account UUID
+        in: path
+        name: accountId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DoctorList'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session is not in this family
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: The family's directory of doctors
+      tags:
+      - doctors
+    post:
+      consumes:
+      - application/json
+      description: 'Any plan; at most 200 doctors per family. `linkConsultationIds`
+        (≤ 500) and `linkAppointmentIds` (≤ 50) link existing records to the new doctor
+        in the same transaction: only those the session may change, of this family
+        and without a valid doctor; linking never edits the consultation.'
+      parameters:
+      - description: The family owner's account UUID
+        in: path
+        name: accountId
+        required: true
+        type: string
+      - description: The doctor
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DoctorCreateInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/DoctorCreated'
+        "400":
+          description: An invalid field or an unreadable body
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session can't change this directory
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "422":
+          description: doctor_limit_exceeded
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Add a doctor to the family's directory
+      tags:
+      - doctors
   /accounts/{accountId}/export:
     post:
       consumes:
@@ -8627,6 +8883,114 @@ paths:
       summary: The prescription photo of a consultation
       tags:
       - consultations
+  /doctors/{doctorId}:
+    delete:
+      description: For good. Consultations and appointments that linked it keep the
+        name written (the link is cleared). Any plan.
+      parameters:
+      - description: Doctor UUID
+        in: path
+        name: doctorId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session can't change this directory
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "404":
+          description: No such doctor
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Remove a doctor from the directory
+      tags:
+      - doctors
+    get:
+      description: With what the session may open that is linked to the doctor (consultations
+        and next appointments).
+      parameters:
+      - description: Doctor UUID
+        in: path
+        name: doctorId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DoctorDetail'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session is not in this family
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "404":
+          description: No such doctor
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: One doctor of the family's directory
+      tags:
+      - doctors
+    put:
+      consumes:
+      - application/json
+      description: Any plan. The whole doctor is replaced and who edited it and when
+        is stamped. The names written in consultations and appointments are not rewritten.
+      parameters:
+      - description: Doctor UUID
+        in: path
+        name: doctorId
+        required: true
+        type: string
+      - description: The doctor
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DoctorInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Doctor'
+        "400":
+          description: An invalid field or an unreadable body
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session can't change this directory
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "404":
+          description: No such doctor
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Correct a doctor
+      tags:
+      - doctors
   /family:
     get:
       description: |-
