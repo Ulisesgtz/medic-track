@@ -1,0 +1,117 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DoctorsPage } from './DoctorsPage'
+import { account, caregiver, doctor, lapsedTutor, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
+
+const FOUR = [
+  doctor({ id: 'd1', name: 'Dr. Andrés Paz', specialty: 'Otorrino', place: null, phones: [] }),
+  doctor({ id: 'd2', name: 'Dra. Laura Méndez' }),
+  doctor({ id: 'd3', name: 'Dr. Ricardo Salas', specialty: 'Dentista', place: null, phones: [{ number: '+52 (33) 1111-2222', label: null }] }),
+  doctor({ id: 'd4', name: 'Dra. Sofía Ruiz', specialty: 'Alergóloga', place: null, phones: [] }),
+]
+
+function api(list: unknown, acc: unknown = account(), owner = 'a1') {
+  return stubApi({ 'GET /accounts/me': { body: acc }, [`GET /accounts/${owner}/doctors`]: { body: list } })
+}
+
+const manyDoctors = (n: number) =>
+  Array.from({ length: n }, (_, i) => doctor({ id: `x${i}`, name: `Dr. Número ${String(i).padStart(2, '0')}`, specialty: i === 3 ? 'Cardiólogo' : 'Pediatra', place: null, phones: [] }))
+
+describe('DoctorsPage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lists the doctors in the server order with the count, the detail links and «Llamar» only where there is a phone', async () => {
+    api({ doctors: FOUR, canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('4 doctores')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Doctores', level: 1 })).toBeInTheDocument()
+    expect(screen.getByText('Los doctores de tu familia, guardados una vez')).toBeInTheDocument()
+    expect(screen.getByText('Pediatra · Hospital Ángeles')).toBeInTheDocument()
+    const rows = screen
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+      .filter((h) => h?.startsWith('/doctores/d'))
+    expect(rows).toEqual(['/doctores/d1', '/doctores/d2', '/doctores/d3', '/doctores/d4'])
+    const calls = screen.getAllByRole('link', { name: /^Llamar a / })
+    expect(calls.map((a) => a.getAttribute('href'))).toEqual(['tel:3312345678', 'tel:+523311112222'])
+    expect(screen.getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })).toHaveTextContent('Llamar')
+    expect(screen.getByRole('link', { name: '+ Agregar doctor' })).toHaveAttribute('href', '/doctores/nuevo')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('has the web design: the specialty and the place are columns, with a dash when missing', async () => {
+    stubWeb(true)
+    api({ doctors: FOUR, canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('4 doctores')).toBeInTheDocument()
+    expect(screen.getByText('Hospital Ángeles')).toBeInTheDocument()
+    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(screen.queryByText('Pediatra · Hospital Ángeles')).not.toBeInTheDocument()
+  })
+
+  it('empty: the only solid button goes inside the block and nowhere else', async () => {
+    api({ doctors: [], canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText(/^Aún no hay doctores\./)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: '+ Agregar doctor' })).toHaveLength(1)
+    expect(screen.queryByText('0 doctores')).not.toBeInTheDocument()
+  })
+
+  it('searches by name or specialty without accents from nine doctors and keeps what was typed when nothing matches', async () => {
+    api({ doctors: manyDoctors(9), canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('9 doctores')).toBeInTheDocument()
+    const user = userEvent.setup()
+    const box = screen.getByRole('searchbox', { name: 'Buscar por nombre o especialidad' })
+    await user.type(box, 'CARDIOLOGO')
+    expect(screen.getByText('1 doctor')).toBeInTheDocument()
+    await user.clear(box)
+    await user.type(box, 'numero 05')
+    expect(screen.getByText('1 doctor')).toBeInTheDocument()
+    await user.clear(box)
+    await user.type(box, 'zzz')
+    expect(screen.getByText('No hay doctores con «zzz»')).toBeInTheDocument()
+    expect(screen.getByText('Busca por nombre o por especialidad, por ejemplo «Pediatra».')).toBeInTheDocument()
+    expect(box).toHaveValue('zzz')
+  })
+
+  it('has no search with eight doctors', async () => {
+    api({ doctors: manyDoctors(8), canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('8 doctores')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a Caregiver', caregiver],
+    ['a Tutor of a lapsed family', lapsedTutor],
+  ])('%s sees and calls, with the note and no solid button', async (_who, acc) => {
+    api({ doctors: FOUR, canEdit: false }, acc, 'owner')
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('4 doctores')).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent('Puedes ver y llamar a los doctores. Agregar y editar es de la dueña y los Tutores.')
+    expect(screen.queryByRole('link', { name: '+ Agregar doctor' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^Llamar a / })).toHaveLength(2)
+  })
+
+  it('a Tutor of a paid family adds, on the owner directory', async () => {
+    api({ doctors: FOUR, canEdit: true }, tutor, 'owner')
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByRole('link', { name: '+ Agregar doctor' })).toBeInTheDocument()
+  })
+
+  it('a Child-role member does not get the directory', async () => {
+    const child = account({ family: { role: 'child', ownerAccountId: 'owner', ownerName: 'Ana', plan: 'paid', readOnly: false } })
+    const mock = api({ doctors: FOUR, canEdit: false }, child, 'owner')
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText(/no incluye el directorio de doctores/)).toBeInTheDocument()
+    expect(mock.mock.calls.some((c) => String(c[0]).includes('/doctors'))).toBe(false)
+  })
+
+  it('offers to retry when the list fails to load', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /accounts/a1/doctors': { status: 500, body: { error: 'boom' } } })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText(/No pudimos cargar los doctores/)).toBeInTheDocument()
+  })
+})

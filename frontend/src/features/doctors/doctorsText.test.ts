@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOCTORS, addedBy, countLabel, fromNamesLink, noResults, phoneFieldLabel, phoneTitle, searchInMaps } from './doctorsText'
+import { DOCTORS, countLabel, fromNamesLink, noResults, phoneFieldLabel, phoneTitle, searchInMaps } from './doctorsText'
 
 // Principio I: the directory only keeps what the family wrote. No sentence rates, recommends or advises.
 const FORBIDDEN = [/mejor/i, /recomend/i, /favorit/i, /estrella/i, /calific/i, /\btop\b/i, /\bdebes\b/i, /\bdeber[íi]as\b/i, /confiable/i, /excelente/i]
@@ -16,8 +16,6 @@ describe('doctorsText', () => {
     phoneTitle(null),
     phoneFieldLabel(0),
     phoneFieldLabel(1),
-    addedBy('Ana'),
-    addedBy(null),
     searchInMaps('Dra. Laura Méndez'),
   ]
 
@@ -34,8 +32,6 @@ describe('doctorsText', () => {
     expect(phoneTitle('Celular')).toBe('Teléfono · Celular')
     expect(phoneTitle(null)).toBe('Teléfono')
     expect(phoneFieldLabel(1)).toBe('Teléfono 2')
-    expect(addedBy('Ana')).toBe('Agregado por Ana')
-    expect(addedBy(null)).toBe('Agregado')
     expect(searchInMaps('Hospital Ángeles')).toBe('Buscar «Hospital Ángeles» en Google Maps')
   })
 

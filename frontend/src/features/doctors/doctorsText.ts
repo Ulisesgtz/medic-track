@@ -75,8 +75,8 @@ export const phoneTitle = (label: string | null) => (label ? `${DOCTORS.phoneLab
 /** «Teléfono» of the first row of the form, «Teléfono 2» of the second. */
 export const phoneFieldLabel = (index: number) => (index === 0 ? DOCTORS.phoneLabel : `${DOCTORS.phoneLabel} ${index + 1}`)
 
-/** The family's account of who wrote the doctor, for the detail's footer: «Agregado por Ana». */
-export const addedBy = (name: string | null) => (name ? `Agregado por ${name}` : 'Agregado')
-
 /** The link of the form: «Buscar «Dra. Laura Méndez, Hospital Ángeles» en Google Maps». */
 export const searchInMaps = (query: string) => `Buscar «${query}» en Google Maps`
+
+/** The line under a name: «Pediatra · Hospital Ángeles», or only what there is. */
+export const specialtyPlace = (specialty: string | null, place: string | null) => [specialty, place].filter((part) => !!part).join(' · ')

@@ -40,6 +40,9 @@ import { VaccinationCardPage } from './features/vaccinations/VaccinationCardPage
 import { CabinetPage } from './features/medicineCabinet/CabinetPage'
 import { CabinetFormPage } from './features/medicineCabinet/CabinetFormPage'
 import { CabinetItemPage } from './features/medicineCabinet/CabinetItemPage'
+import { DoctorsPage } from './features/doctors/DoctorsPage'
+import { DoctorFormPage } from './features/doctors/DoctorFormPage'
+import { DoctorPage } from './features/doctors/DoctorPage'
 import { GrowthPage } from './features/growth/GrowthPage'
 import { GrowthFormPage } from './features/growth/GrowthFormPage'
 import { IllnessLogPage } from './features/illnessLog/IllnessLogPage'
@@ -145,6 +148,31 @@ function App() {
                 element={
                   <RequireSession>
                     <CabinetFormPage key="edit" />
+                  </RequireSession>
+                }
+              />
+              {/* specs/099: the family directory of doctors. */}
+              <Route
+                path="/doctores"
+                element={
+                  <RequireSession>
+                    <DoctorsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/doctores/nuevo"
+                element={
+                  <RequireSession>
+                    <DoctorFormPage key="new" />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/doctores/:doctorId"
+                element={
+                  <RequireSession>
+                    <DoctorPage />
                   </RequireSession>
                 }
               />
