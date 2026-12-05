@@ -33,11 +33,12 @@ type Querier interface {
 }
 
 // ValidDoctorForAccount says whether the doctor belongs to the directory the account uses: the check made when a consultation
-// or an appointment is written with a `doctorId`, in the same transaction as the write.
+// or an appointment is written with a `doctorId`, in the same transaction as the write. It holds the doctor's row (`FOR KEY SHARE`)
+// until that transaction ends, so a removal at the same time waits and the foreign key cannot fail the write.
 func ValidDoctorForAccount(ctx context.Context, q Querier, doctorID, accountID uuid.UUID) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM family_doctors fd WHERE fd.id = $1 AND fd.account_id = `+DirectoryAccountSQL("$2::uuid")+`)`,
+		SELECT EXISTS (SELECT 1 FROM family_doctors fd WHERE fd.id = $1 AND fd.account_id = `+DirectoryAccountSQL("$2::uuid")+` FOR KEY SHARE OF fd)`,
 		doctorID, accountID).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("checking the doctor: %w", err)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOCTORS, addNameLabel, countLabel, fromNamesLink, linkConsultations, namedConsultations, namesCount, noResults, phoneFieldLabel, phoneTitle, removeBody, removeTitle, searchInMaps } from './doctorsText'
+import { DOCTORS, addNameLabel, countLabel, fromNamesLink, linkConsultations, linkLimit, namedConsultations, namesCount, noResults, phoneFieldLabel, phoneTitle, removeBody, removeTitle, searchInMaps } from './doctorsText'
 
 // Principio I: the directory only keeps what the family wrote. No sentence rates, recommends or advises.
 const FORBIDDEN = [/mejor/i, /recomend/i, /favorit/i, /estrella/i, /calific/i, /\btop\b/i, /\bdebes\b/i, /\bdeber[íi]as\b/i, /confiable/i, /excelente/i]
@@ -19,6 +19,7 @@ describe('doctorsText', () => {
     searchInMaps('Dra. Laura Méndez'),
     linkConsultations(1),
     linkConsultations(3),
+    linkLimit(500),
     namedConsultations(1, '14 nov 2025'),
     namedConsultations(3, '12 oct 2026'),
     namesCount(5),
@@ -47,6 +48,7 @@ describe('doctorsText', () => {
   it('words «agregar desde tus consultas» and the removal like the design', () => {
     expect(linkConsultations(3)).toBe('Ligar las 3 consultas con este nombre')
     expect(linkConsultations(1)).toBe('Ligar la consulta con este nombre')
+    expect(linkLimit(500)).toBe('Se ligan las 500 más recientes. Las demás puedes ligarlas desde cada consulta.')
     expect(namedConsultations(3, '12 oct 2026')).toBe('3 consultas · última el 12 oct 2026')
     expect(namedConsultations(1, '14 nov 2025')).toBe('1 consulta · 14 nov 2025')
     expect(namesCount(1)).toBe('1 nombre')

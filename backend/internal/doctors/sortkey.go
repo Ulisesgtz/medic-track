@@ -4,16 +4,25 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 var (
 	// leadingTitle is the «Dr.» or «Dra.» a name may start with: it does not decide where the doctor goes in the list.
 	leadingTitle = regexp.MustCompile(`(?i)^dra?\.?\s+`)
-	folder       = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n")
 )
 
-// Fold lower-cases s and drops its Spanish accents (and ñ → n): the same comparison the frontend makes.
-func Fold(s string) string { return folder.Replace(strings.ToLower(s)) }
+// Fold lower-cases s, decomposes it (NFD) and drops the combining marks U+0300–U+036F, so «á», «ñ» and «A» + U+0301 all lose their
+// accent: the same comparison the frontend makes (`fold` in sortKey.ts).
+func Fold(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 0x300 && r <= 0x36F {
+			return -1
+		}
+		return r
+	}, norm.NFD.String(strings.ToLower(s)))
+}
 
 // SortKey is what a name is ordered by: without a leading «Dr.»/«Dra.» and folded. «Dra. Laura Méndez» sorts as «laura mendez».
 func SortKey(name string) string {

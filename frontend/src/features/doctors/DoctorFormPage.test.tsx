@@ -291,4 +291,12 @@ describe('DoctorFormPage', () => {
     expect(screen.queryByRole('heading', { name: 'Agregar doctor', level: 1 })).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Agregar doctor', level: 1 })).toBeInTheDocument()
   })
+
+  it('from a name with more consultations than the server links, the box says the ones really linked and says the limit', async () => {
+    api()
+    const ids = Array.from({ length: 500 }, (_, i) => `c${i}`)
+    renderAt({ pathname: '/doctores/nuevo', state: { fromNames: { name: 'Dr Pérez', count: 501, consultationIds: ids } } }, <DoctorFormPage />, '/doctores/nuevo')
+    expect(await screen.findByRole('checkbox', { name: 'Ligar las 500 consultas con este nombre' })).toBeInTheDocument()
+    expect(screen.getByText('Se ligan las 500 más recientes. Las demás puedes ligarlas desde cada consulta.')).toBeInTheDocument()
+  })
 })

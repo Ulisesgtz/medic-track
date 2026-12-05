@@ -423,6 +423,16 @@ func TestHandler_TheContract(t *testing.T) {
 	require.Equal(t, "invalid_request", bad["error"])
 	code, _ = call(t, full, http.MethodPut, "/doctors/"+id, `{`)
 	require.Equal(t, http.StatusBadRequest, code)
+	// Anything after the JSON value is refused whole (a second value would otherwise be ignored and a PUT would clear the rest); spaces are fine.
+	for _, trailing := range []string{` {"name":"Dr. B"}`, ` x`, `]`} {
+		code, bad = call(t, full, http.MethodPut, "/doctors/"+id, `{"name":"Dr. A"}`+trailing)
+		require.Equal(t, http.StatusBadRequest, code, trailing)
+		require.Equal(t, "invalid_request", bad["error"])
+		code, _ = call(t, full, http.MethodPost, base, `{"name":"Dr. A"}`+trailing)
+		require.Equal(t, http.StatusBadRequest, code, trailing)
+	}
+	code, _ = call(t, full, http.MethodPut, "/doctors/"+id, `{"name":"Dr. A"}`+"  \n\t ")
+	require.Equal(t, http.StatusOK, code)
 
 	// Field errors name the field and carry a fixed code.
 	code, verr := call(t, full, http.MethodPost, base, `{"name":"","phones":[{"number":"12"}]}`)
@@ -540,4 +550,61 @@ func mustDoctor(t *testing.T, pool *pgxpool.Pool, owner person) uuid.UUID {
 	d, _, err := doctors.NewRepository(pool).Create(context.Background(), owner.id, owner.id, doctors.Input{Name: "Dr. X"}, nil, nil)
 	require.NoError(t, err)
 	return d.ID
+}
+
+func TestCreate_DoesNotOverwriteADoctorChosenWhileTheImportWaits(t *testing.T) {
+	pool := testPool(t)
+	repo := doctors.NewRepository(pool)
+	ctx := context.Background()
+	owner := newAccount(t, pool, account.PlanPaid)
+	mine := consultationOf(t, pool, owner)
+	chosen := mustDoctor(t, pool, owner)
+
+	// Another edit holds the consultation's row with a valid doctor while the import (which read it as «no doctor») waits for it.
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, `UPDATE consultations SET doctor_id = $2 WHERE id = $1`, mine, chosen)
+	require.NoError(t, err)
+
+	type result struct {
+		linked doctors.Linked
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		_, linked, err := repo.Create(ctx, owner.id, owner.id, doctors.Input{Name: "Dr. Importado"}, []uuid.UUID{mine}, nil)
+		done <- result{linked, err}
+	}()
+	time.Sleep(500 * time.Millisecond)
+	require.NoError(t, tx.Commit(ctx))
+	res := <-done
+	require.NoError(t, res.err)
+	require.Equal(t, 0, res.linked.Consultations, "the doctor chosen meanwhile is not replaced")
+	require.Equal(t, &chosen, doctorIDOf(t, pool, "consultations", mine))
+}
+
+func TestValidDoctorForAccount_HoldsTheDoctorSoARemovalWaits(t *testing.T) {
+	pool := testPool(t)
+	owner := newAccount(t, pool, account.PlanPaid)
+	d := mustDoctor(t, pool, owner)
+	ctx := context.Background()
+
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	ok, err := doctors.ValidDoctorForAccount(ctx, tx, d, owner.id)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	// A removal now waits for the write that checked the doctor (so the foreign key cannot fail that write).
+	waiting, cancel := context.WithTimeout(ctx, 700*time.Millisecond)
+	defer cancel()
+	_, err = pool.Exec(waiting, `DELETE FROM family_doctors WHERE id = $1`, d)
+	require.Error(t, err, "the removal must wait for the transaction that validated the doctor")
+
+	var still bool
+	require.NoError(t, pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM family_doctors WHERE id = $1)`, d).Scan(&still))
+	require.True(t, still, "the doctor is still there while the write that checked it is open")
+	require.NoError(t, tx.Commit(ctx))
 }

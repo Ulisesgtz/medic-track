@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -127,9 +128,17 @@ type unlinkedNamesResponse struct {
 	Names []unlinkedNameResponse `json:"names"`
 } // @name DoctorUnlinkedNames
 
+// fieldErrorDoc is one field of a `validation_error` (`httpx.ValidationBody`): its name and a fixed code, never the value.
+type fieldErrorDoc struct {
+	Field   string `json:"field" example:"name"`
+	Message string `json:"message" example:"required"`
+} // @name DoctorFieldError
+
 type errorDoc struct {
 	Error   string `json:"error" example:"doctor_not_found"`
 	Message string `json:"message"`
+	// Details names the fields of a 400 `validation_error` (the code is fixed: `required`, `too_long`, `invalid`).
+	Details []fieldErrorDoc `json:"details,omitempty"`
 } // @name DoctorErrorResponse
 
 func toResponse(d Doctor) doctorResponse {
@@ -214,7 +223,8 @@ func (h *Handler) decode(w http.ResponseWriter, r *http.Request, actor uuid.UUID
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
+	// Anything after the JSON value (a second value, junk) is refused too: only spaces may follow.
+	if err := dec.Decode(v); err != nil || dec.Decode(&struct{}{}) != io.EOF {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusBadRequest, "invalid_request", "Malformed JSON body", actorPtr(actor))
 		return false
 	}

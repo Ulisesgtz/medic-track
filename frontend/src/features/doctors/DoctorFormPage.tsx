@@ -11,7 +11,7 @@ import { useDiscardGuard } from '../../shared/ui/useDiscardGuard'
 import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { EMPTY_VALUES, MAX_PHONES, isDirty, mapsQuery, toInput, valuesOf, validate, type DoctorErrors, type DoctorField, type DoctorValues } from './doctorForm'
-import { DOCTORS, linkConsultations, phoneFieldLabel, searchInMaps } from './doctorsText'
+import { DOCTORS, linkConsultations, linkLimit, phoneFieldLabel, searchInMaps } from './doctorsText'
 import { BackToListNotice, DoctorIcon, Plain } from './DoctorParts'
 import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
 import { doctorsAccess } from './doctorsAccess'
@@ -196,12 +196,17 @@ function MapsSearchLink({ values }: { values: DoctorValues }) {
 }
 
 /** «Ligar las N consultas con este nombre»: unchecked until the parent marks it; only when the doctor comes from a name of mock F. */
-function LinkBox({ form, count }: { form: Form; count: number }) {
+function LinkBox({ form, fromNames }: { form: Form; fromNames: NonNullable<DoctorFormState['fromNames']> }) {
+  // The box says how many consultations are really linked: the ids it holds (the server caps them), not the name's whole count.
+  const linked = fromNames.consultationIds.length
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug text-ink">
-      <input type="checkbox" checked={form.link} onChange={(e) => form.setLink(e.target.checked)} className="mt-0.5 h-6 w-6 flex-none accent-action" />
-      <span>{linkConsultations(count)}</span>
-    </label>
+    <>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug text-ink">
+        <input type="checkbox" checked={form.link} onChange={(e) => form.setLink(e.target.checked)} className="mt-0.5 h-6 w-6 flex-none accent-action" />
+        <span>{linkConsultations(linked)}</span>
+      </label>
+      {fromNames.count > linked && <p className="-mt-2 text-[14px] leading-normal text-body">{linkLimit(linked)}</p>}
+    </>
   )
 }
 
@@ -209,7 +214,7 @@ function DoctorFields({ form, desktop, fromNames }: { form: Form; desktop: boole
   return (
     <div className={`${card} flex flex-col gap-[18px] ${desktop ? 'w-full p-[26px]' : 'p-[18px]'}`}>
       <TextInput form={form} id="doctor-name" field="name" label={DOCTORS.nameLabel} optional={false} placeholder="Dra. Laura Méndez" />
-      {fromNames && <LinkBox form={form} count={fromNames.count} />}
+      {fromNames && <LinkBox form={form} fromNames={fromNames} />}
       <TextInput form={form} id="doctor-specialty" field="specialty" label={DOCTORS.specialtyLabel} optional placeholder={DOCTORS.specialtyPlaceholder} />
       {form.values.phones.map((_, i) => (
         <PhoneRow key={i} form={form} index={i} desktop={desktop} />

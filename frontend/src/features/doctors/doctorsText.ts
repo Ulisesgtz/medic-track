@@ -89,6 +89,9 @@ export const DOCTORS = {
 /** «Ligar las 3 consultas con este nombre» (the box of the form that comes from F; unchecked until the parent marks it). */
 export const linkConsultations = (n: number) => `Ligar ${n === 1 ? 'la consulta' : `las ${n} consultas`} con este nombre`
 
+/** Under the box when the name has more consultations than one request links: only the most recent ones are (the server's cap). */
+export const linkLimit = (n: number) => `Se ligan las ${n} más recientes. Las demás puedes ligarlas desde cada consulta.`
+
 /** «3 consultas · última el 12 oct 2026» / «1 consulta · 14 nov 2025» (a date already written like «12 oct 2026»). */
 export const namedConsultations = (count: number, date: string) => (count === 1 ? `1 consulta · ${date}` : `${count} consultas · última el ${date}`)
 

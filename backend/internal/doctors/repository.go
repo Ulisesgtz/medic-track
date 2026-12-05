@@ -182,7 +182,7 @@ func insertDoctor(ctx context.Context, tx pgx.Tx, ownerID, actor uuid.UUID, in I
 // that belong to the directory of `$3` and do not have a valid doctor. $1 is the doctor, $4 the candidate ids.
 func linkSQL(table, alias, levelSQL string) string {
 	return `
-		UPDATE ` + table + ` SET doctor_id = $1 WHERE id IN (
+		UPDATE ` + table + ` AS ` + alias + `t SET doctor_id = $1 WHERE ` + alias + `t.id IN (
 			SELECT ` + alias + `.id FROM ` + table + ` ` + alias + `
 			JOIN accounts a ON a.id = $2
 			LEFT JOIN children ch ON ch.id = ` + alias + `.child_id
@@ -192,7 +192,9 @@ func linkSQL(table, alias, levelSQL string) string {
 			  AND ` + levelSQL + ` >= 2
 			  AND ` + DirectoryAccountSQL(alias+".account_id") + ` = $3
 			  AND NOT ` + ValidLinkSQL(alias) + `
-		)`
+		)
+		-- Checked again on the row being updated: if another edit chose a valid doctor while this waited for the row, it stays.
+		AND NOT ` + ValidLinkSQL(alias+`t`)
 }
 
 func linkRows(ctx context.Context, tx pgx.Tx, doctorID, ownerID, actor uuid.UUID, consultationIDs, appointmentIDs []uuid.UUID) (Linked, error) {

@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConsultationForm } from './ConsultationForm'
 import { account, doctor } from '../doctors/doctors.test-utils'
+import tesseract from 'tesseract.js'
 
 vi.mock('tesseract.js', () => ({
   default: { recognize: vi.fn().mockResolvedValue({ data: { text: '' } }) },
@@ -16,12 +17,12 @@ vi.mock('../../shared/catalog/useCatalog', () => ({
 
 // specs/099: the «Doctor» field of the consultation form suggests the family's directory and sends the chosen doctor's id.
 
-function renderForm() {
+function renderForm(doctors = [doctor()]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['accounts', 'me'], account())
   const onSuccess = vi.fn()
   const fetchMock = vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
-    if (String(input).endsWith('/accounts/a1/doctors')) return { ok: true, status: 200, json: async () => ({ doctors: [doctor()], canEdit: true }) }
+    if (String(input).endsWith('/accounts/a1/doctors')) return { ok: true, status: 200, json: async () => ({ doctors, canEdit: true }) }
     if (init?.method === 'POST') return { ok: true, status: 201, json: async () => ({ id: 'consultation-1', medications: [] }) }
     return { ok: false, status: 404, json: async () => ({}) }
   })
@@ -83,6 +84,21 @@ describe('ConsultationForm, the doctor of the directory (specs/099)', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar consulta' }))
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(postBody(fetchMock)).toMatchObject({ doctorName: 'Dra. Laura Méndez', doctorId: null })
+  })
+
+  it('a doctor chosen from the directory is the parent own: a new photo does not clear its name, even if the photo had written the same text', async () => {
+    vi.mocked(tesseract.recognize).mockResolvedValueOnce({ data: { text: 'Dr. Laura Méndez' } } as never)
+    vi.mocked(tesseract.recognize).mockResolvedValueOnce({ data: { text: 'texto sin datos' } } as never)
+    const user = userEvent.setup()
+    renderForm([doctor({ name: 'Laura Méndez' })])
+    const photo = screen.getByLabelText('Foto de la receta')
+    await user.upload(photo, new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
+    await waitFor(() => expect(screen.getByLabelText('Doctor')).toHaveValue('Laura Méndez'))
+    await user.type(screen.getByLabelText('Doctor'), 'x{Backspace}')
+    await user.click(await screen.findByRole('option', { name: /Laura Méndez/ }))
+    await user.upload(photo, new File(['y'], 'b.jpg', { type: 'image/jpeg' }))
+    await screen.findByText('Listo')
+    expect(screen.getByRole('group', { name: 'Doctor elegido' })).toHaveTextContent('Laura Méndez')
   })
 
   it('without a doctor the form still asks for it', async () => {

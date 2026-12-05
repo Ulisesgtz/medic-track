@@ -10489,12 +10489,32 @@
         "DoctorErrorResponse": {
             "type": "object",
             "properties": {
+                "details": {
+                    "description": "Details names the fields of a 400 `validation_error` (the code is fixed: `required`, `too_long`, `invalid`).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorFieldError"
+                    }
+                },
                 "error": {
                     "type": "string",
                     "example": "doctor_not_found"
                 },
                 "message": {
                     "type": "string"
+                }
+            }
+        },
+        "DoctorFieldError": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "example": "name"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "required"
                 }
             }
         },

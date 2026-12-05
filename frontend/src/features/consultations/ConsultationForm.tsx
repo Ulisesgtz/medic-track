@@ -372,6 +372,8 @@ export function ConsultationForm({
       }
       for (const [path, value] of written) {
         if (edited.has(rowOf(path)) || getValues(path) !== value) continue
+        // A doctor chosen from the directory is the parent's, even when its name is the very text the reading wrote.
+        if (path === 'doctorName' && getValues('doctorId')) continue
         setValue(path, (path.endsWith('.kind') ? 'scheduled' : '') as never)
       }
       const removed = appendedRows.current.filter((i) => !edited.has(i))

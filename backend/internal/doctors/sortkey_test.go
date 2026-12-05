@@ -19,6 +19,8 @@ var sortKeyCases = []struct{ name, want string }{
 	{"  Dr.   Ávila ", "avila"},
 	{"Dr.", "dr."},
 	{"Ángeles", "angeles"},
+	{"Álvarez", "alvarez"}, // the accent written as a combining mark, which Validate accepts
+	{"Dra. Muñoz", "munoz"},
 }
 
 func TestSortKey(t *testing.T) {

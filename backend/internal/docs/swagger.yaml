@@ -1490,10 +1490,25 @@ definitions:
     type: object
   DoctorErrorResponse:
     properties:
+      details:
+        description: 'Details names the fields of a 400 `validation_error` (the code
+          is fixed: `required`, `too_long`, `invalid`).'
+        items:
+          $ref: '#/definitions/DoctorFieldError'
+        type: array
       error:
         example: doctor_not_found
         type: string
       message:
+        type: string
+    type: object
+  DoctorFieldError:
+    properties:
+      field:
+        example: name
+        type: string
+      message:
+        example: required
         type: string
     type: object
   DoctorInput:
