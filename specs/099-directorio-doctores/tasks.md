@@ -12,7 +12,7 @@
 ## Fase 1: Configuración
 
 - [X] T001 Escribir `backend/migrations/0045_family_doctors.sql` (sin `BEGIN;`/`COMMIT;`): tabla `family_doctors` con las columnas y CHECK de data-model.md (`name` `char_length(btrim(name)) BETWEEN 1 AND 200`, `specialty` ≤ 80, `phone1`/`phone2` ≤ 30, etiquetas ≤ 30, `phone1_label` solo con `phone1`, `phone2` solo con `phone1`, `phone2_label` solo con `phone2`, `place` ≤ 200, `address` ≤ 300, `maps_url` ≤ 500, `note` ≤ 500, `created_by_account_id` NULL, `updated_by_account_id`/`updated_at` juntos), índice `idx_family_doctors_account`; `consultations.doctor_id` y `consultation_appointments.doctor_id` `UUID NULL REFERENCES family_doctors(id) ON DELETE SET NULL` con índices parciales `WHERE doctor_id IS NOT NULL`; `go run ./cmd/migrate apply` en local y `scripts/check-migrations.sh`
-- [ ] T002 [P] Medir el mock (marco, tamaños y posiciones de A, B, C, D, E, F, G a 390 y 1280) y anotarlo en `specs/099-directorio-doctores/referencia/medidas.md`
+- [X] T002 [P] Medir el mock (marco, tamaños y posiciones de A, B, C, D, E, F, G a 390 y 1280) y anotarlo en `specs/099-directorio-doctores/referencia/medidas.md`
 
 ---
 
@@ -38,15 +38,15 @@
 **Objetivo**: lista, detalle (sin consultas todavía), formulario y «Llamar».
 **Prueba independiente**: agregar un doctor, verlo en la lista y el detalle, tocar «Llamar», verlo desde otro Tutor.
 
-- [ ] T013 [P] [US1] Mover `telHref` de `frontend/src/features/childRecord/callLink.ts` a `frontend/src/shared/phone.ts` (+ prueba) y actualizar `RecordView.tsx`; sin cambio de comportamiento
-- [ ] T014 [P] [US1] `frontend/src/features/doctors/types.ts`, `api.ts` (+ `api.test.ts`; `DoctorsApiError` con `limit`, `validation_error`, `not_found`, `forbidden`, `offline`) y `hooks.ts` (`['doctors', ownerId]`, `['doctor', id]`, mutaciones que invalidan ambas y las consultas/citas afectadas)
-- [ ] T015 [P] [US1] `doctorsText.ts` (todas las frases de contracts/ui.md) + `doctorsText.test.ts` (prohíbe «mejor», «recomendad», «favorit», «estrella», «calific», «top», «debes») y `sortKey.ts` + prueba (misma tabla que T005)
-- [ ] T016 [P] [US1] `doctorsAccess.ts` (`ownerId = family?.ownerAccountId ?? id`, `canView`, `canEdit`) + prueba
-- [ ] T017 [US1] `DoctorRow.tsx` (nombre, especialidad · consultorio, «Llamar» aparte; sin teléfono, sin botón y mismo alto) y `DoctorsPage.tsx` (A, A2, A4, A5: encabezado con «← Inicio», «+ Agregar doctor» único sólido —dentro del bloque en el vacío—, conteo, buscador solo con > 8 que filtra por nombre o especialidad sin acentos, sin resultados), teléfono y web con `useIsDesktop`, cargando y error; pruebas
-- [ ] T018 [US1] `DoctorFormPage.tsx` en modo agregar (C, C2, C3): campos del mock, «+ Agregar otro teléfono» / «Son 2 teléfonos, el máximo.», enlace «Buscar «…» en Google Maps» (el mismo armado que `AppointmentFields`) con consultorio o dirección, `StickyActionBar` en el teléfono y botones a la derecha en web, errores debajo del campo en tinta y negrita con borde de 2 px asociados con `aria-describedby`, errores del servidor por campo, `useDiscardGuard`; pruebas
-- [ ] T019 [US1] `DoctorPage.tsx` (B sin las secciones de consultas y citas aún): teléfonos con etiqueta y «Llamar» cada uno, consultorio, dirección con «Abrir en Maps» (la liga o la búsqueda), nota, «Editar» de contorno; «No se encontró este doctor.» con regreso; pruebas
-- [ ] T020 [US1] Rutas `/doctores`, `/doctores/nuevo`, `/doctores/:doctorId` en `frontend/src/App.tsx` (dentro de `RequireSession`, `PausedAccountGate`, `AppShell`)
-- [ ] T021 [US1] E2E `frontend/e2e/doctores.spec.ts` (390 y 1280): vacío, agregar con dos teléfonos, orden, «Llamar» con `href="tel:…"`, otro Tutor ve la lista; correr con `scripts/e2e-local.sh e2e/doctores.spec.ts`
+- [X] T013 [P] [US1] Mover `telHref` de `frontend/src/features/childRecord/callLink.ts` a `frontend/src/shared/phone.ts` (+ prueba) y actualizar `RecordView.tsx`; sin cambio de comportamiento
+- [X] T014 [P] [US1] `frontend/src/features/doctors/types.ts`, `api.ts` (+ `api.test.ts`; `DoctorsApiError` con `limit`, `validation_error`, `not_found`, `forbidden`, `offline`) y `hooks.ts` (`['doctors', ownerId]`, `['doctor', id]`, mutaciones que invalidan ambas y las consultas/citas afectadas)
+- [X] T015 [P] [US1] `doctorsText.ts` (todas las frases de contracts/ui.md) + `doctorsText.test.ts` (prohíbe «mejor», «recomendad», «favorit», «estrella», «calific», «top», «debes») y `sortKey.ts` + prueba (misma tabla que T005)
+- [X] T016 [P] [US1] `doctorsAccess.ts` (`ownerId = family?.ownerAccountId ?? id`, `canView`, `canEdit`) + prueba
+- [X] T017 [US1] `DoctorRow.tsx` (nombre, especialidad · consultorio, «Llamar» aparte; sin teléfono, sin botón y mismo alto) y `DoctorsPage.tsx` (A, A2, A4, A5: encabezado con «← Inicio», «+ Agregar doctor» único sólido —dentro del bloque en el vacío—, conteo, buscador solo con > 8 que filtra por nombre o especialidad sin acentos, sin resultados), teléfono y web con `useIsDesktop`, cargando y error; pruebas
+- [X] T018 [US1] `DoctorFormPage.tsx` en modo agregar (C, C2, C3): campos del mock, «+ Agregar otro teléfono» / «Son 2 teléfonos, el máximo.», enlace «Buscar «…» en Google Maps» (el mismo armado que `AppointmentFields`) con consultorio o dirección, `StickyActionBar` en el teléfono y botones a la derecha en web, errores debajo del campo en tinta y negrita con borde de 2 px asociados con `aria-describedby`, errores del servidor por campo, `useDiscardGuard`; pruebas
+- [X] T019 [US1] `DoctorPage.tsx` (B sin las secciones de consultas y citas aún): teléfonos con etiqueta y «Llamar» cada uno, consultorio, dirección con «Abrir en Maps» (la liga o la búsqueda), nota, «Editar» de contorno; «No se encontró este doctor.» con regreso; pruebas
+- [X] T020 [US1] Rutas `/doctores`, `/doctores/nuevo`, `/doctores/:doctorId` en `frontend/src/App.tsx` (dentro de `RequireSession`, `PausedAccountGate`, `AppShell`)
+- [X] T021 [US1] E2E `frontend/e2e/doctores.spec.ts` (390 y 1280): vacío, agregar con dos teléfonos, orden, «Llamar» con `href="tel:…"`, otro Tutor ve la lista; correr con `scripts/e2e-local.sh e2e/doctores.spec.ts`
 
 **Punto de control**: commit «feat(099): lista, detalle y formulario de doctores».
 
