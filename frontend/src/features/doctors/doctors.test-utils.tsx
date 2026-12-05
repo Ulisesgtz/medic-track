@@ -75,8 +75,9 @@ export function stubWeb(on: boolean) {
   vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: on, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
 }
 
-export function renderAt(path: string | { pathname: string; state?: unknown }, element: ReactNode, routePath: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+export const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+export function renderAt(path: string | { pathname: string; state?: unknown }, element: ReactNode, routePath: string, queryClient = newClient()) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>

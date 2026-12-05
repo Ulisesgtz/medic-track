@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DoctorPage } from './DoctorPage'
 import { OfflineError } from '../../shared/offline/connectivity'
-import { account, callsOf, doctor, renderAt, stubApi, stubWeb } from './doctors.test-utils'
+import { account, callsOf, doctor, newClient, renderAt, stubApi, stubWeb } from './doctors.test-utils'
 
 const FULL = doctor({
   phones: [
@@ -163,5 +163,24 @@ describe('DoctorPage', () => {
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Quitar del directorio' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Llamar a Dra. Laura Méndez' }).length).toBeGreaterThan(0)
+  })
+
+  it('a refusal from the server wins over the copy it has: the removed doctor is not shown', async () => {
+    api({ error: 'doctor_not_found', message: 'x' }, 404)
+    const client = newClient()
+    client.setQueryData(['doctor', 'd1', 'a1'], { doctor: FULL, canEdit: true, upcomingAppointments: [], consultations: [] })
+    renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId', client)
+    expect(await screen.findByText('No se encontró este doctor.')).toBeInTheDocument()
+    expect(screen.queryByText('Dra. Laura Méndez')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
+  })
+
+  it('a failure that is not a refusal keeps showing the copy', async () => {
+    api({ error: 'boom', message: 'x' }, 500)
+    const client = newClient()
+    client.setQueryData(['doctor', 'd1', 'a1'], { doctor: FULL, canEdit: true, upcomingAppointments: [], consultations: [] })
+    renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId', client)
+    await waitFor(() => expect(client.getQueryState(['doctor', 'd1', 'a1'])?.status).toBe('error'))
+    expect(screen.getByRole('heading', { name: 'Dra. Laura Méndez', level: 1 })).toBeInTheDocument()
   })
 })

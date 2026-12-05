@@ -15,7 +15,7 @@ import { DOCTORS, linkConsultations, phoneFieldLabel, searchInMaps } from './doc
 import { BackToListNotice, DoctorIcon, Plain } from './DoctorParts'
 import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
 import { doctorsAccess } from './doctorsAccess'
-import { useDoctor, useSaveDoctor } from './hooks'
+import { isDoctorGone, useDoctor, useSaveDoctor } from './hooks'
 import { saveFailure } from './saveFailure'
 import type { Doctor, DoctorFormState } from './types'
 
@@ -289,17 +289,20 @@ type EditState = 'loading' | 'error' | 'missing' | 'offline'
 
 /** Why the edit form is not there yet: the 404 and the 403 are the same to the person (a removed doctor and a foreign one). */
 function editState(query: Pick<ReturnType<typeof useDoctor>, 'isError' | 'error' | 'fetchStatus' | 'data'>): EditState {
+  if (isDoctorGone(query)) return 'missing'
   if (needsConnection(query)) return 'offline'
-  if (!query.isError) return 'loading'
-  return ['not_found', 'forbidden'].includes((query.error as { kind?: string } | null)?.kind ?? '') ? 'missing' : 'error'
+  return query.isError ? 'error' : 'loading'
 }
 
 /** `/doctores/:doctorId/editar` (mock C3): the same form with what is saved; only who can edit, else back to the detail. */
 function EditDoctor({ doctorId }: { doctorId: string }) {
   const { isDesktop: desktop } = useSidebarSession()
   const query = useDoctor(doctorId)
-  if (query.data && !query.data.canEdit) return <Navigate to={`${BACK_TO}/${doctorId}`} replace />
-  if (query.data) return <DoctorFormScreen doctor={query.data.doctor} />
+  // A refusal wins over the copy kept; the form is keyed by the doctor so another doctor never starts from what was typed here.
+  if (query.data && !isDoctorGone(query)) {
+    if (!query.data.canEdit) return <Navigate to={`${BACK_TO}/${doctorId}`} replace />
+    return <DoctorFormScreen key={query.data.doctor.id} doctor={query.data.doctor} />
+  }
   const state = editState(query)
   return (
     <RoutinePageFrame
@@ -325,5 +328,13 @@ function EditDoctor({ doctorId }: { doctorId: string }) {
  */
 export function DoctorFormPage() {
   const { doctorId } = useParams<{ doctorId: string }>()
-  return doctorId ? <EditDoctor doctorId={doctorId} /> : <DoctorFormScreen />
+  return doctorId ? <EditDoctor doctorId={doctorId} /> : <AddDoctor />
+}
+
+/** `/doctores/nuevo`: waits for the account and sends who cannot add (a Caregiver, a Tutor of a family that stopped paying) to the list. */
+function AddDoctor() {
+  const account = useCurrentAccount().data
+  if (!account) return null
+  if (!doctorsAccess(account).canEdit) return <Navigate to={BACK_TO} replace />
+  return <DoctorFormScreen />
 }

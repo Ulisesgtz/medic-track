@@ -3,7 +3,8 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OfflineError } from '../../shared/offline/connectivity'
 import { DoctorFormPage } from './DoctorFormPage'
-import { account, bodyOf, callsOf, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
+import { Link } from 'react-router-dom'
+import { account, bodyOf, callsOf, caregiver, lapsedTutor, newClient, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
 
 const SAVED = { id: 'new-1', name: 'Dra. Laura Méndez', specialty: null, phones: [], place: null, address: null, mapsUrl: null, note: null, createdBy: 'Ana', createdAt: '2026-12-04T10:00:00Z', updatedBy: null, updatedAt: null, linked: { consultations: 0, appointments: 0 } }
 
@@ -20,7 +21,8 @@ const SAVED_DOCTOR = {
   address: null, mapsUrl: null, note: null, createdBy: 'Ana', createdAt: '2026-12-04T10:00:00Z', updatedBy: null, updatedAt: null,
 }
 const detail = (over: Record<string, unknown> = {}) => ({ doctor: SAVED_DOCTOR, canEdit: true, upcomingAppointments: [], consultations: [], ...over })
-const openEdit = () => renderAt('/doctores/d1/editar', <DoctorFormPage />, '/doctores/:doctorId/editar')
+const openEditWith = (client?: ReturnType<typeof newClient>) => renderAt('/doctores/d1/editar', <DoctorFormPage />, '/doctores/:doctorId/editar', client)
+const openEdit = () => openEditWith()
 
 describe('DoctorFormPage', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -84,6 +86,7 @@ describe('DoctorFormPage', () => {
   })
 
   it('offers the Google Maps search with the name, place and address only once there is a place or address, and it opens only if touched', async () => {
+    api()
     open()
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText(/Nombre del doctor/), 'Dra. Laura')
@@ -128,6 +131,7 @@ describe('DoctorFormPage', () => {
   })
 
   it('asks before leaving with something typed and leaves at once with nothing typed', async () => {
+    api()
     open()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
@@ -135,6 +139,7 @@ describe('DoctorFormPage', () => {
   })
 
   it('with something typed, «Cancelar» asks first and «Seguir editando» stays', async () => {
+    api()
     open()
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText(/Nombre del doctor/), 'Dr. Paz')
@@ -234,5 +239,56 @@ describe('DoctorFormPage', () => {
     openEdit()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Cancelar' }))
     expect(await screen.findByText('DETALLE')).toBeInTheDocument()
+  })
+
+  it('another doctor edit page starts from that doctor data, not from what was typed for the previous one', async () => {
+    stubApi({
+      'GET /accounts/me': { body: account() },
+      'GET /doctors/d1': { body: detail() },
+      'GET /doctors/d2': { body: detail({ doctor: { ...SAVED_DOCTOR, id: 'd2', name: 'Dr. Otro' } }) },
+    })
+    const client = newClient()
+    client.setQueryData(['doctor', 'd2', 'a1'], detail({ doctor: { ...SAVED_DOCTOR, id: 'd2', name: 'Dr. Otro' } }))
+    renderAt(
+      '/doctores/d1/editar',
+      <>
+        <Link to="/doctores/d2/editar">ir a otro</Link>
+        <DoctorFormPage />
+      </>,
+      '/doctores/:doctorId/editar',
+      client,
+    )
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Nombre del doctor/), ' X')
+    await user.click(screen.getByRole('link', { name: 'ir a otro' }))
+    await waitFor(() => expect(screen.getByLabelText(/Nombre del doctor/)).toHaveValue('Dr. Otro'))
+  })
+
+  it('a refusal wins over the copy of the doctor: the form is not offered', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /doctors/d1': { status: 404, body: { error: 'doctor_not_found', message: 'x' } } })
+    const client = newClient()
+    client.setQueryData(['doctor', 'd1', 'a1'], detail())
+    openEditWith(client)
+    expect(await screen.findByText('No se encontró este doctor.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Nombre del doctor/)).not.toBeInTheDocument()
+  })
+
+  it('«Agregar doctor» is only for who can add: a Caregiver and a Tutor of a lapsed family go back to the list, the owner stays', async () => {
+    for (const acc of [caregiver, lapsedTutor]) {
+      api(undefined, acc, 'owner')
+      const { unmount } = open()
+      expect(await screen.findByText('LISTA')).toBeInTheDocument()
+      unmount()
+    }
+    api(undefined, tutor, 'owner')
+    open()
+    expect(await screen.findByRole('heading', { name: 'Agregar doctor', level: 1 })).toBeInTheDocument()
+  })
+
+  it('waits for the account before showing the add form', async () => {
+    api()
+    open()
+    expect(screen.queryByRole('heading', { name: 'Agregar doctor', level: 1 })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Agregar doctor', level: 1 })).toBeInTheDocument()
   })
 })

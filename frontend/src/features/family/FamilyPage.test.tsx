@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import * as persistence from '../../shared/offline/persistence'
 import { FamilyPage } from './FamilyPage'
 import type { FamilyView } from './types'
 
@@ -423,6 +424,18 @@ describe('FamilyPage', () => {
 
       expect(await screen.findByText('home')).toBeInTheDocument()
       expect(calls.some((c) => c.path === '/family/leave')).toBe(true)
+    })
+
+    it('forgets the family directory of doctors, also the copy kept on the phone, when the person leaves', async () => {
+      const forget = vi.spyOn(persistence, 'forgetDirectories').mockResolvedValue()
+      stubApi(() => family({ role: 'caregiver' }), { 'POST /family/leave': { status: 204 } })
+      const user = userEvent.setup()
+      renderPage()
+      await user.click(await screen.findByRole('button', { name: 'Salir de esta familia' }))
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salir de la familia' }))
+      expect(await screen.findByText('home')).toBeInTheDocument()
+      expect(forget).toHaveBeenCalledOnce()
+      forget.mockRestore()
     })
 
     it('does not offer the owner to leave their own family', async () => {

@@ -10,7 +10,7 @@ import { mapsTarget } from './doctorForm'
 import { DOCTORS, phoneTitle, specialtyPlace } from './doctorsText'
 import { BackToListNotice, CallLink, DoctorIcon, Plain } from './DoctorParts'
 import { card } from './doctorStyles'
-import { useDoctor } from './hooks'
+import { isDoctorGone, useDoctor } from './hooks'
 import { LinkedSections } from './LinkedSections'
 import { RemoveDoctor } from './RemoveDoctor'
 import type { Doctor, DoctorDetail } from './types'
@@ -114,10 +114,11 @@ type DetailState = 'ready' | 'loading' | 'offline' | 'missing' | 'failed'
 
 /** The 404 and the 403 are the same to the person (a removed doctor and a foreign one): «No se encontró este doctor.». */
 function detailState(query: Pick<Query, 'data' | 'isError' | 'error' | 'fetchStatus'>): DetailState {
+  // A refusal wins over the copy kept (a doctor removed by someone else); a pass-through failure or no signal keeps showing it.
+  if (isDoctorGone(query)) return 'missing'
   if (query.data) return 'ready'
   if (needsConnection(query)) return 'offline'
-  if (query.isError) return ['not_found', 'forbidden'].includes((query.error as { kind?: string } | null)?.kind ?? '') ? 'missing' : 'failed'
-  return 'loading'
+  return query.isError ? 'failed' : 'loading'
 }
 
 /** What the header says in each state: the doctor's name and line, or «Doctores» for a missing one, and loading or error. */
@@ -138,7 +139,8 @@ export function DoctorPage() {
   const { isDesktop: desktop } = useSidebarSession()
   const query = useDoctor(doctorId)
   const state = detailState(query)
-  const doctor = query.data?.doctor
+  const detail = state === 'ready' ? query.data : undefined
+  const doctor = detail?.doctor
 
   return (
     <RoutinePageFrame
@@ -154,7 +156,7 @@ export function DoctorPage() {
       <Plain>
         {state === 'missing' && <BackToListNotice text={DOCTORS.notFound} />}
         {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
-        {query.data && <DoctorBody detail={query.data} desktop={desktop} />}
+        {detail && <DoctorBody detail={detail} desktop={desktop} />}
       </Plain>
     </RoutinePageFrame>
   )
