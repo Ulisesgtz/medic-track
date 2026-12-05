@@ -1,0 +1,9 @@
+# Configuración de CodeRabbit en el repositorio (no depende de la página de CodeRabbit).
+# Los PR van a develop (CLAUDE.md, «Git»); sin esto CodeRabbit solo revisa los PR hacia la rama por omisión (master).
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+    base_branches:
+      - develop
