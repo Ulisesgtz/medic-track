@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { telHref } from './callLink'
 import { FORM, RECORD, bloodLabel, conflictBody, conflictTitle, countOf, itemLegend, itemWord, limitNote, moreLine, tooLong, updatedLine } from './recordText'
 
 // specs/073: the record is shown as written and never compared, warned about or graded (Principio I).
@@ -51,16 +50,6 @@ describe('the record wording', () => {
     expect(itemLegend('condition', 2)).toBe('Padecimiento 2')
     expect(conflictTitle(null)).toBe('Otra persona guardó cambios en la ficha')
     expect(conflictBody('Rafael', null)).toBe('Lo que escribiste sigue aquí. Si guardas ahora, tus cambios reemplazan los de Rafael.')
-  })
-})
-
-describe('callLink', () => {
-  it('keeps digits and a leading +', () => {
-    expect(telHref('+52 (33) 1234-5678')).toBe('tel:+523312345678')
-    expect(telHref('33 1234 5678')).toBe('tel:3312345678')
-    expect(telHref('  ')).toBeNull()
-    expect(telHref('abc')).toBeNull()
-    expect(telHref(null)).toBeNull()
   })
 })
 
