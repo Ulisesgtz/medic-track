@@ -556,3 +556,36 @@ func TestMerge_AsNeededDosesKeepTheirAuthor(t *testing.T) {
 	require.NoError(t, w.pool.QueryRow(ctx, `SELECT recorded_by_account_id FROM as_needed_doses WHERE id = $1`, byAna).Scan(&author))
 	require.Equal(t, w.ana, author)
 }
+
+// Specs/099: a doctor that is not in the destination family's directory is left as the written name.
+func TestMerge_ADoctorOfAnotherDirectoryBecomesPlainText(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	var own, shared uuid.UUID
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO family_doctors (account_id, name) VALUES ($1, 'Dra. Ruiz') RETURNING id`, w.laura).Scan(&own))
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO family_doctors (account_id, name) VALUES ($1, 'Dr. Pérez') RETURNING id`, w.ana).Scan(&shared))
+	var second uuid.UUID
+	require.NoError(t, w.pool.QueryRow(ctx, `INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, doctor_id)
+		VALUES ($1, $2, 'Dr. Pérez', '2026-10-02', '\x89504e47'::bytea, $3) RETURNING id`, w.lauraChild, w.laura, shared).Scan(&second))
+	exec(t, w.pool, `UPDATE consultations SET doctor_id = $2 WHERE id = $1`, w.consultation, own)
+	exec(t, w.pool, `UPDATE consultation_appointments SET doctor_id = $2 WHERE id = $1`, w.appointment, own)
+	t.Cleanup(func() {
+		exec(t, w.pool, `UPDATE consultations SET doctor_id = NULL WHERE doctor_id IN ($1, $2)`, own, shared)
+		exec(t, w.pool, `UPDATE consultation_appointments SET doctor_id = NULL WHERE doctor_id IN ($1, $2)`, own, shared)
+		exec(t, w.pool, `DELETE FROM family_doctors WHERE id IN ($1, $2)`, own, shared)
+	})
+
+	_, err := childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(nil))
+	require.NoError(t, err)
+
+	var doctor *uuid.UUID
+	var name string
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT doctor_id, doctor_name FROM consultations WHERE id = $1`, w.consultation).Scan(&doctor, &name))
+	require.Nil(t, doctor, "Laura's own directory does not travel with the consultation")
+	require.Equal(t, "Dra. Ruiz", name, "the written name stays")
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT doctor_id FROM consultation_appointments WHERE id = $1`, w.appointment).Scan(&doctor))
+	require.Nil(t, doctor)
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT doctor_id FROM consultations WHERE id = $1`, second).Scan(&doctor))
+	require.NotNil(t, doctor, "the family's own doctor stays linked")
+	require.Equal(t, shared, *doctor)
+}
