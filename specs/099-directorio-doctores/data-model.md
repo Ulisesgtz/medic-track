@@ -20,7 +20,7 @@ Migración `backend/migrations/0045_family_doctors.sql` (sin `BEGIN;`/`COMMIT;`,
 | `note` | `TEXT NULL` | `<= 500` |
 | `created_by_account_id` | `UUID NULL REFERENCES accounts(id)` | nulable: queda sin autor si se purga la cuenta (spec 070) |
 | `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | |
-| `updated_by_account_id` | `UUID NULL REFERENCES accounts(id)` | con `updated_at` (CHECK: los dos o ninguno) |
+| `updated_by_account_id` | `UUID NULL REFERENCES accounts(id)` | CHECK: si hay `updated_by_account_id` hay `updated_at` (al purgar la cuenta de quien editó queda la fecha sin nombre, como el botiquín) |
 | `updated_at` | `TIMESTAMPTZ NULL` | |
 
 - Índice `idx_family_doctors_account (account_id)`.
