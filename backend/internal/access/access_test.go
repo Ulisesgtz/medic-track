@@ -517,3 +517,35 @@ func TestRoles_OnAnAppointment(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, access.None, got.Level)
 }
+
+// The union of two children decides its level by account, inside its own transaction: the same rule as OnAccount.
+func TestLevelOnAccountIn_IsTheRuleOfOnAccountReadByAccount(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	owner, _ := newAccount(t, pool, account.PlanPaid, 1)
+	tutor, _ := newAccount(t, pool, account.PlanFree, 0)
+	join(t, pool, owner, tutor, "tutor", nil)
+	caregiver, _ := newAccount(t, pool, account.PlanFree, 0)
+	join(t, pool, owner, caregiver, "caregiver", nil)
+	stranger, _ := newAccount(t, pool, account.PlanPaid, 0)
+
+	for name, tc := range map[string]struct {
+		who  person
+		want access.Level
+	}{"owner": {owner, access.Full}, "tutor": {tutor, access.Full}, "caregiver": {caregiver, access.Mark}, "stranger": {stranger, access.None}} {
+		got, err := access.LevelOnAccountIn(ctx, pool, tc.who.accountID, owner.accountID)
+		require.NoError(t, err, name)
+		require.Equal(t, tc.want, got, name)
+	}
+	setPlan(t, pool, owner, "free")
+	got, err := access.LevelOnAccountIn(ctx, pool, tutor.accountID, owner.accountID)
+	require.NoError(t, err)
+	require.Equal(t, access.Mark, got, "a Tutor of a lapsed family only sees")
+	none, err := access.LevelOnAccountIn(ctx, pool, uuid.New(), owner.accountID)
+	require.NoError(t, err)
+	require.Equal(t, access.None, none, "an account that does not exist")
+
+	pool.Close()
+	_, err = access.LevelOnAccountIn(ctx, pool, owner.accountID, owner.accountID)
+	require.Error(t, err)
+}
