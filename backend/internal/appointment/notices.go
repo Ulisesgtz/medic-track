@@ -2,11 +2,12 @@ package appointment
 
 import (
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/httpsurl"
 )
 
 func zone(offsetMinutes int) *time.Location { return time.FixedZone("", offsetMinutes*60) }
@@ -201,8 +202,7 @@ func validateLocationURL(raw string) string {
 	if utf8.RuneCountInString(raw) > MaxLocationURLLength {
 		return fmt.Sprintf("the link must be at most %d characters", MaxLocationURLLength)
 	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+	if !httpsurl.Valid(raw) {
 		return "the link must be an https address"
 	}
 	return ""
