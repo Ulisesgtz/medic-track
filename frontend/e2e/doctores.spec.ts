@@ -374,10 +374,10 @@ for (const design of designs) {
         headers: { Authorization: `Bearer ${guest.token}` },
       })
       expect(refused.status()).toBe(403)
+      // The add form is not even offered to them: the page sends them back to the list.
       await guest.page.goto('/doctores/nuevo')
-      await guest.page.getByLabel(/Nombre del doctor/).fill('Dr. Intruso')
-      await guest.page.getByRole('button', { name: 'Guardar' }).click()
-      await expect(guest.page.getByText('No se pudo guardar.')).toBeVisible()
+      await expect(guest.page).toHaveURL(/\/doctores$/)
+      await expect(guest.page.getByLabel(/Nombre del doctor/)).toHaveCount(0)
     })
 
     test('«Doctores» is in «Lo demás» of the home (phone) and in the sidebar (web) with how many are saved', async ({ page }) => {
