@@ -347,6 +347,7 @@ func router(pool *pgxpool.Pool, rec *capture, level access.Level, actor uuid.UUI
 	})
 	r.Get("/accounts/{accountId}/doctors", h.ListDoctors)
 	r.Post("/accounts/{accountId}/doctors", h.CreateDoctor)
+	r.Get("/accounts/{accountId}/doctors/unlinked-names", h.UnlinkedNames)
 	r.Get("/doctors/{doctorId}", h.GetDoctor)
 	r.Put("/doctors/{doctorId}", h.UpdateDoctor)
 	r.Delete("/doctors/{doctorId}", h.DeleteDoctor)

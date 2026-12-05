@@ -31,6 +31,11 @@ func (s *Service) Linked(ctx context.Context, doctorID, actor uuid.UUID) ([]Link
 	return s.repo.Linked(ctx, doctorID, actor, time.Now())
 }
 
+// UnlinkedNames are the names written in consultations that link to no doctor (specs/099 R8).
+func (s *Service) UnlinkedNames(ctx context.Context, ownerID, actor uuid.UUID) ([]UnlinkedName, error) {
+	return s.repo.UnlinkedNames(ctx, ownerID, actor)
+}
+
 // Create validates and adds a doctor, linking the consultations and appointments asked for that the actor may change.
 func (s *Service) Create(ctx context.Context, ownerID, actor uuid.UUID, in Input, linkConsultations, linkAppointments []uuid.UUID) (Doctor, Linked, error) {
 	clean, errs := Validate(in)

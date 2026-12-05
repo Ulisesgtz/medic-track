@@ -116,6 +116,17 @@ type linkedConsultationResponse struct {
 	Symptoms    []string        `json:"symptoms"`
 } // @name DoctorLinkedConsultation
 
+type unlinkedNameResponse struct {
+	Name            string   `json:"name" example:"Dr Pérez"`
+	Count           int      `json:"count" example:"3"`
+	LastDate        string   `json:"lastDate" example:"2026-11-02"`
+	ConsultationIDs []string `json:"consultationIds"`
+} // @name DoctorUnlinkedName
+
+type unlinkedNamesResponse struct {
+	Names []unlinkedNameResponse `json:"names"`
+} // @name DoctorUnlinkedNames
+
 type errorDoc struct {
 	Error   string `json:"error" example:"doctor_not_found"`
 	Message string `json:"message"`
@@ -314,6 +325,41 @@ func (h *Handler) CreateDoctor(w http.ResponseWriter, r *http.Request) {
 	h.responder.WriteJSON(ctx, w, http.StatusCreated, createdResponse{
 		doctorResponse: toResponse(d), Linked: linkedResponse{Consultations: linked.Consultations, Appointments: linked.Appointments},
 	}, actorPtr(actor))
+}
+
+// UnlinkedNames handles GET /accounts/{accountId}/doctors/unlinked-names.
+//
+//	@Summary		Names written in consultations that are not in the directory
+//	@Description	The names, exactly as written (trimmed, never unified), of the consultations the session may open that have no doctor of the directory, most recent first, with how many and their ids. Only who can add doctors.
+//	@Tags			doctors
+//	@Produce		json
+//	@Param			accountId	path		string	true	"The family owner's account UUID"
+//	@Success		200			{object}	unlinkedNamesResponse
+//	@Security		ClerkSession
+//	@Failure		401	{object}	errorDoc	"No valid Clerk session"
+//	@Failure		403	{object}	errorDoc	"The session can't change this directory"
+//	@Router			/accounts/{accountId}/doctors/unlinked-names [get]
+func (h *Handler) UnlinkedNames(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID, ok := h.id(w, r, "accountId", "account_not_found")
+	if !ok {
+		return
+	}
+	actor, _ := levelOf(ctx)
+	names, err := h.service.UnlinkedNames(ctx, ownerID, actor)
+	if err != nil {
+		h.writeError(ctx, w, err, actor, "Could not list the names")
+		return
+	}
+	out := unlinkedNamesResponse{Names: make([]unlinkedNameResponse, 0, len(names))}
+	for _, n := range names {
+		ids := make([]string, 0, len(n.ConsultationIDs))
+		for _, id := range n.ConsultationIDs {
+			ids = append(ids, id.String())
+		}
+		out.Names = append(out.Names, unlinkedNameResponse{Name: n.Name, Count: n.Count, LastDate: n.LastDate.Format("2006-01-02"), ConsultationIDs: ids})
+	}
+	h.responder.WriteJSON(ctx, w, http.StatusOK, out, actorPtr(actor))
 }
 
 // GetDoctor handles GET /doctors/{doctorId}.

@@ -82,7 +82,7 @@
 
 ## Fase 6: Historia 4 - Agregar desde tus consultas (P2)
 
-- [ ] T033 [US4] Backend `internal/doctors/names.go`: `UnlinkedNames(owner, actor)` (R8: consultas que el actor puede ver, de la familia, sin enlace válido, `btrim` exacto, sin vacíos, sin los que ya son nombre exacto de un doctor; `{name, count, lastDate, consultationIds}`) y `GET /accounts/{accountId}/doctors/unlinked-names` (`fullAccount`) + fila en `router_test.go`; pruebas («Dr Pérez» ≠ «Dr. Perez», consulta privada de la dueña no sale para un Tutor)
+- [X] T033 [US4] Backend `internal/doctors/names.go`: `UnlinkedNames(owner, actor)` (R8: consultas que el actor puede ver, de la familia, sin enlace válido, `btrim` exacto, sin vacíos, sin los que ya son nombre exacto de un doctor; `{name, count, lastDate, consultationIds}`) y `GET /accounts/{accountId}/doctors/unlinked-names` (`fullAccount`) + fila en `router_test.go`; pruebas («Dr Pérez» ≠ «Dr. Perez», consulta privada de la dueña no sale para un Tutor)
 - [ ] T034 [US4] `ImportNamesPage.tsx` (F, `/doctores/desde-consultas`): texto fijo, conteo, filas con «N consultas · última el …» y «Agregar» de contorno que abre el formulario con el nombre en el estado del router; enlace «Agregar desde tus consultas · N nombres» en la lista (solo `canEdit` y con nombres) y en el vacío; pruebas
 - [ ] T035 [US4] `DoctorFormPage.tsx` con `state.fromNames`: casilla **desmarcada** «Ligar las N consultas con este nombre»; marcada manda `linkConsultationIds`; pruebas
 - [ ] T036 [US4] E2E: dos filas para «Dr Pérez»/«Dr. Perez»; agregar con la casilla → salen en el detalle; sin la casilla → siguen como texto

@@ -1128,6 +1128,52 @@
                 }
             }
         },
+        "/accounts/{accountId}/doctors/unlinked-names": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The names, exactly as written (trimmed, never unified), of the consultations the session may open that have no doctor of the directory, most recent first, with how many and their ids. Only who can add doctors.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctors"
+                ],
+                "summary": "Names written in consultations that are not in the directory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The family owner's account UUID",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorUnlinkedNames"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session can't change this directory",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/accounts/{accountId}/export": {
             "post": {
                 "security": [
@@ -10600,6 +10646,40 @@
                 "own": {
                     "type": "boolean",
                     "example": false
+                }
+            }
+        },
+        "DoctorUnlinkedName": {
+            "type": "object",
+            "properties": {
+                "consultationIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "lastDate": {
+                    "type": "string",
+                    "example": "2026-11-02"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Dr Pérez"
+                }
+            }
+        },
+        "DoctorUnlinkedNames": {
+            "type": "object",
+            "properties": {
+                "names": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorUnlinkedName"
+                    }
                 }
             }
         },

@@ -1601,6 +1601,29 @@ definitions:
         example: false
         type: boolean
     type: object
+  DoctorUnlinkedName:
+    properties:
+      consultationIds:
+        items:
+          type: string
+        type: array
+      count:
+        example: 3
+        type: integer
+      lastDate:
+        example: "2026-11-02"
+        type: string
+      name:
+        example: Dr Pérez
+        type: string
+    type: object
+  DoctorUnlinkedNames:
+    properties:
+      names:
+        items:
+          $ref: '#/definitions/DoctorUnlinkedName'
+        type: array
+    type: object
   DoseNotFoundResponse:
     properties:
       error:
@@ -5325,6 +5348,37 @@ paths:
       security:
       - ClerkSession: []
       summary: Add a doctor to the family's directory
+      tags:
+      - doctors
+  /accounts/{accountId}/doctors/unlinked-names:
+    get:
+      description: The names, exactly as written (trimmed, never unified), of the
+        consultations the session may open that have no doctor of the directory, most
+        recent first, with how many and their ids. Only who can add doctors.
+      parameters:
+      - description: The family owner's account UUID
+        in: path
+        name: accountId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DoctorUnlinkedNames'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+        "403":
+          description: The session can't change this directory
+          schema:
+            $ref: '#/definitions/DoctorErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Names written in consultations that are not in the directory
       tags:
       - doctors
   /accounts/{accountId}/export:

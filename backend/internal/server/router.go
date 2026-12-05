@@ -279,6 +279,7 @@ func NewRouter(d Deps) *chi.Mux {
 		// Specs/099: the family's directory of doctors. Any plan; the level is the family's (owner and Tutors write).
 		r.With(seesAccount).Get("/accounts/{accountId}/doctors", d.Doctors.ListDoctors)
 		r.With(fullAccount).Post("/accounts/{accountId}/doctors", d.Doctors.CreateDoctor)
+		r.With(fullAccount).Get("/accounts/{accountId}/doctors/unlinked-names", d.Doctors.UnlinkedNames)
 		r.With(seesDoctor).Get("/doctors/{doctorId}", d.Doctors.GetDoctor)
 		r.With(fullDoctor).Put("/doctors/{doctorId}", d.Doctors.UpdateDoctor)
 		r.With(fullDoctor).Delete("/doctors/{doctorId}", d.Doctors.DeleteDoctor)
