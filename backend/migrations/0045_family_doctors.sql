@@ -34,7 +34,8 @@ CREATE TABLE family_doctors (
     CONSTRAINT family_doctors_address_len CHECK (char_length(address) <= 300),
     CONSTRAINT family_doctors_maps_url_len CHECK (char_length(maps_url) <= 500),
     CONSTRAINT family_doctors_note_len CHECK (char_length(note) <= 500),
-    CONSTRAINT family_doctors_updated_together CHECK ((updated_by_account_id IS NULL) = (updated_at IS NULL))
+    -- Quien edito puede quedar sin nombre si su cuenta se elimina (spec 070): lo editado conserva su fecha.
+    CONSTRAINT family_doctors_updated_together CHECK (updated_by_account_id IS NULL OR updated_at IS NOT NULL)
 );
 
 CREATE INDEX idx_family_doctors_account ON family_doctors (account_id);
