@@ -8,32 +8,25 @@ import { needsConnection } from '../../shared/offline/queryView'
 import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { mapsTarget } from './doctorForm'
 import { DOCTORS, phoneTitle, specialtyPlace } from './doctorsText'
-import { CallLink, MapPinIcon } from './DoctorParts'
+import { CallLink, DoctorIcon } from './DoctorParts'
 import { card } from './doctorStyles'
 import { useDoctor } from './hooks'
 import type { Doctor } from './types'
 
 const outline = 'inline-flex min-h-11 flex-none cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint'
+const value = 'text-[16px] leading-normal text-body [overflow-wrap:anywhere]'
 
-function DetailRow({ title, children, aside, first }: { title: string; children: ReactNode; aside?: ReactNode; first: boolean }) {
-  return (
-    <div className={`flex items-center gap-3 py-[18px] ${first ? '' : 'border-t border-hint-edge'}`}>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[13px] font-bold text-ink">{title}</span>
-        {children}
-      </div>
-      {aside}
-    </div>
-  )
+interface Row {
+  key: string
+  title: string
+  body: ReactNode
+  aside?: ReactNode
 }
 
-/** The data card of the detail (mock B): each phone with its label and «Llamar», the place, the address with «Abrir en Maps» and the note. */
-function DoctorCard({ doctor }: { doctor: Doctor }) {
-  const maps = mapsTarget(doctor, mapsSearchUrl)
-  const rows: { key: string; title: string; body: ReactNode; aside?: ReactNode }[] = []
-  for (const [i, p] of doctor.phones.entries()) {
+function phoneRows(doctor: Doctor): Row[] {
+  return doctor.phones.map((p, i) => {
     const href = telHref(p.number)
-    rows.push({
+    return {
       key: `phone-${i}`,
       title: phoneTitle(p.label),
       body: href ? (
@@ -44,59 +37,71 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
         <span className="text-[17px] font-extrabold text-ink">{p.number}</span>
       ),
       aside: <CallLink number={p.number} name={doctor.name} />,
-    })
-  }
-  if (doctor.place) rows.push({ key: 'place', title: DOCTORS.place, body: <span className="text-[16px] leading-normal text-body [overflow-wrap:anywhere]">{doctor.place}</span> })
-  if (doctor.address || maps)
-    rows.push({
-      key: 'address',
-      title: DOCTORS.address,
-      body: doctor.address ? <span className="text-[16px] leading-normal text-body [overflow-wrap:anywhere]">{doctor.address}</span> : null,
-      aside: maps ? (
-        <a href={maps} target="_blank" rel="noopener noreferrer" className={outline}>
-          <MapPinIcon />
-          {DOCTORS.openInMaps}
-        </a>
-      ) : undefined,
-    })
-  if (doctor.note) rows.push({ key: 'note', title: DOCTORS.note, body: <span className="text-[16px] leading-normal text-body [overflow-wrap:anywhere] whitespace-pre-line">{doctor.note}</span> })
+    }
+  })
+}
+
+const placeRow = (doctor: Doctor): Row[] => (doctor.place ? [{ key: 'place', title: DOCTORS.place, body: <span className={value}>{doctor.place}</span> }] : [])
+
+function addressRow(doctor: Doctor): Row[] {
+  const maps = mapsTarget(doctor, mapsSearchUrl)
+  if (!doctor.address && !maps) return []
+  const open = maps && (
+    <a href={maps} target="_blank" rel="noopener noreferrer" className={outline}>
+      <DoctorIcon name="pin" />
+      {DOCTORS.openInMaps}
+    </a>
+  )
+  return [{ key: 'address', title: DOCTORS.address, body: doctor.address ? <span className={value}>{doctor.address}</span> : null, aside: open || undefined }]
+}
+
+const noteRow = (doctor: Doctor): Row[] => (doctor.note ? [{ key: 'note', title: DOCTORS.note, body: <span className={`${value} whitespace-pre-line`}>{doctor.note}</span> }] : [])
+
+/** What the card of the detail shows (mock B), in order: each phone, the place, the address and the note; only what was written. */
+function detailRows(doctor: Doctor): Row[] {
+  return [...phoneRows(doctor), ...placeRow(doctor), ...addressRow(doctor), ...noteRow(doctor)]
+}
+
+function DetailRow({ row, first }: { row: Row; first: boolean }) {
+  return (
+    <div className={`flex items-center gap-3 py-[18px] ${first ? '' : 'border-t border-hint-edge'}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-[13px] font-bold text-ink">{row.title}</span>
+        {row.body}
+      </div>
+      {row.aside}
+    </div>
+  )
+}
+
+function DoctorCard({ doctor }: { doctor: Doctor }) {
+  const rows = detailRows(doctor)
   if (rows.length === 0) return null
   return (
     <div className={`${card} px-[18px] py-1`}>
-      {rows.map((r, i) => (
-        <DetailRow key={r.key} title={r.title} aside={r.aside} first={i === 0}>
-          {r.body}
-        </DetailRow>
+      {rows.map((row, i) => (
+        <DetailRow key={row.key} row={row} first={i === 0} />
       ))}
     </div>
   )
 }
 
-/**
- * `/doctores/:doctorId` (specs/099, mock B): the doctor's data. A doctor someone removed, or one that is not this family's, says so with
- * a way back (the server answers the same 404/403 for both and the app never says which). «Editar» is for who can edit.
- */
-export function DoctorPage() {
-  const { doctorId } = useParams<{ doctorId: string }>()
-  const { isDesktop: desktop } = useSidebarSession()
-  const query = useDoctor(doctorId)
-  const doctor = query.data?.doctor
-  const missing = query.isError && query.data === undefined && ['not_found', 'forbidden'].includes((query.error as { kind?: string } | null)?.kind ?? '')
-  const failed = query.isError && query.data === undefined && !missing && !needsConnection(query)
-
-  const body = missing ? (
+function MissingDoctor() {
+  return (
     <div className="flex flex-col items-start gap-3.5 rounded-[22px] border-2 border-dashed border-hint-border px-[22px] py-6">
       <p className="text-[16px] leading-normal text-body">{DOCTORS.notFound}</p>
       <Link to="/doctores" className="inline-flex min-h-11 items-center text-[15px] font-extrabold text-action underline">
         {DOCTORS.backToList}
       </Link>
     </div>
-  ) : needsConnection(query) ? (
-    <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>
-  ) : doctor ? (
+  )
+}
+
+function DoctorBody({ doctor, canEdit, desktop }: { doctor: Doctor; canEdit: boolean; desktop: boolean }) {
+  return (
     <div className={`flex flex-col gap-4 ${desktop ? 'max-w-[438px]' : ''}`}>
       <DoctorCard doctor={doctor} />
-      {query.data?.canEdit && (
+      {canEdit && (
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to={`/doctores/${doctor.id}/editar`} className={`${outline} min-h-12 rounded-2xl px-6 text-[16px]`}>
             {DOCTORS.edit}
@@ -104,7 +109,39 @@ export function DoctorPage() {
         </div>
       )}
     </div>
-  ) : null
+  )
+}
+
+type Query = ReturnType<typeof useDoctor>
+type DetailState = 'ready' | 'loading' | 'offline' | 'missing' | 'failed'
+
+/** The 404 and the 403 are the same to the person (a removed doctor and a foreign one): «No se encontró este doctor.». */
+function detailState(query: Pick<Query, 'data' | 'isError' | 'error' | 'fetchStatus'>): DetailState {
+  if (query.data) return 'ready'
+  if (needsConnection(query)) return 'offline'
+  if (query.isError) return ['not_found', 'forbidden'].includes((query.error as { kind?: string } | null)?.kind ?? '') ? 'missing' : 'failed'
+  return 'loading'
+}
+
+/** What the header says in each state: the doctor's name and line, or «Doctores» for a missing one, and loading or error. */
+function headerOf(state: DetailState, doctor: Doctor | undefined) {
+  return {
+    title: doctor?.name ?? (state === 'missing' ? DOCTORS.title : undefined),
+    subtitle: doctor ? specialtyPlace(doctor.specialty, doctor.place) || undefined : undefined,
+    state: state === 'failed' ? ('error' as const) : state === 'loading' ? ('loading' as const) : undefined,
+  }
+}
+
+/**
+ * `/doctores/:doctorId` (specs/099, mock B): the doctor's data. A doctor someone removed, or one that is not this family's, says so with
+ * a way back (the server answers the same for both and the app never says which). «Editar» is for who can edit.
+ */
+export function DoctorPage() {
+  const { doctorId } = useParams<{ doctorId: string }>()
+  const { isDesktop: desktop } = useSidebarSession()
+  const query = useDoctor(doctorId)
+  const state = detailState(query)
+  const doctor = query.data?.doctor
 
   return (
     <RoutinePageFrame
@@ -112,14 +149,14 @@ export function DoctorPage() {
       childId={undefined}
       backLabel={DOCTORS.backList}
       backTo="/doctores"
-      title={doctor?.name ?? (missing ? DOCTORS.title : undefined)}
-      subtitle={doctor ? specialtyPlace(doctor.specialty, doctor.place) || undefined : undefined}
-      state={failed ? 'error' : query.isPending && !missing && !needsConnection(query) ? 'loading' : undefined}
+      {...headerOf(state, doctor)}
       errorWhat={DOCTORS.loadFailed}
       onRetry={() => void query.refetch()}
       phoneContent="gap-4 pt-1"
     >
-      {body}
+      {state === 'missing' && <MissingDoctor />}
+      {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
+      {doctor && <DoctorBody doctor={doctor} canEdit={query.data?.canEdit ?? false} desktop={desktop} />}
     </RoutinePageFrame>
   )
 }

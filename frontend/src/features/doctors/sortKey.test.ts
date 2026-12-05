@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fold, sortDoctors, sortKey } from './sortKey'
+import { SEARCH_FROM, filterDoctors, fold, sortDoctors, sortKey } from './sortKey'
 
 // The same table lives in backend/internal/doctors/sortkey_test.go: the server and the phone must order alike.
 const sortKeyCases: [string, string][] = [
@@ -39,5 +39,27 @@ describe('sortDoctors', () => {
     expect(sorted[3].id).toBe('1')
     expect(sorted[4].id).toBe('2')
     expect(list[0].id).toBe('2')
+    expect(sortDoctors([{ id: '9', name: 'Zamora' }, { id: '9', name: 'Zamora' }, { id: '8', name: 'Zamora' }]).map((d) => d.id)).toEqual(['8', '9', '9'])
+  })
+})
+
+describe('filterDoctors', () => {
+  const list = [
+    { name: 'Dra. Laura Méndez', specialty: 'Pediatra' },
+    { name: 'Dr. Pablo Reyes', specialty: 'Cardiólogo' },
+    { name: 'Dr. Paz', specialty: null },
+  ]
+
+  it('finds by name or specialty without accents or case, and gives everything back with nothing typed', () => {
+    expect(filterDoctors(list, '')).toBe(list)
+    expect(filterDoctors(list, '  ')).toBe(list)
+    expect(filterDoctors(list, 'MENDEZ').map((d) => d.name)).toEqual(['Dra. Laura Méndez'])
+    expect(filterDoctors(list, 'cardiologo').map((d) => d.name)).toEqual(['Dr. Pablo Reyes'])
+    expect(filterDoctors(list, 'pa').map((d) => d.name)).toEqual(['Dr. Pablo Reyes', 'Dr. Paz'])
+    expect(filterDoctors(list, 'zzz')).toEqual([])
+  })
+
+  it('the search starts with nine doctors', () => {
+    expect(SEARCH_FROM).toBe(9)
   })
 })

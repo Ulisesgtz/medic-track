@@ -25,3 +25,13 @@ export function sortDoctors<T extends Pick<Doctor, 'id' | 'name'>>(list: T[]): T
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
   })
 }
+
+/** From this many doctors on, the list has a search (mock A4); with fewer it would only be in the way. */
+export const SEARCH_FROM = 9
+
+/** The doctors whose name or specialty has what was typed, without accents or case. All of them with nothing typed. */
+export function filterDoctors<T extends Pick<Doctor, 'name' | 'specialty'>>(doctors: T[], typed: string): T[] {
+  const needle = fold(typed.trim())
+  if (needle === '') return doctors
+  return doctors.filter((d) => fold(d.name).includes(needle) || fold(d.specialty ?? '').includes(needle))
+}

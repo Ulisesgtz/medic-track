@@ -84,6 +84,7 @@ describe('errorsFromServer', () => {
         { field: 'note', message: 'too_long' },
         { field: 'phones', message: 'too_long' },
         { field: 'somethingElse', message: 'x' },
+        { field: 'constructor', message: 'x' },
       ]),
     ).toEqual({
       name: DOCTORS.errorName,

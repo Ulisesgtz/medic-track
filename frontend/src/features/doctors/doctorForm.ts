@@ -100,20 +100,34 @@ export function isDirty(values: DoctorValues, initial: DoctorValues): boolean {
   return JSON.stringify(toInput(values)) !== JSON.stringify(toInput(initial))
 }
 
-const SERVER_FIELD = /^phones\[(\d)\]\.(number|label)$/
+const SERVER_PHONE_FIELD = /^phones\[(\d)\]\.(number|label)$/
 
-/** The server's `details` mapped to the form's fields; a code that says «required» or «invalid» maps to the same sentences as here. */
+type FieldError = [DoctorField, string]
+
+// The server answers with fixed codes («required», «too_long», «invalid»): each field of the body has the form field and the sentence it
+// shows, the same ones the checks above give.
+const SERVER_FIELDS: Record<string, (code: string) => FieldError> = {
+  name: (code) => ['name', code === 'required' ? DOCTORS.errorName : DOCTORS.errorTooLong],
+  mapsUrl: () => ['mapsUrl', DOCTORS.errorMapsUrl],
+  phones: () => ['phone1', DOCTORS.errorTooLong],
+  specialty: () => ['specialty', DOCTORS.errorTooLong],
+  place: () => ['place', DOCTORS.errorTooLong],
+  address: () => ['address', DOCTORS.errorTooLong],
+  note: () => ['note', DOCTORS.errorTooLong],
+}
+
+function serverFieldError(field: string, code: string): FieldError | null {
+  const phone = SERVER_PHONE_FIELD.exec(field)
+  if (!phone) return Object.hasOwn(SERVER_FIELDS, field) ? SERVER_FIELDS[field](code) : null
+  return phone[2] === 'label' ? [`phone${phone[1]}Label` as DoctorField, DOCTORS.errorTooLong] : [`phone${phone[1]}` as DoctorField, DOCTORS.errorPhone]
+}
+
+/** The server's `details` mapped to the form's fields, in this form's own sentences (the server's text and values are never shown). */
 export function errorsFromServer(details: { field: string; message: string }[]): DoctorErrors {
   const errors: DoctorErrors = {}
   for (const { field, message } of details) {
-    const phone = SERVER_FIELD.exec(field)
-    if (phone) {
-      const label = phone[2] === 'label'
-      errors[`phone${phone[1]}${label ? 'Label' : ''}` as DoctorField] = label ? DOCTORS.errorTooLong : DOCTORS.errorPhone
-    } else if (field === 'phones') errors.phone1 = DOCTORS.errorTooLong
-    else if (field === 'name') errors.name = message === 'required' ? DOCTORS.errorName : DOCTORS.errorTooLong
-    else if (field === 'mapsUrl') errors.mapsUrl = DOCTORS.errorMapsUrl
-    else if (field === 'specialty' || field === 'place' || field === 'address' || field === 'note') errors[field] = DOCTORS.errorTooLong
+    const found = serverFieldError(field, message)
+    if (found) errors[found[0]] = found[1]
   }
   return errors
 }

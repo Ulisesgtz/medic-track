@@ -95,6 +95,15 @@ describe('DoctorsPage', () => {
     expect(screen.getAllByRole('link', { name: /^Llamar a / })).toHaveLength(2)
   })
 
+  it('a Caregiver sees the note in the web design too, and a phone that cannot be dialed has no «Llamar»', async () => {
+    stubWeb(true)
+    api({ doctors: [doctor({ id: 'd9', phones: [{ number: 'abc', label: null }] })], canEdit: false }, caregiver, 'owner')
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    expect(await screen.findByText('1 doctor')).toBeInTheDocument()
+    expect(screen.getByRole('note')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Llamar a / })).not.toBeInTheDocument()
+  })
+
   it('a Tutor of a paid family adds, on the owner directory', async () => {
     api({ doctors: FOUR, canEdit: true }, tutor, 'owner')
     renderAt('/doctores', <DoctorsPage />, '/doctores')

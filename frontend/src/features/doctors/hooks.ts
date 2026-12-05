@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@clerk/react'
-import { createDoctor, deleteDoctor, fetchDoctor, fetchDoctors, updateDoctor } from './api'
+import { createDoctor, fetchDoctor, fetchDoctors, updateDoctor } from './api'
 import type { CreateDoctorInput, DoctorInput } from './types'
 
 /** The family's directory (the owner's account id); nothing is asked until it is known. */
@@ -46,18 +46,5 @@ export function useSaveDoctor(ownerId: string, doctorId?: string) {
     mutationFn: async (input: CreateDoctorInput | DoctorInput) =>
       doctorId ? updateDoctor(doctorId, input, await getToken()) : createDoctor(ownerId, input, await getToken()),
     onSuccess: (saved) => refresh(saved.id),
-  })
-}
-
-export function useDeleteDoctor(doctorId: string) {
-  const { getToken } = useAuth()
-  const queryClient = useQueryClient()
-  const refresh = useRefresh()
-  return useMutation({
-    mutationFn: async () => deleteDoctor(doctorId, await getToken()),
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ['doctor', doctorId] })
-      refresh()
-    },
   })
 }
