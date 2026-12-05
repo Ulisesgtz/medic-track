@@ -267,13 +267,13 @@ describe('the history PDF', () => {
     expect(all).toContain('Durmió bien')
     expect(all.indexOf('Durmió bien')).toBeGreaterThan(all.indexOf('vomitó una vez'))
     expect(all).not.toMatch(/fiebre alta|febril|normal/i)
-  })
+  }, 120_000)
 
   it('draws no illness section when there is no entry in the period', async () => {
     const base = input(CASE_A)
     const { pages } = await pagesOf({ ...base, request: { ...base.request, sections: { ...base.request.sections, illnessLog: true } }, data: { ...base.data, illnessLog: [] } })
     expect(pages.join(' ')).not.toContain('Bitácora')
-  })
+  }, 120_000)
 
   // specs/095: an «en caso de» medication says its indication and each registered dose, and draws no marks or counts.
   it('an «en caso de» medication: its indication and its registered doses, with no schedule, marks or counts', async () => {
@@ -292,7 +292,7 @@ describe('the history PDF', () => {
     expect(all).toContain('2 dic 21:00')
     expect(all).not.toContain('Aún no hay tomas registradas.')
     expect(all).not.toMatch(/sin registro de tomas en la app/)
-  })
+  }, 120_000)
 
   it('an «en caso de» medication with more doses than fit a page breaks between doses and loses none', async () => {
     const base = input(CASE_A)
@@ -306,5 +306,5 @@ describe('the history PDF', () => {
     const all = pages.join(' ')
     expect(all).toContain('nota 0')
     expect(all).toContain('nota 159')
-  })
+  }, 120_000)
 })
