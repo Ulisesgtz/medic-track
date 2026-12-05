@@ -163,6 +163,11 @@ INSERT INTO as_needed_doses (id, medication_id, given_at, note, recorded_by_acco
 -- Unions of children (specs/074): B joined a child into A's Mateo, and A joined one into X's Pablo.
 INSERT INTO child_merges (family_account_id, target_child_id, source_account_id, merged_by_account_id, counts)
   VALUES (':A', ':C1', ':B', ':B', '{}'), (':X', ':CX', ':A', ':A', '{}');
+INSERT INTO family_doctors (id, account_id, name, created_by_account_id, updated_by_account_id, updated_at) VALUES
+  ('dddddddd-0000-0000-0000-:N1', ':A', 'Dra. de A', ':A', NULL, NULL),
+  ('dddddddd-0000-0000-0000-:N2', ':X', 'Dr. de X', ':A', ':A', now());
+UPDATE consultations SET doctor_id = 'dddddddd-0000-0000-0000-:N1' WHERE id = ':XConsultation';
+UPDATE consultation_appointments SET doctor_id = 'dddddddd-0000-0000-0000-:N1' WHERE id = ':XAppointment';
 `
 
 func (w world) sql() string {
@@ -453,6 +458,26 @@ func TestPurge_AsNeededDosesGoWithTheirMedicationOrStayAuthorless(t *testing.T) 
 	require.Zero(t, n, "the dose of A's own medication is deleted with it")
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de X' AND recorded_by_account_id IS NULL`).Scan(&n))
 	require.Equal(t, 1, n, "what A registered on X's medication stays, without A")
+}
+
+// specs/099: the directory of a purged account goes with it, and what another family linked to it keeps the name written; what the
+// purged account wrote in another family's directory stays, without its name.
+func TestPurge_TheDirectoryGoesAndWhatLinkedToItKeepsItsName(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+
+	purge(t, pool, w.A)
+
+	var n int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dra. de A'`).Scan(&n))
+	require.Zero(t, n, "the doctor of A's own directory is deleted")
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dr. de X' AND created_by_account_id IS NULL AND updated_by_account_id IS NULL AND updated_at IS NOT NULL`).Scan(&n))
+	require.Equal(t, 1, n, "what A wrote in X's directory stays, without A")
+	require.NoError(t, pool.QueryRow(ctx, `
+		SELECT count(*) FROM consultations c, consultation_appointments ap
+		WHERE c.id = $1 AND ap.id = $2 AND c.doctor_id IS NULL AND ap.doctor_id IS NULL AND c.doctor_name <> ''`, w.XConsultation, w.XAppointment).Scan(&n))
+	require.Equal(t, 1, n, "X's records no longer point at A's doctor and keep the name written")
 }
 
 func TestPurge_AsNeededDosesRegisteredByAPurgedMemberStayAuthorless(t *testing.T) {
