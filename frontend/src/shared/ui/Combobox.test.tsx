@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Combobox, type ComboboxOption } from './Combobox'
 
@@ -65,6 +65,28 @@ describe('Combobox', () => {
     expect(onSelect).toHaveBeenCalledWith(OPTIONS[1])
     expect(screen.getByRole('combobox')).toHaveValue('Dra. Sofía Ruiz')
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('the Enter that commits an IME composition does not take an option, also the one Safari sends after compositionend', async () => {
+    vi.useFakeTimers()
+    try {
+      const onSelect = vi.fn()
+      render(<Harness onSelect={onSelect} />)
+      const input = screen.getByRole('combobox')
+      fireEvent.change(input, { target: { value: 'ド' } })
+      fireEvent.compositionStart(input)
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      fireEvent.compositionEnd(input)
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
+      expect(onSelect).not.toHaveBeenCalled()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5)
+      })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(onSelect).toHaveBeenCalledWith(OPTIONS[0])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a click takes an option without losing the field first', async () => {

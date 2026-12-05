@@ -107,7 +107,7 @@ function LoadedDirectory({ doctors, desktop, canEdit, ownerId }: { doctors: Doct
   return (
     <>
       <FromNamesLink ownerId={ownerId} canEdit={canEdit} />
-      {doctors.length >= SEARCH_FROM && <SearchBox desktop={desktop} value={typed} onChange={setTyped} />}
+      {(doctors.length >= SEARCH_FROM || typed !== '') && <SearchBox desktop={desktop} value={typed} onChange={setTyped} />}
       {shown.length > 0 ? <DoctorList doctors={shown} desktop={desktop} /> : <NoMatches typed={typed.trim()} />}
     </>
   )

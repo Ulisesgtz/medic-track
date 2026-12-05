@@ -19,6 +19,12 @@ describe('doctorsAccess', () => {
     expect(doctorsAccess(member('tutor', 'free'))).toEqual({ ownerId: 'owner', canView: true, canEdit: false })
   })
 
+  it('a Tutor of a family that is read only (its owner asked to delete the account) only sees', () => {
+    const readOnly = member('tutor') as unknown as { family: { readOnly: boolean } }
+    readOnly.family.readOnly = true
+    expect(doctorsAccess(readOnly as unknown as Account)).toEqual({ ownerId: 'owner', canView: true, canEdit: false })
+  })
+
   it('a Caregiver only sees and calls; a Child-role member sees nothing', () => {
     expect(doctorsAccess(member('caregiver'))).toEqual({ ownerId: 'owner', canView: true, canEdit: false })
     expect(doctorsAccess(member('child'))).toEqual({ ownerId: 'owner', canView: false, canEdit: false })

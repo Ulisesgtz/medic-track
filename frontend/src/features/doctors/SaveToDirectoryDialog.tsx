@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { useUnsavedWork } from '../../shared/appVersion/unsavedWork'
 import { useIsDesktop } from '../../shared/ui/useIsDesktop'
 import { useBodyScrollLock } from '../../shared/ui/useBodyScrollLock'
 import { EMPTY_VALUES, toInput, validate, type DoctorErrors } from './doctorForm'
@@ -136,6 +137,8 @@ function useDoctorDraft({ ownerId, initialName, link, onSaved }: Pick<SaveToDire
   const [phone, setPhone] = useState('')
   const [errors, setErrors] = useState<DoctorErrors>({})
   const [notice, setNotice] = useState<string | null>(null)
+  // The name the dialog opens with is not something the parent typed here.
+  useUnsavedWork(name !== initialName || specialty !== '' || phone !== '')
 
   const submit = () => {
     const values = { ...EMPTY_VALUES, name, specialty, phones: [{ number: phone, label: '' }] }

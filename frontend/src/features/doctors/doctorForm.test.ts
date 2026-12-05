@@ -63,6 +63,14 @@ describe('toInput and isDirty', () => {
     expect(isDirty({ ...start, name: ' Dra. Laura Méndez ' }, start)).toBe(false)
     expect(isDirty({ ...start, note: 'x' }, start)).toBe(true)
   })
+
+  it('a phone label typed without its number is something to lose; blank rows and spaces are not', () => {
+    const start = filled()
+    expect(isDirty({ ...start, phones: [...start.phones, { number: '', label: 'Celular' }] }, start)).toBe(true)
+    expect(isDirty({ ...start, phones: [...start.phones, { number: '', label: '   ' }] }, start)).toBe(false)
+    expect(isDirty({ ...start, phones: [...start.phones, { number: '  ', label: '' }] }, start)).toBe(false)
+    expect(isDirty({ ...start, phones: [{ ...start.phones[0], label: 'Otra' }] }, start)).toBe(true)
+  })
 })
 
 describe('valuesOf', () => {

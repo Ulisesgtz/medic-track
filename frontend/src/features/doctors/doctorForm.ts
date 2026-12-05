@@ -97,8 +97,14 @@ export function toInput(values: DoctorValues): DoctorInput {
 
 /** Something was typed that the saved doctor (or the empty form) does not have. */
 export function isDirty(values: DoctorValues, initial: DoctorValues): boolean {
-  return JSON.stringify(toInput(values)) !== JSON.stringify(toInput(initial))
+  return JSON.stringify(typed(values)) !== JSON.stringify(typed(initial))
 }
+
+/** What was typed: the body plus the labels of phone rows with no number yet (the body drops those rows, but the parent wrote them). */
+const typed = (values: DoctorValues) => ({
+  ...toInput(values),
+  loneLabels: values.phones.filter((p) => p.number.trim() === '' && p.label.trim() !== '').map((p) => p.label.trim()),
+})
 
 const SERVER_PHONE_FIELD = /^phones\[(\d)\]\.(number|label)$/
 

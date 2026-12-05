@@ -1,8 +1,8 @@
-import { forwardRef, useMemo, useRef, useState, type Ref } from 'react'
+import { forwardRef, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox'
 import { useQuery } from '@tanstack/react-query'
 import type { Account } from '../home/types'
-import { DOCTORS, changeDoctor, notInDirectory } from './doctorsText'
+import { DOCTORS, changeDoctor, notInDirectory, specialtyPlace } from './doctorsText'
 import { doctorsAccess } from './doctorsAccess'
 import { useDoctors } from './hooks'
 import { SaveToDirectoryDialog } from './SaveToDirectoryDialog'
@@ -35,12 +35,12 @@ function useSuggestions(doctors: Doctor[], typed: string) {
     if (typed.trim() === '') return []
     return filterDoctors(doctors, typed)
       .slice(0, MAX_SUGGESTIONS)
-      .map<ComboboxOption>((d) => ({ id: d.id, label: d.name, detail: d.specialty ?? undefined }))
+      .map<ComboboxOption>((d) => ({ id: d.id, label: d.name, detail: specialtyPlace(d.specialty, d.place) || undefined }))
   }, [doctors, typed])
 }
 
 /** The doctor chosen: its name and specialty in a pill with «Cambiar», which goes back to the text (mock D2). */
-function ChosenDoctor({ name, specialty, onChange }: { name: string; specialty: string | null | undefined; onChange: () => void }) {
+const ChosenDoctor = forwardRef<HTMLButtonElement, { name: string; specialty: string | null | undefined; onChange: () => void }>(function ChosenDoctor({ name, specialty, onChange }, changeButton) {
   return (
     <div role="group" aria-label={DOCTORS.chosenDoctor} className="flex min-h-12 items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-hint-border bg-hint px-3.5 py-2">
       <span className="flex min-w-0 flex-col">
@@ -48,6 +48,7 @@ function ChosenDoctor({ name, specialty, onChange }: { name: string; specialty: 
         {specialty && <span className="text-[14px] text-body [overflow-wrap:anywhere]">{specialty}</span>}
       </span>
       <button
+        ref={changeButton}
         type="button"
         aria-label={changeDoctor(name)}
         onClick={onChange}
@@ -57,7 +58,7 @@ function ChosenDoctor({ name, specialty, onChange }: { name: string; specialty: 
       </button>
     </div>
   )
-}
+})
 
 /** «No está en tu directorio» with «Guardar en el directorio», outlined and out of the way (mock D1). */
 const NotInDirectory = forwardRef<HTMLButtonElement, { name: string; where: string; onSave: () => void }>(function NotInDirectory({ name, where, onSave }, opener) {
@@ -100,9 +101,19 @@ export function DoctorField({ id, name, doctorId, onChange, inputClassName, maxL
   const { access, doctors, options, failed, loaded } = useDoctorDirectory(name, doctorId)
   const [saving, setSaving] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
+  // The dialog and its opener go away when a doctor is saved: the focus then goes to «Cambiar» of the pill that replaces them.
+  const changeButton = useRef<HTMLButtonElement>(null)
+  const focusChange = useRef(false)
+  const pillShown = !!doctorId
+  useEffect(() => {
+    if (focusChange.current && pillShown) {
+      changeButton.current?.focus()
+      focusChange.current = false
+    }
+  }, [pillShown])
 
   const chosen = doctorId ? doctors.find((d) => d.id === doctorId) : undefined
-  if (doctorId && (chosen || !failed)) return <ChosenDoctor name={name} specialty={chosen?.specialty} onChange={() => onChange(name, null)} />
+  if (doctorId && (chosen || !failed)) return <ChosenDoctor ref={changeButton} name={name} specialty={chosen?.specialty} onChange={() => onChange(name, null)} />
 
   const missing = isMissing(access.canEdit, name, options.length, loaded, failed)
   return (
@@ -129,6 +140,7 @@ export function DoctorField({ id, name, doctorId, onChange, inputClassName, maxL
           onClose={() => setSaving(false)}
           onSaved={(doctor) => {
             setSaving(false)
+            focusChange.current = true
             onChange(doctor.name, doctor.id)
           }}
         />

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DoctorsPage } from './DoctorsPage'
-import { account, caregiver, doctor, lapsedTutor, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
+import { account, caregiver, doctor, lapsedTutor, newClient, renderAt, stubApi, stubWeb, tutor } from './doctors.test-utils'
 
 const FOUR = [
   doctor({ id: 'd1', name: 'Dr. Andrés Paz', specialty: 'Otorrino', place: null, phones: [] }),
@@ -83,6 +83,19 @@ describe('DoctorsPage', () => {
     expect(screen.getByText('No hay doctores con «zzz»')).toBeInTheDocument()
     expect(screen.getByText('Busca por nombre o por especialidad, por ejemplo «Pediatra».')).toBeInTheDocument()
     expect(box).toHaveValue('zzz')
+  })
+
+  it('keeps the search while something is typed even if the list falls below nine', async () => {
+    api({ doctors: manyDoctors(9), canEdit: true })
+    const client = newClient()
+    renderAt('/doctores', <DoctorsPage />, '/doctores', client)
+    const box = await screen.findByRole('searchbox', { name: 'Buscar por nombre o especialidad' })
+    await userEvent.setup().type(box, 'zzz')
+    act(() => {
+      client.setQueryData(['doctors', 'a1'], { doctors: manyDoctors(8), canEdit: true })
+    })
+    expect(await screen.findByText('No hay doctores con «zzz»')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar por nombre o especialidad' })).toHaveValue('zzz')
   })
 
   it('has no search with eight doctors', async () => {

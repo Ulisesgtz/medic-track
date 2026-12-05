@@ -44,7 +44,8 @@ describe('ChildrenSidebar — Doctores', () => {
 
   it('a Child-role member does not', async () => {
     renderAt('/home', account({ role: 'child', ownerAccountId: 'o', ownerName: 'Rosa', plan: 'paid', readOnly: false }))
-    await screen.findByRole('link', { name: 'Familia' })
+    // «Personal» is drawn only once the account has loaded: wait for it before saying the entry is missing.
+    await screen.findByRole('navigation', { name: 'Personal' })
     expect(screen.queryByRole('link', { name: 'Doctores' })).not.toBeInTheDocument()
   })
 })

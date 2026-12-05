@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type Ref } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 
 export interface ComboboxOption {
   id: string
@@ -86,7 +86,17 @@ export function Combobox({ id, value, onChange, onSelect, options, listLabel, in
     close: () => setOpen(false),
   }
 
+  // The Enter that commits an IME composition is not a choice. Safari sends it AFTER `compositionend` (with `keyCode` 229), so the
+  // composition is only considered over one tick later.
+  const composing = useRef(false)
+  const endComposition = () => {
+    setTimeout(() => {
+      composing.current = false
+    }, 0)
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return
     const action = keyAction(event.key, expanded)
     if (!action) return
     event.preventDefault()
@@ -119,6 +129,10 @@ export function Combobox({ id, value, onChange, onSelect, options, listLabel, in
           onChange(e.target.value)
         }}
         onKeyDown={handleKeyDown}
+        onCompositionStart={() => {
+          composing.current = true
+        }}
+        onCompositionEnd={endComposition}
         onBlur={() => setOpen(false)}
       />
       {/* Kept in the page even when closed, so `aria-controls` always points at something. */}

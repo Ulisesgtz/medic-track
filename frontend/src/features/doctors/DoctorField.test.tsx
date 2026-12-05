@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { hasUnsavedWork } from '../../shared/appVersion/unsavedWork'
 import { DoctorField } from './DoctorField'
 import { account, bodyOf, caregiver, doctor, stubApi, stubWeb, tutor } from './doctors.test-utils'
 
@@ -134,6 +135,40 @@ describe('DoctorField', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText(/200 doctores/)).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('tells two doctors of the same name apart by their office', async () => {
+    const A = doctor({ id: 'g1', name: 'Dr. García', specialty: null, place: 'Hospital Real' })
+    const B = doctor({ id: 'g2', name: 'Dr. García', specialty: null, place: 'Clínica Sur' })
+    const SPEC = doctor({ id: 'g3', name: 'Dr. García Ruiz', specialty: 'Pediatra', place: 'Hospital Real' })
+    open(account(), {}, { 'GET /accounts/a1/doctors': { body: { doctors: [A, B, SPEC], canEdit: true } } })
+    await userEvent.setup().type(screen.getByRole('combobox', { name: 'Doctor' }), 'García')
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent).sort()).toEqual(['Dr. García RuizPediatra · Hospital Real', 'Dr. GarcíaClínica Sur', 'Dr. GarcíaHospital Real'])
+  })
+
+  it('after saving to the directory the focus goes to «Cambiar» of the chosen doctor', async () => {
+    open(account(), { start: 'Dr. Ernesto Vela' }, { 'POST /accounts/a1/doctors': { status: 201, body: SAVED } })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Guardar en el directorio' }))
+    await user.click(await screen.findByRole('button', { name: 'Guardar' }))
+    const change = await screen.findByRole('button', { name: /Cambiar/ })
+    await waitFor(() => expect(change).toHaveFocus())
+  })
+
+  it('the dialog counts as unsaved work only once something is changed (the prefilled name does not)', async () => {
+    open(account(), { start: 'Dr. Ernesto Vela' })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Guardar en el directorio' }))
+    expect(hasUnsavedWork()).toBe(false)
+    await user.type(screen.getByLabelText(/Especialidad/), 'C')
+    expect(hasUnsavedWork()).toBe(true)
+    await user.clear(screen.getByLabelText(/Especialidad/))
+    expect(hasUnsavedWork()).toBe(false)
+    await user.type(screen.getByLabelText(/Nombre del doctor/), 'x')
+    expect(hasUnsavedWork()).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(hasUnsavedWork()).toBe(false)
   })
 
   it('a doctor chosen before shows as a pill even before the directory answers', () => {

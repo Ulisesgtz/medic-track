@@ -18,7 +18,7 @@ export function doctorsAccess(account: Account | undefined): DoctorsAccess {
   const family = account.family
   if (!family) return { ownerId: account.id, canView: true, canEdit: true }
   if (family.role === 'child') return { ownerId: family.ownerAccountId, canView: false, canEdit: false }
-  return { ownerId: family.ownerAccountId, canView: true, canEdit: family.role === 'tutor' && family.plan === 'paid' }
+  return { ownerId: family.ownerAccountId, canView: true, canEdit: family.role === 'tutor' && family.plan === 'paid' && !family.readOnly }
 }
 
 /** Whether the session sees the directory (a Child-role member never does): the home counts the row of «Lo demás» with this. */
