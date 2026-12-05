@@ -56,7 +56,7 @@ export const DOCTORS = {
   leaveTitle: '¿Salir sin guardar?',
   leaveBody: 'Lo que escribiste en este doctor no se guardará.',
   // The «Doctor» field of a consultation and of an appointment (mock D).
-  fieldListLabel: 'Doctores de tu directorio',
+  fieldListLabel: 'Sugerencias del directorio',
   saveToDirectory: 'Guardar en el directorio',
   saveToDirectoryBody: 'Lo verá toda la familia. Lo demás lo puedes completar después en Doctores.',
   notNow: 'Ahora no',

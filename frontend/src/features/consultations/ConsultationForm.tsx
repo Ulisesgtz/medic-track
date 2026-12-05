@@ -199,7 +199,7 @@ export function ConsultationForm({
   const recordOnly = useWatch({ control, name: 'recordOnly' })
   // The «Doctor» field is controlled (specs/099): what is written, and the directory doctor chosen for it. The name is still
   // required and the OCR still fills it as text when it is empty.
-  register('doctorName', { required: true })
+  const doctorRegistration = register('doctorName', { required: true })
   const doctorName = useWatch({ control, name: 'doctorName' })
   const doctorId = useWatch({ control, name: 'doctorId' })
   function chooseDoctor(name: string, id: string | null) {
@@ -635,6 +635,7 @@ export function ConsultationForm({
             inputClassName={ocrFieldClass}
             invalid={!!errors.doctorName}
             where="esta consulta"
+            inputRef={doctorRegistration.ref}
           />
           {errors.doctorName && <p className={errorText}>El nombre del doctor es obligatorio</p>}
         </div>

@@ -1,9 +1,35 @@
-import { acceptViaApi, allowClerkOn, apiPost, designs, expect, inviteViaApi, secondPerson, seedChild, test } from './helpers'
+import path from 'node:path'
+import fs from 'node:fs'
+import os from 'node:os'
+import type { Page } from '@playwright/test'
+import { acceptViaApi, allowClerkOn, apiPost, appointmentViaApi, designs, expect, inviteViaApi, localDayAfter, localToday, pickTime, secondPerson, seedChild, test } from './helpers'
 
 // specs/099-directorio-doctores: the family's directory of doctors, with real people (Clerk dev instance and the backend), at 390 and
 // 1280 px. This file grows with each story; this part is story 1: save the doctors and call them.
 
 const doctor = (name: string, extra: Record<string, unknown> = {}) => ({ name, specialty: '', phones: [], place: '', address: '', mapsUrl: '', note: '', ...extra })
+
+
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+function photo(): string {
+  const filePath = path.join(os.tmpdir(), `receta-d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.png`)
+  fs.writeFileSync(filePath, Buffer.from(PNG, 'base64'))
+  return filePath
+}
+
+/** The rest of «Nueva consulta» (date, photo, one medication) so the doctor is the only thing that changes between tests. */
+async function fillRestOfConsultation(page: Page) {
+  await page.getByLabel('Fecha', { exact: true }).fill(localToday().day)
+  await page.getByLabel('Foto de la receta').setInputFiles(photo())
+  await expect(page.getByText('Listo')).toBeVisible({ timeout: 60_000 })
+  await page.locator('[id="medications.0.name"]').fill('Amoxicilina')
+  await page.locator('[id="medications.0.frequencyHours"]').fill('c/8 h')
+  await page.locator('[id="medications.0.durationDays"]').fill('7 días')
+  await page.locator('[id="medications.0.startTime"]').fill('08:00')
+}
+
+const withPhone = (phone: string) => ({ phones: [{ number: phone, label: '' }] })
 
 for (const design of designs) {
   test.describe(`Doctores, ${design.name}`, () => {
@@ -109,6 +135,135 @@ for (const design of designs) {
       await page.goto('/doctores')
       await expect(page.getByText('2 doctores')).toBeVisible()
       await expect(page.getByRole('main').getByRole('link', { name: /Ricardo Salas/ })).toBeVisible()
+    })
+
+    // ---- Story 2: choose the doctor in a consultation and in an appointment.
+
+    test('«Nueva consulta» suggests the directory as «Dra» is typed, chooses one and the detail links to it', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const created = await apiPost(page.context().request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Laura Méndez', { specialty: 'Pediatra', ...withPhone('33 1234 5678') }))
+      await apiPost(page.context().request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Sofía Ruiz', { specialty: 'Alergóloga' }))
+      await page.goto(`/children/${owner.childId}/consultations/new`)
+
+      const field = page.getByRole('combobox', { name: 'Doctor' })
+      await field.fill('Dra')
+      await expect(page.getByRole('option')).toHaveCount(2)
+      await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true')
+      await page.getByRole('option', { name: /Laura Méndez/ }).click()
+      await expect(page.getByRole('group', { name: 'Doctor elegido' })).toContainText('Pediatra')
+      await fillRestOfConsultation(page)
+      await page.getByRole('button', { name: 'Guardar consulta' }).click()
+
+      // The detail: the name is a link to the doctor, with «Llamar».
+      const link = page.getByRole('main').getByRole('link', { name: 'Dra. Laura Méndez', exact: true })
+      await expect(link).toHaveAttribute('href', `/doctores/${created.id}`)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })).toHaveAttribute('href', 'tel:3312345678')
+    })
+
+    test('a name that is not in the directory is saved as written, and «Guardar en el directorio» keeps what was typed', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      await page.goto(`/children/${owner.childId}/consultations/new`)
+
+      await page.getByRole('combobox', { name: 'Doctor' }).fill('Dr. Ernesto Vela')
+      await page.getByRole('button', { name: 'Tos', exact: true }).click()
+      await expect(page.getByText('«Dr. Ernesto Vela» no está en tu directorio. Se guardará escrito así en esta consulta.')).toBeVisible()
+      await page.getByRole('button', { name: 'Guardar en el directorio' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Guardar en el directorio' })
+      await expect(dialog.getByLabel(/Nombre del doctor/)).toHaveValue('Dr. Ernesto Vela')
+      await dialog.getByLabel(/Especialidad/).fill('Cardiólogo')
+      await dialog.getByRole('button', { name: 'Guardar', exact: true }).click()
+
+      // Nothing was lost and the doctor is chosen.
+      await expect(page.getByRole('group', { name: 'Doctor elegido' })).toContainText('Cardiólogo')
+      await expect(page.getByRole('button', { name: 'Tos', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await fillRestOfConsultation(page)
+      await page.getByRole('button', { name: 'Guardar consulta' }).click()
+      await expect(page.getByRole('main').getByRole('link', { name: 'Dr. Ernesto Vela' })).toHaveAttribute('href', /\/doctores\//)
+
+      await page.goto('/doctores')
+      await expect(page.getByText('1 doctor', { exact: true })).toBeVisible()
+    })
+
+    test('«Nueva cita» chooses the doctor from the directory and does not fill the place', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const created = await apiPost(page.context().request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Laura Méndez', { specialty: 'Pediatra', place: 'Hospital Ángeles' }))
+      await page.goto(`/children/${owner.childId}/citas/nueva`)
+
+      await page.getByRole('combobox', { name: '¿Con quién es la cita?' }).fill('Dra')
+      await page.getByRole('option', { name: /Laura Méndez/ }).click()
+      await expect(page.getByRole('group', { name: 'Doctor elegido' })).toBeVisible()
+      await expect(page.getByLabel(/^Lugar/)).toHaveValue('')
+      await page.getByLabel('Fecha de la cita').fill(localDayAfter(5))
+      await pickTime(page, 'Hora de la cita', '10:30')
+      await page.getByRole('button', { name: 'Guardar cita' }).click()
+      await expect(page).not.toHaveURL(/citas\/nueva/)
+
+      await page.goto(`/children/${owner.childId}/citas`)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Dra. Laura Méndez' })).toHaveAttribute('href', `/doctores/${created.id}`)
+    })
+
+    // ---- Story 3: from the consultation and the appointment to the doctor, and back.
+
+    test('a consultation with a name written by hand offers «Guardar en el directorio» and then it links, and the doctor lists it', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page)
+      await page.goto(`/consultations/${owner.consultationId}`)
+
+      await expect(page.getByRole('main').getByRole('link', { name: 'Dra. Laura Cázares' })).toHaveCount(0)
+      await page.getByRole('main').getByRole('button', { name: 'Guardar en el directorio' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click()
+
+      const link = page.getByRole('main').getByRole('link', { name: 'Dra. Laura Cázares' })
+      await expect(link).toBeVisible()
+      await expect(page.getByRole('main').getByRole('button', { name: 'Guardar en el directorio' })).toHaveCount(0)
+      await link.click()
+      await expect(page.getByRole('heading', { name: 'Dra. Laura Cázares', level: 1 })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /Consultas con este doctor/ })).toBeVisible()
+      await expect(page.getByRole('main').locator(`a[href="/consultations/${owner.consultationId}"]`)).toContainText('Mateo')
+      await expect(page.getByText('Sin citas por venir con este doctor.')).toBeVisible()
+    })
+
+    test('an appointment card offers the same, and the doctor lists it under «Próximas citas»', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page)
+      await appointmentViaApi(page.context().request, owner.token, owner.consultationId as string)
+      await page.goto(`/children/${owner.childId}/citas`)
+
+      await page.getByRole('main').getByRole('button', { name: 'Guardar en el directorio' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click()
+      const link = page.getByRole('main').getByRole('link', { name: 'Dra. Laura Cázares' })
+      await expect(link).toBeVisible()
+      await link.click()
+      await expect(page.getByRole('heading', { name: /Próximas citas/ })).toBeVisible()
+      await expect(page.getByRole('main').locator(`a[href="/children/${owner.childId}/citas"]`)).toContainText('Mateo')
+    })
+
+    test('a Caregiver sees the link and «Llamar» but nothing to save, and the doctor lists what they can open', async ({ page, browser }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const request = page.context().request
+      const created = await apiPost(request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Laura Méndez', withPhone('33 1234 5678')))
+      const consultation = await apiPost(request, owner.token, `/children/${owner.childId}/consultations`, {
+        doctorName: 'Dra. Laura Méndez',
+        doctorId: created.id,
+        consultDate: localToday().day,
+        photoBase64: PNG,
+        notes: 'Tos',
+        medications: [{ name: 'Amoxicilina', frequencyHours: 8, durationDays: 3, startTime: '08:00' }],
+        utcOffsetMinutes: localToday().offset,
+      })
+      const guest = await secondPerson(browser, design)
+      await acceptViaApi(guest.context.request, guest.token, await inviteViaApi(request, owner.token, guest.email, 'caregiver'))
+
+      await guest.page.goto(`/consultations/${consultation.id}`)
+      await expect(guest.page.getByRole('main').getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })).toHaveAttribute('href', 'tel:3312345678')
+      await expect(guest.page.getByRole('main').getByRole('button', { name: 'Guardar en el directorio' })).toHaveCount(0)
+      await guest.page.goto(`/doctores/${created.id}`)
+      await expect(guest.page.getByRole('main').locator(`a[href="/consultations/${consultation.id}"]`)).toContainText('Mateo')
+      await expect(guest.page.getByRole('link', { name: 'Editar' })).toHaveCount(0)
     })
   })
 }

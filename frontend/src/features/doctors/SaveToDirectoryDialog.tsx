@@ -25,6 +25,139 @@ interface SaveToDirectoryDialogProps {
 const labelText = 'text-[13px] font-bold text-ink'
 const control = (error: string | undefined) => `${fieldDoctor} ${error ? fieldInvalid : ''}`
 
+/** The next element to focus when Tab leaves the dialog's first or last control, or null when Tab goes on its way. */
+function tabTarget(focusable: HTMLElement[], active: Element | null, backwards: boolean): HTMLElement | null {
+  if (focusable.length === 0) return null
+  if (backwards && active === focusable[0]) return focusable[focusable.length - 1]
+  if (!backwards && active === focusable[focusable.length - 1]) return focusable[0]
+  return null
+}
+
+/**
+ * A real dialog's keyboard: focus starts on `first`, Escape closes (never while it works), Tab stays inside and focus goes back to the
+ * button that opened it.
+ */
+function useDialogKeyboard(dialog: RefObject<HTMLElement | null>, first: RefObject<HTMLElement | null>, opener: RefObject<HTMLElement | null>, busy: boolean, onClose: () => void) {
+  const busyRef = useRef(busy)
+  useEffect(() => {
+    busyRef.current = busy
+  })
+  useEffect(() => {
+    const restoreTo = opener.current
+    first.current?.focus()
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        if (!busyRef.current) onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = Array.from(dialog.current?.querySelectorAll<HTMLElement>('input, button:not([disabled])') ?? [])
+      const target = tabTarget(focusable, document.activeElement, event.shiftKey)
+      if (!target) return
+      event.preventDefault()
+      target.focus()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      restoreTo?.focus()
+    }
+  }, [onClose, opener, dialog, first])
+}
+
+interface FieldProps {
+  id: string
+  label: string
+  optional: boolean
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  inputRef?: RefObject<HTMLInputElement | null>
+  type?: string
+  placeholder?: string
+}
+
+function DialogField({ id, label, optional, value, onChange, error, inputRef, type, placeholder }: FieldProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={labelText}>
+        {label} <span className="font-semibold text-muted">{optional ? DOCTORS.optional : DOCTORS.required}</span>
+      </label>
+      <input
+        id={id}
+        ref={inputRef}
+        type={type}
+        inputMode={type === 'tel' ? 'tel' : undefined}
+        autoComplete="off"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={control(error)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
+      {error && (
+        <span id={`${id}-error`} role="alert" className={errorStyle}>
+          {error}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function DialogButtons({ desktop, busy, onClose, onSubmit }: { desktop: boolean; busy: boolean; onClose: () => void; onSubmit: () => void }) {
+  return (
+    <div className={`mt-1.5 flex gap-3 ${desktop ? 'justify-end' : 'flex-col-reverse gap-2.5'}`}>
+      <button
+        type="button"
+        onClick={onClose}
+        disabled={busy}
+        className={`min-h-12 cursor-pointer rounded-2xl border-2 border-action text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'px-6' : ''}`}
+      >
+        {DOCTORS.notNow}
+      </button>
+      <button
+        type="button"
+        onClick={onSubmit}
+        disabled={busy}
+        className={`min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'px-6' : 'w-full'}`}
+      >
+        {busy ? DOCTORS.saving : DOCTORS.save}
+      </button>
+    </div>
+  )
+}
+
+/** What the dialog writes and what saving does: checks like the directory's own form, creates the doctor (already linked) and answers. */
+function useDoctorDraft({ ownerId, initialName, link, onSaved }: Pick<SaveToDirectoryDialogProps, 'ownerId' | 'initialName' | 'link' | 'onSaved'>) {
+  const save = useSaveDoctor(ownerId)
+  const [name, setName] = useState(initialName)
+  const [specialty, setSpecialty] = useState('')
+  const [phone, setPhone] = useState('')
+  const [errors, setErrors] = useState<DoctorErrors>({})
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const submit = () => {
+    const values = { ...EMPTY_VALUES, name, specialty, phones: [{ number: phone, label: '' }] }
+    const found = validate(values)
+    setErrors(found)
+    setNotice(null)
+    if (Object.keys(found).length > 0) return
+    save.mutate(
+      { ...toInput(values), linkConsultationIds: link?.consultationIds, linkAppointmentIds: link?.appointmentIds },
+      {
+        onSuccess: onSaved,
+        onError: (e) => {
+          const failure = saveFailure(e)
+          if (failure.errors) setErrors(failure.errors)
+          setNotice(failure.notice ?? null)
+        },
+      },
+    )
+  }
+  return { name, setName, specialty, setSpecialty, phone, setPhone, errors, notice, busy: save.isPending, submit }
+}
+
 /**
  * «Guardar en el directorio» (mock D1b; specs/099): a sheet on the phone, a dialog on the web, over the consultation or the
  * appointment that is being written. It creates the doctor with the name, the specialty and one phone and leaves it chosen; it
@@ -33,92 +166,14 @@ const control = (error: string | undefined) => `${fieldDoctor} ${error ? fieldIn
 export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, link, opener }: SaveToDirectoryDialogProps) {
   const id = useId()
   const desktop = useIsDesktop()
-  const save = useSaveDoctor(ownerId)
+  const draft = useDoctorDraft({ ownerId, initialName, link, onSaved })
   const dialogRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState(initialName)
-  const [specialty, setSpecialty] = useState('')
-  const [phone, setPhone] = useState('')
-  const [errors, setErrors] = useState<DoctorErrors>({})
-  const [notice, setNotice] = useState<string | null>(null)
-  const busy = save.isPending
-  const busyRef = useRef(busy)
-  useEffect(() => {
-    busyRef.current = busy
-  })
   useBodyScrollLock()
-
-  useEffect(() => {
-    const restoreTo = opener.current
-    nameRef.current?.focus()
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        if (!busyRef.current) onClose()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input, button:not([disabled])') ?? [])
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      const active = document.activeElement
-      if (event.shiftKey && active === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      restoreTo?.focus()
-    }
-  }, [onClose, opener])
-
-  const submit = () => {
-    const values = { ...EMPTY_VALUES, name, specialty, phones: [{ number: phone, label: '' }] }
-    const found = validate(values)
-    setErrors(found)
-    setNotice(null)
-    if (Object.keys(found).length > 0) return
-    save.mutate({ ...toInput(values), linkConsultationIds: link?.consultationIds, linkAppointmentIds: link?.appointmentIds }, {
-      onSuccess: onSaved,
-      onError: (e) => {
-        const failure = saveFailure(e)
-        if (failure.errors) setErrors(failure.errors)
-        setNotice(failure.notice ?? null)
-      },
-    })
-  }
-
-  const field = (suffix: string, label: string, optional: boolean, value: string, set: (v: string) => void, error: string | undefined, extra: object = {}) => (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={`${id}-${suffix}`} className={labelText}>
-        {label} <span className="font-semibold text-muted">{optional ? DOCTORS.optional : DOCTORS.required}</span>
-      </label>
-      <input
-        id={`${id}-${suffix}`}
-        ref={suffix === 'name' ? nameRef : undefined}
-        autoComplete="off"
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className={control(error)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-${suffix}-error` : undefined}
-        {...extra}
-      />
-      {error && (
-        <span id={`${id}-${suffix}-error`} role="alert" className={errorStyle}>
-          {error}
-        </span>
-      )}
-    </div>
-  )
+  useDialogKeyboard(dialogRef, nameRef, opener, draft.busy, onClose)
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !busy && onClose()}>
+    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !draft.busy && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -136,32 +191,15 @@ export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, 
             {DOCTORS.saveToDirectoryBody}
           </p>
         </div>
-        {field('name', DOCTORS.nameLabel, false, name, (v) => setName(v), errors.name)}
-        {field('specialty', DOCTORS.specialtyLabel, true, specialty, setSpecialty, errors.specialty, { placeholder: DOCTORS.specialtyPlaceholder })}
-        {field('phone', DOCTORS.phoneLabel, true, phone, setPhone, errors.phone0, { type: 'tel', inputMode: 'tel', placeholder: DOCTORS.numberPlaceholder })}
-        {notice && (
+        <DialogField id={`${id}-name`} label={DOCTORS.nameLabel} optional={false} value={draft.name} onChange={draft.setName} error={draft.errors.name} inputRef={nameRef} />
+        <DialogField id={`${id}-specialty`} label={DOCTORS.specialtyLabel} optional value={draft.specialty} onChange={draft.setSpecialty} error={draft.errors.specialty} placeholder={DOCTORS.specialtyPlaceholder} />
+        <DialogField id={`${id}-phone`} label={DOCTORS.phoneLabel} optional value={draft.phone} onChange={draft.setPhone} error={draft.errors.phone0} type="tel" placeholder={DOCTORS.numberPlaceholder} />
+        {draft.notice && (
           <p role="alert" className={errorStyle}>
-            {notice}
+            {draft.notice}
           </p>
         )}
-        <div className={`mt-1.5 flex gap-3 ${desktop ? 'justify-end' : 'flex-col-reverse gap-2.5'}`}>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className={`min-h-12 cursor-pointer rounded-2xl border-2 border-action text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'px-6' : ''}`}
-          >
-            {DOCTORS.notNow}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            className={`min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'px-6' : 'w-full'}`}
-          >
-            {busy ? DOCTORS.saving : DOCTORS.save}
-          </button>
-        </div>
+        <DialogButtons desktop={desktop} busy={draft.busy} onClose={onClose} onSubmit={draft.submit} />
       </div>
     </div>,
     document.body,

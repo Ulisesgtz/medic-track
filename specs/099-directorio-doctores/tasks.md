@@ -62,7 +62,7 @@
 - [X] T024 [P] [US2] `frontend/src/shared/ui/Combobox.tsx` (+ pruebas): ARIA 1.2 (combobox, listbox, `aria-activedescendant`), flechas, Enter, Escape, primera opción resaltada, texto libre siempre, opciones con nombre y especialidad, estilo del mock D
 - [X] T025 [US2] `features/doctors/DoctorField.tsx`: el combobox sobre `useDoctors`, filtrado con `fold` por nombre o especialidad, pastilla con «Cambiar» (D2), bloque D1 sin coincidencias con «Guardar en el directorio» (solo `canEdit`); `SaveToDirectoryDialog.tsx` (D1b: hoja en teléfono, diálogo en web, nombre/especialidad/teléfono, «Ahora no»/«Guardar») que crea y deja elegido sin navegar; pruebas
 - [X] T026 [US2] Integrar `DoctorField` en `features/consultations/ConsultationForm.tsx` (crear y editar; `doctorName` + `doctorId`; el OCR sigue llenando texto libre; se manda `doctorId` en `api.ts`) y en `features/appointments/AppointmentFields.tsx` (D3: elegir no llena el lugar); pruebas existentes verdes y nuevas
-- [ ] T027 [US2] E2E en `doctores.spec.ts`: sugerencias con «Dra», elegir, guardar; nombre nuevo → «Guardar en el directorio» sin perder síntomas; cita con doctor elegido
+- [X] T027 [US2] E2E en `doctores.spec.ts`: sugerencias con «Dra», elegir, guardar; nombre nuevo → «Guardar en el directorio» sin perder síntomas; cita con doctor elegido
 
 **Punto de control**: commit «feat(099): elegir al doctor en consultas y citas».
 
@@ -74,7 +74,7 @@
 - [X] T029 [US3] Backend: `GET /doctors/{doctorId}` agrega `upcomingAppointments` (programadas, por venir, orden por fecha) y `consultations` (orden por fecha desc) **filtradas por `ConsultationLevelSQL`/`AppointmentLevelSQL` ≥ 1 del actor** y con enlace válido; sujeto `{childId, name}` o `{own: true}` y síntomas; pruebas con un Tutor y una consulta propia privada de la dueña (SC-006)
 - [X] T030 [US3] `features/doctors/DoctorLink.tsx` (E, E1, E2): enlace de 44 px al detalle + «Llamar» si hay teléfono; texto simple sin enlace y «Guardar en el directorio» (solo `canEdit`) que crea y liga esta consulta o cita (`linkConsultationIds`/`linkAppointmentIds`); integrarlo en `ConsultationDetailPage.tsx` y `AppointmentCard.tsx`; pruebas
 - [X] T031 [US3] `DoctorPage.tsx`: secciones «Próximas citas» y «Consultas con este doctor» con conteo, filas compactas del detalle del hijo (chip del sujeto, «Tuya», síntomas), vacío con línea punteada; tocar una abre su detalle; pruebas
-- [ ] T032 [US3] E2E: el nombre en la consulta abre al doctor; su detalle lista la consulta; una consulta escrita a mano es texto
+- [X] T032 [US3] E2E: el nombre en la consulta abre al doctor; su detalle lista la consulta; una consulta escrita a mano es texto
 
 **Punto de control**: commit «feat(099): el doctor en la consulta, la cita y su historial».
 
