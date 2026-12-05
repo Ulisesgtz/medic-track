@@ -429,8 +429,26 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, n Normalized) err
 	}
 	now := r.now()
 	moved := !a.StartsAt.Equal(n.StartsAt) || a.UtcOffsetMinutes != n.UtcOffsetMinutes
+	if err := updateAppointmentRow(ctx, tx, id, a.AccountID, n, now); err != nil {
+		return err
+	}
+	olds, err := listNotices(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if err := syncNotices(ctx, tx, id, n, olds, moved, now); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing: %w", err)
+	}
+	return nil
+}
+
+// updateAppointmentRow writes the appointment's own fields.
+func updateAppointmentRow(ctx context.Context, tx pgx.Tx, id, accountID uuid.UUID, n Normalized, now time.Time) error {
 	// The doctor id: absent keeps what is saved, null removes it, an id sets it only if it is a valid link now (specs/099).
-	doctorID, err := doctors.ValidOrNil(ctx, tx, n.DoctorID.ID, a.AccountID)
+	doctorID, err := doctors.ValidOrNil(ctx, tx, n.DoctorID.ID, accountID)
 	if err != nil {
 		return err
 	}
@@ -442,33 +460,43 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, n Normalized) err
 		id, n.StartsAt, n.UtcOffsetMinutes, n.Note, n.Doctor, n.Location, n.LocationURL, now, n.DoctorID.Set, doctorID); err != nil {
 		return fmt.Errorf("updating appointment: %w", err)
 	}
+	return nil
+}
+
+// savedNotice is a notice the appointment has, by the key that tells equal notices apart.
+type savedNotice struct {
+	id  uuid.UUID
+	key string
+}
+
+func listNotices(ctx context.Context, tx pgx.Tx, appointmentID uuid.UUID) ([]savedNotice, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id, kind, COALESCE(lead_minutes, 0), COALESCE(days_before, 0), COALESCE(to_char(at_time, 'HH24:MI'), '')
-		FROM appointment_notices WHERE appointment_id = $1`, id)
+		FROM appointment_notices WHERE appointment_id = $1`, appointmentID)
 	if err != nil {
-		return fmt.Errorf("listing notices: %w", err)
+		return nil, fmt.Errorf("listing notices: %w", err)
 	}
-	type old struct {
-		id  uuid.UUID
-		key string
-	}
-	var olds []old
+	defer rows.Close()
+	var olds []savedNotice
 	for rows.Next() {
-		var o old
+		var o savedNotice
 		var kind, at string
 		var lead, days int
 		if err := rows.Scan(&o.id, &kind, &lead, &days, &at); err != nil {
-			rows.Close()
-			return fmt.Errorf("scanning notice: %w", err)
+			return nil, fmt.Errorf("scanning notice: %w", err)
 		}
 		o.key = noticeKey(NoticeKind(kind), lead, days, at)
 		olds = append(olds, o)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("listing notices: %w", err)
+		return nil, fmt.Errorf("listing notices: %w", err)
 	}
+	return olds, nil
+}
 
+// syncNotices keeps the notices that are the same (and their sent reminders) unless the appointment moved, adds the new ones and
+// drops the ones no longer wanted.
+func syncNotices(ctx context.Context, tx pgx.Tx, id uuid.UUID, n Normalized, olds []savedNotice, moved bool, now time.Time) error {
 	keep := map[string]uuid.UUID{}
 	if !moved {
 		for _, o := range olds {
@@ -496,9 +524,6 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, n Normalized) err
 		if _, err := tx.Exec(ctx, `DELETE FROM appointment_notices WHERE id = $1`, o.id); err != nil {
 			return fmt.Errorf("dropping notice: %w", err)
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("committing: %w", err)
 	}
 	return nil
 }
