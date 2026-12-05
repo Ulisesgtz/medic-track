@@ -57,8 +57,30 @@ export interface DoctorRef {
 export interface DoctorDetail {
   doctor: Doctor
   canEdit: boolean
-  upcomingAppointments: unknown[]
-  consultations: unknown[]
+  upcomingAppointments: LinkedAppointment[]
+  consultations: LinkedConsultation[]
+}
+
+/** Whose a linked consultation or appointment is: a child's name, or the person's own («Tuya» when it is the session's). */
+export interface LinkedSubject {
+  childId?: string
+  name: string
+  own?: boolean
+  mine?: boolean
+}
+
+export interface LinkedAppointment {
+  id: string
+  scheduledAt: string
+  subject: LinkedSubject
+  note: string
+}
+
+export interface LinkedConsultation {
+  id: string
+  consultDate: string
+  subject: LinkedSubject
+  symptoms: string[]
 }
 
 /** What the router's state carries from one doctors screen to another (never the address: Principio II). */

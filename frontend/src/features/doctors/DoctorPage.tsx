@@ -11,7 +11,8 @@ import { DOCTORS, phoneTitle, specialtyPlace } from './doctorsText'
 import { CallLink, DoctorIcon } from './DoctorParts'
 import { card } from './doctorStyles'
 import { useDoctor } from './hooks'
-import type { Doctor } from './types'
+import { LinkedSections } from './LinkedSections'
+import type { Doctor, DoctorDetail } from './types'
 
 const outline = 'inline-flex min-h-11 flex-none cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint'
 const value = 'text-[16px] leading-normal text-body [overflow-wrap:anywhere]'
@@ -97,10 +98,14 @@ function MissingDoctor() {
   )
 }
 
-function DoctorBody({ doctor, canEdit, desktop }: { doctor: Doctor; canEdit: boolean; desktop: boolean }) {
+function DoctorBody({ detail, desktop }: { detail: DoctorDetail; desktop: boolean }) {
+  const { doctor, canEdit } = detail
+  const linked = <LinkedSections appointments={detail.upcomingAppointments} consultations={detail.consultations} />
   return (
     <div className={`flex flex-col gap-4 ${desktop ? 'max-w-[438px]' : ''}`}>
       <DoctorCard doctor={doctor} />
+      {/* Mock B: the phone lists what is linked and then «Editar»; the web puts «Editar» under the data and the lists after. */}
+      {!desktop && linked}
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to={`/doctores/${doctor.id}/editar`} className={`${outline} min-h-12 rounded-2xl px-6 text-[16px]`}>
@@ -108,6 +113,7 @@ function DoctorBody({ doctor, canEdit, desktop }: { doctor: Doctor; canEdit: boo
           </Link>
         </div>
       )}
+      {desktop && linked}
     </div>
   )
 }
@@ -156,7 +162,7 @@ export function DoctorPage() {
     >
       {state === 'missing' && <MissingDoctor />}
       {state === 'offline' && <p className="text-base font-bold text-ink">{SCREEN_NEEDS_CONNECTION}</p>}
-      {doctor && <DoctorBody doctor={doctor} canEdit={query.data?.canEdit ?? false} desktop={desktop} />}
+      {query.data && <DoctorBody detail={query.data} desktop={desktop} />}
     </RoutinePageFrame>
   )
 }

@@ -63,6 +63,14 @@ export const DOCTORS = {
   change: 'Cambiar',
   close: 'Cerrar',
   chosenDoctor: 'Doctor elegido',
+  doctorLabel: 'Doctor',
+  // The doctor's detail: what is linked to this doctor (mock B).
+  upcoming: 'Próximas citas',
+  consultations: 'Consultas con este doctor',
+  noUpcoming: 'Sin citas por venir con este doctor.',
+  noConsultations: 'Aún no hay consultas ligadas a este doctor.',
+  mine: 'Tuya',
+  noSymptoms: 'Sin síntomas marcados',
   // Offline (spec 067).
   addNeedsConnection: 'Agregar necesita conexión.',
   saveNeedsConnection: 'Guardar necesita conexión.',

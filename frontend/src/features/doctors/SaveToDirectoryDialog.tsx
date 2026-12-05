@@ -16,6 +16,8 @@ interface SaveToDirectoryDialogProps {
   /** The doctor was created: the field leaves it chosen, nothing else moves. */
   onSaved: (doctor: Doctor) => void
   onClose: () => void
+  /** The consultation or appointment the doctor is made for: saved already linked to it (mock E1 and E2). */
+  link?: { consultationIds?: string[]; appointmentIds?: string[] }
   /** The button that opened this: focus goes back to it. */
   opener: RefObject<HTMLElement | null>
 }
@@ -28,7 +30,7 @@ const control = (error: string | undefined) => `${fieldDoctor} ${error ? fieldIn
  * appointment that is being written. It creates the doctor with the name, the specialty and one phone and leaves it chosen; it
  * never navigates away, so nothing captured in the form is lost. «Ahora no» goes back with the written name untouched.
  */
-export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, opener }: SaveToDirectoryDialogProps) {
+export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, link, opener }: SaveToDirectoryDialogProps) {
   const id = useId()
   const desktop = useIsDesktop()
   const save = useSaveDoctor(ownerId)
@@ -81,7 +83,7 @@ export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, 
     setErrors(found)
     setNotice(null)
     if (Object.keys(found).length > 0) return
-    save.mutate(toInput(values), {
+    save.mutate({ ...toInput(values), linkConsultationIds: link?.consultationIds, linkAppointmentIds: link?.appointmentIds }, {
       onSuccess: onSaved,
       onError: (e) => {
         const failure = saveFailure(e)

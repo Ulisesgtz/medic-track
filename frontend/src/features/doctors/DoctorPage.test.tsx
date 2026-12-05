@@ -73,4 +73,31 @@ describe('DoctorPage', () => {
     renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId')
     expect(await screen.findByText(/No pudimos cargar los doctores/)).toBeInTheDocument()
   })
+
+  it('lists the upcoming appointments and the consultations with this doctor, with whose they are', async () => {
+    api({
+      doctor: FULL,
+      canEdit: true,
+      upcomingAppointments: [{ id: 'ap1', scheduledAt: new Date(2026, 10, 12, 16, 30).toISOString(), subject: { childId: 'child-1', name: 'Mateo' }, note: 'Revisión' }],
+      consultations: [
+        { id: 'c1', consultDate: '2026-10-12', subject: { childId: 'child-1', name: 'Mateo' }, symptoms: ['Tos', 'Fiebre'] },
+        { id: 'c2', consultDate: '2026-03-18', subject: { name: 'Ana', own: true, mine: true }, symptoms: [] },
+      ],
+    })
+    renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId')
+    expect(await screen.findByRole('heading', { name: /Próximas citas/ })).toBeInTheDocument()
+    expect(screen.getByText('Jue 12 nov · 16:30')).toBeInTheDocument()
+    expect(screen.getByText('Mateo · Revisión')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Jue 12 nov/ })).toHaveAttribute('href', '/children/child-1/citas')
+    expect(screen.getByRole('link', { name: /12 oct 2026/ })).toHaveAttribute('href', '/consultations/c1')
+    expect(screen.getByText('Mateo · Tos · Fiebre')).toBeInTheDocument()
+    expect(screen.getByText('Tuya · Sin síntomas marcados')).toBeInTheDocument()
+  })
+
+  it('an empty section is one neutral line', async () => {
+    api({ doctor: FULL, canEdit: false, upcomingAppointments: [], consultations: [] })
+    renderAt('/doctores/d1', <DoctorPage />, '/doctores/:doctorId')
+    expect(await screen.findByText('Sin citas por venir con este doctor.')).toBeInTheDocument()
+    expect(screen.getByText('Aún no hay consultas ligadas a este doctor.')).toBeInTheDocument()
+  })
 })

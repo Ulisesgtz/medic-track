@@ -34,6 +34,7 @@ import { OfflineMissing } from '../../shared/offline/OfflineMissing'
 import { needsConnection } from '../../shared/offline/queryView'
 import { PHOTO_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
+import { DoctorLink } from '../doctors/DoctorLink'
 
 const card = 'rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
 const chip = 'rounded-full text-[13px] font-extrabold'
@@ -312,6 +313,12 @@ export function ConsultationDetailPage() {
   const reminders = consultation.myReminders !== undefined && <OwnRemindersCard consultationId={consultation.id} on={consultation.myReminders} />
   // specs/082: what the family wrote in the log and linked to this consultation (nothing when there is none).
   const linked = subject && <LinkedEntries consultationId={consultation.id} subject={subject} />
+  // specs/099 (mock E, E1): the doctor of the consultation: a link to the directory with «Llamar», or the written name with «Guardar en el directorio».
+  const doctorBlock = (
+    <section aria-label={DETAIL.doctor} className={`${card} px-4 py-3`}>
+      <DoctorLink name={consultation.doctorName} doctor={consultation.doctor} target={{ kind: 'consultation', id: consultation.id }} canSave={access.canAdd} labeled />
+    </section>
+  )
   const data = <ConsultationData key={consultation.id} consultation={consultation} desktop={isDesktop} onPhoto={() => setViewerOpen(true)} />
   const failed = appointmentFailed && <Notice tone="info">{DETAIL.appointmentFailed}</Notice>
   const viewer = viewerOpen && hasPhoto && <PhotoViewer src={photoSrc} onClose={() => setViewerOpen(false)} />
@@ -327,6 +334,7 @@ export function ConsultationDetailPage() {
             {appointment}
             {reminders}
             {linked}
+            {doctorBlock}
             {data}
             {/* specs/022: the key of the treatment calendar, only in the web design. */}
             {hasCalendar && <CalendarLegendCard />}
@@ -345,6 +353,7 @@ export function ConsultationDetailPage() {
         {appointment}
         {reminders}
         {linked}
+        {doctorBlock}
         {data}
       </div>
       {viewer}

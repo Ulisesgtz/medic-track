@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { bigDateText, countdown, placeLink, shortDayText, timeText, whenText } from './appointmentText'
 import { useMyAppointmentReminders, useSetAppointmentStatus } from './hooks'
+import { DoctorLink } from '../doctors/DoctorLink'
 import type { Appointment } from './types'
 
 const outline =
@@ -66,7 +67,7 @@ export function AppointmentCard({ appointment, now = new Date(), consultationLin
         <span className="text-[32px] leading-[1.1] font-black tracking-[-0.03em] text-action">{timeText(start)}</span>
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="text-[17px] font-extrabold text-ink [overflow-wrap:anywhere]">{appointment.doctorName}</p>
+        <DoctorLink name={appointment.doctorName} doctor={appointment.doctor} target={{ kind: 'appointment', id: appointment.id }} canSave={access.canEdit} />
         {consultationLink && appointment.consultationId && (
           <Link
             to={`/consultations/${appointment.consultationId}`}
