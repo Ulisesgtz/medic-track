@@ -105,6 +105,10 @@ func seedFamily(t *testing.T, pool *pgxpool.Pool) family {
 		f.Routine, now.Add(-30*time.Hour), f.Owner, now.Add(2*time.Hour))
 	exec(`INSERT INTO medicine_cabinet_items (id, account_id, name, strength, quantity, unit, expires_year, expires_month, photo, created_by_account_id)
 		VALUES ($1, $2, 'Paracetamol', '500 mg', 2, 'box', 2027, 3, $3, $2)`, f.Cabinet, f.Owner, jpegBytes)
+	// Specs/099: the family's doctors directory, with the second phone and who added it.
+	exec(`INSERT INTO family_doctors (account_id, name, specialty, phone1, phone1_label, phone2, place, address, maps_url, note, created_by_account_id)
+		VALUES ($1, 'Dra. Ruiz', 'Pediatría', '33 1234 5678', 'Consultorio', '33 8765 4321', 'Hospital Ángeles', 'Av. Vallarta 1', 'https://maps.app.goo.gl/x', 'Atiende los sábados', $2),
+		       ($3, 'Dr. Ajeno', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`, f.Owner, f.Tutor, f.Other)
 
 	t.Cleanup(func() {
 		for _, sql := range []string{
@@ -124,6 +128,7 @@ func seedFamily(t *testing.T, pool *pgxpool.Pool) family {
 			`DELETE FROM medications WHERE consultation_id IN (SELECT id FROM consultations WHERE account_id = ANY($1))`,
 			`DELETE FROM consultation_symptoms WHERE account_id = ANY($1)`,
 			`DELETE FROM consultations WHERE account_id = ANY($1)`,
+			`DELETE FROM family_doctors WHERE account_id = ANY($1)`,
 			`DELETE FROM child_merges WHERE family_account_id = ANY($1)`,
 			`DELETE FROM family_members WHERE family_account_id = ANY($1)`,
 			`DELETE FROM children WHERE account_id = ANY($1)`,
@@ -173,7 +178,7 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	require.Equal(t, map[string]int{
 		"hijos": 1, "consultas": 2, "medicamentos": 1, "tomas_en_caso_de": 0, "tomas": 3, "citas": 1, "vacunas": 1, "fotos_de_la_cartilla": 1,
 		"crecimiento": 1, "bitacora": 2, "bitacora_sintomas": 2, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
-		"ficha": 1, "ficha_alergias": 2, "ficha_padecimientos": 1, "uniones": 1,
+		"ficha": 1, "ficha_alergias": 2, "ficha_padecimientos": 1, "uniones": 1, "doctores": 1,
 	}, counts, "every kind, and nothing of the other account")
 
 	// Specs/074: the unions, with numbers and the first name of who joined, never anything of the children.
@@ -210,6 +215,14 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	}, e.Photos)
 	require.Equal(t, "2027-03", *column(t, table(t, e, "botiquin"), 0, "caducidad"))
 
+	doctors := table(t, e, "doctores")
+	require.Equal(t, "Dra. Ruiz", *column(t, doctors, 0, "nombre"))
+	require.Equal(t, "Consultorio", *column(t, doctors, 0, "etiqueta_telefono_1"))
+	require.Equal(t, "33 8765 4321", *column(t, doctors, 0, "telefono_2"))
+	require.Nil(t, column(t, doctors, 0, "etiqueta_telefono_2"))
+	require.Equal(t, "Beto", *column(t, doctors, 0, "agregado_por"), "only the first name")
+	require.Nil(t, column(t, doctors, 0, "editado_por"))
+
 	record := table(t, e, "ficha")
 	require.Equal(t, "No lo sé", *column(t, record, 0, "tipo_de_sangre"))
 	require.Equal(t, "Beto", *column(t, record, 0, "actualizada_por"), "only the first name")
@@ -244,6 +257,7 @@ func TestCollect_FamilyChildrenLeavesOutTheOwnersOwnData(t *testing.T) {
 	require.NoError(t, err)
 	for _, tb := range e.Tables {
 		require.NotEqual(t, "botiquin", tb.Name, "the medicine cabinet is the owner's, not the children's")
+		require.NotEqual(t, "doctores", tb.Name, "the doctors directory is the owner's, not the children's")
 	}
 	require.Len(t, table(t, e, "ficha").Rows, 1, "the children's record sheets are included")
 	require.Len(t, table(t, e, "bitacora").Rows, 1, "the child's log, not her own")
