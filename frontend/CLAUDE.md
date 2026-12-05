@@ -195,6 +195,21 @@ The appointment is saved by **its own call after the consultation** (`Consultati
 
 `shared/catalog` has `fetchVaccines`/`useVaccines` (public). `PhotoViewer` takes an optional `label` (default «Foto de la receta», so the consultation detail doesn't change). Tests choose the role through `child({ role, readOnly, plan })`: the owner, a Tutor of a paid family, a Caregiver, a Child-role member and a Tutor of a lapsed family are all covered. E2E: `cartilla.spec.ts` (Chromium only, 390 and 1280 px: a Tutor's whole flow with dates and the repeated dose, photos with the 10-photo cap and the blank-image reading, a Caregiver with two sessions who sees and can't write — also by the API —, and another family's person who gets 403), with `vaccinationViaApi` and `vaccinePhotoViaApi` in `e2e/helpers.ts`. `WelcomeDisclaimer` carries the sentence about vaccines and photos (`CurrentDisclaimerVersion` was bumped).
 
+## `src/features/doctors/` — directorio de doctores de la familia (spec 099)
+
+Dos diseños con `useIsDesktop` (mock `specs/099-directorio-doctores/referencia/`, medido a 390 y 1280 px; desviaciones en `desviaciones.md`). Cualquier plan; escribir (agregar, editar, quitar) es nivel `Full` y un Cuidador solo ve y llama (`doctorsAccess.ts`).
+
+| Path | Role |
+|---|---|
+| `DoctorsPage.tsx` / `DoctorRow.tsx` | `/doctores`: la lista en orden alfabético sin acentos (`sortKey.ts`, puro), búsqueda por nombre o especialidad, «Llamar» por fila; estados vacío, sin resultados y Cuidador |
+| `DoctorPage.tsx` / `LinkedSections.tsx` / `RemoveDoctor.tsx` | `/doctores/:doctorId`: teléfonos con «Llamar» (`tel:` solo con dígitos y `+`), consultorio, dirección con «Abrir en Maps», nota, «Próximas citas» y «Consultas con este doctor» (chip de quién + flecha), «Editar» y «Quitar del directorio» con el diálogo compartido (sin borrar consultas ni citas) |
+| `DoctorFormPage.tsx` / `doctorForm.ts` | `/doctores/nuevo` y `/:doctorId/editar`: el mismo formulario; validación pura, errores con «!», «Cancelar» vuelve al detalle |
+| `ImportNamesPage.tsx` | `/doctores/desde-consultas`: los nombres escritos a mano; la casilla «Ligar las N consultas con este nombre» llega **desmarcada** |
+| `DoctorField.tsx` + `shared/ui/Combobox` (y `shared/phone` para el teléfono) | el campo «Doctor» de la consulta y de la cita: sugiere del directorio, elige («Doctor elegido») o deja el texto libre y ofrece «Guardar en el directorio» (`SaveToDirectoryDialog.tsx`, hoja inferior en el teléfono) |
+| `DoctorLink.tsx` / `DoctorsEntry.tsx` | el nombre ligado con «Llamar» en el detalle de la consulta y la tarjeta de la cita; la fila «Doctores» de «Lo demás» y la barra lateral |
+| `DoctorParts.tsx` / `doctorStyles.ts` / `doctorsText.ts` | `Plain` (interlineado normal del mock), iconos y textos únicos (con su prueba de redacción: nunca interpretan) |
+| `api.ts` / `hooks.ts` / `saveFailure.ts` | cliente y consultas; **sin conexión** se ve lo último que el teléfono vio (`doctors`, `doctor` en `PERSISTED_ROOTS`) y agregar o quitar dicen «necesita conexión» (`isConnectionFailure`) |
+
 ## `src/features/medicineCabinet/` — botiquín de la casa (spec 062)
 
 Built from the delivered mock (`specs/062-botiquin/referencia/Botiquín PediTrack.dc.html`; deviations in `referencia/desviaciones.md`). **The expiry date is only a datum** (Principio I): «Caduca: mar 2027» with the quantity's style, the list alphabetical, never a color or a word about using it.

@@ -109,12 +109,12 @@
 ## Fase 9: Pulido y transversales
 
 - [X] T042 [P] Purga (`backend/internal/accountdeletion/purge.go`): `doctor_id = NULL` en consultas y citas de otras cuentas ligadas a doctores de la cuenta purgada, `DELETE FROM family_doctors WHERE account_id`, `created_by`/`updated_by` a `NULL` en lo que escribió en el directorio de otra; `TestPurge_KnowsEveryTable` verde + prueba
-- [ ] T043 [P] Exportación (`backend/internal/dataexport/collect.go`): `doctores` (fuera de `ChildrenOnly`) en `datos.json` y `doctores.csv`; prueba
-- [ ] T044 [P] Unión de hijos (`backend/internal/childmerge/`): `doctor_id = NULL` en consultas y citas movidas cuyo doctor no es de la familia destino; pruebas de inventario verdes + prueba
-- [ ] T045 [P] Sin conexión: raíces `doctors` y `doctor` en `frontend/src/shared/offline/persistPolicy.ts`; agregar/editar/quitar con `OfflineError` dicen «… necesita conexión.»; E2E en `sin-conexion.spec.ts` (la lista se ve sin red)
-- [ ] T046 Medir la app contra el mock a 390 y 1280 (sección por sección, T002) y completar `referencia/desviaciones.md`; preguntar al dueño la desviación 1 (estilo de errores)
-- [ ] T047 E2E completas con `scripts/e2e-local.sh` en Chromium y `E2E_PROJECT=webkit`; `go test ./... -cover` y `npx vitest run --coverage` > 90 %; `mutator` sobre `validate.go`, `sortkey.go` y `link.go`
-- [ ] T048 Documentación: entrada de la spec 099 en `CLAUDE.md` («Current features»), `backend/CLAUDE.md` (`internal/doctors`, migración `0045`) y `frontend/CLAUDE.md` (`features/doctors`, `shared/ui/Combobox`, `shared/phone`); a `BACKLOG.md` lo que quedó fuera (directorio público, juntar nombres parecidos, horarios, B2B2C) y quitar «Directorio de doctores» de pendientes; pendiente del dueño: aviso de privacidad (datos de contacto de terceros)
+- [X] T043 [P] Exportación (`backend/internal/dataexport/collect.go`): `doctores` (fuera de `ChildrenOnly`) en `datos.json` y `doctores.csv`; prueba
+- [X] T044 [P] Unión de hijos (`backend/internal/childmerge/`): `doctor_id = NULL` en consultas y citas movidas cuyo doctor no es de la familia destino; pruebas de inventario verdes + prueba
+- [X] T045 [P] Sin conexión: raíces `doctors` y `doctor` en `frontend/src/shared/offline/persistPolicy.ts`; agregar/editar/quitar con `OfflineError` dicen «… necesita conexión.»; E2E en `sin-conexion.spec.ts` (la lista se ve sin red)
+- [X] T046 Medir la app contra el mock a 390 y 1280 (sección por sección, T002) y completar `referencia/desviaciones.md`; preguntar al dueño la desviación 1 (estilo de errores)
+- [X] T047 E2E completas con `scripts/e2e-local.sh` en Chromium y `E2E_PROJECT=webkit`; `go test ./... -cover` y `npx vitest run --coverage` > 90 %; `mutator` sobre `validate.go`, `sortkey.go` y `link.go`
+- [X] T048 Documentación: entrada de la spec 099 en `CLAUDE.md` («Current features»), `backend/CLAUDE.md` (`internal/doctors`, migración `0045`) y `frontend/CLAUDE.md` (`features/doctors`, `shared/ui/Combobox`, `shared/phone`); a `BACKLOG.md` lo que quedó fuera (directorio público, juntar nombres parecidos, horarios, B2B2C) y quitar «Directorio de doctores» de pendientes; pendiente del dueño: aviso de privacidad (datos de contacto de terceros)
 
 **Punto de control**: commit «feat(099): pulido» y PR a `develop`.
 
