@@ -105,13 +105,14 @@ function useDoctorForm(doctor: Doctor | undefined, fromNames: DoctorFormState['f
   useUnsavedWork(unsaved())
   const guard = useDiscardGuard({ isDirty: unsaved, title: DOCTORS.leaveTitle, body: DOCTORS.leaveBody })
 
-  const leave = (e: Leave) => guard.guardLink(e, backTo)
+  // The header link goes to the list (the mock's «← Doctores»); «Cancelar» goes back to the doctor being edited.
+  const leave = (e: Leave) => guard.guardLink(e, BACK_TO)
   const cancel = (e: Leave) => {
-    leave(e)
+    guard.guardLink(e, backTo)
     if (!e.defaultPrevented) navigate(backTo)
   }
   const { values, errors, setText, setPhone, addPhone } = fields
-  return { values, errors, notice, saving, guard, backTo, link, setLink, leave, cancel, setText, setPhone, addPhone, submit }
+  return { values, errors, notice, saving, guard, link, setLink, leave, cancel, setText, setPhone, addPhone, submit }
 }
 
 type Form = ReturnType<typeof useDoctorForm>
@@ -264,8 +265,8 @@ function DoctorFormScreen({ doctor }: { doctor?: Doctor }) {
     <RoutinePageFrame
       isDesktop={desktop}
       childId={undefined}
-      backLabel={doctor ? DOCTORS.back : DOCTORS.backList}
-      backTo={form.backTo}
+      backLabel={DOCTORS.backList}
+      backTo={BACK_TO}
       backOnClick={form.leave}
       title={doctor ? DOCTORS.formEditTitle : DOCTORS.formAddTitle}
       maxWidth="max-w-[640px]"

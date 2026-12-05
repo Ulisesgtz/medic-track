@@ -83,9 +83,9 @@
 ## Fase 6: Historia 4 - Agregar desde tus consultas (P2)
 
 - [X] T033 [US4] Backend `internal/doctors/names.go`: `UnlinkedNames(owner, actor)` (R8: consultas que el actor puede ver, de la familia, sin enlace válido, `btrim` exacto, sin vacíos, sin los que ya son nombre exacto de un doctor; `{name, count, lastDate, consultationIds}`) y `GET /accounts/{accountId}/doctors/unlinked-names` (`fullAccount`) + fila en `router_test.go`; pruebas («Dr Pérez» ≠ «Dr. Perez», consulta privada de la dueña no sale para un Tutor)
-- [ ] T034 [US4] `ImportNamesPage.tsx` (F, `/doctores/desde-consultas`): texto fijo, conteo, filas con «N consultas · última el …» y «Agregar» de contorno que abre el formulario con el nombre en el estado del router; enlace «Agregar desde tus consultas · N nombres» en la lista (solo `canEdit` y con nombres) y en el vacío; pruebas
-- [ ] T035 [US4] `DoctorFormPage.tsx` con `state.fromNames`: casilla **desmarcada** «Ligar las N consultas con este nombre»; marcada manda `linkConsultationIds`; pruebas
-- [ ] T036 [US4] E2E: dos filas para «Dr Pérez»/«Dr. Perez»; agregar con la casilla → salen en el detalle; sin la casilla → siguen como texto
+- [X] T034 [US4] `ImportNamesPage.tsx` (F, `/doctores/desde-consultas`): texto fijo, conteo, filas con «N consultas · última el …» y «Agregar» de contorno que abre el formulario con el nombre en el estado del router; enlace «Agregar desde tus consultas · N nombres» en la lista (solo `canEdit` y con nombres) y en el vacío; pruebas
+- [X] T035 [US4] `DoctorFormPage.tsx` con `state.fromNames`: casilla **desmarcada** «Ligar las N consultas con este nombre»; marcada manda `linkConsultationIds`; pruebas
+- [X] T036 [US4] E2E: dos filas para «Dr Pérez»/«Dr. Perez»; agregar con la casilla → salen en el detalle; sin la casilla → siguen como texto
 
 **Punto de control**: commit «feat(099): agregar desde tus consultas».
 
@@ -93,16 +93,16 @@
 
 ## Fase 7: Historia 5 - Corregir y quitar (P3)
 
-- [ ] T037 [US5] `DoctorFormPage.tsx` en modo editar (`/doctores/:doctorId/editar`, C3 con los datos) y «Quitar del directorio» en `DoctorPage.tsx` (botón de texto, B2: hoja en teléfono, diálogo en web con `ConfirmDialog`, conteos de la lista visible, «Quitar del directorio» sólido y «Cancelar»); vuelve a la lista e invalida consultas y citas; pruebas
-- [ ] T038 [US5] E2E: editar el consultorio; quitar un doctor ligado → la consulta conserva el nombre como texto
+- [X] T037 [US5] `DoctorFormPage.tsx` en modo editar (`/doctores/:doctorId/editar`, C3 con los datos) y «Quitar del directorio» en `DoctorPage.tsx` (botón de texto, B2: hoja en teléfono, diálogo en web con `ConfirmDialog`, conteos de la lista visible, «Quitar del directorio» sólido y «Cancelar»); vuelve a la lista e invalida consultas y citas; pruebas
+- [X] T038 [US5] E2E: editar el consultorio; quitar un doctor ligado → la consulta conserva el nombre como texto
 
 ---
 
 ## Fase 8: Historia 6 - Quién puede y entradas (P2)
 
-- [ ] T039 [US6] Vista de Cuidador (A3 y B sin acciones, la nota fija, sin enlace a F ni «Guardar en el directorio»); un Tutor de familia vencida igual; pruebas
-- [ ] T040 [US6] `DoctorsEntry` en `features/home/MoreLinks.tsx` («Doctores · N doctores guardados», después de «Familia») y «Doctores» en `features/home/ChildrenSidebar.tsx` (grupo Familia, debajo de «Botiquín», marcado en `/doctores…`); nunca en el teléfono del hijo; pruebas
-- [ ] T041 [US6] E2E: Cuidador ve y llama sin acciones; el servidor rechaza su `POST` (403)
+- [X] T039 [US6] Vista de Cuidador (A3 y B sin acciones, la nota fija, sin enlace a F ni «Guardar en el directorio»); un Tutor de familia vencida igual; pruebas
+- [X] T040 [US6] `DoctorsEntry` en `features/home/MoreLinks.tsx` («Doctores · N doctores guardados», después de «Familia») y «Doctores» en `features/home/ChildrenSidebar.tsx` (grupo Familia, debajo de «Botiquín», marcado en `/doctores…`); nunca en el teléfono del hijo; pruebas
+- [X] T041 [US6] E2E: Cuidador ve y llama sin acciones; el servidor rechaza su `POST` (403)
 
 ---
 

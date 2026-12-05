@@ -198,7 +198,7 @@ describe('DoctorFormPage', () => {
     expect(screen.getByLabelText('Teléfono')).toHaveValue('33 1234 5678')
     expect(screen.getByLabelText('Consultorio u hospital (opcional)')).toHaveValue('Hospital Ángeles')
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← Volver al doctor' })).toHaveAttribute('href', '/doctores/d1')
+    expect(screen.getByRole('link', { name: '← Doctores' })).toHaveAttribute('href', '/doctores')
     await user.clear(screen.getByLabelText('Consultorio u hospital (opcional)'))
     await user.type(screen.getByLabelText('Consultorio u hospital (opcional)'), 'Hospital Real')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -227,5 +227,12 @@ describe('DoctorFormPage', () => {
     openEdit()
     expect(await screen.findByText('No se encontró este doctor.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Volver a Doctores' })).toHaveAttribute('href', '/doctores')
+  })
+
+  it('editing: «Cancelar» goes back to the doctor, not to the list', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /doctors/d1': { body: detail() } })
+    openEdit()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByText('DETALLE')).toBeInTheDocument()
   })
 })

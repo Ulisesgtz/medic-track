@@ -265,5 +265,135 @@ for (const design of designs) {
       await expect(guest.page.getByRole('main').locator(`a[href="/consultations/${consultation.id}"]`)).toContainText('Mateo')
       await expect(guest.page.getByRole('link', { name: 'Editar' })).toHaveCount(0)
     })
+
+    // ---- Story 4: add from the names already written in consultations.
+
+    /** A consultation of the child with the doctor's name written by hand (never linked to the directory). */
+    async function consultationNamed(request: import('@playwright/test').APIRequestContext, owner: { token: string; childId: string }, name: string) {
+      return apiPost(request, owner.token, `/children/${owner.childId}/consultations`, {
+        doctorName: name,
+        consultDate: localToday().day,
+        photoBase64: PNG,
+        notes: '',
+        medications: [{ name: 'Amoxicilina', frequencyHours: 8, durationDays: 3, startTime: '08:00' }],
+        utcOffsetMinutes: localToday().offset,
+      })
+    }
+
+    test('«Agregar desde tus consultas» lists «Dr Pérez» and «Dr. Perez» apart; with the box it links, without it it stays text', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const request = page.context().request
+      const first = await consultationNamed(request, owner, 'Dr Pérez')
+      await consultationNamed(request, owner, 'Dr Pérez')
+      const second = await consultationNamed(request, owner, 'Dr. Perez')
+      await page.goto('/doctores')
+
+      await page.getByRole('main').getByRole('link', { name: 'Agregar desde tus consultas · 2 nombres' }).click()
+      await expect(page.getByRole('heading', { name: 'Agregar desde tus consultas', level: 1 })).toBeVisible()
+      await expect(page.getByText('2 consultas · última el', { exact: false })).toBeVisible()
+      await expect(page.getByText('1 consulta ·', { exact: false })).toBeVisible()
+
+      // With the box: the two consultations of «Dr Pérez» come to the doctor.
+      await page.getByRole('button', { name: 'Agregar a Dr Pérez al directorio' }).click()
+      await expect(page.getByLabel(/Nombre del doctor/)).toHaveValue('Dr Pérez')
+      const box = page.getByRole('checkbox', { name: 'Ligar las 2 consultas con este nombre' })
+      await expect(box).not.toBeChecked()
+      await box.check()
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page.getByRole('heading', { name: 'Dr Pérez', level: 1 })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /Consultas con este doctor/ })).toContainText('2')
+      await expect(page.getByRole('main').locator(`a[href="/consultations/${first.id}"]`)).toBeVisible()
+
+      // Without the box: the doctor is added and the consultation keeps the name as text.
+      await page.goto('/doctores/desde-consultas')
+      await expect(page.getByText('1 nombre', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Agregar a Dr. Perez al directorio' }).click()
+      await expect(page.getByRole('checkbox', { name: 'Ligar la consulta con este nombre' })).not.toBeChecked()
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page.getByRole('heading', { name: 'Dr. Perez', level: 1 })).toBeVisible()
+      await expect(page.getByText('Aún no hay consultas ligadas a este doctor.')).toBeVisible()
+      await page.goto(`/consultations/${second.id}`)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Dr. Perez' })).toHaveCount(0)
+      await expect(page.getByRole('main').getByText('Dr. Perez').first()).toBeVisible()
+    })
+
+    // ---- Story 5: correct and remove.
+
+    test('the doctor is corrected and, once removed, the consultation keeps the name as text', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page)
+      const request = page.context().request
+      const created = await apiPost(request, owner.token, `/accounts/${owner.accountId}/doctors`, {
+        ...doctor('Dra. Laura Cázares', { specialty: 'Pediatra', place: 'Hospital Ángeles' }),
+        linkConsultationIds: [owner.consultationId],
+      })
+      await page.goto(`/doctores/${created.id}`)
+
+      await page.getByRole('link', { name: 'Editar' }).click()
+      await expect(page.getByRole('heading', { name: 'Editar doctor', level: 1 })).toBeVisible()
+      await expect(page.getByLabel(/Nombre del doctor/)).toHaveValue('Dra. Laura Cázares')
+      await page.getByLabel('Consultorio u hospital (opcional)').fill('Hospital Real')
+      await page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(page.getByText('Hospital Real').first()).toBeVisible()
+
+      await page.getByRole('button', { name: 'Quitar del directorio' }).click()
+      const dialog = page.getByRole('dialog', { name: '¿Quitar a Dra. Laura Cázares del directorio?' })
+      await expect(dialog).toContainText('La consulta que ya tiene su nombre lo conserva')
+      await dialog.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(dialog).toHaveCount(0)
+      await page.getByRole('button', { name: 'Quitar del directorio' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Quitar del directorio' }).click()
+      await expect(page.getByText(/^Aún no hay doctores\./)).toBeVisible()
+
+      await page.goto(`/consultations/${owner.consultationId}`)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Dra. Laura Cázares' })).toHaveCount(0)
+      await expect(page.getByRole('main').getByText('Dra. Laura Cázares').first()).toBeVisible()
+    })
+
+    // ---- Story 6: who can do what.
+
+    test('a Caregiver sees and calls with the note and nothing to add, and the server refuses their POST', async ({ page, browser }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const request = page.context().request
+      await apiPost(request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Laura Méndez', withPhone('33 1234 5678')))
+      await consultationNamed(request, owner, 'Dr Pérez')
+      const guest = await secondPerson(browser, design)
+      await acceptViaApi(guest.context.request, guest.token, await inviteViaApi(request, owner.token, guest.email, 'caregiver'))
+
+      await guest.page.goto('/doctores')
+      await expect(guest.page.getByText('1 doctor', { exact: true })).toBeVisible()
+      await expect(guest.page.getByRole('note')).toContainText('Puedes ver y llamar a los doctores.')
+      await expect(guest.page.getByRole('main').getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })).toHaveAttribute('href', 'tel:3312345678')
+      await expect(guest.page.getByRole('link', { name: '+ Agregar doctor' })).toHaveCount(0)
+      await expect(guest.page.getByRole('link', { name: /Agregar desde tus consultas/ })).toHaveCount(0)
+
+      const refused = await guest.context.request.post(`http://localhost:8080/accounts/${owner.accountId}/doctors`, {
+        data: doctor('Dr. Intruso'),
+        headers: { Authorization: `Bearer ${guest.token}` },
+      })
+      expect(refused.status()).toBe(403)
+      await guest.page.goto('/doctores/nuevo')
+      await guest.page.getByLabel(/Nombre del doctor/).fill('Dr. Intruso')
+      await guest.page.getByRole('button', { name: 'Guardar' }).click()
+      await expect(guest.page.getByText('No se pudo guardar.')).toBeVisible()
+    })
+
+    test('«Doctores» is in «Lo demás» of the home (phone) and in the sidebar (web) with how many are saved', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      await apiPost(page.context().request, owner.token, `/accounts/${owner.accountId}/doctors`, doctor('Dra. Laura Méndez'))
+      await page.goto('/home')
+      if (design.name === 'web') {
+        await page.getByRole('complementary').getByRole('link', { name: 'Doctores' }).click()
+      } else {
+        const row = page.getByRole('navigation', { name: 'Más opciones' }).getByRole('link', { name: /Doctores/ })
+        await expect(row).toContainText('1 doctor guardado')
+        await row.click()
+      }
+      await expect(page).toHaveURL(/\/doctores$/)
+      await expect(page.getByRole('heading', { name: 'Doctores', level: 1 })).toBeVisible()
+    })
   })
 }

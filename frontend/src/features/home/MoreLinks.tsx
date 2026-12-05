@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useLogout } from '../auth/useLogout'
 import { ROLE_LABEL } from '../family/roles'
 import { useFamily } from '../family/useFamily'
+import { DoctorsEntry } from '../doctors/DoctorsEntry'
+import { showsDoctors } from '../doctors/doctorsAccess'
 import { RemindersCardView } from '../reminders/RemindersCard'
 import { useReminders } from '../reminders/useReminders'
 import { FIRST_USE } from '../firstUse/firstUseText'
@@ -10,6 +12,9 @@ import { HOME, caregiverOf, familyMembers, familyOf, planLabel } from './homeTex
 import type { Account } from './types'
 
 type Variant = 'phone' | 'desktop'
+
+// The web strip has one column per row (Tailwind needs the class names written out).
+const DESKTOP_COLUMNS: Record<number, string> = { 5: 'grid-cols-5', 6: 'grid-cols-6', 7: 'grid-cols-7' }
 
 interface GuideRow {
   /** The row «Primeros pasos · Ver guía» (specs/071): only while the guide is closed and not complete on this device. */
@@ -71,7 +76,7 @@ export function MoreLinks({
         aria-label={HOME.more}
         className={
           desktop
-            ? `grid border-y border-hint-edge ${guideRow?.show ? 'grid-cols-6' : 'grid-cols-5'}`
+            ? `grid border-y border-hint-edge ${DESKTOP_COLUMNS[5 + (guideRow?.show ? 1 : 0) + (showsDoctors(account) ? 1 : 0)]}`
             : 'mt-2 flex flex-col border-t border-hint-edge'
         }
       >
@@ -85,6 +90,7 @@ export function MoreLinks({
           <span className={title('text-ink')}>{HOME.family}</span>
           <span className={value}>{familyValue}</span>
         </Link>
+        <DoctorsEntry account={account} className={row} titleClass={title('text-ink')} valueClass={value} />
         {!caregiver && (
           <Link to="/planes" className={row}>
             <span className={title('text-ink')}>{HOME.plans}</span>

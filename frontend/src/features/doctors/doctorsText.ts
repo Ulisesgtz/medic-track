@@ -6,7 +6,6 @@ export const DOCTORS = {
   subtitle: 'Los doctores de tu familia, guardados una vez',
   backHome: '← Inicio',
   backList: '← Doctores',
-  back: '← Volver al doctor',
   add: '+ Agregar doctor',
   call: 'Llamar',
   empty: 'Aún no hay doctores. Guarda a los de tu familia una vez y elígelos al anotar consultas y citas.',
