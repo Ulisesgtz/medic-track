@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
@@ -32,7 +33,10 @@ type updateConsultationRequest struct {
 	// ExpectedVersion is the detail's edited.at, or its createdAt if it was never edited (specs/051).
 	ExpectedVersion string `json:"expectedVersion" example:"2026-10-18T15:20:00.123456Z"`
 	DoctorName      string `json:"doctorName" example:"Dra. López"`
-	ConsultDate     string `json:"consultDate" example:"2026-10-18"`
+	// DoctorID is a doctor of the family's directory (specs/099); absent or null = no link (the edit sends the whole
+	// consultation). Kept only if it is a valid link when saved.
+	DoctorID    *string `json:"doctorId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	ConsultDate string  `json:"consultDate" example:"2026-10-18"`
 	// PhotoBase64 replaces the prescription photo; empty or omitted leaves it as it is.
 	PhotoBase64  string                    `json:"photoBase64"`
 	Notes        string                    `json:"notes" example:"La fiebre empezó el domingo"`
@@ -102,7 +106,7 @@ func (h *Handler) UpdateConsultation(w http.ResponseWriter, r *http.Request) {
 func updateInputOf(req updateConsultationRequest) (UpdateConsultationInput, ValidationErrors) {
 	var errs ValidationErrors
 	in := UpdateConsultationInput{
-		DoctorName: req.DoctorName, Notes: req.Notes, SymptomCodes: req.SymptomCodes, UTCOffsetMinutes: req.UTCOffsetMinutes,
+		DoctorName: req.DoctorName, DoctorID: doctors.ParseID(req.DoctorID), Notes: req.Notes, SymptomCodes: req.SymptomCodes, UTCOffsetMinutes: req.UTCOffsetMinutes,
 	}
 	if req.ExpectedVersion != "" {
 		v, err := time.Parse(time.RFC3339Nano, req.ExpectedVersion)

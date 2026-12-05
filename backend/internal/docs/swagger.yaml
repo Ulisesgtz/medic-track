@@ -181,6 +181,10 @@ definitions:
           means the consultation''s doctor.'
         example: Dra. Laura López
         type: string
+      doctorId:
+        description: 'DoctorID: a doctor of the family''s directory (specs/099). Absent
+          keeps the saved link when editing, null removes it.'
+        type: string
       location:
         example: Consultorio 302, Av. Vallarta 1234
         type: string
@@ -227,6 +231,11 @@ definitions:
       createdBy:
         example: Ana
         type: string
+      doctor:
+        allOf:
+        - $ref: '#/definitions/DoctorRef'
+        description: Doctor is the directory doctor while its link is valid (specs/099);
+          null otherwise. DoctorName is always kept.
       doctorName:
         example: Dra. Laura López
         type: string
@@ -1135,6 +1144,11 @@ definitions:
           sends back as expectedVersion (specs/051).
         example: "2026-10-18T15:20:00.123456Z"
         type: string
+      doctor:
+        allOf:
+        - $ref: '#/definitions/DoctorRef'
+        description: Doctor is the directory doctor, only while its link is valid
+          (specs/099); null otherwise. DoctorName is always kept.
       doctorName:
         example: Dra. López
         type: string
@@ -1251,6 +1265,11 @@ definitions:
       consultDate:
         example: "2026-01-15"
         type: string
+      doctor:
+        allOf:
+        - $ref: '#/definitions/DoctorRef'
+        description: Doctor is the directory doctor, only while its link is valid
+          (specs/099); null otherwise. DoctorName is always kept.
       doctorName:
         example: Dra. López
         type: string
@@ -1523,6 +1542,18 @@ definitions:
         type: string
       number:
         example: 33 1234 5678
+        type: string
+    type: object
+  DoctorRef:
+    properties:
+      id:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+      phone:
+        example: 33 1234 5678
+        type: string
+      specialty:
+        example: Pediatra
         type: string
     type: object
   DoseNotFoundResponse:
@@ -3653,6 +3684,12 @@ definitions:
       consultDate:
         example: "2026-10-18"
         type: string
+      doctorId:
+        description: |-
+          DoctorID is a doctor of the family's directory (specs/099); absent or null = no link (the edit sends the whole
+          consultation). Kept only if it is a valid link when saved.
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
       doctorName:
         example: Dra. López
         type: string
@@ -4267,6 +4304,12 @@ definitions:
     properties:
       consultDate:
         example: "2026-01-15"
+        type: string
+      doctorId:
+        description: |-
+          DoctorID is a doctor of the family's directory (specs/099), optional. It is kept only if it is a valid link when saved;
+          otherwise the consultation is saved with the name alone and no error.
+        example: a1b2c3d4-0000-0000-0000-000000000000
         type: string
       doctorName:
         example: Dra. López

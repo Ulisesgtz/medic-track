@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 )
@@ -89,11 +90,51 @@ func childExists(ctx context.Context, q querier, childID uuid.UUID) (bool, error
 const childIDColumn = `coalesce(c.child_id, '00000000-0000-0000-0000-000000000000'::uuid)`
 
 // summaryColumns are the columns of the consultations list, in the order scanSummaries reads them (alias c).
-const summaryColumns = `c.id, ` + childIDColumn + `, c.account_id, c.doctor_name, c.consult_date, c.notes, c.created_at, c.record_only,
+var summaryColumns = `c.id, ` + childIDColumn + `, c.account_id, c.doctor_name, c.consult_date, c.notes, c.created_at, c.record_only,
 		       (SELECT count(*) FROM medications m WHERE m.consultation_id = c.id),
 		       COALESCE((SELECT array_agg(s.name ORDER BY s.sort_order)
 		                 FROM consultation_symptoms cs JOIN symptoms s ON s.code = cs.symptom_code
-		                 WHERE cs.consultation_id = c.id), '{}')`
+		                 WHERE cs.consultation_id = c.id), '{}'),
+		       ` + validDoctorColumn
+
+// validDoctorColumn is the consultation's directory doctor when its link is valid (specs/099), NULL otherwise.
+var validDoctorColumn = `CASE WHEN ` + doctors.ValidLinkSQL("c") + ` THEN c.doctor_id END`
+
+// attachDoctors fills Doctor of every consultation that has a valid DoctorID, with one query for all of them.
+func attachDoctors(ctx context.Context, q doctors.RowsQuerier, list []Consultation) error {
+	ids := make([]uuid.UUID, 0, len(list))
+	for i := range list {
+		if list[i].DoctorID != nil {
+			ids = append(ids, *list[i].DoctorID)
+		}
+	}
+	refs, err := doctors.LoadRefs(ctx, q, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if list[i].DoctorID == nil {
+			continue
+		}
+		if ref, ok := refs[*list[i].DoctorID]; ok {
+			list[i].Doctor = &ref
+		}
+	}
+	return nil
+}
+
+// summaries reads the rows of a list and fills the doctors of its consultations.
+func (r *Repository) summaries(ctx context.Context, rows pgx.Rows) ([]Consultation, error) {
+	list, err := scanSummaries(rows)
+	if err != nil {
+		return nil, err
+	}
+	rows.Close() // the connection is free for the doctors' query
+	if err := attachDoctors(ctx, r.pool, list); err != nil {
+		return nil, err
+	}
+	return list, nil
+}
 
 // GetByChild lists a child's consultations, most recent first (FR-001). It
 // returns ErrChildNotFound if no child exists for childID.
@@ -115,7 +156,7 @@ func (r *Repository) GetByChild(ctx context.Context, childID uuid.UUID) ([]Consu
 	}
 	defer rows.Close()
 
-	return scanSummaries(rows)
+	return r.summaries(ctx, rows)
 }
 
 // ListOwn lists a person's own consultations (specs/058), most recent first, in the shape of GetByChild.
@@ -132,7 +173,7 @@ func (r *Repository) ListOwn(ctx context.Context, accountID uuid.UUID) ([]Consul
 		return nil, fmt.Errorf("querying own consultations: %w", err)
 	}
 	defer rows.Close()
-	return scanSummaries(rows)
+	return r.summaries(ctx, rows)
 }
 
 // accountExists is ErrAccountNotFound when there is no account with that id.
@@ -153,7 +194,7 @@ func scanSummaries(rows pgx.Rows) ([]Consultation, error) {
 	consultations := make([]Consultation, 0)
 	for rows.Next() {
 		var c Consultation
-		if err := rows.Scan(&c.ID, &c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.MedicationCount, &c.SymptomNames); err != nil {
+		if err := rows.Scan(&c.ID, &c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.MedicationCount, &c.SymptomNames, &c.DoctorID); err != nil {
 			return nil, fmt.Errorf("scanning consultation: %w", err)
 		}
 		consultations = append(consultations, c)
@@ -261,16 +302,29 @@ func (r *Repository) insert(ctx context.Context, tx pgx.Tx, c *Consultation, now
 	if ref := c.PhotoRef; ref != nil {
 		object, size, kind = &ref.Object, &ref.Size, &ref.Type
 	}
-	err := tx.QueryRow(ctx, `
-		INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, notes, record_only, utc_offset_minutes,
+	// The doctor is kept only if it is a doctor of this family's directory right now (specs/099); otherwise no link, no error.
+	var err error
+	c.DoctorID, err = doctors.ValidOrNil(ctx, tx, c.DoctorID, c.AccountID)
+	if err != nil {
+		return err
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO consultations (child_id, account_id, doctor_name, doctor_id, consult_date, photo, notes, record_only, utc_offset_minutes,
 		                           photo_object, photo_size, photo_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, created_at
-	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.ConsultDate, stored, c.Notes, c.RecordOnly,
+	`, childParam(c.ChildID), c.AccountID, c.DoctorName, c.DoctorID, c.ConsultDate, stored, c.Notes, c.RecordOnly,
 		offsetMinutes(c.ScheduleLocation, c.ConsultDate), object, size, kind,
 	).Scan(&c.ID, &c.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("inserting consultation: %w", err)
+	}
+	if c.DoctorID != nil {
+		one := []Consultation{{DoctorID: c.DoctorID}}
+		if err := attachDoctors(ctx, tx, one); err != nil {
+			return err
+		}
+		c.Doctor = one[0].Doctor
 	}
 
 	c.Symptoms = []Symptom{}
@@ -504,12 +558,12 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 	}
 	var stored storedPhoto
 	err := r.pool.QueryRow(ctx, `
-		SELECT coalesce(child_id, '00000000-0000-0000-0000-000000000000'::uuid), account_id, doctor_name, consult_date, `+photo+`,
-		       notes, created_at, record_only, edited_at, (SELECT first_name FROM accounts WHERE id = edited_by_account_id),
-		       photo_object, photo_size, photo_type
-		FROM consultations WHERE id = $1
+		SELECT coalesce(c.child_id, '00000000-0000-0000-0000-000000000000'::uuid), c.account_id, c.doctor_name, c.consult_date, `+photo+`,
+		       c.notes, c.created_at, c.record_only, c.edited_at, (SELECT first_name FROM accounts WHERE id = c.edited_by_account_id),
+		       c.photo_object, c.photo_size, c.photo_type, `+validDoctorColumn+`
+		FROM consultations c WHERE c.id = $1
 	`, id).Scan(&c.ChildID, &c.AccountID, &c.DoctorName, &c.ConsultDate, &c.Photo, &c.Notes, &c.CreatedAt, &c.RecordOnly, &c.EditedAt, &c.EditedBy,
-		&stored.object, &stored.size, &stored.kind)
+		&stored.object, &stored.size, &stored.kind, &c.DoctorID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrConsultationNotFound
@@ -524,6 +578,14 @@ func (r *Repository) getByID(ctx context.Context, id uuid.UUID, withPhoto bool) 
 				c.Photo, c.PhotoUnavailable = nil, true
 			}
 		}
+	}
+
+	if c.DoctorID != nil {
+		one := []Consultation{{DoctorID: c.DoctorID}}
+		if err := attachDoctors(ctx, r.pool, one); err != nil {
+			return nil, err
+		}
+		c.Doctor = one[0].Doctor
 	}
 
 	if c.Symptoms, err = symptomsOf(ctx, r.pool, id); err != nil {

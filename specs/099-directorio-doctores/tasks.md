@@ -57,8 +57,8 @@
 **Objetivo**: el combobox y el enlace al guardar.
 **Prueba independiente**: anotar una consulta con un doctor elegido y otra con «Guardar en el directorio» desde el formulario.
 
-- [ ] T022 [US2] Backend `internal/consultation`: `doctorId?` en crear (de un hijo y propia) y en `PUT /consultations/{id}`; se guarda solo si `doctors.ValidDoctorForAccount` en la misma transacción, si no `NULL` sin error; el `PUT` sin `doctorId` = `NULL`; pruebas (válido, de otra familia, quitado, propio)
-- [ ] T023 [US2] Backend `internal/appointment`: `doctorId?` en los tres `POST` y en `PATCH` (ausente = conserva, `null` = quita); misma regla; pruebas; Swagger regenerado
+- [X] T022 [US2] Backend `internal/consultation`: `doctorId?` en crear (de un hijo y propia) y en `PUT /consultations/{id}`; se guarda solo si `doctors.ValidDoctorForAccount` en la misma transacción, si no `NULL` sin error; el `PUT` sin `doctorId` = `NULL`; pruebas (válido, de otra familia, quitado, propio)
+- [X] T023 [US2] Backend `internal/appointment`: `doctorId?` en los tres `POST` y en `PATCH` (ausente = conserva, `null` = quita); misma regla; pruebas; Swagger regenerado
 - [ ] T024 [P] [US2] `frontend/src/shared/ui/Combobox.tsx` (+ pruebas): ARIA 1.2 (combobox, listbox, `aria-activedescendant`), flechas, Enter, Escape, primera opción resaltada, texto libre siempre, opciones con nombre y especialidad, estilo del mock D
 - [ ] T025 [US2] `features/doctors/DoctorField.tsx`: el combobox sobre `useDoctors`, filtrado con `fold` por nombre o especialidad, pastilla con «Cambiar» (D2), bloque D1 sin coincidencias con «Guardar en el directorio» (solo `canEdit`); `SaveToDirectoryDialog.tsx` (D1b: hoja en teléfono, diálogo en web, nombre/especialidad/teléfono, «Ahora no»/«Guardar») que crea y deja elegido sin navegar; pruebas
 - [ ] T026 [US2] Integrar `DoctorField` en `features/consultations/ConsultationForm.tsx` (crear y editar; `doctorName` + `doctorId`; el OCR sigue llenando texto libre; se manda `doctorId` en `api.ts`) y en `features/appointments/AppointmentFields.tsx` (D3: elegir no llena el lugar); pruebas existentes verdes y nuevas

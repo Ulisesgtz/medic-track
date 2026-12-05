@@ -204,7 +204,7 @@ func (r *Repository) search(ctx context.Context, subj subject, s HistorySearch) 
 		return nil, fmt.Errorf("searching consultations: %w", err)
 	}
 	defer rows.Close()
-	return scanSummaries(rows)
+	return r.summaries(ctx, rows)
 }
 
 // HistoryOptions lists the distinct doctors and medication names registered for the child, as the parent wrote them (they

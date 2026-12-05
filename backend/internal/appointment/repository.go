@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
 )
 
@@ -40,12 +41,15 @@ const planOfAppointmentSQL = `CASE WHEN ap.child_id IS NULL
 	THEN CASE WHEN (SELECT ` + supplement.PersonalPlanSQL + ` FROM accounts a WHERE a.id = ap.account_id) THEN 'paid' ELSE 'free' END
 	ELSE owner.plan::text END`
 
-const appointmentSelect = `
+// validDoctorColumn is the appointment's directory doctor when its link is valid (specs/099), NULL otherwise.
+var validDoctorColumn = `CASE WHEN ` + doctors.ValidLinkSQL("ap") + ` THEN ap.doctor_id END`
+
+var appointmentSelect = `
 	SELECT ap.id, COALESCE(ap.consultation_id, '00000000-0000-0000-0000-000000000000'::uuid),
 	       COALESCE(ap.child_id, '00000000-0000-0000-0000-000000000000'::uuid), ap.account_id,
 	       COALESCE(NULLIF(ap.doctor_name, ''), co.doctor_name, ''), COALESCE(co.consult_date::text, ''), ap.starts_at,
 	       ap.utc_offset_minutes, ap.note, ap.location, ap.location_url, ap.status, COALESCE(sb.first_name, ''), ap.status_at,
-	       COALESCE(cb.first_name, ''), ` + planOfAppointmentSQL + `
+	       COALESCE(cb.first_name, ''), ` + planOfAppointmentSQL + `, ` + validDoctorColumn + `
 	FROM consultation_appointments ap
 	LEFT JOIN consultations co ON co.id = ap.consultation_id
 	LEFT JOIN accounts cb ON cb.id = ap.created_by_account_id
@@ -57,7 +61,7 @@ func scanAppointment(row pgx.Row) (Appointment, error) {
 	var offset int16
 	var status, plan string
 	err := row.Scan(&a.ID, &a.ConsultationID, &a.ChildID, &a.AccountID, &a.DoctorName, &a.ConsultDate, &a.StartsAt, &offset,
-		&a.Note, &a.Location, &a.LocationURL, &status, &a.StatusBy, &a.StatusAt, &a.CreatedBy, &plan)
+		&a.Note, &a.Location, &a.LocationURL, &status, &a.StatusBy, &a.StatusAt, &a.CreatedBy, &plan, &a.DoctorID)
 	a.UtcOffsetMinutes, a.Status, a.PaidPlan = int(offset), Status(status), plan == planPaid
 	return a, err
 }
@@ -172,13 +176,17 @@ func (r *Repository) CreateOwn(ctx context.Context, accountID uuid.UUID, n Norma
 // `childID` for a person's own (specs/058).
 func (r *Repository) insertAndCommit(ctx context.Context, tx pgx.Tx, consultationID, childID *uuid.UUID, accountID uuid.UUID, n Normalized, createdBy uuid.UUID) (uuid.UUID, error) {
 	now := r.now()
+	doctorID, err := doctors.ValidOrNil(ctx, tx, n.DoctorID.ID, accountID)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	var id uuid.UUID
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO consultation_appointments
-			(consultation_id, child_id, account_id, starts_at, utc_offset_minutes, note, doctor_name, location, location_url,
+			(consultation_id, child_id, account_id, starts_at, utc_offset_minutes, note, doctor_name, doctor_id, location, location_url,
 			 created_by_account_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
-		RETURNING id`, consultationID, childID, accountID, n.StartsAt, n.UtcOffsetMinutes, n.Note, n.Doctor, n.Location, n.LocationURL, createdBy, now).Scan(&id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
+		RETURNING id`, consultationID, childID, accountID, n.StartsAt, n.UtcOffsetMinutes, n.Note, n.Doctor, doctorID, n.Location, n.LocationURL, createdBy, now).Scan(&id)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("inserting appointment: %w", err)
 	}
@@ -204,10 +212,13 @@ func insertNotice(ctx context.Context, q querier, appointmentID uuid.UUID, n Not
 	return nil
 }
 
-// loadNotices fills the notices of the given appointments.
+// loadNotices fills the notices and the doctors of the given appointments.
 func (r *Repository) loadNotices(ctx context.Context, list []Appointment) error {
 	if len(list) == 0 {
 		return nil
+	}
+	if err := attachDoctors(ctx, r.pool, list); err != nil {
+		return err
 	}
 	ids := make([]uuid.UUID, 0, len(list))
 	index := map[uuid.UUID]int{}
@@ -234,6 +245,29 @@ func (r *Repository) loadNotices(ctx context.Context, list []Appointment) error 
 		list[index[apID]].Notices = append(list[index[apID]].Notices, n)
 	}
 	return rows.Err()
+}
+
+// attachDoctors fills Doctor of every appointment that has a valid DoctorID, with one query for all of them.
+func attachDoctors(ctx context.Context, q doctors.RowsQuerier, list []Appointment) error {
+	ids := make([]uuid.UUID, 0, len(list))
+	for i := range list {
+		if list[i].DoctorID != nil {
+			ids = append(ids, *list[i].DoctorID)
+		}
+	}
+	refs, err := doctors.LoadRefs(ctx, q, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if list[i].DoctorID == nil {
+			continue
+		}
+		if ref, ok := refs[*list[i].DoctorID]; ok {
+			list[i].Doctor = &ref
+		}
+	}
+	return nil
 }
 
 // Get returns one appointment with its notices. ErrNotFound if there is none.
@@ -395,11 +429,17 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, n Normalized) err
 	}
 	now := r.now()
 	moved := !a.StartsAt.Equal(n.StartsAt) || a.UtcOffsetMinutes != n.UtcOffsetMinutes
+	// The doctor id: absent keeps what is saved, null removes it, an id sets it only if it is a valid link now (specs/099).
+	doctorID, err := doctors.ValidOrNil(ctx, tx, n.DoctorID.ID, a.AccountID)
+	if err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE consultation_appointments
-		SET starts_at = $2, utc_offset_minutes = $3, note = $4, doctor_name = $5, location = $6, location_url = $7, updated_at = $8
+		SET starts_at = $2, utc_offset_minutes = $3, note = $4, doctor_name = $5, location = $6, location_url = $7, updated_at = $8,
+		    doctor_id = CASE WHEN $9 THEN $10 ELSE doctor_id END
 		WHERE id = $1`,
-		id, n.StartsAt, n.UtcOffsetMinutes, n.Note, n.Doctor, n.Location, n.LocationURL, now); err != nil {
+		id, n.StartsAt, n.UtcOffsetMinutes, n.Note, n.Doctor, n.Location, n.LocationURL, now, n.DoctorID.Set, doctorID); err != nil {
 		return fmt.Errorf("updating appointment: %w", err)
 	}
 	rows, err := tx.Query(ctx, `

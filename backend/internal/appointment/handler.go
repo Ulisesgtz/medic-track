@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 )
 
@@ -47,6 +48,8 @@ type appointmentResponse struct {
 	// ChildID is null for a person's own appointment (specs/058).
 	ChildID          *string `json:"childId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
 	DoctorName       string  `json:"doctorName" example:"Dra. Laura López"`
+	// Doctor is the directory doctor while its link is valid (specs/099); null otherwise. DoctorName is always kept.
+	Doctor           *doctors.RefResponse `json:"doctor"`
 	ConsultDate      string  `json:"consultDate" example:"2026-09-28"`
 	StartsAt         string  `json:"startsAt" example:"2026-10-09T16:30:00Z"`
 	UtcOffsetMinutes int     `json:"utcOffsetMinutes" example:"-360"`
@@ -83,7 +86,9 @@ type inputRequest struct {
 	Note             string         `json:"note" example:""`
 	Notices          *[]NoticeInput `json:"notices"`
 	// Doctor: the appointment's own; on one of a consultation, empty means the consultation's doctor.
-	Doctor      string `json:"doctor" example:"Dra. Laura López"`
+	Doctor string `json:"doctor" example:"Dra. Laura López"`
+	// DoctorID: a doctor of the family's directory (specs/099). Absent keeps the saved link when editing, null removes it.
+	DoctorID    OptionalID `json:"doctorId" swaggertype:"string"`
 	Location    string `json:"location" example:"Consultorio 302, Av. Vallarta 1234"`
 	LocationURL string `json:"locationUrl" example:"https://maps.app.goo.gl/abc"`
 } // @name AppointmentRequest
@@ -154,7 +159,7 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 
 func toResponse(a Appointment, level access.Level, now time.Time) appointmentResponse {
 	out := appointmentResponse{
-		ID: a.ID.String(), DoctorName: a.DoctorName,
+		ID: a.ID.String(), DoctorName: a.DoctorName, Doctor: doctors.NewRefResponse(a.Doctor),
 		ConsultDate: a.ConsultDate, StartsAt: formatTime(a.StartsAt), UtcOffsetMinutes: a.UtcOffsetMinutes, Note: a.Note,
 		Location: a.Location, LocationURL: a.LocationURL,
 		Status: string(a.Derived), StatusAt: optTime(a.StatusAt), CreatedBy: a.CreatedBy, MyReminders: a.MyReminders,

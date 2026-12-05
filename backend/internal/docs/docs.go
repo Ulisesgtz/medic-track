@@ -8612,6 +8612,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Dra. Laura López"
                 },
+                "doctorId": {
+                    "description": "DoctorID: a doctor of the family's directory (specs/099). Absent keeps the saved link when editing, null removes it.",
+                    "type": "string"
+                },
                 "location": {
                     "type": "string",
                     "example": "Consultorio 302, Av. Vallarta 1234"
@@ -8670,6 +8674,14 @@ const docTemplate = `{
                 "createdBy": {
                     "type": "string",
                     "example": "Ana"
+                },
+                "doctor": {
+                    "description": "Doctor is the directory doctor while its link is valid (specs/099); null otherwise. DoctorName is always kept.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/DoctorRef"
+                        }
+                    ]
                 },
                 "doctorName": {
                     "type": "string",
@@ -9964,6 +9976,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-10-18T15:20:00.123456Z"
                 },
+                "doctor": {
+                    "description": "Doctor is the directory doctor, only while its link is valid (specs/099); null otherwise. DoctorName is always kept.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/DoctorRef"
+                        }
+                    ]
+                },
                 "doctorName": {
                     "type": "string",
                     "example": "Dra. López"
@@ -10121,6 +10141,14 @@ const docTemplate = `{
                 "consultDate": {
                     "type": "string",
                     "example": "2026-01-15"
+                },
+                "doctor": {
+                    "description": "Doctor is the directory doctor, only while its link is valid (specs/099); null otherwise. DoctorName is always kept.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/DoctorRef"
+                        }
+                    ]
                 },
                 "doctorName": {
                     "type": "string",
@@ -10498,6 +10526,23 @@ const docTemplate = `{
                 "number": {
                     "type": "string",
                     "example": "33 1234 5678"
+                }
+            }
+        },
+        "DoctorRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "33 1234 5678"
+                },
+                "specialty": {
+                    "type": "string",
+                    "example": "Pediatra"
                 }
             }
         },
@@ -13425,6 +13470,11 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-10-18"
                 },
+                "doctorId": {
+                    "description": "DoctorID is a doctor of the family's directory (specs/099); absent or null = no link (the edit sends the whole\nconsultation). Kept only if it is a valid link when saved.",
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
+                },
                 "doctorName": {
                     "type": "string",
                     "example": "Dra. López"
@@ -14246,6 +14296,11 @@ const docTemplate = `{
                 "consultDate": {
                     "type": "string",
                     "example": "2026-01-15"
+                },
+                "doctorId": {
+                    "description": "DoctorID is a doctor of the family's directory (specs/099), optional. It is kept only if it is a valid link when saved;\notherwise the consultation is saved with the name alone and no error.",
+                    "type": "string",
+                    "example": "a1b2c3d4-0000-0000-0000-000000000000"
                 },
                 "doctorName": {
                     "type": "string",

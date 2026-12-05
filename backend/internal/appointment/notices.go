@@ -81,6 +81,7 @@ type Normalized struct {
 	UtcOffsetMinutes int
 	Note             string
 	Doctor           string
+	DoctorID         OptionalID
 	Location         string
 	LocationURL      string
 	Notices          []NoticeInput
@@ -96,7 +97,7 @@ func ValidateInput(in Input, consultDate string) (Normalized, ValidationErrors) 
 
 	out := Normalized{
 		StartsAt: in.StartsAt, UtcOffsetMinutes: in.UtcOffsetMinutes, Note: strings.TrimSpace(in.Note),
-		Doctor: strings.TrimSpace(in.Doctor), Location: strings.TrimSpace(in.Location), LocationURL: strings.TrimSpace(in.LocationURL),
+		Doctor: strings.TrimSpace(in.Doctor), DoctorID: in.DoctorID, Location: strings.TrimSpace(in.Location), LocationURL: strings.TrimSpace(in.LocationURL),
 	}
 	if utf8.RuneCountInString(out.Doctor) > MaxDoctorLength {
 		add("doctor", fmt.Sprintf("doctor must be at most %d characters", MaxDoctorLength))
