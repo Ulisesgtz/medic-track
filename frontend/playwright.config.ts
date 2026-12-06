@@ -38,6 +38,7 @@ const CROSS_BROWSER_SPECS = [
   'fotos-r2',
   'app-tras-despliegue',
   'doctores',
+  'actualizar-version',
 ]
 for (const name of CROSS_BROWSER_SPECS) {
   // A renamed spec must not silently drop out of the cross-browser run.
