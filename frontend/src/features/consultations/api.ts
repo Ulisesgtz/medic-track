@@ -58,6 +58,8 @@ export interface CreateMedicationPayload {
 
 export interface CreateConsultationPayload {
   doctorName: string
+  /** A doctor of the family's directory (specs/099); the server keeps it only if it is a valid link. */
+  doctorId?: string | null
   consultDate: string
   /** Left out when the account already keeps its most photos (specs/043): the consultation is saved without one. */
   photoBase64?: string
@@ -129,6 +131,7 @@ export interface UpdateConsultationPayload {
   /** The detail's `edited.at`, or its `createdAt` if it was never edited. */
   expectedVersion: string
   doctorName: string
+  doctorId?: string | null
   consultDate: string
   /** A new prescription photo; left out, the saved one stays. */
   photoBase64?: string

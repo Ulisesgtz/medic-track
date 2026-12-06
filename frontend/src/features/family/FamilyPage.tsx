@@ -11,6 +11,7 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { cancelInvitation, createInvitation, FamilyApiError, leaveFamily, removeMember, resendInvitation } from './api'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
+import { forgetDirectories } from '../../shared/offline/persistence'
 import { FamilyCounter } from './FamilyCounter'
 import { InvitationsList } from './InvitationsList'
 import { InviteForm } from './InviteForm'
@@ -149,6 +150,8 @@ export function FamilyPage() {
       for (const key of ['family', 'consultations', 'consultation', 'overview', 'history', 'history-options']) {
         queryClient.removeQueries({ queryKey: [key] })
       }
+      // The family's directory of doctors too, and what the phone kept of it: leaving it ends the access (spec 099).
+      await forgetDirectories(queryClient)
       await queryClient.invalidateQueries({ queryKey: ['accounts', 'me'] })
       navigate('/home', { replace: true })
     } catch (e) {

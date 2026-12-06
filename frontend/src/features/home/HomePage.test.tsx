@@ -510,13 +510,13 @@ describe('HomePage, family (specs/032)', () => {
       expect(row.closest('nav')).toHaveAccessibleName('Más opciones')
     })
 
-    it('web: the same place, with its row making the strip of «Lo demás» six columns', async () => {
+    it('web: the same place, with its row making the strip of «Lo demás» seven columns', async () => {
       vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
       stubApi(guideAccount({ firstUseGuide: { dismissed: true, firstConsultation: null } }))
       renderHome()
 
       expect(await screen.findByRole('button', { name: /Primeros pasos/ })).toBeInTheDocument()
-      expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-6')
+      expect(screen.getByRole('navigation', { name: 'Más opciones' })).toHaveClass('grid-cols-7')
       expect(screen.queryByRole('region', { name: 'Primeros pasos' })).not.toBeInTheDocument()
     })
 

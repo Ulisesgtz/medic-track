@@ -14,6 +14,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
@@ -132,12 +133,14 @@ type extendTreatmentRequest struct {
 } // @name ExtendTreatmentRequest
 
 type consultationSummaryResponse struct {
-	ID              string   `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
-	DoctorName      string   `json:"doctorName" example:"Dra. López"`
-	ConsultDate     string   `json:"consultDate" example:"2026-01-15"`
-	Notes           string   `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
-	SymptomNames    []string `json:"symptomNames" example:"Fiebre,Tos"`
-	MedicationCount int      `json:"medicationCount" example:"2"`
+	ID         string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	DoctorName string `json:"doctorName" example:"Dra. López"`
+	// Doctor is the directory doctor, only while its link is valid (specs/099); null otherwise. DoctorName is always kept.
+	Doctor          *doctors.RefResponse `json:"doctor"`
+	ConsultDate     string               `json:"consultDate" example:"2026-01-15"`
+	Notes           string               `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
+	SymptomNames    []string             `json:"symptomNames" example:"Fiebre,Tos"`
+	MedicationCount int                  `json:"medicationCount" example:"2"`
 	// RecordOnly: saved only as a record (specs/024) — no schedule, no doses, no reminders.
 	RecordOnly bool `json:"recordOnly" example:"false"`
 } // @name ConsultationSummaryResponse
@@ -152,10 +155,12 @@ type consultationDetailResponse struct {
 	// ChildID is null for a person's own consultation (specs/058).
 	ChildID *string `json:"childId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
 	// AccountID is the account it belongs to: the child's, or the person whose own consultation it is (specs/058).
-	AccountID   string `json:"accountId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
-	DoctorName  string `json:"doctorName" example:"Dra. López"`
-	ConsultDate string `json:"consultDate" example:"2026-01-15"`
-	PhotoBase64 string `json:"photoBase64"`
+	AccountID  string `json:"accountId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	DoctorName string `json:"doctorName" example:"Dra. López"`
+	// Doctor is the directory doctor, only while its link is valid (specs/099); null otherwise. DoctorName is always kept.
+	Doctor      *doctors.RefResponse `json:"doctor"`
+	ConsultDate string               `json:"consultDate" example:"2026-01-15"`
+	PhotoBase64 string               `json:"photoBase64"`
 	// PhotoUnavailable is true when the photo is saved but could not be fetched this time (specs/084); photoBase64 is empty.
 	PhotoUnavailable bool   `json:"photoUnavailable,omitempty" example:"false"`
 	Notes            string `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
@@ -243,6 +248,7 @@ func toSummaries(consultations []Consultation) []consultationSummaryResponse {
 		summaries = append(summaries, consultationSummaryResponse{
 			ID:              c.ID.String(),
 			DoctorName:      c.DoctorName,
+			Doctor:          doctors.NewRefResponse(c.Doctor),
 			ConsultDate:     c.ConsultDate.Format("2006-01-02"),
 			Notes:           c.Notes,
 			SymptomNames:    c.SymptomNames, // [] when none: the query COALESCEs to an empty array,
@@ -432,10 +438,13 @@ type createMedicationRequest struct {
 }
 
 type createConsultationRequest struct {
-	DoctorName  string `json:"doctorName" example:"Dra. López"`
-	ConsultDate string `json:"consultDate" example:"2026-01-15"`
-	PhotoBase64 string `json:"photoBase64"`
-	Notes       string `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
+	DoctorName string `json:"doctorName" example:"Dra. López"`
+	// DoctorID is a doctor of the family's directory (specs/099), optional. It is kept only if it is a valid link when saved;
+	// otherwise the consultation is saved with the name alone and no error.
+	DoctorID    *string `json:"doctorId" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	ConsultDate string  `json:"consultDate" example:"2026-01-15"`
+	PhotoBase64 string  `json:"photoBase64"`
+	Notes       string  `json:"notes" example:"Comió mariscos el domingo; la fiebre empezó el lunes"`
 	// SymptomCodes are catalog codes (GET /catalog/symptoms); optional, duplicates ignored.
 	SymptomCodes []string                  `json:"symptomCodes" example:"fever,cough"`
 	Medications  []createMedicationRequest `json:"medications"`
@@ -542,6 +551,7 @@ func (h *Handler) decodeCreate(w http.ResponseWriter, r *http.Request) (CreateCo
 
 	input := CreateConsultationInput{
 		DoctorName:   req.DoctorName,
+		DoctorID:     doctors.ParseID(req.DoctorID),
 		ConsultDate:  consultDate,
 		Photo:        photo,
 		Notes:        notesOf(req),
@@ -1179,6 +1189,7 @@ func toConsultationDetailResponse(c *Consultation, actor viewer) consultationDet
 		ChildID:          childIDOf(c),
 		AccountID:        c.AccountID.String(),
 		DoctorName:       c.DoctorName,
+		Doctor:           doctors.NewRefResponse(c.Doctor),
 		ConsultDate:      c.ConsultDate.Format("2006-01-02"),
 		PhotoBase64:      base64.StdEncoding.EncodeToString(c.Photo),
 		PhotoUnavailable: c.PhotoUnavailable,

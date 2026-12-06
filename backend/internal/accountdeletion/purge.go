@@ -20,6 +20,7 @@ const (
 	ownNotices         = `SELECT n.id FROM appointment_notices n JOIN consultation_appointments a ON a.id = n.appointment_id WHERE a.account_id = $1`
 	ownChildLinks      = `SELECT id FROM child_device_links WHERE account_id = $1`
 	ownMemberships     = `SELECT id FROM family_members WHERE account_id = $1 OR family_account_id = $1`
+	ownDoctors         = `SELECT id FROM family_doctors WHERE account_id = $1`
 	ownSubscriptionIDs = `SELECT id FROM subscriptions WHERE account_id = $1`
 )
 
@@ -52,6 +53,11 @@ var purgeSteps = []purgeStep{
 	{"illness_log_entries", `UPDATE illness_log_entries SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET updated_by_account_id = NULL WHERE updated_by_account_id = $1`},
+	{"family_doctors", `UPDATE family_doctors SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
+	{"family_doctors", `UPDATE family_doctors SET updated_by_account_id = NULL WHERE updated_by_account_id = $1`},
+	// The family's other records that linked a doctor of this account's directory keep the name written (specs/099).
+	{"consultations", `UPDATE consultations SET doctor_id = NULL WHERE doctor_id IN (` + ownDoctors + `)`},
+	{"consultation_appointments", `UPDATE consultation_appointments SET doctor_id = NULL WHERE doctor_id IN (` + ownDoctors + `)`},
 	{"child_device_links", `UPDATE child_device_links SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"child_device_links", `UPDATE child_device_links SET revoked_by_account_id = NULL WHERE revoked_by_account_id = $1`},
 	{"children", `UPDATE children SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
@@ -103,6 +109,7 @@ var purgeSteps = []purgeStep{
 	{"child_records", `DELETE FROM child_records WHERE account_id = $1`},
 	{"child_device_links", `DELETE FROM child_device_links WHERE account_id = $1`},
 	{"medicine_cabinet_items", `DELETE FROM medicine_cabinet_items WHERE account_id = $1`},
+	{"family_doctors", `DELETE FROM family_doctors WHERE account_id = $1`},
 	{"personal_routine_notices", `DELETE FROM personal_routine_notices WHERE account_id = $1`},
 	{"own_consultation_sharing", `DELETE FROM own_consultation_sharing WHERE account_id = $1`},
 

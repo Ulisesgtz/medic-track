@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/photos"
 )
 
@@ -35,6 +36,8 @@ type UpdateConsultationInput struct {
 	// ExpectedVersion is the consultation's last edition (or creation) the form was opened with (research R6).
 	ExpectedVersion time.Time
 	DoctorName      string
+	// DoctorID is the directory doctor chosen (specs/099); absent = no link (the edit sends the whole consultation).
+	DoctorID *uuid.UUID
 	ConsultDate     time.Time
 	// Photo replaces the prescription photo; empty leaves it as it is. PhotoRef is where it already is when the bucket holds
 	// photos (the service uploads it before the transaction, specs/084).
@@ -236,6 +239,9 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 		if err := checkPhotoCap(ctx, tx, accountID, &Consultation{Photo: in.Photo, PhotoRef: in.PhotoRef}); err != nil {
 			return err
 		}
+	}
+	if in.DoctorID, err = doctors.ValidOrNil(ctx, tx, in.DoctorID, accountID); err != nil {
+		return err
 	}
 	if err := saveConsultation(ctx, tx, id, in, offset, editor, oldObject); err != nil {
 		return err
@@ -451,14 +457,14 @@ func removeMedication(ctx context.Context, tx pgx.Tx, medID uuid.UUID) error {
 // was: the object it had goes to the queue of deletions in this same transaction (specs/084).
 func saveConsultation(ctx context.Context, tx pgx.Tx, id uuid.UUID, in UpdateConsultationInput, offset int, editor uuid.UUID, oldObject *string) error {
 	query := `UPDATE consultations SET doctor_name = $2, consult_date = $3, notes = $4, edited_at = clock_timestamp(),
-		edited_by_account_id = $5, utc_offset_minutes = coalesce(utc_offset_minutes, $6)`
-	args := []any{id, in.DoctorName, in.ConsultDate, in.Notes, editor, offset}
+		edited_by_account_id = $5, utc_offset_minutes = coalesce(utc_offset_minutes, $6), doctor_id = $7`
+	args := []any{id, in.DoctorName, in.ConsultDate, in.Notes, editor, offset, in.DoctorID}
 	if len(in.Photo) > 0 {
 		if ref := in.PhotoRef; ref != nil {
-			query += `, photo = ''::bytea, photo_object = $7, photo_size = $8, photo_type = $9`
+			query += `, photo = ''::bytea, photo_object = $8, photo_size = $9, photo_type = $10`
 			args = append(args, ref.Object, ref.Size, ref.Type)
 		} else {
-			query += `, photo = $7, photo_object = NULL, photo_size = NULL, photo_type = NULL`
+			query += `, photo = $8, photo_object = NULL, photo_size = NULL, photo_type = NULL`
 			args = append(args, in.Photo)
 		}
 		if oldObject != nil {

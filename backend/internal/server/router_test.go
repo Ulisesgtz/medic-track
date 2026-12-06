@@ -24,6 +24,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/appointment"
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw/authmwtest"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -69,6 +70,8 @@ type world struct {
 	routineDoseA uuid.UUID
 	// Specs/033, part 2: the next appointment of consultation A (inserted directly: A is on the free plan here).
 	appointmentA uuid.UUID
+	// Specs/099: a doctor of A's family directory.
+	doctorA uuid.UUID
 	// Specs/047: an active phone of child A (inserted directly) and the credential it sends as `Authorization: Device …`.
 	deviceCredential string
 	deviceLinkID     uuid.UUID
@@ -146,6 +149,9 @@ func newWorld(t *testing.T) *world {
 	require.NoError(t, pool.QueryRow(context.Background(), `
 		INSERT INTO supplement_doses (routine_id, scheduled_at) VALUES ($1, now() + interval '1 hour') RETURNING id`, w.routineA).Scan(&w.routineDoseA))
 
+	require.NoError(t, pool.QueryRow(context.Background(), `
+		INSERT INTO family_doctors (account_id, name, created_by_account_id) VALUES ($1, 'Dra. Prueba', $1) RETURNING id`, w.accountA).Scan(&w.doctorA))
+
 	credential, credentialHash, err := childdevice.NewToken()
 	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(context.Background(), `
@@ -175,6 +181,7 @@ func newWorld(t *testing.T) *world {
 		ChildDevice:  childdevice.NewHandler(childdevice.NewService(childdevice.NewRepository(pool)), responder),
 		Vaccination:  vaccination.NewHandler(vaccination.NewService(vaccination.NewRepository(pool)), responder),
 		Cabinet:      cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool)), responder),
+		Doctors:      doctors.NewHandler(doctors.NewService(doctors.NewRepository(pool)), responder),
 		Growth:       growth.NewHandler(growth.NewService(growth.NewRepository(pool)), responder),
 		IllnessLog:   illnesslog.NewHandler(illnesslog.NewService(illnesslog.NewRepository(pool)), responder),
 		ChildProfile: childprofile.NewHandler(childprofile.NewService(childprofile.NewRepository(pool)), responder),
@@ -272,6 +279,14 @@ func (w *world) routes() []struct {
 		{"edit cabinet item", http.MethodPut, "/accounts/" + w.accountA.String() + "/medicine-cabinet/" + uuid.NewString(), `{}`, http.StatusBadRequest},
 		{"remove cabinet item", http.MethodDelete, "/accounts/" + w.accountA.String() + "/medicine-cabinet/" + uuid.NewString(), "", http.StatusNotFound},
 		{"cabinet photo", http.MethodGet, "/accounts/" + w.accountA.String() + "/medicine-cabinet/" + uuid.NewString() + "/photo", "", http.StatusNotFound},
+		// Specs/099: the family's directory of doctors, by its owner account (and by the doctor). An empty form is a 400. Delete is last:
+		// it removes the doctor the routes before it read.
+		{"list doctors", http.MethodGet, "/accounts/" + w.accountA.String() + "/doctors", "", http.StatusOK},
+		{"add doctor", http.MethodPost, "/accounts/" + w.accountA.String() + "/doctors", `{}`, http.StatusBadRequest},
+		{"doctor names", http.MethodGet, "/accounts/" + w.accountA.String() + "/doctors/unlinked-names", "", http.StatusOK},
+		{"get doctor", http.MethodGet, "/doctors/" + w.doctorA.String(), "", http.StatusOK},
+		{"edit doctor", http.MethodPut, "/doctors/" + w.doctorA.String(), `{}`, http.StatusBadRequest},
+		{"delete doctor", http.MethodDelete, "/doctors/" + w.doctorA.String(), "", http.StatusNoContent},
 		{"accept disclaimer", http.MethodPost, "/accounts/" + w.accountA.String() + "/disclaimer-acceptance", `{}`, http.StatusBadRequest},
 		{"first use guide", http.MethodPut, "/accounts/" + w.accountA.String() + "/first-use-guide", `{}`, http.StatusBadRequest},
 		// Specs/074: hiding one's own children (a missing list is a 400 once past the guard).
@@ -471,8 +486,9 @@ func TestRouter_TheCatalogStaysPublic(t *testing.T) {
 var (
 	ownRoutes = map[string]bool{"get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own as-needed": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true,"reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
-	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true}
-	fullRoutes    = map[string]bool{"correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	// The family's directory of doctors (specs/099) is the adults' too.
+	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}
+	fullRoutes    = map[string]bool{"correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
 )
 
 func (w *world) setOwnerPlan(t *testing.T, plan string) {

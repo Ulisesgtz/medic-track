@@ -53,6 +53,8 @@ export const APP_ROUTES = [
   '/toma',
   '/botiquin',
   '/botiquin/*',
+  '/doctores',
+  '/doctores/*',
   '/cuenta',
   '/cuenta/*',
   '/planes/regreso',

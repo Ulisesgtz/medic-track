@@ -13,8 +13,8 @@ interface ConfirmDialogProps {
   /** The safe button's words (it keeps the first focus); «Cancelar» unless the confirmation itself says that word (specs/033: «Cancelar cita» → «Volver»). */
   cancelLabel?: string
   busyLabel: string
-  /** `danger` (red, «Quitar a Rosa») or `ink` (leaving: not an error, the system's last-resort button). */
-  tone: 'danger' | 'ink'
+  /** `danger` (red, «Quitar a Rosa»), `ink` (leaving: not an error, the system's last-resort button) or `confirmed` (the app's green solid button: the directory's «Quitar del directorio», as its mock). */
+  tone: 'danger' | 'ink' | 'confirmed'
   busy: boolean
   /** A sentence when the server refused or the network failed. */
   error: string | null
@@ -72,7 +72,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
     }
   }, [onCancel, opener])
 
-  const confirmClass = tone === 'danger' ? 'bg-red-700 hover:opacity-90' : 'bg-ink hover:opacity-90'
+  const confirmClass = { danger: 'bg-red-700', ink: 'bg-ink', confirmed: 'bg-confirmed' }[tone] + ' hover:opacity-90'
   useBodyScrollLock()
 
   return createPortal(
