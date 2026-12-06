@@ -14,6 +14,7 @@ Esperado:
 - `actualizar-version.spec.ts`: con una versión nueva simulada el SW nuevo queda en `waiting`, el controlador no cambia y los
   archivos del build siguen en el precache; «Actualizar» recarga una vez y el nuevo queda activo; con dos páginas, la vacía
   recarga sola y la del formulario conserva lo escrito y muestra el aviso; la primera visita no recarga sola.
+- Cómo se simula el despliegue (`actualizar-version.spec.ts`): Playwright no puede cambiar los bytes del `sw.js` en su revisión, así que la «versión nueva» es el mismo worker registrado con otra dirección (`/sw.js?v=…`) y `/version.json` se falsea desde la página. Por eso el caso no comprueba `waiting` vacío tras recargar (el `registerSW.js` del plugin vuelve a registrar `/sw.js` en cada carga y esa dirección, para el navegador, es otra); comprueba que el worker publicado quedó activo. Cerrar la app y abrirla (US3) sí se comprueba en Chromium y WebKit.
 - `sin-conexion.spec.ts` y `recordatorios.spec.ts` pasan sin cambios (la primera instalación sigue controlando la página).
 
 ## DEV, después del despliegue (dueño o sesión con navegador)

@@ -94,10 +94,10 @@ E2E con `scripts/e2e-local.sh` contra el build (nunca probadas por primera vez e
 ## Fase Final: Pulido y documentación
 
 - [ ] T021 [P] Cobertura: `cd frontend && npx vitest run --coverage` sobre todo el frontend ≥ 90 % y `activateUpdate.ts`, `controllerChange.ts`, `swRoutes.ts` y `useNewVersion.ts` al 100 % de líneas; ub-mode: `crapper` (CRAP < 10 por función), `dryer` y `mutator` sobre `src/shared/appVersion` y `src/shared/offline/swRoutes.ts` desde la raíz del repo (`C:\Users\spink\tools\ub\.venv\Scripts\`)
-- [ ] T022 [P] `frontend/CLAUDE.md`: en el mapa de `shared/appVersion` y del service worker, la espera, `activateUpdate`, `watchControllerChange`, `markNewVersionDetected`, el mensaje `SKIP_WAITING` y `public/assets/404.html`
-- [ ] T023 [P] `CLAUDE.md` (raíz): entrada de `specs/101-service-worker-espera/` en «Current features», con el resumen del plan y el límite del PDF
-- [ ] T024 [P] `BACKLOG.md`: quitar «Service worker sin `skipWaiting`» de «Operación y calidad» (hecho en la spec 101) y agregar «PDF tras un despliegue» (research R7: mostrar «Hay una versión nueva» en el panel de exportar en lugar de que la guardia recargue)
-- [ ] T025 [P] `DEPLOY.md`: tras desplegar el frontend, comprobar que `https://dev.pedi-track.com/assets/no-existe.js` responde 404 y `/familia` abre la app (quickstart, DEV pasos 1–2)
+- [X] T022 [P] `frontend/CLAUDE.md`: en el mapa de `shared/appVersion` y del service worker, la espera, `activateUpdate`, `watchControllerChange`, `markNewVersionDetected`, el mensaje `SKIP_WAITING` y `public/assets/404.html`
+- [X] T023 [P] `CLAUDE.md` (raíz): entrada de `specs/101-service-worker-espera/` en «Current features», con el resumen del plan y el límite del PDF
+- [X] T024 [P] `BACKLOG.md`: quitar «Service worker sin `skipWaiting`» de «Operación y calidad» (hecho en la spec 101) y agregar «PDF tras un despliegue» (research R7: mostrar «Hay una versión nueva» en el panel de exportar en lugar de que la guardia recargue)
+- [X] T025 [P] `DEPLOY.md`: tras desplegar el frontend, comprobar que `https://dev.pedi-track.com/assets/no-existe.js` responde 404 y `/familia` abre la app (quickstart, DEV pasos 1–2)
 - [ ] T026 Suite completa antes del push final: `cd frontend && npx vitest run --coverage` y `scripts/e2e-local.sh` (todas las E2E, Chromium) más `E2E_PROJECT=webkit scripts/e2e-local.sh e2e/actualizar-version.spec.ts e2e/sin-conexion.spec.ts`; marcar las tareas `[X]` en este archivo
 
 ---
