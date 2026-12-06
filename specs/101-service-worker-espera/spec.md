@@ -12,7 +12,7 @@
 
 - **Hoy**: cuando se publica una versión nueva, el teléfono la descarga y **la activa de inmediato**, aunque la app esté abierta
   con la versión anterior. Al activarse borra los archivos guardados de la versión anterior. Si la persona sigue en la página
-  vieja y abre algo que se carga a demanda (el PDF, una pantalla que aún no había abierto), ese archivo ya no está guardado,
+  vieja y abre algo que se carga a demanda (la lectura de la receta, el PDF), ese archivo ya no está guardado,
   el hospedaje ya no lo tiene y **responde la página principal en su lugar**: la pantalla queda en blanco (visto en la app
   instalada, bugfix/090).
 - **El parche actual** (bugfix/090): una guardia que corre antes de la app detecta el archivo que no cargó, borra lo guardado
@@ -26,7 +26,7 @@
 ### Historia de Usuario 1 - Seguir usando la versión abierta sin que se rompa (Prioridad: P1)
 
 Ana tiene la app abierta en su teléfono. Mientras la usa se publica una versión nueva. Ana sigue navegando, abre pantallas que
-no había abierto y genera un PDF: todo funciona con la versión que ya tenía, sin pantallas en blanco ni recargas. Abajo aparece
+no había abierto y usa la lectura de la receta: todo funciona con la versión que ya tenía, sin pantallas en blanco ni recargas. Abajo aparece
 «Hay una versión nueva · Actualizar».
 
 **Por qué esta prioridad**: es el problema que se quiere quitar de raíz: una pantalla en blanco en medio del uso.
@@ -145,6 +145,9 @@ bien) en vez de cargar una página que no sirve.
   muestra con su texto genérico (regla de bugfix/061), nunca se pierde.
 - **Los recordatorios ya activados** no se pierden ni se vuelven a pedir por el cambio de versión.
 - **La guardia de arranque** (bugfix/090) se queda tal cual.
+- **El PDF tras un despliegue**: la librería del PDF no se guarda en el teléfono (spec 050, ~1.2 MB). Desde una página abierta
+  antes de un despliegue, «Generar PDF» puede no encontrarla; la guardia de arranque recarga una vez con la versión nueva (como
+  hoy). Límite conocido, anotado en `BACKLOG.md`.
 
 ## Requisitos *(obligatorio)*
 
@@ -175,8 +178,8 @@ bien) en vez de cargar una página que no sirve.
 
 ### Resultados Medibles
 
-- **SC-001**: Con una página abierta en la versión anterior y una nueva publicada, el 100 % de las pantallas que se cargan a
-  demanda abren sin pantalla en blanco y sin que intervenga la guardia de arranque (prueba automática con dos versiones).
+- **SC-001**: Con una página abierta en la versión anterior y una nueva publicada, los archivos de la versión abierta siguen
+  disponibles y lo que se carga a demanda y está guardado (la lectura de la receta) abre sin pantalla en blanco y sin que intervenga la guardia de arranque (prueba automática con dos versiones).
 - **SC-002**: Tocar «Actualizar» lleva a la versión nueva con exactamente una recarga, en menos de 5 s con conexión normal.
 - **SC-003**: Ninguna página con un formulario con datos se recarga sola por un cambio de versión (prueba automática).
 - **SC-004**: Un archivo inexistente de la app responde «no encontrado» en DEV y todas las rutas de la app siguen abriendo
