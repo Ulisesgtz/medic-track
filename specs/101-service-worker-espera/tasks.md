@@ -85,9 +85,9 @@ E2E con `scripts/e2e-local.sh` contra el build (nunca probadas por primera vez e
 
 **Prueba independiente**: en DEV, `/assets/no-existe.js` → 404; `/familia` → la app.
 
-- [ ] T018 [P] [US5] Prueba primero en `frontend/src/shared/appVersion/notFoundPage.test.ts` (lee archivos con `node:fs`): `frontend/public/assets/404.html` existe, tiene `<meta name="robots" content="noindex">`, no contiene `<script` ni `http` (sin recursos externos), y `frontend/vite.config.ts` incluye `'assets/404.html'` en `globIgnores`
-- [ ] T019 [US5] Crear `frontend/public/assets/404.html` (HTML mínimo en español: título «No encontrado — PediTrack», un párrafo «Este archivo no existe.», estilos en línea mínimos o ninguno) y agregar `'assets/404.html'` a `injectManifest.globIgnores` en `frontend/vite.config.ts` con un comentario (spec 101: el 404 de Cloudflare Pages para `/assets/*`, research R5) (depende de T018)
-- [ ] T020 [US5] Comprobar el build: `cd frontend && npm run build` deja `dist/assets/404.html` y el `dist/sw.js` no lo lista en su manifiesto (`grep -c "assets/404.html" dist/sw.js` = 0); el caso del 404 en Cloudflare se comprueba en DEV (quickstart, paso 1–2) (depende de T019)
+- [X] T018 [P] [US5] Prueba primero en `frontend/src/shared/appVersion/notFoundPage.test.ts` (lee archivos con `node:fs`): `frontend/public/assets/404.html` existe, tiene `<meta name="robots" content="noindex">`, no contiene `<script` ni `http` (sin recursos externos), y `frontend/vite.config.ts` incluye `'assets/404.html'` en `globIgnores`
+- [X] T019 [US5] Crear `frontend/public/assets/404.html` (HTML mínimo en español: título «No encontrado — PediTrack», un párrafo «Este archivo no existe.», estilos en línea mínimos o ninguno) y agregar `'assets/404.html'` a `injectManifest.globIgnores` en `frontend/vite.config.ts` con un comentario (spec 101: el 404 de Cloudflare Pages para `/assets/*`, research R5) (depende de T018)
+- [X] T020 [US5] Comprobar el build: `cd frontend && npm run build` deja `dist/assets/404.html` y el `dist/sw.js` no lo lista en su manifiesto (`grep -c "assets/404.html" dist/sw.js` = 0); el caso del 404 en Cloudflare se comprueba en DEV (quickstart, paso 1–2) (depende de T019)
 
 ---
 

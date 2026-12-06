@@ -70,8 +70,9 @@ export default defineConfig({
       injectManifest: {
         injectionPoint: 'self.__WB_MANIFEST',
         globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,woff2}'],
-        // The PDF's library (~1.2 MB, spec 050) is left out: exporting needs a connection anyway.
-        globIgnores: ['version.json', 'sw.js', 'workbox-*.js', 'assets/render-*.js', 'assets/react-pdf*.js'],
+        // The PDF's library (~1.2 MB, spec 050) is left out: exporting needs a connection anyway. `assets/404.html` is the hosting's
+        // answer (a real 404) for an /assets/ file that does not exist (spec 101, R5): not part of the app, never precached.
+        globIgnores: ['version.json', 'sw.js', 'workbox-*.js', 'assets/render-*.js', 'assets/react-pdf*.js', 'assets/404.html'],
       },
       devOptions: { enabled: true, type: 'module' },
     }),
