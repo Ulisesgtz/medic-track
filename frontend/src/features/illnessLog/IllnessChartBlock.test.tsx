@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -35,7 +35,16 @@ const asked = (mock: ReturnType<typeof vi.fn>) => mock.mock.calls.map((c) => new
 const spanDays = (u: URL) => (new Date(u.searchParams.get('to')!).getTime() - new Date(u.searchParams.get('from')!).getTime()) / 86_400_000
 
 describe('IllnessChartBlock', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  // The temperatures below are fixed dates and the period is counted from «now»: freeze «now» on the day of the newest one,
+  // or the test changes its answer as the calendar moves (it failed on 2026-12-06, three days after them).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-03T18:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   for (const desktop of [false, true]) {
     it(`draws the temperatures written and reads the newest one (${desktop ? 'web' : 'phone'})`, async () => {
