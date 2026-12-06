@@ -1,6 +1,6 @@
 import { useIsDesktop } from '../ui/useIsDesktop'
 import { useConfirmGuard } from '../ui/useDiscardGuard'
-import { reloadApp } from './reload'
+import { activateUpdate } from './activateUpdate'
 import { hasUnsavedWork } from './unsavedWork'
 import { useNewVersion } from './useNewVersion'
 import { useConnectivity } from '../offline/connectivity'
@@ -22,7 +22,7 @@ export function UpdateNotice() {
   const guard = useConfirmGuard({ isDirty: hasUnsavedWork, title: UPDATE_CONFIRM_TITLE, body: UPDATE_CONFIRM_BODY, confirmLabel: 'Actualizar' })
   if (!hasNew || !online) return null
 
-  const update = (event: { preventDefault: () => void; currentTarget: EventTarget | null }) => guard.guardAction(reloadApp, event)
+  const update = (event: { preventDefault: () => void; currentTarget: EventTarget | null }) => guard.guardAction(() => void activateUpdate(), event)
 
   const button = (
     <button

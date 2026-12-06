@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { UpdateNotice, UPDATE_CONFIRM_BODY, UPDATE_CONFIRM_TITLE } from './UpdateNotice'
-import { reloadApp } from './reload'
+import { activateUpdate } from './activateUpdate'
 import { markUnsaved } from './unsavedWork'
 import { resetNewVersion } from './useNewVersion'
 import { act } from '@testing-library/react'
 import { reportNetworkFailure, reportReachable, resetConnectivity } from '../offline/connectivity'
 
-vi.mock('./reload', () => ({ reloadApp: vi.fn() }))
+vi.mock('./activateUpdate', () => ({ activateUpdate: vi.fn() }))
 
 function publish(version: string) {
   vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ version }) } as Response)
@@ -23,7 +23,7 @@ function stubDesktop(matches: boolean) {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn())
-  vi.mocked(reloadApp).mockClear()
+  vi.mocked(activateUpdate).mockClear()
 })
 afterEach(() => {
   resetConnectivity()
@@ -50,15 +50,15 @@ describe('UpdateNotice (specs/017)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Hay una versión nueva')
   })
 
-  it('offers the update on the phone and reloads only when the button is tapped', async () => {
+  it('offers the update on the phone and activates the new version only when the button is tapped', async () => {
     publish('otra')
     render(<UpdateNotice />)
 
     expect(await screen.findByRole('status')).toHaveTextContent('Hay una versión nueva')
-    expect(reloadApp).not.toHaveBeenCalled()
+    expect(activateUpdate).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
-    expect(reloadApp).toHaveBeenCalledTimes(1)
+    expect(activateUpdate).toHaveBeenCalledTimes(1)
   })
 
   it('has its own design on the web', async () => {
@@ -69,7 +69,7 @@ describe('UpdateNotice (specs/017)', () => {
     const bar = await screen.findByRole('status')
     expect(bar).toHaveClass('right-6')
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
-    expect(reloadApp).toHaveBeenCalledTimes(1)
+    expect(activateUpdate).toHaveBeenCalledTimes(1)
   })
 
   it('asks before reloading when a form holds work, and keeps everything if the tutor says no', async () => {
@@ -83,12 +83,12 @@ describe('UpdateNotice (specs/017)', () => {
     let dialog = await screen.findByRole('dialog', { name: UPDATE_CONFIRM_TITLE })
     expect(within(dialog).getByText(UPDATE_CONFIRM_BODY)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Seguir editando' }))
-    expect(reloadApp).not.toHaveBeenCalled()
+    expect(activateUpdate).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
     dialog = await screen.findByRole('dialog', { name: UPDATE_CONFIRM_TITLE })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Actualizar' }))
-    expect(reloadApp).toHaveBeenCalledTimes(1)
+    expect(activateUpdate).toHaveBeenCalledTimes(1)
     release()
   })
 
@@ -100,6 +100,6 @@ describe('UpdateNotice (specs/017)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(reloadApp).toHaveBeenCalledTimes(1)
+    expect(activateUpdate).toHaveBeenCalledTimes(1)
   })
 })
