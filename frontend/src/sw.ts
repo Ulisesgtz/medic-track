@@ -11,6 +11,7 @@ import {
   FONTS_CACHE,
   FONTS_MAX_ENTRIES,
   isAppNavigation,
+  isSkipWaitingMessage,
   isFontRequest,
   fetchWithin,
   NAVIGATION_TIMEOUT_SECONDS,
@@ -56,8 +57,11 @@ registerRoute(
   new StaleWhileRevalidate({ cacheName: FONTS_CACHE, plugins: [new ExpirationPlugin({ maxEntries: FONTS_MAX_ENTRIES })] }),
 )
 
-self.addEventListener('install', () => {
-  void self.skipWaiting()
+// specs/101: a new version does NOT activate itself on install. It waits while a page runs the previous one — activating would let
+// Workbox delete that page's files (the old hashed chunks) and a later import() would fail. «Actualizar» asks for it; a first
+// install has nothing to wait for, so `activate` below still takes the page at once.
+self.addEventListener('message', (event) => {
+  if (isSkipWaitingMessage(event.data)) void self.skipWaiting()
 })
 
 self.addEventListener('activate', (event) => {
