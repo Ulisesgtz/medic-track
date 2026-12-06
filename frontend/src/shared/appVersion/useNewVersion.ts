@@ -18,6 +18,14 @@ export async function fetchPublishedVersion(): Promise<string | null> {
 // Remembered for the whole session: every screen mounts its own AppShell, and going from one to another must not make
 // the notice disappear and be asked for again.
 let detected = false
+// The hooks already mounted, so a new version found from outside (a service worker that took over, specs/101) reaches them.
+const listeners = new Set<() => void>()
+
+/** A new version is there without asking /version.json (specs/101): turns the notice on, also on screens already mounted. */
+export function markNewVersionDetected() {
+  detected = true
+  listeners.forEach((listener) => listener())
+}
 
 /** For tests: forget that a new version was seen. */
 export function resetNewVersion() {
@@ -30,6 +38,12 @@ export function resetNewVersion() {
  */
 export function useNewVersion(): boolean {
   const [hasNew, setHasNew] = useState(detected)
+
+  useEffect(() => {
+    const onDetected = () => setHasNew(true)
+    listeners.add(onDetected)
+    return () => void listeners.delete(onDetected)
+  }, [])
 
   useEffect(() => {
     if (hasNew) return

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { fetchPublishedVersion, resetNewVersion, useNewVersion, VERSION_CHECK_MS } from './useNewVersion'
+import { fetchPublishedVersion, markNewVersionDetected, resetNewVersion, useNewVersion, VERSION_CHECK_MS } from './useNewVersion'
 
 function Probe() {
   return <p>{useNewVersion() ? 'nueva' : 'igual'}</p>
@@ -123,5 +123,40 @@ describe('useNewVersion (specs/017)', () => {
     await act(async () => resolve({ ok: true, json: async () => ({ version: 'otra' }) } as Response))
 
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('markNewVersionDetected (specs/101)', () => {
+  it('turns on a hook already mounted, without asking /version.json again', async () => {
+    answer({ version: __APP_VERSION__ })
+    render(<Probe />)
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    expect(screen.getByText('igual')).toBeInTheDocument()
+
+    act(() => markNewVersionDetected())
+
+    expect(screen.getByText('nueva')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes a hook mounted later start on, and resetNewVersion turns it off', () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ version: __APP_VERSION__ }) } as Response)
+    markNewVersionDetected()
+    const first = render(<Probe />)
+    expect(first.getByText('nueva')).toBeInTheDocument()
+    first.unmount()
+
+    resetNewVersion()
+    render(<Probe />)
+    expect(screen.getByText('igual')).toBeInTheDocument()
+  })
+
+  it('stops notifying a hook that unmounted', async () => {
+    answer({ version: __APP_VERSION__ })
+    const { unmount } = render(<Probe />)
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    unmount()
+
+    expect(() => act(() => markNewVersionDetected())).not.toThrow()
   })
 })

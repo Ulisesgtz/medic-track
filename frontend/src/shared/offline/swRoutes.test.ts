@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fallbackDocument, fetchWithin, isAppNavigation, isFontRequest } from './swRoutes'
+import { fallbackDocument, fetchWithin, isAppNavigation, isFontRequest, isSkipWaitingMessage, SKIP_WAITING } from './swRoutes'
 
 const ORIGIN = 'https://dev.pedi-track.com'
 const nav = { mode: 'navigate' }
@@ -46,5 +46,18 @@ describe('swRoutes', () => {
     const ok = new Response('ok')
     const fetchFn = vi.fn(async () => ok)
     await expect(fetchWithin(`${ORIGIN}/home`, 3000, fetchFn as unknown as typeof fetch)).resolves.toBe(ok)
+  })
+})
+
+describe('isSkipWaitingMessage (specs/101)', () => {
+  it('is true only for an object whose type is SKIP_WAITING', () => {
+    expect(SKIP_WAITING).toBe('SKIP_WAITING')
+    expect(isSkipWaitingMessage({ type: 'SKIP_WAITING' })).toBe(true)
+  })
+
+  it('ignores anything else', () => {
+    for (const data of [null, undefined, 'SKIP_WAITING', 7, { type: 'OTHER' }, {}]) {
+      expect(isSkipWaitingMessage(data)).toBe(false)
+    }
   })
 })

@@ -16,7 +16,7 @@ E2E con `scripts/e2e-local.sh` contra el build (nunca probadas por primera vez e
 
 ## Fase 1: Configuración
 
-- [ ] T001 Confirmar la línea base: desde `frontend/`, `npx vitest run src/shared/appVersion src/shared/offline/swRoutes` y `scripts/e2e-local.sh e2e/sin-conexion.spec.ts` pasan en `feature/101-service-worker-espera` antes de tocar código (anotar el resultado en el registro de ub-mode)
+- [X] T001 Confirmar la línea base: desde `frontend/`, `npx vitest run src/shared/appVersion src/shared/offline/swRoutes` y `scripts/e2e-local.sh e2e/sin-conexion.spec.ts` pasan en `feature/101-service-worker-espera` antes de tocar código (anotar el resultado en el registro de ub-mode)
 
 ---
 
@@ -24,10 +24,10 @@ E2E con `scripts/e2e-local.sh` contra el build (nunca probadas por primera vez e
 
 **Objetivo**: el SW entiende `SKIP_WAITING` y la app puede marcar una versión nueva como detectada desde fuera del hook.
 
-- [ ] T002 [P] Prueba primero en `frontend/src/shared/offline/swRoutes.test.ts`: `isSkipWaitingMessage(data)` es `true` solo para un objeto con `type === 'SKIP_WAITING'`; `false` para `null`, `undefined`, una cadena `'SKIP_WAITING'`, `{ type: 'OTHER' }` y `{}`
-- [ ] T003 Implementar `export function isSkipWaitingMessage(data: unknown): boolean` y `export const SKIP_WAITING = 'SKIP_WAITING'` en `frontend/src/shared/offline/swRoutes.ts` (depende de T002)
-- [ ] T004 [P] Prueba primero en `frontend/src/shared/appVersion/useNewVersion.test.tsx`: tras `markNewVersionDetected()` un `useNewVersion()` **ya montado** pasa a `true` sin consultar `/version.json`, y uno que se monta después empieza en `true`; `resetNewVersion()` lo vuelve a `false`
-- [ ] T005 Implementar `markNewVersionDetected()` en `frontend/src/shared/appVersion/useNewVersion.ts`: pone `detected = true` y avisa a los hooks montados (un conjunto de suscriptores en el módulo que cada `useNewVersion` agrega en su `useEffect` y quita al desmontar); sin cambiar `VERSION_CHECK_MS` ni la consulta a `/version.json` (depende de T004)
+- [X] T002 [P] Prueba primero en `frontend/src/shared/offline/swRoutes.test.ts`: `isSkipWaitingMessage(data)` es `true` solo para un objeto con `type === 'SKIP_WAITING'`; `false` para `null`, `undefined`, una cadena `'SKIP_WAITING'`, `{ type: 'OTHER' }` y `{}`
+- [X] T003 Implementar `export function isSkipWaitingMessage(data: unknown): boolean` y `export const SKIP_WAITING = 'SKIP_WAITING'` en `frontend/src/shared/offline/swRoutes.ts` (depende de T002)
+- [X] T004 [P] Prueba primero en `frontend/src/shared/appVersion/useNewVersion.test.tsx`: tras `markNewVersionDetected()` un `useNewVersion()` **ya montado** pasa a `true` sin consultar `/version.json`, y uno que se monta después empieza en `true`; `resetNewVersion()` lo vuelve a `false`
+- [X] T005 Implementar `markNewVersionDetected()` en `frontend/src/shared/appVersion/useNewVersion.ts`: pone `detected = true` y avisa a los hooks montados (un conjunto de suscriptores en el módulo que cada `useNewVersion` agrega en su `useEffect` y quita al desmontar); sin cambiar `VERSION_CHECK_MS` ni la consulta a `/version.json` (depende de T004)
 
 **Punto de control**: `npx vitest run src/shared/offline/swRoutes src/shared/appVersion/useNewVersion` en verde.
 
