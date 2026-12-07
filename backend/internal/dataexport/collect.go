@@ -25,6 +25,9 @@ type Scope struct {
 	// ChildrenOnly exports only the account's children (a Tutor downloading the children of an owner who asked to delete
 	// her account, FR-004): no own consultations, personal routines or medicine cabinet.
 	ChildrenOnly bool
+	// OpenText opens the text a document's link was sealed with (photos.Service.OpenText). Without it an export that has a
+	// link stops: the link is never left out nor written sealed.
+	OpenText func(sealed []byte) (string, error)
 }
 
 // Own is an account's own export.
@@ -40,7 +43,7 @@ type Table struct {
 	Rows    [][]*string
 }
 
-// Photo is one image to put in the ZIP: fotos/<Kind>/<ID>.<Ext>.
+// Photo is one file to put in the ZIP: fotos/<Kind>/<ID>.<Ext>, or documentos/<ID>.<Ext> for a document's file.
 type Photo struct {
 	Kind string // recetas, cartilla, botiquin
 	ID   uuid.UUID
@@ -48,7 +51,15 @@ type Photo struct {
 }
 
 // Path is the photo's place in the ZIP.
-func (p Photo) Path() string { return "fotos/" + p.Kind + "/" + p.ID.String() + "." + p.Ext }
+func (p Photo) Path() string {
+	if p.Kind == kindDocuments {
+		return "documentos/" + p.ID.String() + "." + p.Ext
+	}
+	return "fotos/" + p.Kind + "/" + p.ID.String() + "." + p.Ext
+}
+
+// kindDocuments is the Kind of a document's file (specs/103): it goes in documentos/, not in fotos/.
+const kindDocuments = "documentos"
 
 // Export is everything of a scope, without the photos' bytes (they are read one at a time while writing).
 type Export struct {
@@ -92,11 +103,13 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 	routinesOf := `r.account_id = $1`
 	appointmentsOf := `a.account_id = $1`
 	illnessOf := `e.account_id = $1`
+	documentsOf := `d.account_id = $1`
 	if scope.ChildrenOnly {
 		consultationsOf += ` AND c.child_id IS NOT NULL`
 		routinesOf += ` AND r.child_id IS NOT NULL`
 		appointmentsOf += ` AND a.child_id IS NOT NULL`
 		illnessOf += ` AND e.child_id IS NOT NULL`
+		documentsOf += ` AND d.child_id IS NOT NULL`
 	}
 
 	textTables := []struct {
@@ -159,6 +172,21 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 			FROM illness_log_symptoms l JOIN illness_log_entries e ON e.id = l.entry_id JOIN symptoms s ON s.code = l.symptom_code
 			WHERE ` + illnessOf + ` ORDER BY e.recorded_at, e.id, s.sort_order, s.code`,
 			[]string{"anotacion_id", "sintoma"}},
+		// Specs/103: documents and studies as the family wrote them; the files are under documentos/ and the links go apart.
+		{"documentos", `SELECT d.id::text, d.child_id::text, CASE WHEN d.child_id IS NULL THEN 'titular' ELSE 'hijo' END, d.title,
+				CASE d.doc_type WHEN 'lab_test' THEN 'Análisis de laboratorio' WHEN 'imaging' THEN 'Estudio de imagen' WHEN 'insurance' THEN 'Póliza o seguro'
+					WHEN 'certificate' THEN 'Certificado o constancia' WHEN 'medical_summary' THEN 'Indicaciones o resumen médico' ELSE 'Otro' END,
+				d.study_date::text, d.place, d.note, cb.first_name, d.created_at::text, kb.first_name, d.corrected_at::text
+			FROM documents d
+			LEFT JOIN accounts cb ON cb.id = d.created_by_account_id
+			LEFT JOIN accounts kb ON kb.id = d.corrected_by_account_id
+			WHERE ` + documentsOf + ` ORDER BY d.study_date, d.created_at, d.id`,
+			[]string{"id", "hijo_id", "de", "titulo", "tipo", "fecha", "lugar", "nota", "agregado_por", "agregado_el", "corregido_por", "corregido_el"}},
+		{"documentos_archivos", `SELECT f.id::text, f.document_id::text, f.original_name, CASE WHEN f.file_kind = 'pdf' THEN 'PDF' ELSE 'foto' END,
+				f.photo_size::text, 'documentos/' || f.id::text || '.' || CASE f.file_kind WHEN 'jpeg' THEN 'jpg' ELSE f.file_kind END
+			FROM document_files f JOIN documents d ON d.id = f.document_id
+			WHERE ` + documentsOf + ` ORDER BY d.study_date, d.created_at, d.id, f.sort_order`,
+			[]string{"id", "documento_id", "nombre", "tipo", "tamano_bytes", "archivo"}},
 		{"ficha", `SELECT r.child_id::text, CASE r.blood_type WHEN 'unknown' THEN 'No lo sé' ELSE r.blood_type END, r.general_note,
 				r.pediatrician_name, r.pediatrician_phone, r.pediatrician_office, r.updated_at::text, a.first_name
 			FROM child_records r LEFT JOIN accounts a ON a.id = r.updated_by_account_id
@@ -236,7 +264,13 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 	e.Tables = insertAfter(e.Tables, "medicamentos", doses)
 	e.Tables = insertAfter(e.Tables, "suplementos_y_actividades", routineDoses)
 
-	files, err := readPhotos(ctx, q, consultationsOf, scope)
+	links, err := readDocumentLinks(ctx, q, documentsOf, scope)
+	if err != nil {
+		return nil, err
+	}
+	e.Tables = insertAfter(e.Tables, "documentos_archivos", links)
+
+	files, err := readPhotos(ctx, q, consultationsOf, documentsOf, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -365,12 +399,14 @@ func readRoutineDoses(ctx context.Context, q Querier, routinesOf string, id uuid
 }
 
 // readPhotos lists the photos of the scope with the first bytes of each (to name its extension), never the whole image.
-func readPhotos(ctx context.Context, q Querier, consultationsOf string, scope Scope) ([]Photo, error) {
+func readPhotos(ctx context.Context, q Querier, consultationsOf, documentsOf string, scope Scope) ([]Photo, error) {
 	// The format of a photo that lives in the bucket is photo_type (no need to fetch it); of one still in the database, its head.
 	sql := `SELECT 'recetas', c.id, substring(c.photo FROM 1 FOR 16), c.photo_type FROM consultations c
 			WHERE ` + consultationsOf + ` AND ` + photos.HasPhotoSQL("c") + `
 		UNION ALL
-		SELECT 'cartilla', p.id, substring(p.photo FROM 1 FOR 16), p.photo_type FROM vaccine_card_photos p WHERE p.account_id = $1`
+		SELECT 'cartilla', p.id, substring(p.photo FROM 1 FOR 16), p.photo_type FROM vaccine_card_photos p WHERE p.account_id = $1
+		UNION ALL
+		SELECT 'documentos', f.id, NULL::bytea, f.file_kind FROM document_files f JOIN documents d ON d.id = f.document_id WHERE ` + documentsOf
 	if !scope.ChildrenOnly {
 		sql += `
 		UNION ALL
@@ -404,14 +440,14 @@ func extensionOfType(kind string) string {
 	switch kind {
 	case "jpeg":
 		return "jpg"
-	case "png", "gif", "webp", "heic":
+	case "png", "gif", "webp", "heic", "pdf":
 		return kind
 	default:
 		return "bin"
 	}
 }
 
-// Extension names an image by its first bytes (the formats internal/imagecheck accepts). Anything else is "bin".
+// Extension names a file by its first bytes (the image formats internal/imagecheck accepts, and a PDF). Anything else is "bin".
 func Extension(head []byte) string {
 	switch {
 	case len(head) >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF:
@@ -424,7 +460,42 @@ func Extension(head []byte) string {
 		return "webp"
 	case len(head) >= 12 && string(head[4:8]) == "ftyp":
 		return "heic"
+	case len(head) >= 5 && string(head[:5]) == "%PDF-":
+		return "pdf"
 	default:
 		return "bin"
 	}
+}
+
+// readDocumentLinks reads the links of the scope's documents and opens each one: the person's download carries them in the
+// clear (it is their portability), the database never does.
+func readDocumentLinks(ctx context.Context, q Querier, documentsOf string, scope Scope) (Table, error) {
+	t := Table{Name: "documentos_ligas", Columns: []string{"documento_id", "nombre", "liga", "orden"}}
+	rows, err := q.Query(ctx, `SELECT l.document_id::text, l.name, l.url_sealed, l.sort_order::text
+		FROM document_links l JOIN documents d ON d.id = l.document_id
+		WHERE `+documentsOf+` ORDER BY d.study_date, d.created_at, d.id, l.sort_order`, scope.AccountID)
+	if err != nil {
+		return Table{}, fmt.Errorf("reading the document links")
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var docID, order string
+		var name *string
+		var sealed []byte
+		if err := rows.Scan(&docID, &name, &sealed, &order); err != nil {
+			return Table{}, fmt.Errorf("reading the document links")
+		}
+		if scope.OpenText == nil {
+			return Table{}, fmt.Errorf("a document link cannot be opened")
+		}
+		url, err := scope.OpenText(sealed)
+		if err != nil {
+			return Table{}, fmt.Errorf("a document link cannot be opened")
+		}
+		t.Rows = append(t.Rows, []*string{str(docID), name, str(url), str(order)})
+	}
+	if err := rows.Err(); err != nil {
+		return Table{}, fmt.Errorf("reading the document links")
+	}
+	return t, nil
 }

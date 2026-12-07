@@ -134,6 +134,9 @@ func (h *Handler) ExportFamilyChildren(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) send(w http.ResponseWriter, r *http.Request, scope Scope, accountID uuid.UUID) {
 	ctx := r.Context()
 	now := h.now()
+	if h.photos != nil {
+		scope.OpenText = h.photos.OpenText
+	}
 	export, err := Collect(ctx, h.pool, scope, now)
 	if err != nil {
 		h.responder.WriteJSONError(ctx, w, http.StatusInternalServerError, "export_failed", "The data could not be read", &accountID)
@@ -148,6 +151,9 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request, scope Scope, acco
 // photo reads one photo of the scope's account (the account is part of the query: a photo of another account is never read).
 func (h *Handler) photo(accountID uuid.UUID) PhotoSource {
 	return func(ctx context.Context, p Photo) ([]byte, error) {
+		if p.Kind == kindDocuments {
+			return h.documentFile(ctx, accountID, p)
+		}
 		var table string
 		switch p.Kind {
 		case "recetas":
@@ -176,4 +182,19 @@ func (h *Handler) photo(accountID uuid.UUID) PhotoSource {
 		}
 		return b, nil
 	}
+}
+
+// documentFile reads one file of a document of the scope's account (always from the bucket: documents never lived in the database).
+func (h *Handler) documentFile(ctx context.Context, accountID uuid.UUID, p Photo) ([]byte, error) {
+	var object, kind string
+	var size int
+	err := h.pool.QueryRow(ctx, `SELECT f.photo_object, f.photo_size, f.file_kind FROM document_files f
+		WHERE f.id = $1 AND f.account_id = $2 AND f.document_id IS NOT NULL`, p.ID, accountID).Scan(&object, &size, &kind)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrPhotoGone
+	}
+	if err != nil {
+		return nil, err
+	}
+	return h.photos.Load(ctx, photos.Ref{Object: object, Size: size, Type: kind})
 }

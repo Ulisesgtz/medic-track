@@ -35,6 +35,8 @@ Qué hay aquí
 %s
 - fotos/: las fotos que guardaste (recetas, cartilla de vacunación y botiquín). La columna "foto" de cada .csv dice cuál
   le corresponde a cada registro.
+- documentos/: los archivos (fotos y PDF) de tus documentos y estudios; documentos_archivos.csv dice a cuál documento
+  pertenece cada uno y documentos_ligas.csv trae sus ligas.
 
 Cómo leerlo
 -----------
