@@ -16,7 +16,7 @@ describe('openDocumentFile', () => {
   })
 
   it('fetches with the session in a header, downloads a Blob of the closed type and revokes it after a minute', async () => {
-    const fetchMock = vi.fn(async () => new Response(new Blob(['x'], { type: 'text/html' }), { status: 200 }))
+    const fetchMock = vi.fn(async () => new Response(new TextEncoder().encode('x'), { status: 200, headers: { 'Content-Type': 'text/html' } }))
     vi.stubGlobal('fetch', fetchMock)
     const clicked: HTMLAnchorElement[] = []
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {

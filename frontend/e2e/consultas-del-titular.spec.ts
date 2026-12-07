@@ -48,7 +48,7 @@ for (const design of designs) {
       await expect(page).toHaveURL(/\/yo$/)
       const main = page.getByRole('main')
       await expect(main.getByRole('heading', { level: 1, name: 'Ana' })).toBeVisible()
-      await expect(main.getByRole('navigation', { name: 'Secciones' }).getByRole('link')).toHaveText(['Consultas', 'Suplementos', 'Actividades', 'Bitácora'])
+      await expect(main.getByRole('navigation', { name: 'Secciones' }).getByRole('link')).toHaveText(['Consultas', 'Suplementos', 'Actividades', 'Bitácora', 'Documentos'])
 
       const consultations = main.getByRole('region', { name: 'Consultas' })
       await expect(consultations.getByRole('link', { name: /Dr. Propio Paz/ })).toBeVisible()
