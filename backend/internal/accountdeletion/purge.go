@@ -51,6 +51,15 @@ var purgeSteps = []purgeStep{
 	{"growth_measurements", `UPDATE growth_measurements SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
 	{"illness_log_entries", `UPDATE illness_log_entries SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"illness_log_entries", `UPDATE illness_log_entries SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
+	// Specs/103: a file this account uploaded to somebody else's subject and never attached is deleted (its object is queued
+	// first); what it wrote or uploaded in somebody else's documents stays, without its name.
+	{"photo_object_deletions", `INSERT INTO photo_object_deletions (object_key)
+		SELECT photo_object FROM document_files WHERE uploaded_by_account_id = $1 AND document_id IS NULL AND account_id <> $1
+		ON CONFLICT DO NOTHING`},
+	{"document_files", `DELETE FROM document_files WHERE uploaded_by_account_id = $1 AND document_id IS NULL AND account_id <> $1`},
+	{"document_files", `UPDATE document_files SET uploaded_by_account_id = NULL WHERE uploaded_by_account_id = $1`},
+	{"documents", `UPDATE documents SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
+	{"documents", `UPDATE documents SET corrected_by_account_id = NULL WHERE corrected_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
 	{"medicine_cabinet_items", `UPDATE medicine_cabinet_items SET updated_by_account_id = NULL WHERE updated_by_account_id = $1`},
 	{"family_doctors", `UPDATE family_doctors SET created_by_account_id = NULL WHERE created_by_account_id = $1`},
@@ -89,9 +98,13 @@ var purgeSteps = []purgeStep{
 		SELECT photo_object FROM consultations WHERE account_id = $1 AND photo_object IS NOT NULL
 		UNION SELECT photo_object FROM vaccine_card_photos WHERE account_id = $1 AND photo_object IS NOT NULL
 		UNION SELECT photo_object FROM medicine_cabinet_items WHERE account_id = $1 AND photo_object IS NOT NULL
+		UNION SELECT photo_object FROM document_files WHERE account_id = $1
 		ON CONFLICT DO NOTHING`},
 	{"illness_log_symptoms", `DELETE FROM illness_log_symptoms WHERE entry_id IN (SELECT id FROM illness_log_entries WHERE account_id = $1)`},
 	{"illness_log_entries", `DELETE FROM illness_log_entries WHERE account_id = $1`},
+	{"document_links", `DELETE FROM document_links WHERE document_id IN (SELECT id FROM documents WHERE account_id = $1)`},
+	{"document_files", `DELETE FROM document_files WHERE account_id = $1`},
+	{"documents", `DELETE FROM documents WHERE account_id = $1`},
 	{"consultation_symptoms", `DELETE FROM consultation_symptoms WHERE account_id = $1`},
 	{"doses", `DELETE FROM doses WHERE id IN (` + ownDoses + `)`},
 	{"as_needed_doses", `DELETE FROM as_needed_doses WHERE medication_id IN (` + ownMedications + `)`},
