@@ -163,13 +163,13 @@ el archivo.
 **Prueba independiente**: crear el documento con dos archivos, verlo primero en la lista y descargar el PDF idéntico byte a
 byte (SC-002).
 
-- [ ] T015 [US1] Implementar la zona de espera en `backend/internal/documents/repository_uploads.go` (+ prueba contra Postgres)
+- [X] T015 [US1] Implementar la zona de espera en `backend/internal/documents/repository_uploads.go` (+ prueba contra Postgres)
   (research R3).
   - `AddUpload`: tope de 20 en espera por persona e inserta la fila sin documento.
   - `DeleteUpload`: solo quien lo subió y si sigue en espera. Encola el objeto con `photos.Enqueue` en la misma
     transacción.
   - `ExpirePending(ctx, now)`: borra las filas de más de 24 h y encola sus objetos.
-- [ ] T016 [US1] Implementar crear, listar, ver y leer un archivo en `backend/internal/documents/repository.go` y
+- [X] T016 [US1] Implementar crear, listar, ver y leer un archivo en `backend/internal/documents/repository.go` y
   `repository_write.go` (+ pruebas contra Postgres).
   - **`Create`**, en una transacción:
     1. Bloquea el hijo con `FOR UPDATE`.
@@ -180,12 +180,12 @@ byte (SC-002).
   - **`List`**: el orden de FR-001, con `fileCount` y `linkCount`, sin leer el bucket.
   - **`Get`**: el detalle con los archivos, los nombres de pila de quien lo agregó y quien lo corrigió, y la versión.
   - **`FileRef`**: la referencia de un archivo de ese documento y de ese sujeto.
-- [ ] T017 [US1] Implementar `backend/internal/documents/service.go` (+ prueba).
+- [X] T017 [US1] Implementar `backend/internal/documents/service.go` (+ prueba).
   - `Upload` decodifica el base64, aplica `DetectKind` y `SaveFile`, y si el repositorio falla llama a `Discard`.
   - Pone `canWrite` y `planAllowsAdd`.
   - Abre un archivo con `photos.Load`.
   - Sin `photos.Service`, crear y subir responden `ErrStorageUnavailable` (research R2).
-- [ ] T018 [US1] Implementar `backend/internal/documents/handler.go` (+ `handler_test.go`) sobre `*httpx.Responder`.
+- [X] T018 [US1] Implementar `backend/internal/documents/handler.go` (+ `handler_test.go`) sobre `*httpx.Responder`.
   - Las rutas: `GET`/`POST {subject}/documents`, `GET {subject}/documents/{id}`, `POST {subject}/document-uploads` (con
     `MaxBytesReader` de 14 MiB solo ahí), `DELETE {subject}/document-uploads/{id}` y `GET …/files/{fileId}`.
   - La descarga es binaria con `Responder.Stream` y las cabeceras de D8: tipo de lista cerrada, `attachment;
@@ -193,46 +193,46 @@ byte (SC-002).
   - Los errores, códigos y mensajes fijos son los de `contracts/api.md`.
   - Pruebas: las cabeceras, un `.pdf` con HTML → 400 `file` `not_allowed`, un PDF de 10.5 MiB → `too_large`, y 503 con el
     bucket caído sin filas.
-- [ ] T019 [US1] Cablear las rutas y el proceso.
+- [X] T019 [US1] Cablear las rutas y el proceso.
   - En `backend/internal/server/router.go`, registrar las rutas del hijo: lectura con `seesChild` y escritura con `fullChild`.
   - En `backend/cmd/api/main.go`, cablear el paquete y el proceso `ExpirePending` cada 10 min, que reporta como
     `job:documents` (spec 018) con mensajes fijos.
   - Prueba del router: ninguna ruta de documentos bajo `/child-device` y ninguna de escritura en `AllowedWhilePending`.
-- [ ] T020 [P] [US1] Crear las piezas de iconos y archivos.
+- [X] T020 [P] [US1] Crear las piezas de iconos y archivos.
   - `frontend/src/features/documents/DocTypeIcon.tsx` y `DocTypeChips.tsx` (+ pruebas): seis chips de 44 px con icono.
     Usan `role="radio"` con foco y flechas (desviación 4) y la selección en azul con `shared/ui/selection.ts`.
   - `FileTile.tsx`: recuadro de 52×52 con el degradado `doc-tile-*` y el icono de foto o «PDF» de 12 px como mínimo
     (desviación 7).
-- [ ] T021 [P] [US1] Crear `frontend/src/features/documents/FileAttachments.tsx` (+ prueba).
+- [X] T021 [P] [US1] Crear `frontend/src/features/documents/FileAttachments.tsx` (+ prueba).
   - «Archivos N de 10».
   - «Agregar foto»: `accept="image/*"` **sin** `capture`, reducida con `shrinkPhoto` de `consultations/shrinkPhoto.ts`.
   - «Agregar PDF»: `accept="application/pdf"`, revisa 10 MiB antes de subir.
   - Fila «Subiendo · 64 %» con `upload.ts`, y «Quitar», que llama a `DELETE …/document-uploads/{id}`.
   - Los errores D3 y D4, y «No se pudo guardar. Intenta de nuevo.» con el 503.
-- [ ] T022 [P] [US1] Crear `frontend/src/features/documents/openDocumentFile.ts` (+ prueba) (D8).
+- [X] T022 [P] [US1] Crear `frontend/src/features/documents/openDocumentFile.ts` (+ prueba) (D8).
   - Pide el archivo con el token y crea un `Blob` con un tipo de la lista cerrada (si no, `application/octet-stream`).
   - Lo abre con `<a href=blob: download="<nombre>">` y revoca el `blob:` a los 60 s.
   - Si falla, «No se pudo cargar el archivo.».
   - Sin conexión no lo pide.
-- [ ] T023 [US1] Crear `frontend/src/features/documents/DocumentEditorPage.tsx` en modo agregar (+ prueba en los dos diseños)
+- [X] T023 [US1] Crear `frontend/src/features/documents/DocumentEditorPage.tsx` en modo agregar (+ prueba en los dos diseños)
   (estados D, D3, D4 y D5).
   - Los campos y textos del mock.
   - Fecha con su selector nativo y límite de hoy.
   - `StickyActionBar` en el teléfono («Cancelar» y «Guardar» de 52 px).
   - `useDiscardGuard` y `useUnsavedWork`.
   - Al guardar, va al detalle con `replace`.
-- [ ] T024 [US1] Crear `frontend/src/features/documents/DocumentDetailPage.tsx` (+ prueba) (estado C, primero sin ligas).
+- [X] T024 [US1] Crear `frontend/src/features/documents/DocumentDetailPage.tsx` (+ prueba) (estado C, primero sin ligas).
   - Los campos, «Agregado el … por …» y «Archivos» con su texto.
   - Cada fila con `FileTile`, nombre, «Foto · 1.4 MB» y «Abrir».
   - «Editar» y «Eliminar documento».
-- [ ] T025 [US1] Crear `frontend/src/features/documents/DocumentsPage.tsx` (+ prueba) (estados B y B2).
+- [X] T025 [US1] Crear `frontend/src/features/documents/DocumentsPage.tsx` (+ prueba) (estados B y B2).
   - «Documentos de Mateo» y «Del más reciente al más antiguo».
   - `DocTypeFilter`: botones con `aria-pressed` y conteo («Todos 12», solo los tipos con documentos). Es local y nunca va
     en la dirección.
   - «N documentos» o «4 documentos · Análisis de laboratorio».
   - Grupos por año en las filas del teléfono y la tabla «Documento / Tipo / Fecha / Adjuntos» en la web.
   - Filtro sin resultados con su línea.
-- [ ] T026 [US1] Crear `frontend/src/features/documents/DocumentsSection.tsx` (+ prueba) (estados A y A2).
+- [X] T026 [US1] Crear `frontend/src/features/documents/DocumentsSection.tsx` (+ prueba) (estados A y A2).
   - «12 en total», tres filas, «Ver todos (N)» y «Agregar documento» punteado.
   - Agregarla al detalle del hijo y la pastilla «Documentos» a `SectionIndex` después de «Bitácora» (desviación 8).
   - Agregar las rutas `/children/:childId/documentos`, `/nuevo` y `/:documentId` en `frontend/src/App.tsx`.
@@ -248,25 +248,25 @@ byte (SC-002).
 **Prueba independiente**: agregar «Visor del hospital», ver «Se abre en: imagenes.hospital.example», comprobar que la base no
 tiene el texto y que nadie visitó la liga.
 
-- [ ] T027 [US2] Guardar y leer las ligas cifradas en `backend/internal/documents/repository_write.go` y `repository.go` (+
+- [X] T027 [US2] Guardar y leer las ligas cifradas en `backend/internal/documents/repository_write.go` y `repository.go` (+
   pruebas contra Postgres) (D4, D2).
   - Crear guarda cada liga con `SealText` en `url_sealed`, con su `sort_order`, y aplica el tope de 5.
   - `Get` descifra con `OpenText` y calcula `host` con `CheckLink`.
   - Si no se puede descifrar, 503.
   - Prueba: el `SELECT url_sealed` crudo no contiene la dirección.
-- [ ] T028 [US2] Probar que nadie visita una liga (D5, SC-003), en `backend/internal/documents/nofetch_test.go`.
+- [X] T028 [US2] Probar que nadie visita una liga (D5, SC-003), en `backend/internal/documents/nofetch_test.go`.
   - Un `httptest.Server` hace de host de la liga.
   - Crear el documento y leer el detalle, la lista y la descarga de datos.
   - El contador de peticiones a ese servidor queda en **0**.
-- [ ] T029 [P] [US2] Crear `frontend/src/features/documents/LinkFields.tsx` (+ prueba) (estado D2).
+- [X] T029 [P] [US2] Crear `frontend/src/features/documents/LinkFields.tsx` (+ prueba) (estado D2).
   - «Ligas N de 5» y «Agregar liga», que abre «Dirección de la liga» (placeholder `https://`) y «Nombre (opcional)».
   - «Se abre en: {host}» en cuanto `parseLink` la acepta, y el error «Solo se aceptan ligas seguras…».
   - Los botones «Agregar liga» y «Cancelar», y el texto fijo de las ligas.
-- [ ] T030 [P] [US2] Crear `frontend/src/features/documents/LinkRow.tsx` (+ prueba).
+- [X] T030 [P] [US2] Crear `frontend/src/features/documents/LinkRow.tsx` (+ prueba).
   - El nombre, «Se abre en: {host}» y «Abrir liga ↗» con `ExternalLink` (desviación 3).
   - La prueba revisa `rel="noopener noreferrer"`, `referrerPolicy` y `target`, y que una dirección que no pasa `parseLink` se
     muestra como texto.
-- [ ] T031 [US2] Integrar las ligas en las pantallas: `LinkFields` en `DocumentEditorPage` y `LinkRow` con el aviso fijo en
+- [X] T031 [US2] Integrar las ligas en las pantallas: `LinkFields` en `DocumentEditorPage` y `LinkRow` con el aviso fijo en
   `DocumentDetailPage` (+ pruebas).
 
 ---
