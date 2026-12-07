@@ -449,3 +449,86 @@ func indexOf(names []string, name string) int {
 	}
 	return -1
 }
+
+func TestNeutralizeCell(t *testing.T) {
+	for in, want := range map[string]string{
+		"=HYPERLINK(\"https://x\")": "'=HYPERLINK(\"https://x\")",
+		"+1+1":                      "'+1+1",
+		"-2":                        "'-2",
+		"@SUM(A1)":                  "'@SUM(A1)",
+		"\t=1":                      "'\t=1",
+		"\r=1":                      "'\r=1",
+		"Mateo":                     "Mateo",
+		"a=b":                       "a=b",
+		"":                          "",
+		"2026-10-01":                "2026-10-01",
+	} {
+		require.Equal(t, want, neutralizeCell(in), in)
+	}
+}
+
+func TestWriteCSV_NeutralizesEveryCellButJSONKeepsTheText(t *testing.T) {
+	formula := "=HYPERLINK(\"https://x\")"
+	s := formula
+	tb := Table{Name: "t", Columns: []string{"a", "b"}, Rows: [][]*string{{&s, nil}}}
+	var buf bytes.Buffer
+	require.NoError(t, writeCSV(&buf, tb))
+	records, err := csv.NewReader(bytes.NewReader(buf.Bytes()[len(utf8BOM):])).ReadAll()
+	require.NoError(t, err)
+	require.Equal(t, "'"+formula, records[1][0])
+	require.Equal(t, "", records[1][1], "an empty cell stays empty")
+	require.Equal(t, "a", records[0][0], "the header is ours and untouched")
+
+	var js bytes.Buffer
+	require.NoError(t, writeJSON(&js, &Export{GeneratedAt: exportNow, Tables: []Table{tb}}))
+	var data map[string]any
+	require.NoError(t, json.Unmarshal(js.Bytes(), &data))
+	require.Equal(t, formula, data["t"].([]any)[0].(map[string]any)["a"])
+}
+
+// SC-007: a formula written in a text field of any table never starts a cell of any CSV of the download.
+func TestWrite_NoCSVCellStartsWithAFormulaCharacter(t *testing.T) {
+	pool := testPool(t)
+	f := seedFamily(t, pool)
+	ctx := context.Background()
+	formula := `=HYPERLINK("https://x")`
+	for _, q := range []string{
+		`UPDATE children SET first_name = $1 WHERE id = $2`,
+		`UPDATE consultations SET doctor_name = $1 WHERE account_id = $2`,
+		`UPDATE illness_log_entries SET note = $1 WHERE account_id = $2`,
+		`UPDATE medicine_cabinet_items SET name = $1 WHERE account_id = $2`,
+		`UPDATE family_doctors SET name = $1 WHERE account_id = $2`,
+		`UPDATE child_records SET general_note = $1 WHERE account_id = $2`,
+	} {
+		arg := any(f.Owner)
+		if strings.Contains(q, "children SET") {
+			arg = f.Child
+		}
+		_, err := pool.Exec(ctx, q, formula, arg)
+		require.NoError(t, err, q)
+	}
+	e, err := Collect(ctx, pool, Own(f.Owner), exportNow)
+	require.NoError(t, err)
+	var buf bytes.Buffer
+	require.NoError(t, Write(ctx, &buf, e, NewHandler(nil, pool, nil).photo(f.Owner)))
+	files := unzip(t, buf.Bytes())
+
+	seen := 0
+	for name, b := range files {
+		if !strings.HasSuffix(name, ".csv") {
+			continue
+		}
+		records, err := csv.NewReader(bytes.NewReader(b[len(utf8BOM):])).ReadAll()
+		require.NoError(t, err, name)
+		for _, row := range records[1:] {
+			for _, cell := range row {
+				require.False(t, strings.ContainsAny(cell[:min(1, len(cell))], "=+-@\t\r"), "%s: %q", name, cell)
+				if strings.Contains(cell, "HYPERLINK") {
+					seen++
+				}
+			}
+		}
+	}
+	require.GreaterOrEqual(t, seen, 6, "the formula reached a CSV of every seeded table")
+	require.Contains(t, string(files["datos.json"]), `=HYPERLINK(\"https://x\")`, "the JSON keeps the text as written")
+}

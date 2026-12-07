@@ -156,6 +156,15 @@ func writeJSON(w io.Writer, e *Export) error {
 // utf8BOM is the byte-order mark of UTF-8.
 var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
+// neutralizeCell stops a spreadsheet from running a cell as a formula (CSV injection): a cell that starts with = + - @ tab or
+// CR gets a ' in front. Only the CSVs use it; the JSON keeps the text as written.
+func neutralizeCell(s string) string {
+	if s != "" && strings.ContainsRune("=+-@	", rune(s[0])) {
+		return "'" + s
+	}
+	return s
+}
+
 // writeCSV writes a table in UTF-8 with a byte-order mark, which is what makes Excel show accents and emojis right.
 func writeCSV(w io.Writer, t Table) error {
 	if _, err := w.Write(utf8BOM); err != nil {
@@ -170,7 +179,7 @@ func writeCSV(w io.Writer, t Table) error {
 		for i, v := range row {
 			record[i] = ""
 			if v != nil {
-				record[i] = *v
+				record[i] = neutralizeCell(*v)
 			}
 		}
 		if err := cw.Write(record); err != nil {
