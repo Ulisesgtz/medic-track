@@ -10,6 +10,7 @@ import { selectedCard, selectedDot, selectedDotRing } from '../../shared/ui/sele
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const ROLES: InviteRole[] = ['tutor', 'caregiver']
+const DEFAULT_ROLE: InviteRole = 'tutor'
 
 interface InviteFormProps {
   /** Sends the invitation; rejects with a `FamilyApiError`. */
@@ -53,13 +54,13 @@ const cardOf = (variant: 'phone' | 'desktop') =>
 export function InviteForm({ onInvite, pending, full, names, plural, max, variant }: InviteFormProps) {
   const card = cardOf(variant)
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<InviteRole>('tutor')
+  const [role, setRole] = useState<InviteRole>(DEFAULT_ROLE)
   const [touched, setTouched] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const trimmed = email.trim()
-  // A typed e-mail is work a reload would lose (the update asks first).
-  useUnsavedWork(trimmed !== '')
+  // A typed e-mail or a role moved off its default is work a reload would lose (the update asks first).
+  useUnsavedWork(trimmed !== '' || role !== DEFAULT_ROLE)
   const emailError = !touched
     ? undefined
     : trimmed === ''
@@ -76,6 +77,7 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
     try {
       await onInvite(trimmed, role)
       setEmail('')
+      setRole(DEFAULT_ROLE)
       setTouched(false)
     } catch (e) {
       setError(messageOf(e))

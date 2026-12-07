@@ -34,4 +34,28 @@ describe('InviteForm unsaved work (specs/101)', () => {
     expect(await screen.findByLabelText('Correo')).toHaveValue('')
     expect(hasUnsavedWork()).toBe(false)
   })
+
+  it('a role changed from its default counts as work even with no e-mail, and goes back when chosen again', async () => {
+    const user = userEvent.setup()
+    render(<InviteForm {...props} />)
+
+    await user.click(screen.getByRole('radio', { name: /Cuidador/ }))
+    expect(hasUnsavedWork()).toBe(true)
+
+    await user.click(screen.getByRole('radio', { name: /Tutor/ }))
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('after a successful invitation the role goes back to its default and the form is clean', async () => {
+    const user = userEvent.setup()
+    render(<InviteForm {...props} />)
+
+    await user.click(screen.getByRole('radio', { name: /Cuidador/ }))
+    await user.type(screen.getByLabelText('Correo'), 'ana@correo.mx')
+    await user.click(screen.getByRole('button', { name: 'Crear liga' }))
+
+    expect(await screen.findByLabelText('Correo')).toHaveValue('')
+    expect(screen.getByRole('radio', { name: /Tutor/ })).toBeChecked()
+    expect(hasUnsavedWork()).toBe(false)
+  })
 })
