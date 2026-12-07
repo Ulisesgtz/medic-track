@@ -340,6 +340,12 @@ El plan completo (MX$499 al año) se contrata desde `/planes`: el padre paga **e
 4. Probar con un iPhone real: abrir la liga desde Mensajes o WhatsApp, instalar la PWA, marcar una toma y activar los avisos. En Safari **sin** instalar la app el almacenamiento se limpia a los 7 días sin uso y el niño necesitaría otra liga. Para revisar que la app del niño abrirá en `/hijo`: `curl -s https://dev.pedi-track.com/hijo | grep manifest` debe nombrar `/manifest-hijo.webmanifest`. Un ícono agregado antes del arreglo del 2026-10-27 (bugfix 052) se queda abriendo `/home`: hay que borrarlo y volver a agregarlo desde la liga.
 5. Pendiente legal del dueño: el aviso de privacidad debe mencionar este acceso (sin datos personales del menor, quitable en cualquier momento).
 
+## La versión nueva de la app espera (spec 101)
+
+Después de desplegar el frontend (Cloudflare Pages), comprobar dos cosas: `https://dev.pedi-track.com/assets/no-existe.js` responde **404** (antes: la página de la app con 200) y `https://dev.pedi-track.com/familia` y `/hijo/hoy` abren la app. Los pasos con el teléfono están en `specs/101-service-worker-espera/quickstart.md`.
+
+**Solo en el primer despliegue de la spec 101:** las páginas que ya están abiertas corren la versión anterior, donde «Actualizar» es una recarga simple, así que el service worker nuevo se queda esperando hasta que la app se cierre por completo (todas las pestañas, o la app instalada). Pasa una sola vez; cerrar la app y volver a abrirla lo completa.
+
 ## Respaldos de la base (spec 069)
 
 El código está listo, pero **todavía no corre en ningún ambiente**: falta que el dueño haga sus pasos (Cloudflare R2 pide

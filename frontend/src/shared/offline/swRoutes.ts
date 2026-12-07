@@ -39,3 +39,11 @@ export async function fetchWithin(url: string, ms: number, fetchFn: typeof fetch
     clearTimeout(timer)
   }
 }
+
+/** The message «Actualizar» sends to the waiting service worker (specs/101). */
+export const SKIP_WAITING = 'SKIP_WAITING'
+
+/** True when a message to the service worker asks the waiting version to take over. */
+export function isSkipWaitingMessage(data: unknown): boolean {
+  return typeof data === 'object' && data !== null && (data as { type?: unknown }).type === SKIP_WAITING
+}

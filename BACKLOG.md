@@ -564,11 +564,11 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
 
 ### Operación y calidad
 
-- **Service worker sin `skipWaiting`** (anotado 2026-12-01, bugfix/090) — hoy el service worker nuevo toma el control en cuanto
-  llega y borra del precache los archivos del build anterior mientras una página vieja puede estar cargando (causa de la
-  app instalada en blanco). La guardia `frontend/public/boot-guard.js` lo recupera, pero quitarlo de raíz pide que el nuevo
-  espere y que «Actualizar» (spec 017) le mande `SKIP_WAITING`. Considerar también que Cloudflare Pages responda 404 (no el
-  `index.html`) a un `/assets/*` que no existe.
+- **PDF tras un despliegue** (anotado 2026-12-06, spec 101, `research.md` R7) — la biblioteca del PDF (spec 050, `render-*.js`,
+  `react-pdf*.js`) no está en el precache a propósito (~1.2 MB). Desde una página abierta antes de un despliegue, «Generar PDF»
+  puede pedir un archivo que ya no existe: ahora responde un 404 limpio, el `import()` falla y la guardia de arranque
+  (bugfix/090) recarga la app una vez. Idea: que el panel de exportar muestre «Hay una versión nueva» en lugar de que la
+  guardia recargue.
 
 - **Métricas de producto propias** — conteos agregados (cuentas que crean una consulta, activan recordatorios, marcan
   tomas, pasan a pago) en un `/ops/metrics` con la clave de operación; sin SDK de analítica ni datos por cuenta.
