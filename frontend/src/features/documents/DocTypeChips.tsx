@@ -13,7 +13,7 @@ interface DocTypeChipsProps {
 }
 
 const chip =
-  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] py-0 pr-3.5 pl-2.5 text-[15px] leading-[normal] font-extrabold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 
 /**
  * The six types as a radio group (specs/103, contracts/ui.md): only the chosen one (or the first, with none) is in the tab order and
@@ -21,15 +21,28 @@ const chip =
  */
 export function DocTypeChips({ value, onChange, describedBy, invalid }: DocTypeChipsProps) {
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    const step =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? -1
+          : 0
     if (step === 0) return
     e.preventDefault()
     const at = (index + step + TYPE_ORDER.length) % TYPE_ORDER.length
     onChange(TYPE_ORDER[at])
-    e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[at]?.focus()
+    e.currentTarget.parentElement
+      ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      [at]?.focus()
   }
   return (
-    <div role="radiogroup" aria-label="Tipo de documento" aria-invalid={invalid || undefined} aria-describedby={describedBy} className="flex flex-wrap gap-2">
+    <div
+      role="radiogroup"
+      aria-label="Tipo de documento"
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      className="flex flex-wrap gap-2"
+    >
       {TYPE_ORDER.map((type, i) => {
         const checked = value === type
         const tabbable = checked || (value === '' && i === 0)
@@ -42,7 +55,7 @@ export function DocTypeChips({ value, onChange, describedBy, invalid }: DocTypeC
             tabIndex={tabbable ? 0 : -1}
             onClick={() => onChange(type)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`${chip} ${checked ? selectedFill : `${invalid ? 'border-error' : 'border-field-edge'} bg-surface text-ink hover:border-action hover:bg-hint`}`}
+            className={`${chip} ${checked ? selectedFill : `${invalid ? 'border-error' : 'border-hint-border'} bg-surface text-ink hover:bg-hint`}`}
           >
             <DocTypeIcon type={type} className="size-[18px]" />
             {TYPE_NAMES[type]}

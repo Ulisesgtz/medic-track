@@ -34,16 +34,31 @@ describe('DocTypeChips', () => {
     render(<Harness initial="lab_test" />)
     screen.getByRole('radio', { name: TYPE_NAMES.lab_test }).focus()
     await userEvent.keyboard('{ArrowRight}')
-    expect(screen.getByRole('radio', { name: TYPE_NAMES.imaging })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.imaging })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     expect(screen.getByRole('radio', { name: TYPE_NAMES.imaging })).toHaveFocus()
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
-    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     await userEvent.keyboard('{ArrowDown}')
-    expect(screen.getByRole('radio', { name: TYPE_NAMES.lab_test })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.lab_test })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     await userEvent.keyboard('{ArrowUp}')
-    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     await userEvent.keyboard('a')
-    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.other })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
   })
 
   it('shows the red border when invalid', () => {

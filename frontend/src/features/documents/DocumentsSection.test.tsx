@@ -10,7 +10,8 @@ const show = () => renderAt('/x', <DocumentsSection childId="child-1" variant="p
 
 describe.each(['phone', 'desktop'] as const)('DocumentsSection (%s)', (variant) => {
   afterEach(() => vi.unstubAllGlobals())
-  const render = () => renderAt('/x', <DocumentsSection childId="child-1" variant={variant} />, '/x')
+  const render = () =>
+    renderAt('/x', <DocumentsSection childId="child-1" variant={variant} />, '/x')
 
   it('lists the three most recent, with «Ver todos» and «Agregar documento» as links', async () => {
     const docs = ['a', 'b', 'c', 'd'].map((id) => summary({ id, title: `Estudio ${id}` }))
@@ -18,9 +19,18 @@ describe.each(['phone', 'desktop'] as const)('DocumentsSection (%s)', (variant) 
     render()
     expect(await screen.findByText('Estudio a')).toBeInTheDocument()
     expect(screen.queryByText('Estudio d')).toBeNull()
-    expect(screen.getByRole('link', { name: /Estudio b/ })).toHaveAttribute('href', '/children/child-1/documentos/b')
-    expect(screen.getByRole('link', { name: DOCS.seeAll(4) })).toHaveAttribute('href', '/children/child-1/documentos')
-    expect(screen.getByRole('link', { name: DOCS.add })).toHaveAttribute('href', '/children/child-1/documentos/nuevo')
+    expect(screen.getByRole('link', { name: /Estudio b/ })).toHaveAttribute(
+      'href',
+      '/children/child-1/documentos/b',
+    )
+    expect(screen.getByRole('link', { name: DOCS.seeAll(4) })).toHaveAttribute(
+      'href',
+      '/children/child-1/documentos',
+    )
+    expect(screen.getByRole('link', { name: DOCS.add })).toHaveAttribute(
+      'href',
+      '/children/child-1/documentos/nuevo',
+    )
   })
 
   it('says there are none and still offers to add', async () => {
@@ -34,7 +44,7 @@ describe.each(['phone', 'desktop'] as const)('DocumentsSection (%s)', (variant) 
   it('on a plan that cannot add, the button opens the plan notice', async () => {
     stubApi({ [GET]: { body: list([summary()], { planAllowsAdd: false }) } })
     render()
-    await userEvent.click(await screen.findByRole('button', { name: DOCS.add }))
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(DOCS.add) }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Ahora no/ }))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -70,17 +80,46 @@ describe('DocumentsSection of a person', () => {
   const SHARED = 'GET /accounts/p9/documents'
 
   it('the own one links to /yo, carries the privacy note and offers to add', async () => {
-    stubApi({ 'GET /accounts/me': { body: owner }, [OWN]: { body: list([summary({ id: 'x', title: 'Mi estudio' })]) } })
-    renderAt('/x', <DocumentsSection subject={{ kind: 'person', accountId: 'a1' }} note={DOCS.mine} variant="phone" />, '/x')
-    expect(await screen.findByRole('link', { name: /Mi estudio/ })).toHaveAttribute('href', '/yo/documentos/x')
+    stubApi({
+      'GET /accounts/me': { body: owner },
+      [OWN]: { body: list([summary({ id: 'x', title: 'Mi estudio' })]) },
+    })
+    renderAt(
+      '/x',
+      <DocumentsSection
+        subject={{ kind: 'person', accountId: 'a1' }}
+        note={DOCS.mine}
+        variant="phone"
+      />,
+      '/x',
+    )
+    expect(await screen.findByRole('link', { name: /Mi estudio/ })).toHaveAttribute(
+      'href',
+      '/yo/documentos/x',
+    )
     expect(screen.getByText(DOCS.mine)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: DOCS.add })).toHaveAttribute('href', '/yo/documentos/nuevo')
+    expect(screen.getByRole('link', { name: DOCS.add })).toHaveAttribute(
+      'href',
+      '/yo/documentos/nuevo',
+    )
   })
 
   it('somebody sharing links to /personas and offers no add when the server says they cannot write', async () => {
-    stubApi({ 'GET /accounts/me': { body: owner }, [SHARED]: { body: list([summary({ id: 'y', title: 'Estudio de Laura' })], { canWrite: false }) } })
-    renderAt('/x', <DocumentsSection subject={{ kind: 'person', accountId: 'p9' }} variant="desktop" />, '/x')
-    expect(await screen.findByRole('link', { name: /Estudio de Laura/ })).toHaveAttribute('href', '/personas/p9/documentos/y')
+    stubApi({
+      'GET /accounts/me': { body: owner },
+      [SHARED]: {
+        body: list([summary({ id: 'y', title: 'Estudio de Laura' })], { canWrite: false }),
+      },
+    })
+    renderAt(
+      '/x',
+      <DocumentsSection subject={{ kind: 'person', accountId: 'p9' }} variant="desktop" />,
+      '/x',
+    )
+    expect(await screen.findByRole('link', { name: /Estudio de Laura/ })).toHaveAttribute(
+      'href',
+      '/personas/p9/documentos/y',
+    )
     expect(screen.queryByRole('link', { name: DOCS.add })).toBeNull()
     expect(screen.queryByText(DOCS.mine)).toBeNull()
   })

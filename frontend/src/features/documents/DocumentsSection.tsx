@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import type { Subject } from '../../shared/subject'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
-import { SectionTitle } from '../childDetail/ChildDetailParts'
-import { DocTypeIcon } from './DocTypeIcon'
-import { DOCS, typeDateLine } from './documentText'
+import { Chevron, PlusIcon } from './DocTypeIcon'
+import { DocRow, rowsCard } from './DocRows'
+import { DOCS } from './documentText'
 import { useDocuments } from './hooks'
+import type { DocumentSummary } from './types'
 
 const RECENT = 3
 
@@ -17,76 +18,141 @@ interface DocumentsSectionProps {
   subject?: Subject
   /** The privacy sentence of the person's own documents (state I). */
   note?: string
-  variant: 'phone' | 'desktop'
+  /** Kept for the callers: the mock draws the same section in both designs. */
+  variant?: 'phone' | 'desktop'
 }
 
 /** The address of a subject's documents: `/children/:id/documentos`, `/yo/documentos` or `/personas/:accountId/documentos`. */
 function documentsBase(subject: Subject, myAccountId: string | undefined): string {
   if (subject.kind === 'child') return `/children/${subject.childId}/documentos`
-  return subject.accountId === myAccountId ? '/yo/documentos' : `/personas/${subject.accountId}/documentos`
+  return subject.accountId === myAccountId
+    ? '/yo/documentos'
+    : `/personas/${subject.accountId}/documentos`
 }
 
-const outline =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center self-start rounded-2xl border-2 border-action px-5 text-[15px] font-extrabold text-action hover:bg-hint'
+const addButton =
+  'inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-hint-border bg-transparent text-[15px] font-extrabold text-action hover:bg-hint'
+const planMark =
+  'flex-none rounded-full border-[1.5px] border-hint-border bg-hint px-2.5 py-[3px] text-[12px] font-extrabold tracking-[0.06em] text-action uppercase'
+
+const wrapNote =
+  'rounded-[14px] border-[1.5px] border-hint-border bg-hint px-3.5 py-3 text-[14px] leading-[1.5] text-body'
+
+function Heading({ count, marked }: { count: number; marked: boolean }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 className="text-[20px] leading-[normal] font-black tracking-[-0.02em] text-ink">
+        {DOCS.title}
+      </h2>
+      {count > 0 && (
+        <span className="text-[14px] leading-[normal] font-bold text-muted">
+          {DOCS.totalLine(count)}
+        </span>
+      )}
+      {marked && <span className={planMark}>{DOCS.planMark}</span>}
+    </div>
+  )
+}
+
+function EmptyBox({ name }: { name: string }) {
+  return (
+    <div className="flex flex-col items-start gap-2.5 rounded-[22px] border-2 border-dashed border-hint-border px-5 py-[22px]">
+      <h3 className="text-[18px] leading-[normal] font-black tracking-[-0.02em] text-ink">
+        {DOCS.emptyTitle}
+      </h3>
+      <p className="max-w-[560px] text-[15px] leading-[1.55] text-body">{DOCS.emptyText(name)}</p>
+    </div>
+  )
+}
+
+function RecentCard({ docs, base }: { docs: DocumentSummary[]; base: string }) {
+  return (
+    <div className={rowsCard}>
+      {docs.slice(0, RECENT).map((d, i) => (
+        <DocRow key={d.id} doc={d} to={`${base}/${d.id}`} first={i === 0} minHeight={68} />
+      ))}
+      <Link
+        to={base}
+        className="flex min-h-[52px] items-center justify-between border-t border-hint-edge px-4 text-[15px] font-extrabold text-action hover:bg-hint"
+      >
+        <span>{DOCS.seeAll(docs.length)}</span>
+        <Chevron />
+      </Link>
+    </div>
+  )
+}
+
+function AddButton({
+  base,
+  marked,
+  allowed,
+  onBlocked,
+}: {
+  base: string
+  marked: boolean
+  allowed: boolean
+  onBlocked: () => void
+}) {
+  const inside = (
+    <>
+      <PlusIcon />
+      {DOCS.add}
+      {marked && <span className={planMark}>{DOCS.planMark}</span>}
+    </>
+  )
+  return allowed ? (
+    <Link to={`${base}/nuevo`} className={addButton}>
+      {inside}
+    </Link>
+  ) : (
+    <button type="button" onClick={onBlocked} className={addButton}>
+      {inside}
+    </button>
+  )
+}
 
 /**
- * «Documentos» in a child's detail (specs/103, states A and A2): the three most recent, «Ver todos (N)» and, for who can write,
- * «Agregar documento» as an outline button («Nueva consulta» stays the one solid button). With none it says what to keep here. When the
- * plan does not allow adding, the button opens the plan notice. If the list cannot be read nothing is drawn.
+ * «Documentos» in a child's detail (specs/103, states A, A2, F and I), as the mock draws it in both designs: the title with «N en
+ * total», the three most recent in one card with «Ver todos (N)» at its foot and, for who can write, «Agregar documento» as a dashed
+ * button («Nueva consulta» stays the one solid button). With none it says what to keep here. When the plan does not allow adding, the
+ * section carries the «Plan completo» mark and the button opens the plan notice. If the list cannot be read nothing is drawn.
  */
-export function DocumentsSection({ childId, subject, note, variant }: DocumentsSectionProps) {
-  const mine = useCurrentAccount().data?.id
+export function DocumentsSection({ childId, subject, note }: DocumentsSectionProps) {
+  const account = useCurrentAccount().data
   const whose: Subject = subject ?? { kind: 'child', childId: childId ?? '' }
   const query = useDocuments(whose)
   const navigate = useNavigate()
   const [planOpen, setPlanOpen] = useState(false)
-  const desktop = variant === 'desktop'
   const data = query.data
   if (query.isError && !data) return null
-  const base = documentsBase(whose, mine)
+  const base = documentsBase(whose, account?.id)
   const docs = data?.documents ?? []
+  const childName =
+    whose.kind === 'child'
+      ? account?.children.find((c) => c.id === whose.childId)?.firstName
+      : undefined
+  const marked = !!data?.canWrite && !data.planAllowsAdd
   return (
-    <section id="documentos" aria-label={DOCS.title} className={`flex scroll-mt-16 flex-col ${desktop ? 'gap-3' : 'gap-2.5'}`}>
-      <SectionTitle variant={variant}>{DOCS.title}</SectionTitle>
-      {note && <p className="text-[13px] leading-normal text-body">{note}</p>}
-      {data && docs.length === 0 && (
-        <p className="rounded-[22px] bg-surface px-5 py-4 text-[15px] font-bold text-ink shadow-[0_8px_20px_rgba(4,37,43,0.07)]">{DOCS.emptyTitle}</p>
+    <section id="documentos" aria-label={DOCS.title} className="flex scroll-mt-16 flex-col gap-4">
+      <Heading count={docs.length} marked={marked} />
+      {note && <p className={wrapNote}>{note}</p>}
+      {data && docs.length === 0 && <EmptyBox name={childName ?? 'tu familia'} />}
+      {docs.length > 0 && <RecentCard docs={docs} base={base} />}
+      {data?.canWrite && (
+        <AddButton
+          base={base}
+          marked={marked}
+          allowed={data.planAllowsAdd}
+          onBlocked={() => setPlanOpen(true)}
+        />
       )}
-      {docs.length > 0 && (
-        <ul className="flex flex-col gap-2.5">
-          {docs.slice(0, RECENT).map((d) => (
-            <li key={d.id}>
-              <Link to={`${base}/${d.id}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-[0_8px_20px_rgba(4,37,43,0.07)] hover:bg-hint">
-                <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-xl bg-hint text-action">
-                  <DocTypeIcon type={d.type} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[15px] font-extrabold text-ink">{d.title}</span>
-                  <span className="text-[13px] text-body">{typeDateLine(d.type, d.studyDate)}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {planOpen && (
+        <FreemiumLimitModal
+          reason="documents"
+          onStayFree={() => setPlanOpen(false)}
+          onViewPlans={() => navigate('/planes')}
+        />
       )}
-      <div className={`flex ${desktop ? 'flex-row items-center gap-5' : 'flex-col gap-1'}`}>
-        {data?.canWrite &&
-          (data.planAllowsAdd ? (
-            <Link to={`${base}/nuevo`} className={outline}>
-              {DOCS.add}
-            </Link>
-          ) : (
-            <button type="button" onClick={() => setPlanOpen(true)} className={outline}>
-              {DOCS.add}
-            </button>
-          ))}
-        {docs.length > 0 && (
-          <Link to={base} className="inline-flex min-h-11 items-center self-start text-[15px] font-extrabold text-action hover:underline">
-            {DOCS.seeAll(docs.length)}
-          </Link>
-        )}
-      </div>
-      {planOpen && <FreemiumLimitModal reason="documents" onStayFree={() => setPlanOpen(false)} onViewPlans={() => navigate('/planes')} />}
     </section>
   )
 }
