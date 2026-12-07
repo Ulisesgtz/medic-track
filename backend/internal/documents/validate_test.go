@@ -127,3 +127,18 @@ func TestCleanFileName(t *testing.T) {
 		require.Equal(t, tc.want, documents.CleanFileName(tc.in, tc.kind), tc.in)
 	}
 }
+
+func TestValidate_AnExistingLinkKeepsItsIDAndANewOneHasNone(t *testing.T) {
+	in := valid()
+	in.Links = []documents.LinkInput{
+		{ID: "0b1f6f0e-5a3e-4a43-9a53-2c3f6f0e1a11", URL: "https://a.example"},
+		{ID: "not-a-uuid", URL: "https://b.example"},
+		{URL: "https://c.example"},
+	}
+	c, errs := documents.Validate(in, clock)
+	require.Empty(t, errs)
+	require.NotNil(t, c.Links[0].ID)
+	require.Equal(t, "0b1f6f0e-5a3e-4a43-9a53-2c3f6f0e1a11", c.Links[0].ID.String())
+	require.Nil(t, c.Links[1].ID)
+	require.Nil(t, c.Links[2].ID)
+}
