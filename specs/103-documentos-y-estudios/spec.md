@@ -253,5 +253,6 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
   ajustar en el plan.
 - **El PDF del historial** (spec 050) no incluye los documentos en esta entrega; queda en `BACKLOG.md`.
 - **Buscar en los documentos** y ligarlos a una consulta quedan para después (`BACKLOG.md`).
-- **Sin almacenamiento configurado** (desarrollo, sin `PHOTOS_*`) se usa el mismo respaldo que las fotos de la spec 084.
+- **Sin almacenamiento configurado** (sin `PHOTOS_*`) crear un documento responde que no se pudo guardar: las ligas se cifran
+  con la llave de las fotos, así que no hay respaldo en la base (plan, research R2); desarrollo y E2E usan `PHOTOS_DRIVER=memory`.
 - **Aviso de privacidad**: hay que mencionar que la familia puede guardar estudios y ligas de terceros (paso del dueño).
