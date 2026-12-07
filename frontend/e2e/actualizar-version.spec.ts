@@ -69,84 +69,88 @@ async function publishNewVersion(page: Page) {
 /** The page asks again whether there is a new version, as it does when the app comes back to the foreground. */
 const askForNewVersion = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
-/** Counts the page loads (the first one and every reload) from now on; the app's own route changes don't count. */
+/**
+ * Counts the page loads (the first one and every reload) from now on; the app's own route changes don't count. Firefox also fires a
+ * `load` for the new page's initial `about:blank` (seen with the address of each event: `about:blank`, then the app's, then nothing
+ * else), which is not a navigation of the app, so it is left out.
+ */
 function countNavigations(page: Page) {
   const state = { count: 0 }
   page.on('load', () => {
-    state.count += 1
+    if (page.url() !== 'about:blank') state.count += 1
   })
   return state
 }
 
 /** The page is controlled by a service worker (the first installation claims it at once, without a reload). */
-const controlled = (page: Page) => expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+// (Up to 20 s: the first install downloads the whole precache, and on a cold Firefox that can take longer than the default 5 s.)
+const controlled = (page: Page) =>
+  expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 20_000 }).toBe(true)
 
 
 const updateButton = (page: Page) => page.getByRole('status').getByRole('button', { name: 'Actualizar' })
 
-test.describe('Versión nueva que espera (spec 101)', () => {
-  test('la versión nueva queda esperando y la abierta conserva sus archivos', async ({ page, context }) => {
-    await versionFeed(context)
-    await seedChild(page, { withConsultation: false })
-    await page.goto('/home')
-    await serviceWorkerReady(page)
-    const before = await registrationState(page)
-    // One of the build's own scripts, as the page loaded it.
-    const script = await page.evaluate(
-      () => performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/assets\/[^/]+\.js$/.test(name)) ?? null,
-    )
-    expect(script).not.toBeNull()
-
-    await publishNewVersion(page)
-
-    const after = await registrationState(page)
-    expect(after.waiting).toBe(true)
-    expect(after.active).toBe(before.active)
-    expect(after.controller).toBe(before.controller)
-    expect(await page.evaluate(async (url) => (await caches.match(url!)) !== undefined, script)).toBe(true)
-    expect(await page.evaluate(() => sessionStorage.getItem('peditrack.bootRecovery'))).toBeNull()
-  })
-
-  test('la primera visita queda controlada sin recargar la página', async ({ browser }) => {
-    const context = await browser.newContext({ serviceWorkers: 'allow' })
-    const page = await context.newPage()
-    const navigations = countNavigations(page)
-
-    await page.goto('/login')
-    await controlled(page)
-    await page.waitForTimeout(1500)
-
-    expect(navigations.count).toBe(1)
-    await context.close()
-  })
-
-  test('cerrar la app y volver a abrirla trae la versión nueva', async ({ page, context }) => {
-    await versionFeed(context)
-    await seedChild(page, { withConsultation: false })
-    await page.goto('/home')
-    await serviceWorkerReady(page)
-    // A page that stays so the context lives while the first one closes.
-    const keeper = await context.newPage()
-    await keeper.goto('/login')
-    await publishNewVersion(page)
-    await keeper.close()
-    await setPublished(page, false)
-
-    await page.close()
-    const reopened = await context.newPage()
-    await reopened.goto('/home')
-
-    await expect(reopened.getByText('Mateo').first()).toBeVisible()
-    // The version that was waiting is the active one. (`waiting` is not checked: the plugin's registerSW.js registers `/sw.js` on every
-    // load, and to the browser that address is not the one this test published, so it queues its own copy.)
-    await expect.poll(async () => (await registrationState(reopened)).active).toContain('sw.js?v=')
-    expect(await reopened.evaluate(() => sessionStorage.getItem('peditrack.bootRecovery'))).toBeNull()
-  })
-})
-
 for (const design of designs) {
   test.describe(`Actualizar (spec 101) — ${design.name}`, () => {
     test.use({ viewport: design.viewport })
+
+    test('la versión nueva queda esperando y la abierta conserva sus archivos', async ({ page, context }) => {
+      await versionFeed(context)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/home')
+      await serviceWorkerReady(page)
+      const before = await registrationState(page)
+      // One of the build's own scripts, as the page loaded it.
+      const script = await page.evaluate(
+        () => performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/assets\/[^/]+\.js$/.test(name)) ?? null,
+      )
+      expect(script).not.toBeNull()
+
+      await publishNewVersion(page)
+
+      const after = await registrationState(page)
+      expect(after.waiting).toBe(true)
+      expect(after.active).toBe(before.active)
+      expect(after.controller).toBe(before.controller)
+      expect(await page.evaluate(async (url) => (await caches.match(url!)) !== undefined, script)).toBe(true)
+      expect(await page.evaluate(() => sessionStorage.getItem('peditrack.bootRecovery'))).toBeNull()
+    })
+
+    test('la primera visita queda controlada sin recargar la página', async ({ browser }) => {
+      const context = await browser.newContext({ serviceWorkers: 'allow', viewport: design.viewport })
+      const page = await context.newPage()
+      const navigations = countNavigations(page)
+
+      await page.goto('/login')
+      await controlled(page)
+      await page.waitForTimeout(1500)
+
+      expect(navigations.count).toBe(1)
+      await context.close()
+    })
+
+    test('cerrar la app y volver a abrirla trae la versión nueva', async ({ page, context }) => {
+      await versionFeed(context)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/home')
+      await serviceWorkerReady(page)
+      // A page that stays so the context lives while the first one closes.
+      const keeper = await context.newPage()
+      await keeper.goto('/login')
+      await publishNewVersion(page)
+      await keeper.close()
+      await setPublished(page, false)
+
+      await page.close()
+      const reopened = await context.newPage()
+      await reopened.goto('/home')
+
+      await expect(reopened.getByText('Mateo').first()).toBeVisible()
+      // The version that was waiting is the active one. (`waiting` is not checked: the plugin's registerSW.js registers `/sw.js` on every
+      // load, and to the browser that address is not the one this test published, so it queues its own copy.)
+      await expect.poll(async () => (await registrationState(reopened)).active).toContain('sw.js?v=')
+      expect(await reopened.evaluate(() => sessionStorage.getItem('peditrack.bootRecovery'))).toBeNull()
+    })
 
     test('«Actualizar» activa la versión que espera y recarga una sola vez', async ({ page, context }) => {
       await versionFeed(context)
