@@ -90,8 +90,8 @@ lista y el detalle reflejan los cambios y el archivo quitado ya no se puede abri
    «Corregido el 8 dic por Ana».
 2. **Dado** un documento con dos archivos, **Cuando** Ana quita uno y guarda, **Entonces** ese archivo deja de existir para
    la familia y su copia cifrada se borra del almacenamiento (en la cola de borrado, como las fotos de la spec 084).
-3. **Dado** un documento, **Cuando** Ana toca «Eliminar documento» y confirma en el diálogo neutral («Se eliminará el
-   documento con sus archivos. No se puede deshacer.»), **Entonces** el documento y sus archivos se borran de verdad.
+3. **Dado** un documento, **Cuando** Ana toca «Eliminar documento» y confirma en el diálogo neutral («¿Eliminar este
+   documento? Se eliminará con sus archivos y ligas. No se puede deshacer.»), **Entonces** el documento y sus archivos se borran de verdad.
 4. **Dado** que dos personas editan el mismo documento a la vez, **Cuando** la segunda guarda, **Entonces** la app le avisa
    que alguien lo cambió antes y le deja ver la versión nueva sin perder lo que escribió (como la ficha, spec 073).
 
@@ -171,7 +171,8 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
   fecha del estudio (obligatoria, no futura; para un hijo, no anterior a su nacimiento), lugar o laboratorio (opcional,
   hasta 120), nota (opcional, hasta 1 000) y **al menos un archivo o una liga**.
 - **FR-003**: El catálogo de tipos DEBE ser: Análisis de laboratorio, Estudio de imagen, Póliza o seguro, Certificado o
-  constancia, Indicaciones o resumen médico y Otro. Solo organiza: sin colores propios ni conteos por tipo.
+  constancia, Indicaciones o resumen médico y Otro. Solo organiza: sin colores propios; el filtro de la lista puede decir
+  cuántos documentos hay de cada tipo (mock B), nunca un conteo de «hechos» ni de «pendientes».
 - **FR-004**: Se DEBEN aceptar como archivo **fotos** (JPEG, PNG, WebP; HEIC convertida en el teléfono) reducidas en el
   teléfono como las demás fotos (lado largo 2000 px), y **PDF** de hasta 10 MB, revisados en el servidor por su contenido
   (no por su extensión).
@@ -247,8 +248,8 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
 
 ## Supuestos
 
-- **Sin mock**: se hace con el sistema visual (`design-tokens.md`); si el dueño entrega un mock de Claude Design antes de
-  implementar, manda el mock.
+- **Mock**: `referencia/Documentos y estudios PediTrack.dc.html` (Claude Design, 2026-12-07, estados A–I); manda el mock y
+  las desviaciones están en `referencia/desviaciones.md`.
 - **Topes** (10 archivos y 5 ligas por documento, 300 documentos por sujeto, PDF de 10 MB) son contra abuso y se pueden
   ajustar en el plan.
 - **El PDF del historial** (spec 050) no incluye los documentos en esta entrega; queda en `BACKLOG.md`.

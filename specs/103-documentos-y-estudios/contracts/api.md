@@ -16,6 +16,7 @@ Ninguna existe bajo `/child-device/*`. Un documento que no es de ese sujeto resp
 |---|---|---|---|
 | `GET {subject}/documents` | lectura | ninguno | 200 lista |
 | `POST {subject}/document-uploads` | escritura | completo | 201 `{uploadId, kind, size, name}` |
+| `DELETE {subject}/document-uploads/{uploadId}` | escritura | ninguno | 204 (solo quien lo subió y si sigue en espera; encola el objeto) |
 | `POST {subject}/documents` | escritura | completo | 201 detalle |
 | `GET {subject}/documents/{documentId}` | lectura | ninguno | 200 detalle (con ligas descifradas) |
 | `PUT {subject}/documents/{documentId}` | escritura | solo si agrega archivo o liga | 200 detalle |
@@ -70,6 +71,12 @@ Ninguna existe bajo `/child-device/*`. Un documento que no es de ese sujeto resp
 | 422 `freemium_consultation_limit_exceeded` `reason: "documents"` | El sujeto no tiene el plan completo |
 | 422 `pending_upload_limit_exceeded` | Ya hay 20 archivos en espera de esta persona |
 | 503 `photo_storage_unavailable` | El bucket no respondió o no está configurado. No se guarda nada |
+
+## Quitar un archivo en espera
+
+`DELETE {subject}/document-uploads/{uploadId}` → `204`: borra la fila en espera de quien la subió y encola su objeto en la misma
+transacción (mock D2, «Quitar» antes de guardar). Otro `uploadId`, uno ya adjunto o de otra persona: 404 `not_found`. Así el
+cupo de 20 en espera se libera al instante.
 
 ## Crear
 

@@ -149,8 +149,9 @@ listados.
 7. Frontend por pantallas (A–I) en los dos diseños; sin conexión; aviso del plan.
 8. E2E y documentación (`CLAUDE.md`, `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `BACKLOG.md`, `RESPALDOS.md`).
 
-Si llega el mock de Claude Design antes del paso 7, **manda el mock** (medirlo y compararlo a 390 y 1280 px); `contracts/ui.md`
-es provisional hasta entonces.
+**Manda el mock** de Claude Design (`referencia/Documentos y estudios PediTrack.dc.html`, llegó el 2026-12-07): medirlo y
+compararlo a 390 y 1280 px; desviaciones en `referencia/desviaciones.md`. El mock agregó la ruta `DELETE …/document-uploads/{id}`
+(«Quitar» antes de guardar) y el progreso de subida con XHR.
 
 ## Seguimiento de Complejidad
 
