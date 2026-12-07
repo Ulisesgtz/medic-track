@@ -269,3 +269,20 @@ func TestHandler_AnUnknownSubjectIs404AndNoSessionIs500(t *testing.T) {
 	r.ServeHTTP(rec, httptest.NewRequest("GET", a.base()+"/documents", nil))
 	require.Equal(t, http.StatusInternalServerError, rec.Code, "no session reached the handler")
 }
+
+// apiOver is a router over a given service (a closed database, for instance), with the session of one account.
+func apiOver(t *testing.T, svc *documents.Service, actor uuid.UUID) api {
+	t.Helper()
+	h := documents.NewHandler(svc, httpx.NewResponder(&recorder{}))
+	r := chi.NewRouter()
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			next.ServeHTTP(w, req.WithContext(access.WithAccess(req.Context(), access.Access{Level: access.Full, ActorAccountID: actor})))
+		})
+	})
+	r.Get("/children/{childId}/documents", h.List)
+	r.Get("/children/{childId}/documents/{documentId}", h.Get)
+	r.Post("/children/{childId}/documents", h.Create)
+	r.Post("/children/{childId}/document-uploads", h.Upload)
+	return api{router: r}
+}
