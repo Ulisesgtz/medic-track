@@ -59,10 +59,15 @@ nueva, sin que la app ni el servidor la visiten antes.
 
 **Escenarios de Aceptación**:
 
-1. **Dado** un documento con una liga, **Cuando** Ana la toca, **Entonces** se abre esa dirección exacta fuera de la app,
-   con el aviso fijo «La liga se abre en el sitio de quien te la dio; PediTrack no revisa su contenido».
-2. **Dado** una liga que no empieza con `https://`, **Cuando** Ana intenta guardarla, **Entonces** la app la rechaza y
-   explica que solo acepta ligas seguras (`https://`).
+1. **Dado** un documento con una liga, **Cuando** Ana la ve, **Entonces** junto a su nombre aparece siempre el dominio real
+   de la liga («Se abre en: imagenes.hospital.mx»), tomado de la liga y no del nombre que le pusieron; **Cuando** la toca,
+   **Entonces** se abre esa dirección exacta fuera de la app, con el aviso fijo «La liga se abre en el sitio de quien te la
+   dio; PediTrack no revisa su contenido».
+2. **Dado** una liga que no empieza con `https://` (por ejemplo `javascript:` o `data:`), que trae usuario y contraseña
+   antes del dominio, o que tiene espacios o caracteres de control, **Cuando** Ana intenta guardarla, **Entonces** la app y
+   el servidor la rechazan y la app explica que solo acepta ligas seguras (`https://`).
+2a. **Dado** una liga cuyo dominio usa letras de otro alfabeto que se parecen a las latinas, **Cuando** Ana la ve,
+   **Entonces** el dominio se muestra en su forma técnica (`xn--…`), así una imitación se nota.
 3. **Dado** cualquier documento con ligas, **Cuando** se guarda o se abre, **Entonces** ni la app ni el servidor visitan la
    liga (no hay vista previa, ni comprobación, ni miniatura).
 4. **Dado** un documento con archivos y ligas, **Cuando** Ana lo abre, **Entonces** ve los dos juntos.
@@ -175,6 +180,11 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
   FR-005a.
 - **FR-005a**: Junto a cada liga DEBE ir el texto fijo «La liga se abre en el sitio de quien te la dio; PediTrack no revisa
   su contenido».
+- **FR-005b**: Junto al nombre de cada liga DEBE mostrarse siempre su dominio real, sacado de la propia liga y en su forma
+  técnica (*punycode*) cuando use caracteres no latinos; se rechazan las ligas con usuario o contraseña antes del dominio y
+  las que tengan espacios o caracteres de control. La revisión se hace en la app y en el servidor.
+- **FR-005c**: Las ligas DEBEN tratarse como datos sensibles (pueden dar acceso a un estudio sin contraseña): se guardan
+  cifradas, como los archivos, y solo se descifran para quien tiene permiso de ver el documento.
 - **FR-006**: Ni la app ni el servidor DEBEN visitar, comprobar, resumir ni previsualizar una liga, ni leer el contenido de
   un archivo para extraer datos (sin OCR ni lectura de PDF).
 - **FR-007**: Los archivos DEBEN guardarse cifrados fuera de la base, por el mismo camino que las fotos de la spec 084
@@ -198,6 +208,9 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
   peticiones: nunca en direcciones, nunca en `error_logs`.
 - **FR-016**: Los documentos DEBEN entrar en «Descargar todos mis datos» (con sus archivos y ligas), en la purga de la cuenta
   y en la unión de hijos (spec 074, que debe seguir conociendo todas las tablas del hijo).
+- **FR-016a**: Todo archivo CSV de «Descargar todos mis datos» (spec 070), no solo el de documentos, DEBE neutralizar las
+  celdas de texto que empiecen con `=`, `+`, `-`, `@`, tabulador o retorno (anteponiendo un apóstrofo), para que una hoja de
+  cálculo no las convierta en fórmulas ni en ligas; el JSON de la descarga guarda el texto tal cual.
 - **FR-017**: Sin conexión, la lista y el detalle DEBEN verse con la última copia (sin archivos); agregar, editar, eliminar y
   abrir un archivo dicen que necesitan conexión.
 - **FR-018**: El plan gratuito DEBE ver la sección con la marca «Plan completo» y «+ Agregar documento» abre el aviso único del
@@ -227,6 +240,9 @@ plan venció, los documentos ya guardados se siguen viendo, abriendo, corrigiend
   datos ni archivos.
 - **SC-005**: Ningún documento del titular aparece en un hijo, en el teléfono del hijo ni para un Tutor cuando no comparte
   (pruebas de permisos).
+- **SC-007**: El 100 % de las ligas con un esquema distinto de `https://`, con usuario y contraseña o con caracteres de control
+  se rechazan en el servidor (pruebas), y ninguna celda de los CSV de la descarga empieza con un carácter de fórmula sin
+  neutralizar (prueba sobre todas las tablas exportadas).
 - **SC-006**: Ningún título, nota, liga ni nombre de archivo aparece en `error_logs` ni en una dirección (prueba).
 
 ## Supuestos
