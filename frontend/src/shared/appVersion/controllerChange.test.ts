@@ -50,6 +50,17 @@ describe('watchControllerChange (specs/101)', () => {
     expect(deps.reload).toHaveBeenCalledTimes(1)
   })
 
+  it('a tab without a controller that asked to update reloads on the first change', () => {
+    const { deps, change } = setup(null, true)
+
+    markRequestedUpdate()
+    change()
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+    change()
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
   it('ignores the first installation: a page without a controller at start does not reload when it gets one', () => {
     const { deps, change } = setup(null)
 

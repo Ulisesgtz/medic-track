@@ -43,11 +43,17 @@ export function watchControllerChange(overrides: Partial<WatchDeps> = {}): () =>
   let reloading = false
   const onChange = () => {
     if (reloading) return
+    // A tab that asked to update reloads even if it started without a controller (a hard-reloaded page): it asked for this change.
+    if (requested) {
+      reloading = true
+      deps.reload()
+      return
+    }
     if (!hadController) {
       hadController = true
       return
     }
-    if (requested || !deps.hasUnsavedWork()) {
+    if (!deps.hasUnsavedWork()) {
       reloading = true
       deps.reload()
     } else {
