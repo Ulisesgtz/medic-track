@@ -24,7 +24,7 @@ function setup(controller: unknown, unsaved = false, getRegistration?: () => Pro
   }
   const stop = watchControllerChange(deps)
   const change = () => serviceWorker.dispatchEvent(new Event('controllerchange'))
-  return { deps, change, stop }
+  return { deps, change, stop, serviceWorker }
 }
 
 afterEach(() => {
@@ -47,6 +47,41 @@ describe('watchControllerChange (specs/101)', () => {
     const { deps, change } = setup(null, true, async () => ({ active: {} }))
     await settle()
 
+    change()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+    expect(deps.markNewVersionDetected).toHaveBeenCalledTimes(1)
+  })
+
+  it('a first installation whose worker is already active when the lookup answers is not a version change', async () => {
+    const worker = {}
+    const { deps, change, serviceWorker } = setup(null, false, async () => ({ active: worker }))
+    await settle()
+
+    ;(serviceWorker as unknown as { controller: unknown }).controller = worker
+    change()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+    expect(deps.markNewVersionDetected).not.toHaveBeenCalled()
+    change() // a later version is followed
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a different worker than the observed one taking over reloads when nothing is typed', async () => {
+    const { deps, change, serviceWorker } = setup(null, false, async () => ({ active: {} }))
+    await settle()
+
+    ;(serviceWorker as unknown as { controller: unknown }).controller = {}
+    change()
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a different worker than the observed one keeps the form and shows the notice', async () => {
+    const { deps, change, serviceWorker } = setup(null, true, async () => ({ active: {} }))
+    await settle()
+
+    ;(serviceWorker as unknown as { controller: unknown }).controller = {}
     change()
 
     expect(deps.reload).not.toHaveBeenCalled()

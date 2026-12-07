@@ -43,21 +43,25 @@ export function watchControllerChange(overrides: Partial<WatchDeps> = {}): () =>
 
   // The first installation's take-over (a page that started without a controller) is ignored ONCE; any later version in the same
   // page is followed like in any other tab.
-  let hadController = serviceWorker.controller != null
-  // A page that loaded WITHOUT a controller (a hard reload) is a first installation only if no active worker existed when it started.
-  // If one did, a later version taking over is a real change and must not be swallowed. The answer is asynchronous: a change that
-  // arrives before it resolves is treated as the first installation (ignored), the conservative reading that was always the case.
-  if (!hadController) {
+  const startedWithController = serviceWorker.controller != null
+  // A page that loaded WITHOUT a controller (a hard reload) asks which worker is active. On a REAL first installation the browser
+  // sets `registration.active` before `clients.claim()` fires the first `controllerchange`, so its presence alone proves nothing:
+  // what matters is its IDENTITY. If the worker that takes over is that same one, it is the first installation claiming the page;
+  // if it is a different one, a real new version replaced it. The answer is asynchronous: a change that arrives before it resolves
+  // is treated as the first installation (ignored).
+  let observedActive: unknown = null
+  if (!startedWithController) {
     Promise.resolve()
       .then(() => deps.getRegistration())
       .then((registration) => {
-        if (registration?.active != null && !firstChangeSeen) hadController = true
+        if (!firstChangeSeen) observedActive = registration?.active ?? null
       })
       .catch(() => {})
   }
   let reloading = false
   let firstChangeSeen = false
   const onChange = () => {
+    const isFirstChange = !firstChangeSeen
     firstChangeSeen = true
     if (reloading) return
     // A tab that asked to update reloads even if it started without a controller (a hard-reloaded page): it asked for this change.
@@ -66,9 +70,9 @@ export function watchControllerChange(overrides: Partial<WatchDeps> = {}): () =>
       deps.reload()
       return
     }
-    if (!hadController) {
-      hadController = true
-      return
+    if (!startedWithController && isFirstChange) {
+      const replacedObserved = observedActive != null && serviceWorker.controller !== observedActive
+      if (!replacedObserved) return
     }
     if (!deps.hasUnsavedWork()) {
       reloading = true
