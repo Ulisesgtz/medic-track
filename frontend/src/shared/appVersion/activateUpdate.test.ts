@@ -183,6 +183,15 @@ describe('activateUpdate (specs/101)', () => {
     expect(dropped.postMessage).not.toHaveBeenCalled()
   })
 
+  it('reloads when the worker it finds was already discarded', async () => {
+    const gone = setup(registration({ installing: new FakeWorker('redundant') }))
+
+    await activateUpdate(gone.deps)
+
+    expect(gone.deps.reload).toHaveBeenCalledTimes(1)
+    expect(gone.deps.markRequestedUpdate).not.toHaveBeenCalled()
+  })
+
   it('reloads, never throws, when asking for the registration or for an update fails', async () => {
     const broken = setup(new Error('boom'))
     await expect(activateUpdate(broken.deps)).resolves.toBeUndefined()

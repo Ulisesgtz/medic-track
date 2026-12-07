@@ -104,6 +104,12 @@ describe('watchControllerChange (specs/101)', () => {
     stop()
   })
 
+  it('the default when there is no navigator at all is to do nothing', () => {
+    vi.stubGlobal('navigator', undefined)
+
+    expect(() => watchControllerChange()()).not.toThrow()
+  })
+
   it('the default for a browser without the container is to do nothing', () => {
     vi.stubGlobal('navigator', {})
 

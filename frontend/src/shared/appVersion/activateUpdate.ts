@@ -29,7 +29,6 @@ function happensWithin(subscribe: (fire: () => void) => () => void, ms: number):
     let settled = false
     let stop = () => {}
     const finish = (happened: boolean) => {
-      if (settled) return
       settled = true
       clearTimeout(timer)
       stop()
