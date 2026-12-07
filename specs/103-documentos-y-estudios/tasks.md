@@ -347,20 +347,20 @@ botones de escritura y recibe 403.
 
 ## Fase 8: Pulido y aspectos transversales
 
-- [ ] T041 Sumar los documentos a «Descargar todos mis datos» y a la descarga de los hijos de la familia, en
+- [X] T041 Sumar los documentos a «Descargar todos mis datos» y a la descarga de los hijos de la familia, en
   `backend/internal/dataexport/collect.go` y `handler.go` (+ pruebas) (R13, FR-016).
   - Las tablas `documentos`, `documentos_archivos` (con la ruta `documentos/<fileId>.<ext>`) y `documentos_ligas` (la liga
     descifrada).
   - `readPhotos` suma el tipo `documentos` y `Extension` reconoce `%PDF-`.
   - Corre por `POST /family/children-export`.
   - El CSV nuevo pasa por la neutralización de T004.
-- [ ] T042 Sumar los documentos a la rotación de la llave, en `backend/internal/photos/rekey.go` (+ prueba): recorre los
+- [X] T042 Sumar los documentos a la rotación de la llave, en `backend/internal/photos/rekey.go` (+ prueba): recorre los
   objetos de `document_files` y vuelve a cifrar `document_links.url_sealed` con la llave nueva (con `--apply`). `migrate.go`
   no cambia, porque nunca hubo bytea.
-- [ ] T043 Revisar la fecha contra el nacimiento al escribir, en `backend/internal/documents/repository_write.go` (+ prueba):
+- [X] T043 Revisar la fecha contra el nacimiento al escribir, en `backend/internal/documents/repository_write.go` (+ prueba):
   `FOR SHARE` del hijo, igual que vacunas y medidas (spec 064). La prueba combina el cambio del nacimiento (T014) con un
   documento ya guardado.
-- [ ] T044 Probar que los textos nunca llegan a `error_logs` (D9, SC-006), en `backend/internal/documents/privacy_test.go`.
+- [X] T044 Probar que los textos nunca llegan a `error_logs` (D9, SC-006), en `backend/internal/documents/privacy_test.go`.
   - Siembra un título, una nota, un lugar, una liga y un nombre de archivo únicos.
   - Provoca 400, 403, 404, 409, 422 y 503.
   - Ni `error_logs` ni las direcciones registradas los contienen.
@@ -373,7 +373,7 @@ botones de escritura y recibe 403.
     conexión.», «Abrir la liga necesita conexión.» y «Editar y eliminar necesitan conexión.».
 - [X] T046 [P] Agregar una prueba estática de que no hay `dangerouslySetInnerHTML`, `<iframe>`, `<embed>` ni `<object>` en
   `frontend/src/features/documents/` (D7, D8), en `frontend/src/features/documents/noUnsafeRender.test.ts`.
-- [ ] T047 Escribir la E2E `frontend/e2e/documentos.spec.ts` (390 y 1280 px, Chromium y WebKit) y correrla con
+- [X] T047 Escribir la E2E `frontend/e2e/documentos.spec.ts` (390 y 1280 px, Chromium y WebKit) y correrla con
   `scripts/e2e-local.sh e2e/documentos.spec.ts` y `E2E_PROJECT=webkit`.
   - Agregar un documento con un PDF y una foto; abrir y comparar los bytes (SC-002).
   - Una liga con «Se abre en:» y `page.route` sobre su dominio con 0 peticiones (SC-003).
@@ -383,7 +383,7 @@ botones de escritura y recibe 403.
   - axe sin violaciones.
 - [ ] T048 Medir la app contra el mock a 390 y 1280 px, estado por estado (A a I), con capturas lado a lado en
   `referencia/comparacion/`. Completar `referencia/desviaciones.md` con lo que quede.
-- [ ] T049 [P] Documentar.
+- [X] T049 [P] Documentar.
   - Una entrada `specs/103-documentos-y-estudios/` en `CLAUDE.md`.
   - El mapa de `backend/CLAUDE.md` (`internal/documents`, `job:documents`, cambios en `photos`/`httpsurl`/`dataexport`).
   - El mapa de `frontend/CLAUDE.md` (`features/documents/`, `shared/links/`).

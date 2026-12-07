@@ -637,3 +637,11 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 ## Spec 085 — «Tomada» al tocar el aviso (pendiente del dueño, anotado 2026-11-30)
 
 - **Probar en un iPhone real (SC-004)**: con la PWA instalada y los recordatorios activos, tocar el **cuerpo** del aviso de una toma abre `/toma` con «Tomada» / «Realizado»; el botón «Tomada» del propio aviso sigue marcando sin abrir nada. Las E2E no pueden recibir un push: guardan el aviso y abren la pantalla como lo haría el service worker (y WebKit de Playwright olvida lo que una ventana escribe en el caché al cambiar de documento, por eso se abre dentro del mismo documento).
+
+## Spec 103 — Documentos y estudios (anotado 2026-12-07)
+
+- **Documentos en el PDF del historial** (spec 050): hoy solo se guardan y se descargan con «Descargar todos mis datos».
+- **Buscar dentro de los documentos** desde el Historial (título, nota, lugar).
+- **Ligar un documento a una consulta** (un estudio que se pidió en una consulta).
+- **Endurecer `httpsurl.Valid` de las citas y de los doctores con `CheckLink`** de `internal/documents` (https sin usuario ni contraseña, sin `javascript:`): hoy solo las ligas de documentos lo exigen.
+- **Desviación 1 de la spec 099 (errores sin rojo): se cierra en rojo**, como decidió el dueño el 2026-12-07; queda como el resto de los errores de formulario (`error`).
