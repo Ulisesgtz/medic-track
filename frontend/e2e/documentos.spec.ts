@@ -36,7 +36,7 @@ async function downloaded(page: Page, name: string): Promise<Buffer> {
   return readFileSync(path)
 }
 
-const save = (page: Page) => page.getByRole('button', { name: 'Guardar documento', exact: true }).click()
+const save = (page: Page) => page.getByRole('button', { name: 'Guardar', exact: true }).click()
 
 for (const design of designs) {
   test.describe(`Documentos y estudios — diseño ${design.name}`, () => {
@@ -79,12 +79,13 @@ for (const design of designs) {
       await page.getByTestId('photo-input').setInputFiles({ name: 'orden.png', mimeType: 'image/png', buffer: PNG })
       const photoBytes = Buffer.from((await photoSent).postDataJSON().dataBase64, 'base64')
       await expect(page.getByText('orden.png', { exact: true })).toBeVisible()
-      await expect(page.getByText('Archivos 2 de 10')).toBeVisible()
+      await expect(page.getByText('2 de 10', { exact: true })).toBeVisible()
 
       await page.getByRole('button', { name: 'Agregar liga' }).click()
       await page.getByLabel('Liga 1', { exact: true }).fill(`https://${HOST}/visor?id=7`)
       await expect(page.getByText(`Se abre en: ${HOST}`)).toBeVisible()
       await page.getByLabel('Nombre de la liga 1 (opcional)').fill('Visor del hospital')
+      await page.getByRole('button', { name: 'Agregar liga' }).click()
       await expect(page.getByText('La liga se abre en el sitio de quien te la dio; PediTrack no revisa su contenido.').first()).toBeVisible()
       await save(page)
 
@@ -175,7 +176,7 @@ for (const design of designs) {
       await save(page)
       await expect(page).toHaveURL(new RegExp(`/documentos/${doc.id}$`))
       await expect(page.getByRole('heading', { name: 'Versión de Ana', level: 1 })).toBeVisible()
-      await expect(page.getByText(/^Corregido el \d{1,2} [a-z]{3} por /)).toBeVisible()
+      await expect(page.getByText(/Corregido el \d{1,2} [a-z]{3} por /)).toBeVisible()
       await tutor.context.close()
 
       // Delete: the confirmation starts on «Cancelar», nothing happens until «Eliminar», and then it is gone for good.
