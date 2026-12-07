@@ -78,6 +78,13 @@ type LinkInput struct {
 	Name string
 }
 
+// FileInput is one file of the final list of an edit: ID keeps a file the document has, UploadID attaches a waiting one. The
+// order of the list is the final order.
+type FileInput struct {
+	ID       string
+	UploadID string
+}
+
 // Input is what a parent sends to create or edit a document. StudyDate is YYYY-MM-DD.
 type Input struct {
 	Title           string
@@ -86,6 +93,7 @@ type Input struct {
 	Place           string
 	Note            string
 	Uploads         []string
+	Files           []FileInput
 	Links           []LinkInput
 	ExpectedVersion int
 }

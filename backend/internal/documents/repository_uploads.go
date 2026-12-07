@@ -88,35 +88,17 @@ func (r *Repository) ExpirePending(ctx context.Context, now time.Time) (int, err
 		return 0, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `
+	n, err := queueDeleted(ctx, tx, `
 		DELETE FROM document_files WHERE id IN (
 			SELECT id FROM document_files WHERE document_id IS NULL AND created_at < $1 ORDER BY created_at LIMIT $2 FOR UPDATE SKIP LOCKED)
 		RETURNING photo_object`, now.Add(-PendingTTL), expireBatch)
 	if err != nil {
-		return 0, fmt.Errorf("expiring the uploads: %w", err)
-	}
-	var objects []string
-	for rows.Next() {
-		var o string
-		if err := rows.Scan(&o); err != nil {
-			rows.Close()
-			return 0, fmt.Errorf("scanning an expired upload: %w", err)
-		}
-		objects = append(objects, o)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("expiring the uploads: %w", err)
-	}
-	for _, o := range objects {
-		if err := photos.Enqueue(ctx, tx, o); err != nil {
-			return 0, fmt.Errorf("queuing an object: %w", err)
-		}
+		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("committing the expiry: %w", err)
 	}
-	return len(objects), nil
+	return n, nil
 }
 
 // uploadOwner is the account a waiting file of the subject belongs to (the child's owner, or the person themself).
@@ -147,4 +129,32 @@ func checkRoom(ctx context.Context, tx pgx.Tx, actor uuid.UUID) error {
 		return ErrLimitPending
 	}
 	return nil
+}
+
+// queueDeleted runs a DELETE … RETURNING photo_object and queues every returned object for deletion, in the same transaction. It
+// returns how many rows were deleted.
+func queueDeleted(ctx context.Context, tx pgx.Tx, query string, args ...any) (int, error) {
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return 0, fmt.Errorf("deleting the files: %w", err)
+	}
+	var objects []string
+	for rows.Next() {
+		var o string
+		if err := rows.Scan(&o); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("scanning a deleted file: %w", err)
+		}
+		objects = append(objects, o)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("deleting the files: %w", err)
+	}
+	for _, o := range objects {
+		if err := photos.Enqueue(ctx, tx, o); err != nil {
+			return 0, fmt.Errorf("queuing an object: %w", err)
+		}
+	}
+	return len(objects), nil
 }

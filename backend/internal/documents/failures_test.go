@@ -56,6 +56,10 @@ func TestAClosedDatabaseFailsEveryOperationWithoutPanicking(t *testing.T) {
 	require.Error(t, err)
 	_, err = svc.List(ctx, subject, actor)
 	require.Error(t, err)
+	_, err = svc.Update(ctx, subject, actor, uuid.New(), documents.Input{Title: "x", Type: documents.TypeOther, StudyDate: today(),
+		Links: []documents.LinkInput{{URL: "https://x.example/a"}}})
+	require.Error(t, err)
+	require.Error(t, svc.Delete(ctx, subject, actor, uuid.New()))
 }
 
 func TestTheHandlerAnswers500WithAFixedMessageWhenTheDatabaseFails(t *testing.T) {
@@ -101,4 +105,6 @@ func TestTheHandlerAnswers500ForEveryRouteWhenTheDatabaseFails(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, a.do("GET", base+"/documents/"+uuid.NewString(), nil).Code)
 	require.Equal(t, http.StatusInternalServerError, a.do("POST", base+"/documents", body).Code)
 	require.Equal(t, http.StatusInternalServerError, a.do("POST", base+"/document-uploads", upload("pdf", "a.pdf", pdfBytes)).Code)
+	require.Equal(t, http.StatusInternalServerError, a.do("PUT", base+"/documents/"+uuid.NewString(), body).Code)
+	require.Equal(t, http.StatusInternalServerError, a.do("DELETE", base+"/documents/"+uuid.NewString(), nil).Code)
 }

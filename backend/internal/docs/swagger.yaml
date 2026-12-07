@@ -1712,11 +1712,22 @@ definitions:
       size:
         type: integer
     type: object
+  DocumentFileInput:
+    properties:
+      id:
+        type: string
+      uploadId:
+        type: string
+    type: object
   DocumentInput:
     properties:
       expectedVersion:
         example: 1
         type: integer
+      files:
+        items:
+          $ref: '#/definitions/DocumentFileInput'
+        type: array
       links:
         items:
           $ref: '#/definitions/DocumentLinkInput'
@@ -7599,6 +7610,40 @@ paths:
       tags:
       - documents
   /children/{childId}/documents/{documentId}:
+    delete:
+      description: Any plan. The objects of its files are queued for deletion in the
+        same transaction.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Delete a document for good, with its files and links
+      tags:
+      - documents
     get:
       description: Any plan. 503 `photo_storage_unavailable` when a link cannot be
         opened.
@@ -7640,6 +7685,71 @@ paths:
       - ClerkSession: []
       summary: One document with its files and its links (opened, with their real
         domain)
+      tags:
+      - documents
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Same fields as saving, plus `expectedVersion` and `files` (`{id}` keeps a file, `{uploadId}` attaches a waiting one; the order is the final order).
+        Links with `id` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.
+        Saving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 `reason: "documents"`); removing and changing texts never do.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      - description: The document
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DocumentInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DocumentDetail'
+        "400":
+          description: 'An invalid field (`details`: field and code)'
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "409":
+          description: '`document_conflict` with `currentVersion`'
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "422":
+          description: The plan or a cap
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: 'Correct a document: the final lists of files and links, with the version
+        the writer saw'
       tags:
       - documents
   /children/{childId}/documents/{documentId}/files/{fileId}:

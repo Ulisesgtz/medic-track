@@ -4179,6 +4179,150 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "put": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Same fields as saving, plus ` + "`" + `expectedVersion` + "`" + ` and ` + "`" + `files` + "`" + ` (` + "`" + `{id}` + "`" + ` keeps a file, ` + "`" + `{uploadId}` + "`" + ` attaches a waiting one; the order is the final order).\nLinks with ` + "`" + `id` + "`" + ` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.\nSaving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 ` + "`" + `reason: \"documents\"` + "`" + `); removing and changing texts never do.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "documents"
+                ],
+                "summary": "Correct a document: the final lists of files and links, with the version the writer saw",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Document UUID",
+                        "name": "documentId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The document",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DocumentInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentDetail"
+                        }
+                    },
+                    "400": {
+                        "description": "An invalid field (` + "`" + `details` + "`" + `: field and code)",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot write here",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "` + "`" + `document_conflict` + "`" + ` with ` + "`" + `currentVersion` + "`" + `",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "The plan or a cap",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "The storage did not respond",
+                        "schema": {
+                            "$ref": "#/definitions/internal_documents.photoUnavailableDoc"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Any plan. The objects of its files are queued for deletion in the same transaction.",
+                "tags": [
+                    "documents"
+                ],
+                "summary": "Delete a document for good, with its files and links",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Document UUID",
+                        "name": "documentId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session cannot write here",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "$ref": "#/definitions/DocumentErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/children/{childId}/documents/{documentId}/files/{fileId}": {
@@ -11212,12 +11356,29 @@ const docTemplate = `{
                 }
             }
         },
+        "DocumentFileInput": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "uploadId": {
+                    "type": "string"
+                }
+            }
+        },
         "DocumentInput": {
             "type": "object",
             "properties": {
                 "expectedVersion": {
                     "type": "integer",
                     "example": 1
+                },
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DocumentFileInput"
+                    }
                 },
                 "links": {
                     "type": "array",

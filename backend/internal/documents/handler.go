@@ -41,6 +41,11 @@ type linkRequest struct {
 	Name *string `json:"name"`
 } // @name DocumentLinkInput
 
+type fileRequest struct {
+	ID       string `json:"id"`
+	UploadID string `json:"uploadId"`
+} // @name DocumentFileInput
+
 type inputRequest struct {
 	Title           string        `json:"title" example:"Radiografía de tórax"`
 	Type            string        `json:"type" example:"imaging"`
@@ -48,6 +53,7 @@ type inputRequest struct {
 	Place           *string       `json:"place"`
 	Note            *string       `json:"note"`
 	Uploads         []string      `json:"uploads"`
+	Files           []fileRequest `json:"files"`
 	Links           []linkRequest `json:"links"`
 	ExpectedVersion int           `json:"expectedVersion" example:"1"`
 } // @name DocumentInput
@@ -163,6 +169,9 @@ func inputOf(req inputRequest) Input {
 	}
 	if req.Note != nil {
 		in.Note = *req.Note
+	}
+	for _, f := range req.Files {
+		in.Files = append(in.Files, FileInput{ID: f.ID, UploadID: f.UploadID})
 	}
 	for _, l := range req.Links {
 		li := LinkInput{ID: l.ID, URL: l.URL}
@@ -360,6 +369,80 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.responder.WriteJSON(ctx, w, http.StatusCreated, toDocumentResponse(*d), actorPtr(actor.AccountID))
+}
+
+// Update handles PUT /children/{childId}/documents/{documentId}.
+//
+//	@Summary		Correct a document: the final lists of files and links, with the version the writer saw
+//	@Description	Same fields as saving, plus `expectedVersion` and `files` (`{id}` keeps a file, `{uploadId}` attaches a waiting one; the order is the final order).
+//	@Description	Links with `id` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.
+//	@Description	Saving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 `reason: "documents"`); removing and changing texts never do.
+//	@Tags			documents
+//	@Accept			json
+//	@Produce		json
+//	@Param			childId		path		string			true	"Child UUID"
+//	@Param			documentId	path		string			true	"Document UUID"
+//	@Param			payload		body		inputRequest	true	"The document"
+//	@Success		200			{object}	documentResponse
+//	@Failure		400			{object}	errorDoc			"An invalid field (`details`: field and code)"
+//	@Security		ClerkSession
+//	@Failure		401			{object}	errorDoc			"No valid Clerk session"
+//	@Failure		403			{object}	errorDoc			"The session cannot write here"
+//	@Failure		404			{object}	errorDoc			"Not found"
+//	@Failure		409			{object}	errorDoc			"`document_conflict` with `currentVersion`"
+//	@Failure		422			{object}	errorDoc			"The plan or a cap"
+//	@Failure		503			{object}	photoUnavailableDoc	"The storage did not respond"
+//	@Router			/children/{childId}/documents/{documentId} [put]
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	subject, actor, ok := h.session(w, r)
+	if !ok {
+		return
+	}
+	id, ok := h.param(w, r, "documentId")
+	if !ok {
+		return
+	}
+	var req inputRequest
+	if !h.readJSON(w, r, maxBody, &req) {
+		return
+	}
+	d, err := h.service.Update(ctx, subject, actor, id, inputOf(req))
+	if err != nil {
+		h.writeError(ctx, w, err, actor.AccountID, "Could not correct the document")
+		return
+	}
+	h.responder.WriteJSON(ctx, w, http.StatusOK, toDocumentResponse(*d), actorPtr(actor.AccountID))
+}
+
+// Delete handles DELETE /children/{childId}/documents/{documentId}.
+//
+//	@Summary		Delete a document for good, with its files and links
+//	@Description	Any plan. The objects of its files are queued for deletion in the same transaction.
+//	@Tags			documents
+//	@Param			childId		path	string	true	"Child UUID"
+//	@Param			documentId	path	string	true	"Document UUID"
+//	@Success		204
+//	@Security		ClerkSession
+//	@Failure		401	{object}	errorDoc	"No valid Clerk session"
+//	@Failure		403	{object}	errorDoc	"The session cannot write here"
+//	@Failure		404	{object}	errorDoc	"Not found"
+//	@Router			/children/{childId}/documents/{documentId} [delete]
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	subject, actor, ok := h.session(w, r)
+	if !ok {
+		return
+	}
+	id, ok := h.param(w, r, "documentId")
+	if !ok {
+		return
+	}
+	if err := h.service.Delete(ctx, subject, actor, id); err != nil {
+		h.writeError(ctx, w, err, actor.AccountID, "Could not delete the document")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Upload handles POST /children/{childId}/document-uploads.

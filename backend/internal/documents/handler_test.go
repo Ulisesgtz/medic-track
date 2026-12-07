@@ -49,7 +49,14 @@ func newAPI(t *testing.T, plan account.Plan, level access.Level) api {
 	r.Get("/children/{childId}/documents/{documentId}/files/{fileId}", h.File)
 	r.Post("/children/{childId}/document-uploads", h.Upload)
 	r.Delete("/children/{childId}/document-uploads/{uploadId}", h.DeleteUpload)
+	r.Put("/children/{childId}/documents/{documentId}", h.Update)
+	r.Delete("/children/{childId}/documents/{documentId}", h.Delete)
 	r.Get("/accounts/{accountId}/documents", h.List)
+	r.Post("/accounts/{accountId}/documents", h.Create)
+	r.Get("/accounts/{accountId}/documents/{documentId}", h.Get)
+	r.Put("/accounts/{accountId}/documents/{documentId}", h.Update)
+	r.Delete("/accounts/{accountId}/documents/{documentId}", h.Delete)
+	r.Post("/accounts/{accountId}/document-uploads", h.Upload)
 	return api{e: e, router: r}
 }
 
@@ -284,5 +291,7 @@ func apiOver(t *testing.T, svc *documents.Service, actor uuid.UUID) api {
 	r.Get("/children/{childId}/documents/{documentId}", h.Get)
 	r.Post("/children/{childId}/documents", h.Create)
 	r.Post("/children/{childId}/document-uploads", h.Upload)
+	r.Put("/children/{childId}/documents/{documentId}", h.Update)
+	r.Delete("/children/{childId}/documents/{documentId}", h.Delete)
 	return api{router: r}
 }

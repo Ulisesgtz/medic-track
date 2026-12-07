@@ -138,6 +138,33 @@ func (s *Service) Create(ctx context.Context, subject Subject, actor Actor, in I
 	return d, nil
 }
 
+// Update validates and corrects a document: the final lists of files and links, the version the writer saw. Invalid input never
+// reaches the database.
+func (s *Service) Update(ctx context.Context, subject Subject, actor Actor, id uuid.UUID, in Input) (*Document, error) {
+	c, errs := Validate(in, s.now())
+	items, err := ParseFiles(in.Files)
+	if err != nil {
+		errs = append(errs, httpx.FieldError{Field: "files", Message: CodeInvalid})
+	}
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	if !s.repo.StorageEnabled() {
+		return nil, photos.ErrStorageUnavailable
+	}
+	d, err := s.repo.Update(ctx, subject, actor.AccountID, id, c, items, in.ExpectedVersion)
+	if err != nil {
+		return nil, err
+	}
+	s.decorate(ctx, subject, actor, d)
+	return d, nil
+}
+
+// Delete removes a document for good, on any plan.
+func (s *Service) Delete(ctx context.Context, subject Subject, _ Actor, id uuid.UUID) error {
+	return s.repo.Delete(ctx, subject, id)
+}
+
 // decorate says what the actor can do with a document: write (they can do everything) and add (the plan).
 func (s *Service) decorate(ctx context.Context, subject Subject, actor Actor, d *Document) {
 	d.CanWrite = actor.Full
