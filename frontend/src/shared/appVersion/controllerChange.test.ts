@@ -11,9 +11,12 @@ function container(controller: unknown) {
   return target as unknown as ServiceWorkerContainer & EventTarget
 }
 
-function setup(controller: unknown, unsaved = false) {
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function setup(controller: unknown, unsaved = false, getRegistration?: () => Promise<{ active?: unknown } | undefined>) {
   const serviceWorker = container(controller)
   const deps = {
+    ...(getRegistration ? { getRegistration } : {}),
     serviceWorker,
     reload: vi.fn(),
     hasUnsavedWork: vi.fn(() => unsaved),
@@ -31,6 +34,83 @@ afterEach(() => {
 })
 
 describe('watchControllerChange (specs/101)', () => {
+  it('a hard-reloaded tab with an active worker already installed follows the first change: reloads when it holds nothing', async () => {
+    const { deps, change } = setup(null, false, async () => ({ active: {} }))
+    await settle()
+
+    change()
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a hard-reloaded tab with an active worker already installed keeps its form and shows the notice', async () => {
+    const { deps, change } = setup(null, true, async () => ({ active: {} }))
+    await settle()
+
+    change()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+    expect(deps.markNewVersionDetected).toHaveBeenCalledTimes(1)
+  })
+
+  it('a registration with no active worker is a first installation: the first change is ignored', async () => {
+    const { deps, change } = setup(null, false, async () => ({ active: null }))
+    await settle()
+
+    change()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+  })
+
+  it('a change that arrives before the registration answers is treated as the first installation', async () => {
+    let answer!: (value: { active: unknown }) => void
+    const { deps, change } = setup(null, false, () => new Promise((resolve) => (answer = resolve)))
+
+    await Promise.resolve() // the lookup has started but not answered
+    change()
+    answer({ active: {} })
+    await settle()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+    change() // a later version is followed
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failing or empty registration lookup keeps the first-installation rule', async () => {
+    for (const lookup of [async () => Promise.reject(new Error('x')), async () => undefined]) {
+      const { deps, change } = setup(null, false, lookup)
+      await settle()
+
+      change()
+
+      expect(deps.reload).not.toHaveBeenCalled()
+    }
+  })
+
+  it('a lookup that throws synchronously keeps the first-installation rule', async () => {
+    const { deps, change } = setup(null, false, () => {
+      throw new Error('x')
+    })
+    await settle()
+
+    change()
+
+    expect(deps.reload).not.toHaveBeenCalled()
+  })
+
+  it('by default asks the browser container for its registration', async () => {
+    const serviceWorker = container(null)
+    ;(serviceWorker as unknown as { getRegistration: () => Promise<unknown> }).getRegistration = vi.fn(async () => ({ active: {} }))
+    vi.stubGlobal('navigator', { serviceWorker })
+    const stop = watchControllerChange()
+    await settle()
+
+    serviceWorker.dispatchEvent(new Event('controllerchange'))
+
+    expect(reloadApp).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
   it('after the first installation, a later new version is followed like in any other tab', () => {
     const { deps, change } = setup(null)
 
