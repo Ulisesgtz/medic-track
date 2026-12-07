@@ -22,6 +22,7 @@ export type PlanLimitReason =
   | 'growth_chart'
   | 'illness_chart'
   | 'child_identity'
+  | 'documents'
 
 interface FreemiumLimitModalProps {
   /** Why the plan stopped the parent; the child limit when omitted. */

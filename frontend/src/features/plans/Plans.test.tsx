@@ -71,6 +71,13 @@ describe('the words of the plans', () => {
     for (const motive of Object.values(LIMIT_MOTIVES)) expect(motive.rows).toHaveLength(3)
   })
 
+  it('has the motive of the documents: saving is the full plan, seeing and opening what is saved is every plan', () => {
+    const motive = LIMIT_MOTIVES.documents
+    expect(motive.title).toBe('Documentos y estudios')
+    expect(motive.line).toContain('se sigue viendo y abriendo')
+    expect(motive.rows[1]).toMatchObject({ label: 'Ver y abrir lo ya guardado', free: 'Sí', full: 'Sí' })
+  })
+
   it('never advises, discounts or presses (Principio I)', () => {
     const all = [...FREE_ITEMS, ...FULL_ITEMS, ...SOON_ITEMS, ...Object.values(LIMIT_MOTIVES).flatMap((m) => [m.title, m.line, ...m.rows.flatMap((r) => [r.label, r.free, r.full])])].join(' ')
     expect(all).not.toMatch(/ahorra|descuento|oferta|últim[oa]s? (día|hora)|recomend|debes|evita/i)
