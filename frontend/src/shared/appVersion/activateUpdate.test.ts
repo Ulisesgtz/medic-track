@@ -170,6 +170,45 @@ describe('activateUpdate (specs/101)', () => {
     expect(slow.postMessage).not.toHaveBeenCalled()
   })
 
+  it('bounds the whole search, including a registration.update() that never answers', async () => {
+    const never = setup(registration({ update: () => new Promise<void>(() => {}) }))
+
+    const done = activateUpdate(never.deps)
+    await vi.advanceTimersByTimeAsync(ACTIVATE_TIMEOUT_MS - 1)
+    expect(never.deps.reload).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    await done
+
+    expect(never.deps.reload).toHaveBeenCalledTimes(1)
+    expect(never.deps.markRequestedUpdate).not.toHaveBeenCalled()
+  })
+
+  it('a search that finishes after the time limit neither asks the worker to take over nor reloads a second time', async () => {
+    const late = new FakeWorker('installed')
+    let finish: () => void = () => {}
+    const reg = registration({
+      update: (r) =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            r.waiting = late
+            resolve()
+          }
+        }),
+    })
+    const { deps, listeners } = setup(reg)
+
+    const done = activateUpdate(deps)
+    await vi.advanceTimersByTimeAsync(ACTIVATE_TIMEOUT_MS)
+    await done
+    finish()
+    await vi.advanceTimersByTimeAsync(ACTIVATE_TIMEOUT_MS * 2)
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+    expect(late.postMessage).not.toHaveBeenCalled()
+    expect(deps.markRequestedUpdate).not.toHaveBeenCalled()
+    expect(listeners.size).toBe(0)
+  })
+
   it('reloads at once when the new worker is discarded', async () => {
     const dropped = new FakeWorker('installing')
     const failed = setup(registration({ installing: dropped }))

@@ -2,7 +2,7 @@ import { SKIP_WAITING } from '../offline/swRoutes'
 import { markRequestedUpdate } from './controllerChange'
 import { reloadApp } from './reload'
 
-/** How long each step waits (finding a new worker, then its taking over) before the page reloads anyway. */
+/** How long each step waits (the whole search for a new worker, then its taking over) before the page reloads anyway. */
 export const ACTIVATE_TIMEOUT_MS = 3000
 
 export interface ActivateDeps {
@@ -40,21 +40,41 @@ function happensWithin(subscribe: (fire: () => void) => () => void, ms: number):
   })
 }
 
-/** The version waiting to take over: the one already there or the one an update finds; null if none gets installed in time. */
-async function findWaiting(registration: ServiceWorkerRegistration): Promise<ServiceWorker | null> {
-  if (registration.waiting) return registration.waiting
-  await registration.update()
-  const candidate = registration.waiting ?? registration.installing
-  if (!candidate) return null
-  await happensWithin((fire) => {
-    const check = () => {
-      if (candidate.state === 'installed' || candidate.state === 'redundant') fire()
+/**
+ * The version waiting to take over: the one already there or the one an update finds; null if none gets installed in time.
+ * The WHOLE search (asking for the update and waiting for the installation) is bounded by `ACTIVATE_TIMEOUT_MS`; whatever it finds
+ * afterwards is ignored, so a late answer can't make the page ask a worker to take over or reload a second time.
+ */
+function findWaiting(registration: ServiceWorkerRegistration): Promise<ServiceWorker | null> {
+  return new Promise((resolve) => {
+    let over = false
+    let stopWatching = () => {}
+    const finish = (found: ServiceWorker | null) => {
+      if (over) return
+      over = true
+      clearTimeout(timer)
+      stopWatching()
+      resolve(found)
     }
-    candidate.addEventListener('statechange', check)
-    check()
-    return () => candidate.removeEventListener('statechange', check)
-  }, ACTIVATE_TIMEOUT_MS)
-  return candidate.state === 'installed' ? candidate : null
+    const timer = setTimeout(() => finish(null), ACTIVATE_TIMEOUT_MS)
+
+    const search = async (): Promise<ServiceWorker | null> => {
+      if (registration.waiting) return registration.waiting
+      await registration.update()
+      const candidate = registration.waiting ?? registration.installing
+      if (!candidate || over) return null
+      await new Promise<void>((settled) => {
+        const check = () => {
+          if (candidate.state === 'installed' || candidate.state === 'redundant') settled()
+        }
+        candidate.addEventListener('statechange', check)
+        stopWatching = () => candidate.removeEventListener('statechange', check)
+        check()
+      })
+      return candidate.state === 'installed' ? candidate : null
+    }
+    search().then(finish, () => finish(null))
+  })
 }
 
 /**
