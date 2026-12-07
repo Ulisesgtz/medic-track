@@ -35,8 +35,14 @@ type api struct {
 
 func newAPI(t *testing.T, plan account.Plan, level access.Level) api {
 	t.Helper()
+	return newAPIWithLog(t, plan, level, &recorder{})
+}
+
+// newAPIWithLog is newAPI with the recorder that error_logs would be written through.
+func newAPIWithLog(t *testing.T, plan account.Plan, level access.Level, log httpx.Recorder) api {
+	t.Helper()
 	e := newEnv(t, plan)
-	h := documents.NewHandler(e.svc, httpx.NewResponder(&recorder{}))
+	h := documents.NewHandler(e.svc, httpx.NewResponder(log))
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {

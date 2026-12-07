@@ -60,3 +60,14 @@ func TestRouter_ThePersonsDocumentsFollowTheSharingSwitchOnTheNextRequest(t *tes
 	require.NoError(t, err)
 	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodGet, list, tutor, "").Code, "cut on the next request")
 }
+
+// specs/103 D9: the 403 of the access check answers with its own fixed text: nothing of the body the person sent (a title, a link)
+// comes back, and the same text is what error_logs gets.
+func TestRouter_TheDocumentsForbiddenAnswerNeverEchoesWhatWasSent(t *testing.T) {
+	w := newWorld(t)
+	tutor := w.verifier.Token(t, w.clerkTutor)
+	body := `{"title":"TITULO-RECONOCIBLE-4417","type":"other","studyDate":"2026-01-01","links":[{"url":"https://enlace-reconocible-4417.example/a"}]}`
+	rec := w.do(t, http.MethodPost, "/accounts/"+w.accountA.String()+"/documents", tutor, body)
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	require.NotContains(t, rec.Body.String(), "4417")
+}
