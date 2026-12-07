@@ -207,6 +207,12 @@ Después de la Fase 3 (necesita el dominio del API).
   Luego `legal/estado.json` con `"reviewedByLawyer": true` y `"date": "AAAA-MM-DD"` **(código)**.
 - [ ] **COFEPRIS**: verificación de que la app está exenta (`BACKLOG.md`, «Producto / Legal»).
 - [ ] **IMPI**: registro de la marca, clases 9 y 42 (puede seguir en trámite al lanzar).
+- [ ] **INDAUTOR**: registro de derecho de autor del código de la app como «programa de computación» (y, si se decide,
+  del sitio público y del logo como obra artística). El derecho nace al crear la obra; el registro da la prueba con fecha
+  de autoría y titularidad. Se entrega una muestra del código fuente (se pueden tapar partes) y una descripción breve;
+  confirmar requisitos y tarifa vigentes en el sitio del INDAUTOR. Con el abogado: a nombre de quién va (persona o
+  empresa, y la cesión si se forma una), la cesión por escrito del logo si lo hizo alguien más, y cómo describir la
+  autoría humana del código hecho con ayuda de IA (puede seguir en trámite al lanzar).
 
 ## Fase 12 · Ensayo general
 
