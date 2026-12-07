@@ -61,7 +61,9 @@ func newPhotos(t *testing.T, pool *pgxpool.Pool) (*photos.Service, *objectstore.
 
 var pdfBytes = append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte("x"), 200)...)
 
-func jpegBytes() []byte { return append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte("j"), 100)...) }
+func jpegBytes() []byte {
+	return append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte("j"), 100)...)
+}
 
 type env struct {
 	pool  *pgxpool.Pool

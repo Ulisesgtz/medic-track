@@ -64,18 +64,8 @@ func (r *Repository) Create(ctx context.Context, s Subject, actor uuid.UUID, c C
 	if err := guardCreate(ctx, tx, s, c, birth, len(uploads), len(c.Links)); err != nil {
 		return nil, err
 	}
-	var id uuid.UUID
-	err = tx.QueryRow(ctx, `
-		INSERT INTO documents (account_id, child_id, title, doc_type, study_date, place, note, created_by_account_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-		accountID, s.ChildID, c.Title, c.Type, c.StudyDate, c.Place, c.Note, actor).Scan(&id)
+	id, err := insertDocument(ctx, tx, s, accountID, actor, c, uploads, sealed)
 	if err != nil {
-		return nil, fmt.Errorf("saving the document: %w", err)
-	}
-	if err := attachUploads(ctx, tx, s, id, actor, uploads, 0); err != nil {
-		return nil, err
-	}
-	if err := insertLinks(ctx, tx, id, c.Links, sealed, 0); err != nil {
 		return nil, err
 	}
 	d, err := r.read(ctx, tx, s, id)
@@ -130,4 +120,23 @@ func insertLinks(ctx context.Context, tx pgx.Tx, documentID uuid.UUID, links []L
 		}
 	}
 	return nil
+}
+
+// insertDocument writes the document row and, in order, its waiting files and its sealed links.
+func insertDocument(ctx context.Context, tx pgx.Tx, s Subject, accountID, actor uuid.UUID, c Cleaned, uploads []uuid.UUID, sealed [][]byte) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := tx.QueryRow(ctx, `
+		INSERT INTO documents (account_id, child_id, title, doc_type, study_date, place, note, created_by_account_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		accountID, s.ChildID, c.Title, c.Type, c.StudyDate, c.Place, c.Note, actor).Scan(&id)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("saving the document: %w", err)
+	}
+	if err := attachUploads(ctx, tx, s, id, actor, uploads, 0); err != nil {
+		return uuid.Nil, err
+	}
+	if err := insertLinks(ctx, tx, id, c.Links, sealed, 0); err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
 }

@@ -32,26 +32,30 @@ func RunExpiry(ctx context.Context, e Expirer, rep FailureReporter, interval tim
 	defer ticker.Stop()
 	for {
 		n, err := e.ExpirePending(ctx, time.Now())
-		switch {
-		case ctx.Err() != nil:
+		if ctx.Err() != nil {
 			return
-		case err != nil:
-			log.Printf("documents: dropping the waiting files failed: %v", err)
-			if rep != nil {
-				rep.Report(failureExpire, "documents job failed: could not drop the files waiting for a document", nil)
-			}
-		default:
-			if rep != nil {
-				rep.Recovered(failureExpire)
-			}
-			if n > 0 {
-				log.Printf("documents: %d waiting files dropped", n)
-			}
 		}
+		reportOutcome(rep, n, err)
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 		}
+	}
+}
+
+func reportOutcome(rep FailureReporter, dropped int, err error) {
+	if err != nil {
+		log.Printf("documents: dropping the waiting files failed: %v", err)
+		if rep != nil {
+			rep.Report(failureExpire, "documents job failed: could not drop the files waiting for a document", nil)
+		}
+		return
+	}
+	if rep != nil {
+		rep.Recovered(failureExpire)
+	}
+	if dropped > 0 {
+		log.Printf("documents: %d waiting files dropped", dropped)
 	}
 }

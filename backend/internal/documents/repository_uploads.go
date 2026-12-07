@@ -32,24 +32,12 @@ func (r *Repository) AddUpload(ctx context.Context, s Subject, actor uuid.UUID, 
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 103))`, actor.String()); err != nil {
 		return Upload{}, fmt.Errorf("locking the uploader: %w", err)
 	}
-	var accountID uuid.UUID
-	if s.IsChild() {
-		err = tx.QueryRow(ctx, `SELECT account_id FROM children WHERE id = $1 FOR SHARE`, *s.ChildID).Scan(&accountID)
-	} else {
-		err = tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1`, s.AccountID).Scan(&accountID)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Upload{}, ErrSubjectNotFound
-	}
+	accountID, err := uploadOwner(ctx, tx, s)
 	if err != nil {
-		return Upload{}, fmt.Errorf("reading the subject: %w", err)
+		return Upload{}, err
 	}
-	var waiting int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM document_files WHERE document_id IS NULL AND uploaded_by_account_id = $1`, actor).Scan(&waiting); err != nil {
-		return Upload{}, fmt.Errorf("counting the uploads waiting: %w", err)
-	}
-	if waiting >= MaxPending {
-		return Upload{}, ErrLimitPending
+	if err := checkRoom(ctx, tx, actor); err != nil {
+		return Upload{}, err
 	}
 	u := Upload{Kind: ref.Type, Size: ref.Size, Name: name}
 	if err := tx.QueryRow(ctx, `
@@ -129,4 +117,34 @@ func (r *Repository) ExpirePending(ctx context.Context, now time.Time) (int, err
 		return 0, fmt.Errorf("committing the expiry: %w", err)
 	}
 	return len(objects), nil
+}
+
+// uploadOwner is the account a waiting file of the subject belongs to (the child's owner, or the person themself).
+func uploadOwner(ctx context.Context, tx pgx.Tx, s Subject) (uuid.UUID, error) {
+	var accountID uuid.UUID
+	var err error
+	if s.IsChild() {
+		err = tx.QueryRow(ctx, `SELECT account_id FROM children WHERE id = $1 FOR SHARE`, *s.ChildID).Scan(&accountID)
+	} else {
+		err = tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1`, s.AccountID).Scan(&accountID)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ErrSubjectNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("reading the subject: %w", err)
+	}
+	return accountID, nil
+}
+
+// checkRoom is the cap of waiting files of one person, inside the transaction that holds their advisory lock.
+func checkRoom(ctx context.Context, tx pgx.Tx, actor uuid.UUID) error {
+	var waiting int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM document_files WHERE document_id IS NULL AND uploaded_by_account_id = $1`, actor).Scan(&waiting); err != nil {
+		return fmt.Errorf("counting the uploads waiting: %w", err)
+	}
+	if waiting >= MaxPending {
+		return ErrLimitPending
+	}
+	return nil
 }

@@ -225,20 +225,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		status, body = http.StatusBadRequest, httpx.ValidationBody("Invalid document", verrs)
 	case errors.As(err, &conflict):
 		status, body = http.StatusConflict, map[string]any{"error": "document_conflict", "message": "The document was changed by somebody else", "currentVersion": conflict.CurrentVersion}
-	case errors.Is(err, ErrPlanRequired):
-		status, body = http.StatusUnprocessableEntity, map[string]string{"error": "freemium_consultation_limit_exceeded", "message": "Documents are part of the paid plan", "reason": "documents"}
-	case errors.Is(err, ErrLimitDocuments):
-		status, body = http.StatusUnprocessableEntity, limitBody("document_limit_exceeded", "The limit of documents was reached")
-	case errors.Is(err, ErrLimitFiles):
-		status, body = http.StatusUnprocessableEntity, limitBody("file_limit_exceeded", "The limit of files of a document was reached")
-	case errors.Is(err, ErrLimitLinks):
-		status, body = http.StatusUnprocessableEntity, limitBody("link_limit_exceeded", "The limit of links of a document was reached")
-	case errors.Is(err, ErrLimitPending):
-		status, body = http.StatusUnprocessableEntity, limitBody("pending_upload_limit_exceeded", "Too many files waiting for a document")
-	case errors.Is(err, photos.ErrStorageUnavailable):
-		status, body = http.StatusServiceUnavailable, photos.UnavailableBody()
-	case errors.Is(err, ErrNotFound), errors.Is(err, ErrSubjectNotFound):
-		status, body = http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}
+	default:
+		status, body = knownAnswer(err)
 	}
 	if body == nil {
 		h.responder.WriteJSONError(ctx, w, status, "internal_error", internalMessage, actorPtr(actor))
@@ -504,4 +492,32 @@ func extensionOf(kind string) string {
 		return "jpg"
 	}
 	return kind
+}
+
+// answer is the fixed reply of a domain error that carries no data.
+type answer struct {
+	err    error
+	status int
+	body   any
+}
+
+var answers = []answer{
+	{ErrPlanRequired, http.StatusUnprocessableEntity, map[string]string{"error": "freemium_consultation_limit_exceeded", "message": "Documents are part of the paid plan", "reason": "documents"}},
+	{ErrLimitDocuments, http.StatusUnprocessableEntity, limitBody("document_limit_exceeded", "The limit of documents was reached")},
+	{ErrLimitFiles, http.StatusUnprocessableEntity, limitBody("file_limit_exceeded", "The limit of files of a document was reached")},
+	{ErrLimitLinks, http.StatusUnprocessableEntity, limitBody("link_limit_exceeded", "The limit of links of a document was reached")},
+	{ErrLimitPending, http.StatusUnprocessableEntity, limitBody("pending_upload_limit_exceeded", "Too many files waiting for a document")},
+	{photos.ErrStorageUnavailable, http.StatusServiceUnavailable, photos.UnavailableBody()},
+	{ErrNotFound, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}},
+	{ErrSubjectNotFound, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}},
+}
+
+// knownAnswer is the status and body of a domain error, or a 500 with no body (the caller words it) for anything else.
+func knownAnswer(err error) (int, any) {
+	for _, a := range answers {
+		if errors.Is(err, a.err) {
+			return a.status, a.body
+		}
+	}
+	return http.StatusInternalServerError, nil
 }
