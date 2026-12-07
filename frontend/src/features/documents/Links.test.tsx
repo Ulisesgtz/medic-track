@@ -7,70 +7,151 @@ import { LinkRow } from './LinkRow'
 import { DOCS } from './documentText'
 import type { LinkValue } from './documentForm'
 
-function Harness({ initial = [] as LinkValue[], errors }: { initial?: LinkValue[]; errors?: Record<number, string> }) {
+function Harness({
+  initial = [] as LinkValue[],
+  errors,
+}: {
+  initial?: LinkValue[]
+  errors?: Record<number, string>
+}) {
   const [links, setLinks] = useState(initial)
   return <LinkFields links={links} onChange={setLinks} errors={errors} />
 }
 
 describe('LinkFields', () => {
-  it('counts the links, shows the notice and adds and removes', async () => {
+  it('counts the links, shows the notice and adds through a draft and removes', async () => {
     render(<Harness />)
-    expect(screen.getByText('Ligas 0 de 5')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ligas' })).toBeInTheDocument()
+    expect(screen.getByText('0 de 5')).toBeInTheDocument()
     expect(screen.getByText(DOCS.linkNotice)).toBeInTheDocument()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
-    expect(screen.getByText('Ligas 1 de 5')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Liga 1'), 'https://lab.example.com/r')
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    expect(screen.getByText('1 de 5')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Quitar la liga 1' }))
-    expect(screen.getByText('Ligas 0 de 5')).toBeInTheDocument()
+    expect(screen.getByText('0 de 5')).toBeInTheDocument()
   })
 
   it('shows the real domain under a valid link and nothing under an empty one', async () => {
-    render(<Harness initial={[{ url: '', name: '' }]} />)
+    render(<Harness />)
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar liga' }))
     expect(screen.queryByText(/Se abre en/)).toBeNull()
     await userEvent.type(screen.getByLabelText('Liga 1'), 'https://Lab.Example.com/r?id=1')
-    expect(screen.getByText('Se abre en: lab.example.com')).toBeInTheDocument()
+    expect(screen.getByText('lab.example.com').closest('span')).toHaveTextContent(
+      'Se abre en: lab.example.com',
+    )
+  })
+
+  it('cancelling the draft leaves no link behind', async () => {
+    render(<Harness />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByLabelText('Liga 1')).toBeNull()
+    expect(screen.getByText('0 de 5')).toBeInTheDocument()
   })
 
   it('names the link and turns Agregar off at five', async () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ url: `https://a${i}.example`, name: '' }))
     render(<Harness initial={five} />)
-    expect(screen.getByRole('button', { name: 'Agregar liga' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Agregar liga' })).toBeNull()
+    expect(screen.getByText('5 de 5')).toBeInTheDocument()
+  })
+
+  it('names the draft link', async () => {
+    render(<Harness />)
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar liga' }))
     await userEvent.type(screen.getByLabelText('Nombre de la liga 1 (opcional)'), 'Resultados')
     expect(screen.getByLabelText('Nombre de la liga 1 (opcional)')).toHaveValue('Resultados')
   })
 
-  it('shows the error in red under the invalid link and hides the domain', () => {
-    render(<Harness initial={[{ url: 'http://x.example', name: '' }]} errors={{ 0: DOCS.linkInvalid }} />)
+  it('shows the error under an invalid draft and hides the domain', async () => {
+    render(<Harness />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    await user.type(screen.getByLabelText('Liga 1'), 'http://x.example')
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
     expect(screen.getByRole('alert')).toHaveTextContent(DOCS.linkInvalid)
     expect(screen.getByLabelText('Liga 1')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Liga 1').className).toContain('border-error')
     expect(screen.queryByText(/Se abre en/)).toBeNull()
   })
+
+  it('shows the server error under an added link', () => {
+    render(
+      <Harness
+        initial={[{ url: 'http://x.example', name: '' }]}
+        errors={{ 0: DOCS.linkInvalid }}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(DOCS.linkInvalid)
+  })
+
+  it('asks the plan instead of adding when blocked', async () => {
+    let blocked = 0
+    render(<LinkFields links={[]} onChange={() => {}} onBlocked={() => blocked++} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    expect(blocked).toBe(1)
+  })
 })
 
 describe('LinkRow', () => {
-  const link = { id: 'l1', url: 'https://lab.example.com/r', host: 'lab.example.com', name: 'Resultados' }
+  const link = {
+    id: 'l1',
+    url: 'https://lab.example.com/r',
+    host: 'lab.example.com',
+    name: 'Resultados',
+  }
 
   it('opens in a new tab without the window nor the origin', () => {
-    render(<ul><LinkRow link={link} /></ul>)
+    render(
+      <ul>
+        <LinkRow link={link} />
+      </ul>,
+    )
     const a = screen.getByRole('link', { name: DOCS.openLink })
     expect(a).toHaveAttribute('href', link.url)
     expect(a).toHaveAttribute('target', '_blank')
     expect(a).toHaveAttribute('rel', 'noopener noreferrer')
     expect(a).toHaveAttribute('referrerpolicy', 'no-referrer')
     expect(screen.getByText('Resultados')).toBeInTheDocument()
-    expect(screen.getByText('Se abre en: lab.example.com')).toBeInTheDocument()
+    expect(screen.getByText('lab.example.com').closest('span')).toHaveTextContent(
+      'Se abre en: lab.example.com',
+    )
   })
 
   it('uses the domain as the title when there is no name', () => {
-    render(<ul><LinkRow link={{ ...link, name: null }} /></ul>)
+    render(
+      <ul>
+        <LinkRow link={{ ...link, name: null }} />
+      </ul>,
+    )
     expect(screen.getAllByText(/lab\.example\.com/)[0]).toBeInTheDocument()
   })
 
+  it('offline, an address that was not kept shows a button that says it needs connection', async () => {
+    render(
+      <ul>
+        <LinkRow link={{ ...link, url: '' }} />
+      </ul>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: DOCS.openLink }))
+    expect(screen.getByRole('status')).toHaveTextContent(DOCS.offlineLink)
+  })
+
   it('draws no anchor for an address that does not pass the check or is empty', () => {
-    const { rerender } = render(<ul><LinkRow link={{ ...link, url: 'javascript:alert(1)' }} /></ul>)
+    const { rerender } = render(
+      <ul>
+        <LinkRow link={{ ...link, url: 'javascript:alert(1)' }} />
+      </ul>,
+    )
     expect(screen.queryByRole('link')).toBeNull()
-    rerender(<ul><LinkRow link={{ ...link, url: '' }} /></ul>)
+    rerender(
+      <ul>
+        <LinkRow link={{ ...link, url: '' }} />
+      </ul>,
+    )
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('Resultados')).toBeInTheDocument()
   })

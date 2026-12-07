@@ -19,15 +19,24 @@ interface DocumentFormFieldsProps {
   onBlocked?: () => void
 }
 
-const label = 'text-[15px] font-extrabold text-ink'
+const label = 'text-[13px] leading-[normal] font-bold text-ink'
 const input =
-  'min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] bg-surface px-4 text-[17px] text-ink focus:border-2 focus:border-ink focus:outline-none'
+  'min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] bg-surface px-3.5 text-[16px] font-medium text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none'
+const rule = 'h-px bg-hint-edge'
 
 function ErrorLine({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null
   return (
-    <p id={id} role="alert" tabIndex={-1} className="flex items-start gap-1.5 text-[14px] leading-[1.4] font-semibold text-error focus:outline-none">
-      <span aria-hidden="true" className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-white">
+    <p
+      id={id}
+      role="alert"
+      tabIndex={-1}
+      className="flex items-start gap-1.5 text-[14px] leading-[1.4] font-semibold text-error focus:outline-none"
+    >
+      <span
+        aria-hidden="true"
+        className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-white"
+      >
         !
       </span>
       {text}
@@ -35,12 +44,25 @@ function ErrorLine({ id, text }: { id: string; text: string | undefined }) {
   )
 }
 
-function Field({ htmlFor, text, optional, children }: { htmlFor?: string; text: string; optional?: boolean; children: ReactNode }) {
+function Field({
+  htmlFor,
+  text,
+  optional,
+  required,
+  children,
+}: {
+  htmlFor?: string
+  text: string
+  optional?: boolean
+  required?: boolean
+  children: ReactNode
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className={label}>
         {text}
-        {optional && <span className="font-medium text-body"> {DOCS.optional}</span>}
+        {optional && <span className="font-semibold text-muted"> {DOCS.optional}</span>}
+        {required && <span className="font-semibold text-muted"> {DOCS.required}</span>}
       </label>
       {children}
     </div>
@@ -51,15 +73,25 @@ function Field({ htmlFor, text, optional, children }: { htmlFor?: string; text: 
  * The fields of «Agregar documento» in the order of the design (specs/103): title, type, date, place, note, files and links. Each
  * error is red, 14 semibold, with `role="alert"`, under its own field. What the family writes is kept as written.
  */
-export function DocumentFormFields({ subject, values, errors, onChange, onFiles, today, birthDate, onBlocked }: DocumentFormFieldsProps) {
+export function DocumentFormFields({
+  subject,
+  values,
+  errors,
+  onChange,
+  onFiles,
+  today,
+  birthDate,
+  onBlocked,
+}: DocumentFormFieldsProps) {
   return (
     <>
       {errors.general && <ErrorLine id="doc-general" text={errors.general} />}
-      <Field htmlFor="doc-title" text={DOCS.labelTitle}>
+      <Field htmlFor="doc-title" text={DOCS.labelTitle} required>
         <input
           id="doc-title"
           type="text"
           value={values.title}
+          placeholder="Biometría hemática"
           maxLength={120}
           onChange={(e) => onChange({ title: e.target.value })}
           aria-invalid={errors.title ? true : undefined}
@@ -68,12 +100,19 @@ export function DocumentFormFields({ subject, values, errors, onChange, onFiles,
         />
         <ErrorLine id="doc-title-error" text={errors.title} />
       </Field>
-      <div className="flex flex-col gap-1.5">
-        <span className={label}>Tipo</span>
-        <DocTypeChips value={values.type} onChange={(type) => onChange({ type })} invalid={!!errors.type} describedBy={errors.type ? 'doc-type-error' : undefined} />
+      <div role="group" aria-labelledby="doc-type-label" className="flex flex-col gap-2">
+        <span id="doc-type-label" className={label}>
+          Tipo <span className="font-semibold text-muted">{DOCS.required}</span>
+        </span>
+        <DocTypeChips
+          value={values.type}
+          onChange={(type) => onChange({ type })}
+          invalid={!!errors.type}
+          describedBy={errors.type ? 'doc-type-error' : undefined}
+        />
         <ErrorLine id="doc-type-error" text={errors.type} />
       </div>
-      <Field htmlFor="doc-date" text={DOCS.labelDate}>
+      <Field htmlFor="doc-date" text={DOCS.labelDate} required>
         <input
           id="doc-date"
           type="date"
@@ -83,12 +122,20 @@ export function DocumentFormFields({ subject, values, errors, onChange, onFiles,
           onChange={(e) => onChange({ studyDate: e.target.value })}
           aria-invalid={errors.studyDate ? true : undefined}
           aria-describedby={errors.studyDate ? 'doc-date-error' : undefined}
-          className={`${input} appearance-none sm:max-w-[240px] ${errors.studyDate ? 'border-error' : 'border-field-edge'}`}
+          className={`${input} appearance-none ${errors.studyDate ? 'border-error' : 'border-field-edge'}`}
         />
         <ErrorLine id="doc-date-error" text={errors.studyDate} />
       </Field>
       <Field htmlFor="doc-place" text={DOCS.labelPlace} optional>
-        <input id="doc-place" type="text" value={values.place} maxLength={160} onChange={(e) => onChange({ place: e.target.value })} className={`${input} border-field-edge`} />
+        <input
+          id="doc-place"
+          type="text"
+          placeholder="Laboratorio Aurora"
+          value={values.place}
+          maxLength={160}
+          onChange={(e) => onChange({ place: e.target.value })}
+          className={`${input} border-field-edge`}
+        />
       </Field>
       <Field htmlFor="doc-note" text={DOCS.labelNote} optional>
         <textarea
@@ -97,11 +144,25 @@ export function DocumentFormFields({ subject, values, errors, onChange, onFiles,
           value={values.note}
           maxLength={500}
           onChange={(e) => onChange({ note: e.target.value })}
-          className="w-full min-w-0 rounded-[14px] border-[1.5px] border-field-edge bg-surface px-4 py-3 text-[17px] leading-normal text-ink focus:border-2 focus:border-ink focus:outline-none"
+          className="min-h-[84px] w-full min-w-0 resize-none rounded-[14px] border-[1.5px] border-field-edge bg-surface px-3.5 py-3 text-[16px] leading-normal text-ink focus:border-2 focus:border-ink focus:outline-none"
         />
       </Field>
-      <FileAttachments subject={subject} files={values.files} onChange={onFiles} error={errors.attachments} errorId="doc-attachments-error" onBlocked={onBlocked} />
-      <LinkFields links={values.links} onChange={(links) => onChange({ links })} errors={errors.links} onBlocked={onBlocked} />
+      <div className={rule} />
+      <FileAttachments
+        subject={subject}
+        files={values.files}
+        onChange={onFiles}
+        error={errors.attachments}
+        errorId="doc-attachments-error"
+        onBlocked={onBlocked}
+      />
+      <div className={rule} />
+      <LinkFields
+        links={values.links}
+        onChange={(links) => onChange({ links })}
+        errors={errors.links}
+        onBlocked={onBlocked}
+      />
     </>
   )
 }

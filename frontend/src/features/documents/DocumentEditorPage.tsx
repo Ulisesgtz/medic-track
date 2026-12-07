@@ -10,8 +10,19 @@ import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { DocumentApiError } from './api'
+import { openButton } from './LinkRow'
 import { DocumentFormFields } from './DocumentFormFields'
-import { blankValues, isDirty, serverErrors, toInput, toUpdateInput, validate, valuesOfDetail, type FormErrors, type FormValues } from './documentForm'
+import {
+  blankValues,
+  isDirty,
+  serverErrors,
+  toInput,
+  toUpdateInput,
+  validate,
+  valuesOfDetail,
+  type FormErrors,
+  type FormValues,
+} from './documentForm'
 import { DOCS, typeDateLine } from './documentText'
 import { useCreateDocument, useDocument, useDocuments, useUpdateDocument } from './hooks'
 import type { DocumentDetail } from './types'
@@ -29,16 +40,29 @@ function failureText(e: unknown, editing: boolean): string {
 }
 
 /** D6: somebody saved the document while this one was open. What was typed stays; the saved version is named and can be taken as the base. */
-function ConflictBanner({ saved, onSeeNew }: { saved: DocumentDetail | null; onSeeNew: () => void }) {
+function ConflictBanner({
+  saved,
+  onSeeNew,
+}: {
+  saved: DocumentDetail | null
+  onSeeNew: () => void
+}) {
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body">
-      <p className="font-extrabold text-ink">{DOCS.conflictTitle}</p>
+    <div
+      role="alert"
+      className="flex flex-col items-start gap-2.5 rounded-2xl border-2 border-ink bg-surface px-4 py-3.5"
+    >
+      <p className="text-[16px] leading-[normal] font-extrabold text-ink">{DOCS.conflictTitle}</p>
       {saved && (
-        <p>
+        <p className="text-[14px] leading-normal text-body">
           {saved.title} · {typeDateLine(saved.type, saved.studyDate)}
         </p>
       )}
-      <button type="button" onClick={onSeeNew} className="min-h-11 cursor-pointer self-start rounded-2xl border-2 border-action px-4 text-[14px] font-extrabold text-action hover:bg-hint">
+      <button
+        type="button"
+        onClick={onSeeNew}
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint"
+      >
         {DOCS.conflictAction}
       </button>
     </div>
@@ -75,7 +99,11 @@ export function DocumentEditorPage() {
   const blocked = list.data !== undefined && !list.data.planAllowsAdd
   const dirty = isDirty(values, initial) && !done
   useUnsavedWork(dirty)
-  const guard = useDiscardGuard({ isDirty: () => dirty, title: DOCS.leaveTitle, body: DOCS.leaveBody })
+  const guard = useDiscardGuard({
+    isDirty: () => dirty,
+    title: DOCS.leaveTitle,
+    body: DOCS.leaveBody,
+  })
   const today = dayKey(new Date())
 
   useEffect(() => {
@@ -109,7 +137,8 @@ export function DocumentEditorPage() {
   const onFailure = (e: unknown) => {
     if (e instanceof DocumentApiError && e.kind === 'plan') return setPlanOpen(true)
     if (e instanceof DocumentApiError && e.kind === 'conflict') return setConflict(true)
-    if (e instanceof DocumentApiError && e.kind === 'validation') return refuse(serverErrors(e.details, values, new Date(), scope.birthDate, scope.name))
+    if (e instanceof DocumentApiError && e.kind === 'validation')
+      return refuse(serverErrors(e.details, values, new Date(), scope.birthDate, scope.name))
     setMessage(failureText(e, editing))
   }
 
@@ -130,9 +159,21 @@ export function DocumentEditorPage() {
     else create.mutate(toInput(values), handlers)
   }
 
-  const leave = (e: MouseEvent) => guard.guardLink(e, scope.basePath)
+  // Correcting goes back to the document (the mock's «← Radiografía de tórax»); adding, to the list.
+  const backTo = editing ? `${scope.basePath}/${documentId}` : scope.basePath
+  const backLabel = editing
+    ? `← ${saved.data?.title ?? DOCS.title}`
+    : scope.personal
+      ? DOCS.backMine
+      : DOCS.backList(scope.name)
+  const leave = (e: MouseEvent) => guard.guardLink(e, backTo)
   const save = (
-    <button type="button" disabled={saving} onClick={submit} className={`${pageHeaderButton('primary', variant)} disabled:cursor-not-allowed disabled:opacity-60`}>
+    <button
+      type="button"
+      disabled={saving}
+      onClick={submit}
+      className={`${pageHeaderButton('primary', variant, { tall: true, large: true })} ${isDesktop ? 'min-w-40' : ''} disabled:cursor-not-allowed disabled:opacity-60`}
+    >
       {saving ? DOCS.saving : DOCS.save}
     </button>
   )
@@ -149,53 +190,77 @@ export function DocumentEditorPage() {
     />
   )
 
+  const formCard =
+    'flex flex-col gap-5 rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
+  const topNotes = (
+    <>
+      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} />}
+      {message && (
+        <p
+          role="alert"
+          className="rounded-2xl border-2 border-ink bg-surface px-4 py-3.5 text-[16px] leading-[normal] font-extrabold text-ink"
+        >
+          {message}
+        </p>
+      )}
+    </>
+  )
+  const cancel = (
+    <button
+      type="button"
+      onClick={(e) => {
+        leave(e)
+        if (!e.defaultPrevented) navigate(backTo)
+      }}
+      className={`${openButton} min-h-[52px]! min-w-[118px]! rounded-2xl! px-5! text-[16px]!`}
+    >
+      {DOCS.cancel}
+    </button>
+  )
   return (
     <RoutinePageFrame
       isDesktop={isDesktop}
       childId={scope.childId}
-      backLabel={DOCS.backList}
-      backTo={scope.basePath}
+      backLabel={backLabel}
+      backTo={backTo}
       backOnClick={leave}
       title={editing ? DOCS.editTitle : DOCS.addTitle}
-      state={editing && saved.isError ? 'error' : editing && version === null ? 'loading' : undefined}
+      state={
+        editing && saved.isError ? 'error' : editing && version === null ? 'loading' : undefined
+      }
       errorWhat="el documento"
       onRetry={() => void saved.refetch()}
-      subtitle={scope.subtitle}
-      maxWidth="max-w-[904px]"
+      phoneContent="gap-4"
     >
-      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} />}
-      {message && (
-        <p role="alert" className="rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body">
-          {message}
-        </p>
-      )}
       {isDesktop ? (
-        <section className="flex max-w-[600px] flex-col gap-5 rounded-2xl border border-line bg-surface p-7">
-          {fields}
-          <StickyActionBar variant="desktop">
-            <button
-              type="button"
-              onClick={(e) => {
-                leave(e)
-                if (!e.defaultPrevented) navigate(scope.basePath)
-              }}
-              className={pageHeaderButton('secondary', 'desktop')}
-            >
-              {DOCS.cancel}
-            </button>
+        <div className="flex max-w-[720px] flex-col gap-[18px]">
+          <section className={`${formCard} p-[26px]`}>
+            {topNotes}
+            {fields}
+          </section>
+          <div className="flex justify-end gap-3">
+            {cancel}
             {save}
-          </StickyActionBar>
-        </section>
+          </div>
+        </div>
       ) : (
         <>
-          {fields}
-          <StickyActionBar variant="phone">{save}</StickyActionBar>
+          <section className={`${formCard} p-[18px]`}>
+            {topNotes}
+            {fields}
+          </section>
+          <StickyActionBar variant="phone" row>
+            {cancel}
+            {save}
+          </StickyActionBar>
         </>
       )}
       {(planOpen || (!editing && blocked)) && (
         <FreemiumLimitModal
           reason="documents"
-          onStayFree={() => (planOpen ? setPlanOpen(false) : navigate(scope.basePath, { replace: true }))}
+          onStayFree={() =>
+            planOpen ? setPlanOpen(false) : navigate(scope.basePath, { replace: true })
+          }
           onViewPlans={() => navigate('/planes')}
         />
       )}

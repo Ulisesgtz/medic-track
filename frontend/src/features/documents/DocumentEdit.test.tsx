@@ -4,7 +4,17 @@ import userEvent from '@testing-library/user-event'
 import { DocumentDetailPage } from './DocumentDetailPage'
 import { DocumentEditorPage } from './DocumentEditorPage'
 import { DOCS } from './documentText'
-import { bodyOf, callsOf, detail, freeOwner, list, owner, renderAt, stubApi, stubWeb } from './documents.test-utils'
+import {
+  bodyOf,
+  callsOf,
+  detail,
+  freeOwner,
+  list,
+  owner,
+  renderAt,
+  stubApi,
+  stubWeb,
+} from './documents.test-utils'
 
 vi.mock('../consultations/shrinkPhoto', () => ({ shrinkPhoto: async (f: File) => f }))
 
@@ -14,7 +24,10 @@ const GET = 'GET /children/child-1/documents/d1'
 const PUT = 'PUT /children/child-1/documents/d1'
 const DELETE = 'DELETE /children/child-1/documents/d1'
 
-function editApi(save: { status?: number; body?: unknown } = { status: 200, body: detail({ version: 2 }) }, account = owner) {
+function editApi(
+  save: { status?: number; body?: unknown } = { status: 200, body: detail({ version: 2 }) },
+  account = owner,
+) {
   return stubApi({
     'GET /accounts/me': { body: account },
     [GET]: { body: detail() },
@@ -35,10 +48,12 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     stubWeb(web)
     const mock = editApi()
     renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE)
-    expect(await screen.findByRole('heading', { name: DOCS.editTitle, level: 1 })).toBeInTheDocument()
-    const title = await screen.findByLabelText(DOCS.labelTitle)
+    expect(
+      await screen.findByRole('heading', { name: DOCS.editTitle, level: 1 }),
+    ).toBeInTheDocument()
+    const title = await screen.findByLabelText(/^Título/)
     await waitFor(() => expect(title).toHaveValue('Hemograma completo'))
-    expect(screen.getByLabelText('Liga 1')).toHaveValue('https://lab.example.com/r')
+    expect(screen.getByText('Resultados en línea')).toBeInTheDocument()
     const user = userEvent.setup()
     await user.clear(title)
     await user.type(title, 'Biometría')
@@ -70,18 +85,27 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     const mock = stubApi({
       'GET /accounts/me': { body: owner },
       'GET /children/child-1/documents': { body: list() },
-      [GET]: () => ({ body: reads++ === 0 ? detail() : detail({ title: 'Cambiado por Ana', version: 5 }) }),
-      [PUT]: () => (lastPutVersion(mock) === 1 ? { status: 409, body: { error: 'document_conflict', currentVersion: 5 } } : { body: detail({ version: 6 }) }),
+      [GET]: () => ({
+        body: reads++ === 0 ? detail() : detail({ title: 'Cambiado por Ana', version: 5 }),
+      }),
+      [PUT]: () =>
+        lastPutVersion(mock) === 1
+          ? { status: 409, body: { error: 'document_conflict', currentVersion: 5 } }
+          : { body: detail({ version: 6 }) },
     })
     renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE)
     const user = userEvent.setup()
-    const title = await screen.findByLabelText(DOCS.labelTitle)
+    const title = await screen.findByLabelText(/^Título/)
     await waitFor(() => expect(title).toHaveValue('Hemograma completo'))
     await user.type(title, ' B')
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     const banner = await screen.findByText(DOCS.conflictTitle)
     expect(title).toHaveValue('Hemograma completo B')
-    await user.click(within(banner.parentElement as HTMLElement).getByRole('button', { name: DOCS.conflictAction }))
+    await user.click(
+      within(banner.parentElement as HTMLElement).getByRole('button', {
+        name: DOCS.conflictAction,
+      }),
+    )
     await waitFor(() => expect(screen.queryByText(DOCS.conflictTitle)).toBeNull())
     expect(title).toHaveValue('Hemograma completo B')
     await user.click(screen.getByRole('button', { name: DOCS.save }))
@@ -96,14 +120,14 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Agregar liga' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(screen.getAllByLabelText(/^Liga \d$/)).toHaveLength(1)
+    expect(screen.queryByLabelText(/^Liga \d$/)).toBeNull()
   })
 
   it('says a general failure in neutral words', async () => {
     stubWeb(web)
     editApi({ status: 500, body: { error: 'x' } })
     renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE)
-    const title = await screen.findByLabelText(DOCS.labelTitle)
+    const title = await screen.findByLabelText(/^Título/)
     await waitFor(() => expect(title).toHaveValue('Hemograma completo'))
     await userEvent.click(screen.getByRole('button', { name: DOCS.save }))
     expect(await screen.findByText(DOCS.saveFailed)).toBeInTheDocument()
@@ -115,8 +139,15 @@ describe.each([false, true])('adding without the plan (web: %s)', (web) => {
 
   it('opens the plan notice instead of the form and goes back to the list on «Ahora no»', async () => {
     stubWeb(web)
-    stubApi({ 'GET /accounts/me': { body: freeOwner }, 'GET /children/child-1/documents': { body: list([], { planAllowsAdd: false }) } })
-    renderAt('/children/child-1/documentos/nuevo', <DocumentEditorPage />, '/children/:childId/documentos/nuevo')
+    stubApi({
+      'GET /accounts/me': { body: freeOwner },
+      'GET /children/child-1/documents': { body: list([], { planAllowsAdd: false }) },
+    })
+    renderAt(
+      '/children/child-1/documentos/nuevo',
+      <DocumentEditorPage />,
+      '/children/:childId/documentos/nuevo',
+    )
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Ahora no/ }))
     expect(await screen.findByText('LISTA')).toBeInTheDocument()
@@ -136,7 +167,10 @@ describe.each([false, true])('deleting a document (web: %s)', (web) => {
     stubWeb(web)
     const mock = api()
     renderAt(PATH, <DocumentDetailPage />, ROUTE)
-    expect(await screen.findByRole('link', { name: DOCS.edit })).toHaveAttribute('href', '/children/child-1/documentos/d1/editar')
+    expect(await screen.findByRole('link', { name: DOCS.edit })).toHaveAttribute(
+      'href',
+      '/children/child-1/documentos/d1/editar',
+    )
     await userEvent.click(screen.getByRole('button', { name: DOCS.deleteDoc }))
     expect(await screen.findByText(DOCS.deleteTitle)).toBeInTheDocument()
     expect(callsOf(mock)).not.toContain(DELETE)

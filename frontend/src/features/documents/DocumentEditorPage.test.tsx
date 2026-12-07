@@ -18,7 +18,7 @@ function api(save: { status?: number; body?: unknown } = { status: 201, body: de
 }
 
 async function fillBasics(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(await screen.findByLabelText(DOCS.labelTitle), '  Hemograma ')
+  await user.type(await screen.findByLabelText(/^Título/), '  Hemograma ')
   await user.click(screen.getByRole('radio', { name: TYPE_NAMES.lab_test }))
 }
 
@@ -36,37 +36,51 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     stubWeb(web)
     const mock = api()
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
-    expect(await screen.findByRole('heading', { name: DOCS.addTitle, level: 1 })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: DOCS.addTitle, level: 1 }),
+    ).toBeInTheDocument()
     const user = userEvent.setup()
     await fillBasics(user)
     await attachLink()
     await user.type(screen.getByLabelText('Liga 1'), 'https://lab.example.com/r')
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     expect(await screen.findByText('DETALLE')).toBeInTheDocument()
-    expect(bodyOf(mock, POST)).toMatchObject({ title: 'Hemograma', type: 'lab_test', uploads: [], links: [{ url: 'https://lab.example.com/r', name: null }], place: null, note: null })
+    expect(bodyOf(mock, POST)).toMatchObject({
+      title: 'Hemograma',
+      type: 'lab_test',
+      uploads: [],
+      links: [{ url: 'https://lab.example.com/r', name: null }],
+      place: null,
+      note: null,
+    })
   })
 
   it('asks for what is missing, in red under each field, and sends nothing', async () => {
     stubWeb(web)
     const mock = api()
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
-    await screen.findByLabelText(DOCS.labelTitle)
+    await screen.findByLabelText(/^Título/)
     await userEvent.click(screen.getByRole('button', { name: DOCS.save }))
     expect(await screen.findByText(DOCS.titleRequired)).toBeInTheDocument()
     expect(screen.getByText(DOCS.typeRequired)).toBeInTheDocument()
     expect(screen.getByText(DOCS.noAttachments)).toBeInTheDocument()
-    expect(screen.getByLabelText(DOCS.labelTitle).className).toContain('border-error')
+    expect(screen.getByLabelText(/^Título/).className).toContain('border-error')
     expect(callsOf(mock)).not.toContain(POST)
   })
 
   it('sends the files already uploaded to the waiting zone by their id', async () => {
     stubWeb(web)
     const mock = api()
-    uploadFile.mockReturnValueOnce({ promise: Promise.resolve({ uploadId: 'u1', kind: 'jpeg', size: 2048, name: 'estudio.jpg' }), abort: vi.fn() })
+    uploadFile.mockReturnValueOnce({
+      promise: Promise.resolve({ uploadId: 'u1', kind: 'jpeg', size: 2048, name: 'estudio.jpg' }),
+      abort: vi.fn(),
+    })
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
     const user = userEvent.setup()
     await fillBasics(user)
-    fireEvent.change(screen.getByTestId('photo-input'), { target: { files: [new File(['x'], 'estudio.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.change(screen.getByTestId('photo-input'), {
+      target: { files: [new File(['x'], 'estudio.jpg', { type: 'image/jpeg' })] },
+    })
     expect(await screen.findByText('Foto · 2 KB')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     await screen.findByText('DETALLE')
@@ -75,7 +89,10 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
 
   it('opens the plan notice on a 422 and keeps what was captured', async () => {
     stubWeb(web)
-    api({ status: 422, body: { error: 'freemium_consultation_limit_exceeded', reason: 'documents' } })
+    api({
+      status: 422,
+      body: { error: 'freemium_consultation_limit_exceeded', reason: 'documents' },
+    })
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
     const user = userEvent.setup()
     await fillBasics(user)
@@ -85,12 +102,18 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByLabelText('Liga 1')).toHaveValue('https://lab.example.com/r')
     await user.click(screen.getByRole('button', { name: /Ahora no/ }))
-    expect(screen.getByLabelText(DOCS.labelTitle)).toHaveValue('  Hemograma ')
+    expect(screen.getByLabelText(/^Título/)).toHaveValue('  Hemograma ')
   })
 
   it('puts the server field errors under their fields and a failure in a neutral sentence', async () => {
     stubWeb(web)
-    api({ status: 400, body: { error: 'validation_error', details: [{ field: 'studyDate', message: 'before_birth' }] } })
+    api({
+      status: 400,
+      body: {
+        error: 'validation_error',
+        details: [{ field: 'studyDate', message: 'before_birth' }],
+      },
+    })
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
     const user = userEvent.setup()
     await fillBasics(user)
@@ -110,7 +133,7 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     await user.type(screen.getByLabelText('Liga 1'), 'https://lab.example.com/r')
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     expect(await screen.findByText(DOCS.saveFailed)).toBeInTheDocument()
-    expect(screen.getByLabelText(DOCS.labelTitle)).toHaveValue('  Hemograma ')
+    expect(screen.getByLabelText(/^Título/)).toHaveValue('  Hemograma ')
   })
 
   it('asks before leaving with something captured and leaves freely with nothing', async () => {
@@ -118,9 +141,9 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     api()
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
     const user = userEvent.setup()
-    await screen.findByLabelText(DOCS.labelTitle)
-    await user.type(screen.getByLabelText(DOCS.labelTitle), 'x')
-    await user.click(screen.getByRole('link', { name: DOCS.backList }))
+    await screen.findByLabelText(/^Título/)
+    await user.type(screen.getByLabelText(/^Título/), 'x')
+    await user.click(screen.getByRole('link', { name: /^← / }))
     expect(await screen.findByText(DOCS.leaveTitle)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(await screen.findByText('LISTA')).toBeInTheDocument()
@@ -130,8 +153,8 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     stubWeb(web)
     api()
     renderAt(PATH, <DocumentEditorPage />, ROUTE)
-    await screen.findByLabelText(DOCS.labelTitle)
-    await userEvent.click(screen.getByRole('link', { name: DOCS.backList }))
+    await screen.findByLabelText(/^Título/)
+    await userEvent.click(screen.getByRole('link', { name: /^← / }))
     await waitFor(() => expect(screen.getByText('LISTA')).toBeInTheDocument())
   })
 })
