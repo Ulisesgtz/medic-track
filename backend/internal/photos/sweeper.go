@@ -54,6 +54,7 @@ func (s *Sweeper) Sweep(ctx context.Context) (int, error) {
 			WHERE NOT EXISTS (SELECT 1 FROM consultations WHERE photo_object = k)
 			  AND NOT EXISTS (SELECT 1 FROM vaccine_card_photos WHERE photo_object = k)
 			  AND NOT EXISTS (SELECT 1 FROM medicine_cabinet_items WHERE photo_object = k)
+			  AND NOT EXISTS (SELECT 1 FROM document_files WHERE photo_object = k)
 			ON CONFLICT DO NOTHING`, old[start:end])
 		if err != nil {
 			return queued, fmt.Errorf("queuing the orphan photo objects")

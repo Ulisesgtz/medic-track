@@ -18,8 +18,8 @@ import (
 // ObjectPrefix starts the name of every photo object.
 const ObjectPrefix = "p/"
 
-// MaxSealedBytes bounds what a download reads: an 8 MiB photo plus the age header, with room.
-const MaxSealedBytes = 9 << 20
+// MaxSealedBytes bounds what a download reads: a 10 MiB document (the largest the app stores) plus the age header, with room.
+const MaxSealedBytes = 12 << 20
 
 var (
 	// ErrStorageUnavailable: the bucket did not answer, or what it holds does not open (altered, wrong key). The caller says
@@ -69,7 +69,13 @@ func (s *Service) Save(ctx context.Context, img []byte) (Ref, error) {
 	if kind == "" {
 		return Ref{}, ErrNotAnImage
 	}
-	sealed, err := Seal(img, s.recipient)
+	return s.SaveFile(ctx, img, kind)
+}
+
+// SaveFile is Save for a file whose caller already checked its signature and decided its kind (a document's PDF or photo): it
+// encrypts and uploads with the same time limit, and answers ErrStorageUnavailable when the bucket does not.
+func (s *Service) SaveFile(ctx context.Context, data []byte, kind string) (Ref, error) {
+	sealed, err := Seal(data, s.recipient)
 	if err != nil {
 		return Ref{}, ErrStorageUnavailable
 	}
@@ -79,7 +85,22 @@ func (s *Service) Save(ctx context.Context, img []byte) (Ref, error) {
 	if err := s.store.Put(ctx, name, bytes.NewReader(sealed), int64(len(sealed))); err != nil {
 		return Ref{}, ErrStorageUnavailable
 	}
-	return Ref{Object: name, Size: len(img), Type: kind}, nil
+	return Ref{Object: name, Size: len(data), Type: kind}, nil
+}
+
+// SealText encrypts a short text (a document's link) with the same recipient as the photos: the database never holds it in the
+// clear. OpenText opens it with any of the identities, so a rotated key still reads what the old one sealed.
+func (s *Service) SealText(text string) ([]byte, error) {
+	return Seal([]byte(text), s.recipient)
+}
+
+// OpenText is the reverse of SealText.
+func (s *Service) OpenText(sealed []byte) (string, error) {
+	plain, err := Open(sealed, s.ids)
+	if err != nil {
+		return "", err
+	}
+	return string(plain), nil
 }
 
 // Load downloads and decrypts a photo, with a short timeout and one more try.
