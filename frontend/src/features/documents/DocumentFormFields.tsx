@@ -15,6 +15,8 @@ interface DocumentFormFieldsProps {
   onFiles: (update: (files: FormValues['files']) => FormValues['files']) => void
   today: string
   birthDate?: string
+  /** The plan does not allow adding a file or a link: the add buttons open the notice instead. */
+  onBlocked?: () => void
 }
 
 const label = 'text-[15px] font-extrabold text-ink'
@@ -49,7 +51,7 @@ function Field({ htmlFor, text, optional, children }: { htmlFor?: string; text: 
  * The fields of «Agregar documento» in the order of the design (specs/103): title, type, date, place, note, files and links. Each
  * error is red, 14 semibold, with `role="alert"`, under its own field. What the family writes is kept as written.
  */
-export function DocumentFormFields({ subject, values, errors, onChange, onFiles, today, birthDate }: DocumentFormFieldsProps) {
+export function DocumentFormFields({ subject, values, errors, onChange, onFiles, today, birthDate, onBlocked }: DocumentFormFieldsProps) {
   return (
     <>
       {errors.general && <ErrorLine id="doc-general" text={errors.general} />}
@@ -98,8 +100,8 @@ export function DocumentFormFields({ subject, values, errors, onChange, onFiles,
           className="w-full min-w-0 rounded-[14px] border-[1.5px] border-field-edge bg-surface px-4 py-3 text-[17px] leading-normal text-ink focus:border-2 focus:border-ink focus:outline-none"
         />
       </Field>
-      <FileAttachments subject={subject} files={values.files} onChange={onFiles} error={errors.attachments} errorId="doc-attachments-error" />
-      <LinkFields links={values.links} onChange={(links) => onChange({ links })} errors={errors.links} />
+      <FileAttachments subject={subject} files={values.files} onChange={onFiles} error={errors.attachments} errorId="doc-attachments-error" onBlocked={onBlocked} />
+      <LinkFields links={values.links} onChange={(links) => onChange({ links })} errors={errors.links} onBlocked={onBlocked} />
     </>
   )
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { blankValues, isDirty, serverErrors, toInput, validate, type FormValues } from './documentForm'
+import { blankValues, fileKey, isDirty, serverErrors, toInput, toUpdateInput, validate, valuesOfDetail, type FormValues } from './documentForm'
+import { detail } from './documents.test-utils'
 import { DOCS } from './documentText'
 
 const today = new Date(2026, 11, 7)
@@ -77,5 +78,37 @@ describe('serverErrors', () => {
     expect(serverErrors([{ field: 'title', message: 'too_long' }], values, today).title).toBe(DOCS.tooLong)
     expect(serverErrors([{ field: 'upload', message: 'invalid' }], values, today).general).toBe(DOCS.saveFailed)
     expect(serverErrors(undefined, values, today)).toEqual({})
+  })
+
+  describe('editing a saved document', () => {
+    it('starts from what is saved: files by their id, links by theirs, empty optionals as empty text', () => {
+      const values = valuesOfDetail(detail({ place: null, note: null, links: [{ id: 'l1', url: 'https://lab.example.com/r', host: 'lab.example.com', name: null }] }))
+      expect(values).toEqual({
+        title: 'Hemograma completo', type: 'lab_test', studyDate: '2026-10-03', place: '', note: '',
+        files: [{ uploadId: '', fileId: 'f1', kind: 'pdf', name: 'resultado.pdf', size: 612 * 1024 }],
+        links: [{ id: 'l1', url: 'https://lab.example.com/r', name: '' }],
+      })
+      expect(isDirty(values, valuesOfDetail(detail({ place: null, note: null, links: [{ id: 'l1', url: 'https://lab.example.com/r', host: 'lab.example.com', name: null }] })))).toBe(false)
+    })
+
+    it('sends the final lists in order: the saved ones by id, the new ones by upload, the links with their id when they have one', () => {
+      const values = valuesOfDetail(detail())
+      const input = toUpdateInput({ ...values, files: [...values.files, file], links: [...values.links, { url: ' https://nueva.example ', name: '' }] }, 3)
+      expect(input).toEqual({
+        title: 'Hemograma completo', type: 'lab_test', studyDate: '2026-10-03', place: 'Laboratorio Chopo', note: 'En ayunas', expectedVersion: 3,
+        files: [{ id: 'f1' }, { uploadId: 'u1' }],
+        links: [{ id: 'l1', url: 'https://lab.example.com/r', name: 'Resultados en línea' }, { url: 'https://nueva.example', name: null }],
+      })
+      expect('uploads' in input).toBe(false)
+    })
+
+    it('tells a saved file from a new one by its key', () => {
+      expect(fileKey({ uploadId: '', fileId: 'f1', kind: 'pdf', name: 'a', size: 1 })).toBe('f1')
+      expect(fileKey(file)).toBe('u1')
+    })
+
+    it('words a refused list of files like any other general refusal', () => {
+      expect(serverErrors([{ field: 'files', message: 'invalid' }], filled(), today).general).toBe(DOCS.saveFailed)
+    })
   })
 })

@@ -1,21 +1,25 @@
 import { dayKey } from '../consultations/treatmentDays'
 import { parseLink } from '../../shared/links/safeLink'
 import { DOCS } from './documentText'
-import type { CreateDocumentInput, DocumentType, FileKind } from './types'
+import type { CreateDocumentInput, DocumentDetail, DocumentType, FileKind, UpdateDocumentInput } from './types'
 
 export const MAX_FILES = 10
 export const MAX_LINKS = 5
 export const MAX_PDF_BYTES = 10 * 1024 * 1024
 
-/** A file already in the waiting zone, waiting for «Guardar». */
+/** A file of the form: one already in the waiting zone («Guardar» attaches it) or, when editing, one the document already has (`fileId`). */
 export interface AttachedFile {
   uploadId: string
+  /** The saved file's id when editing; a new file has none. */
+  fileId?: string
   kind: FileKind
   name: string
   size: number
 }
 
 export interface LinkValue {
+  /** The saved link's id when editing; a new link has none. */
+  id?: string
   url: string
   name: string
 }
@@ -44,6 +48,21 @@ export interface FormErrors {
 /** A new document: today's date, nothing else filled in. */
 export function blankValues(today: Date = new Date()): FormValues {
   return { title: '', type: '', studyDate: dayKey(today), place: '', note: '', files: [], links: [] }
+}
+
+export const fileKey = (f: AttachedFile) => f.fileId ?? f.uploadId
+
+/** The form of an edit: what the document has, as it is saved. */
+export function valuesOfDetail(doc: DocumentDetail): FormValues {
+  return {
+    title: doc.title,
+    type: doc.type,
+    studyDate: doc.studyDate,
+    place: doc.place ?? '',
+    note: doc.note ?? '',
+    files: doc.files.map((f) => ({ uploadId: '', fileId: f.id, kind: f.kind, name: f.name, size: f.size })),
+    links: doc.links.map((l) => ({ id: l.id, url: l.url, name: l.name ?? '' })),
+  }
 }
 
 /** Whether something was typed or attached (leaving then asks first). */
@@ -91,6 +110,17 @@ export function toInput(values: FormValues): CreateDocumentInput {
     note: orNull(values.note),
     uploads: values.files.map((f) => f.uploadId),
     links: values.links.map((l) => ({ url: l.url.trim(), name: orNull(l.name) })),
+  }
+}
+
+/** The body of an edit: the whole document, the final lists in order and the version it was read at. */
+export function toUpdateInput(values: FormValues, expectedVersion: number): UpdateDocumentInput {
+  const { uploads: _uploads, links: _links, ...fields } = toInput(values)
+  return {
+    ...fields,
+    expectedVersion,
+    files: values.files.map((f) => (f.fileId ? { id: f.fileId } : { uploadId: f.uploadId })),
+    links: values.links.map((l) => ({ ...(l.id ? { id: l.id } : {}), url: l.url.trim(), name: orNull(l.name) })),
   }
 }
 

@@ -3,7 +3,7 @@ import { useAuth } from '@clerk/react'
 import type { SubjectRef } from '../../shared/subject'
 import { shrinkPhoto } from '../consultations/shrinkPhoto'
 import { FileTile } from './FileTile'
-import { MAX_FILES, type AttachedFile } from './documentForm'
+import { MAX_FILES, fileKey, type AttachedFile } from './documentForm'
 import { DOCS, counterLine, fileKindLine } from './documentText'
 import { useDeleteUpload } from './hooks'
 import { uploadFile } from './upload'
@@ -18,6 +18,8 @@ interface FileAttachmentsProps {
   /** The error under the group («Agrega al menos un archivo o una liga»). */
   error?: string
   errorId?: string
+  /** When set, adding is not allowed (the plan): the buttons call this instead of choosing a file. */
+  onBlocked?: () => void
 }
 
 let nextKey = 0
@@ -37,7 +39,7 @@ const button =
  * goes to the waiting zone at once with its progress («Subiendo · 64 %»); «Quitar» takes it back from there. A refused file says why,
  * under the buttons, and nothing else changes.
  */
-export function FileAttachments({ subject, files, onChange, error, errorId }: FileAttachmentsProps) {
+export function FileAttachments({ subject, files, onChange, error, errorId, onBlocked }: FileAttachmentsProps) {
   const { getToken } = useAuth()
   const remove = useDeleteUpload(subject)
   const photoInput = useRef<HTMLInputElement>(null)
@@ -75,6 +77,8 @@ export function FileAttachments({ subject, files, onChange, error, errorId }: Fi
 
   const take = (file: AttachedFile) => {
     setProblem(null)
+    // A saved file is only left out of the list: «Guardar» is what deletes it.
+    if (file.fileId) return onChange((all) => all.filter((f) => f.fileId !== file.fileId))
     remove.mutate(file.uploadId, {
       onSuccess: () => onChange((all) => all.filter((f) => f.uploadId !== file.uploadId)),
       onError: () => setProblem(DOCS.saveFailed),
@@ -89,7 +93,7 @@ export function FileAttachments({ subject, files, onChange, error, errorId }: Fi
       <p className="text-[13px] leading-normal text-body">{DOCS.filesForm}</p>
       <ul className="flex flex-col gap-2">
         {files.map((f) => (
-          <li key={f.uploadId} className="flex items-center gap-3 rounded-2xl bg-surface px-3 py-2.5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]">
+          <li key={fileKey(f)} className="flex items-center gap-3 rounded-2xl bg-surface px-3 py-2.5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]">
             <FileTile kind={f.kind} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[15px] font-bold text-ink">{f.name}</span>
@@ -110,10 +114,10 @@ export function FileAttachments({ subject, files, onChange, error, errorId }: Fi
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={full} onClick={() => photoInput.current?.click()} className={button}>
+        <button type="button" disabled={full} onClick={() => (onBlocked ? onBlocked() : photoInput.current?.click())} className={button}>
           Agregar foto
         </button>
-        <button type="button" disabled={full} onClick={() => pdfInput.current?.click()} className={button}>
+        <button type="button" disabled={full} onClick={() => (onBlocked ? onBlocked() : pdfInput.current?.click())} className={button}>
           Agregar PDF
         </button>
       </div>

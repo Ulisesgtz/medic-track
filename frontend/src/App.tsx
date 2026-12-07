@@ -291,6 +291,62 @@ function App() {
                 }
               />
               <Route
+                path="/children/:childId/documentos/:documentId/editar"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos"
+                element={
+                  <RequireSession>
+                    <DocumentsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/nuevo"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/:documentId"
+                element={
+                  <RequireSession>
+                    <DocumentDetailPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/:documentId/editar"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/personas/:accountId/documentos"
+                element={
+                  <RequireSession>
+                    <DocumentsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/personas/:accountId/documentos/:documentId"
+                element={
+                  <RequireSession>
+                    <DocumentDetailPage />
+                  </RequireSession>
+                }
+              />
+              <Route
                 path="/yo/bitacora"
                 element={
                   <RequireSession>

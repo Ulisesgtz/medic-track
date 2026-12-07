@@ -7,6 +7,8 @@ interface LinkFieldsProps {
   onChange: (links: LinkValue[]) => void
   /** The error of each link by its position (the server's and the form's own). */
   errors?: Record<number, string>
+  /** When set, adding is not allowed (the plan): «Agregar liga» calls this instead. */
+  onBlocked?: () => void
 }
 
 const input =
@@ -19,7 +21,7 @@ const addButton =
  * under a valid one («Se abre en: …»), the error in red under an invalid one and the fixed notice that PediTrack does not review what
  * is behind it. Nothing is requested: a link is only checked for its shape (`parseLink`, the server's `CheckLink`).
  */
-export function LinkFields({ links, onChange, errors = {} }: LinkFieldsProps) {
+export function LinkFields({ links, onChange, errors = {}, onBlocked }: LinkFieldsProps) {
   const set = (i: number, patch: Partial<LinkValue>) => onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   return (
     <div className="flex flex-col gap-3">
@@ -30,7 +32,7 @@ export function LinkFields({ links, onChange, errors = {} }: LinkFieldsProps) {
           <LinkField key={i} index={i} value={l} error={errors[i]} onChange={(p) => set(i, p)} onRemove={() => onChange(links.filter((_, j) => j !== i))} />
         ))}
       </ul>
-      <button type="button" disabled={links.length >= MAX_LINKS} onClick={() => onChange([...links, { url: '', name: '' }])} className={addButton}>
+      <button type="button" disabled={links.length >= MAX_LINKS} onClick={() => (onBlocked ? onBlocked() : onChange([...links, { url: '', name: '' }]))} className={addButton}>
         Agregar liga
       </button>
     </div>

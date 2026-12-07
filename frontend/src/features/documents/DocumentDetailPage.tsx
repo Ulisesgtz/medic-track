@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { OfflineError } from '../../shared/offline/connectivity'
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
+import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { DocumentApiError } from './api'
 import { FileTile } from './FileTile'
 import { LinkRow } from './LinkRow'
 import { DOCS, addedLine, correctedLine, fileKindLine, typeDateLine } from './documentText'
-import { useDocument } from './hooks'
+import { useDeleteDocument, useDocument } from './hooks'
 import { openDocumentFile } from './openDocumentFile'
 import type { DocumentDetail, DocumentFile } from './types'
 import { useDocumentScope } from './useDocumentScope'
@@ -76,7 +78,21 @@ export function DocumentDetailPage() {
   const query = useDocument(scope.subject ?? { kind: 'child', childId: '' }, documentId, !!scope.subject)
   const [opening, setOpening] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  const navigate = useNavigate()
+  const remove = useDeleteDocument(scope.subject ?? { kind: 'child', childId: '' })
   const doc = query.data
+  const variant = isDesktop ? 'desktop' : 'phone'
+
+  const confirmDelete = () => {
+    setDeleteError(null)
+    remove.mutate(documentId, {
+      onSuccess: () => navigate(scope.basePath, { replace: true }),
+      onError: (e) => setDeleteError(e instanceof OfflineError ? DOCS.offlineEdit : DOCS.deleteFailed),
+    })
+  }
 
   const open = async (file: DocumentFile) => {
     setProblem(null)
@@ -136,8 +152,41 @@ export function DocumentDetailPage() {
               <p className="text-[13px] leading-normal text-body">{DOCS.linkNotice}</p>
             </Section>
           )}
+          {doc.canWrite && (
+            <div className="flex flex-col items-start gap-2">
+              <Link to={`${scope.basePath}/${doc.id}/editar`} className={pageHeaderButton('secondary', variant)}>
+                {DOCS.edit}
+              </Link>
+              <button
+                ref={deleteRef}
+                type="button"
+                onClick={() => {
+                  setDeleteError(null)
+                  setConfirming(true)
+                }}
+                className="min-h-11 cursor-pointer text-[15px] font-extrabold text-error hover:underline"
+              >
+                {DOCS.deleteDoc}
+              </button>
+            </div>
+          )}
           {!doc.canWrite && <p className="text-[13px] leading-normal text-body">{DOCS.caregiver}</p>}
         </>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title={DOCS.deleteTitle}
+          body={DOCS.deleteBody}
+          confirmLabel={DOCS.deleteConfirm}
+          cancelLabel={DOCS.deleteCancel}
+          busyLabel={DOCS.deleting}
+          tone="confirmed"
+          busy={remove.isPending}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={() => setConfirming(false)}
+          opener={deleteRef}
+        />
       )}
     </RoutinePageFrame>
   )
