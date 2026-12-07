@@ -4,7 +4,14 @@ import type { DocumentType } from './types'
 // specs/103: every sentence of the documents feature lives here (contracts/ui.md, «Textos fijos»), so one test can read them
 // all. The app stores and opens what the family uploads; it never reads a file, never judges it and never advises (Principio I).
 
-export const TYPE_ORDER: readonly DocumentType[] = ['lab_test', 'imaging', 'insurance', 'certificate', 'medical_summary', 'other']
+export const TYPE_ORDER: readonly DocumentType[] = [
+  'lab_test',
+  'imaging',
+  'insurance',
+  'certificate',
+  'medical_summary',
+  'other',
+]
 
 export const TYPE_NAMES: Record<DocumentType, string> = {
   lab_test: 'Análisis de laboratorio',
@@ -16,14 +23,17 @@ export const TYPE_NAMES: Record<DocumentType, string> = {
 }
 
 /** The only sentence that may say «revisa»: it is the notice of the links (FR-005a, deviation 6), about what PediTrack does NOT do. */
-export const LINK_NOTICE = 'La liga se abre en el sitio de quien te la dio; PediTrack no revisa su contenido.'
+export const LINK_NOTICE =
+  'La liga se abre en el sitio de quien te la dio; PediTrack no revisa su contenido.'
 
 export const DOCS = {
   title: 'Documentos',
+  mineTitle: 'Mis documentos',
   sectionOrder: 'Del más reciente al más antiguo',
   add: 'Agregar documento',
   addPlus: '+ Agregar documento',
   seeAll: (n: number) => `Ver todos (${n})`,
+  totalLine: (n: number) => `${n} en total`,
   all: 'Todos',
   emptyTitle: 'Aún no hay documentos',
   emptyText: (name: string) =>
@@ -37,7 +47,8 @@ export const DOCS = {
   filesForm: 'Fotos y PDF de hasta 10 MB. Las fotos se reducen en tu teléfono antes de subirse.',
   titleRequired: 'Escribe un título.',
   tooLong: 'Este texto es demasiado largo.',
-  backList: '← Documentos',
+  backList: (name: string | undefined) => `← Documentos de ${name ?? ''}`.trimEnd(),
+  backMine: '← Mis documentos',
   addTitle: 'Agregar documento',
   planMark: 'Plan completo',
   editTitle: 'Editar documento',
@@ -45,24 +56,30 @@ export const DOCS = {
   deleteDoc: 'Eliminar documento',
   deleting: 'Eliminando…',
   deleteFailed: 'No se pudo eliminar. Intenta de nuevo.',
-  save: 'Guardar documento',
+  save: 'Guardar',
   saving: 'Guardando…',
   cancel: 'Cancelar',
   leaveTitle: '¿Descartar el documento?',
   leaveBody: 'Se perderá lo que capturaste.',
   labelTitle: 'Título',
   labelDate: 'Fecha del estudio',
-  labelPlace: 'Lugar',
+  labelType: 'Tipo',
+  labelPlace: 'Lugar o laboratorio',
   labelNote: 'Nota',
   optional: '(opcional)',
+  required: '· Obligatorio',
   loadFailed: 'los documentos',
   gone: 'No se encontró este documento.',
   dateInvalid: 'Elige una fecha válida.',
   typeRequired: 'Elige un tipo.',
   dateFuture: (today: string) => `La fecha no puede ser posterior a hoy (${today}).`,
-  dateBeforeBirth: (name: string, birth: string) => `La fecha es anterior al nacimiento de ${name} (${birth}).`,
-  fileTooLarge: 'Este archivo no se puede agregar: pesa más de 10 MB. El límite para un PDF es 10 MB.',
+  dateBeforeBirth: (name: string, birth: string) =>
+    `La fecha es anterior al nacimiento de ${name} (${birth}).`,
+  fileTooLarge:
+    'Este archivo no se puede agregar: pesa más de 10 MB. El límite para un PDF es 10 MB.',
   fileNotAllowed: 'Este archivo no se puede agregar: solo se aceptan fotos y PDF.',
+  linkAddress: 'Dirección de la liga',
+  linkName: 'Nombre',
   linkInvalid: 'Solo se aceptan ligas seguras que empiezan con https://',
   noAttachments: 'Agrega al menos un archivo o una liga',
   saveFailed: 'No se pudo guardar. Intenta de nuevo.',
@@ -73,7 +90,8 @@ export const DOCS = {
   deleteBody: 'Se eliminará con sus archivos y ligas. No se puede deshacer.',
   deleteCancel: 'Cancelar',
   deleteConfirm: 'Eliminar',
-  caregiver: 'Puedes ver y abrir los documentos. Agregar, editar y eliminar es de la dueña y los Tutores.',
+  caregiver:
+    'Puedes ver y abrir los documentos. Agregar, editar y eliminar es de la dueña y los Tutores.',
   offlineAdd: 'Agregar necesita conexión.',
   offlineFile: 'Abrir el archivo necesita conexión.',
   offlineLink: 'Abrir la liga necesita conexión.',
@@ -124,7 +142,7 @@ export function correctedLine(at: string, name: string | null): string {
   return `Corregido el ${shortDay(at)}${name ? ` por ${name}` : ''}`
 }
 
-/** «Archivos 2 de 10» and «Ligas 1 de 5». */
-export function counterLine(label: string, n: number, max: number): string {
-  return `${label} ${n} de ${max}`
+/** «2 de 10» (the number of files or links of the limit). */
+export function countOf(n: number, max: number): string {
+  return `${n} de ${max}`
 }
