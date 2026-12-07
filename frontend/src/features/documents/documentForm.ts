@@ -35,6 +35,8 @@ export interface FormErrors {
   type?: string
   studyDate?: string
   attachments?: string
+  /** A refusal that has no field of its own (a text too long, a file that is no longer waiting). */
+  general?: string
   /** By position in `links`. */
   links?: Record<number, string>
 }
@@ -90,4 +92,33 @@ export function toInput(values: FormValues): CreateDocumentInput {
     uploads: values.files.map((f) => f.uploadId),
     links: values.links.map((l) => ({ url: l.url.trim(), name: orNull(l.name) })),
   }
+}
+
+const FIELD_CODES: Record<string, (code: string, ctx: { today: string; name?: string; birthDate?: string }) => [keyof FormErrors, string]> = {
+  title: (code) => ['title', code === 'required' ? DOCS.titleRequired : DOCS.tooLong],
+  type: () => ['type', DOCS.typeRequired],
+  studyDate: (code, ctx) => ['studyDate', code === 'future' ? DOCS.dateFuture(ctx.today) : code === 'before_birth' ? DOCS.dateBeforeBirth(ctx.name ?? '', ctx.birthDate ?? '') : DOCS.dateInvalid],
+  place: () => ['general', DOCS.tooLong],
+  note: () => ['general', DOCS.tooLong],
+  linkName: () => ['general', DOCS.tooLong],
+  attachments: () => ['attachments', DOCS.noAttachments],
+}
+
+/**
+ * The server's field errors (`{field, message}`, codes only) in the form's words, each under its own field. A link's code has no
+ * position, so the ones that fail the local check are marked; anything the form has no field for becomes the general sentence.
+ */
+export function serverErrors(details: { field: string; message: string }[] | undefined, values: FormValues, today: Date, birthDate?: string, name?: string): FormErrors {
+  const errors: FormErrors = {}
+  const ctx = { today: dayKey(today), name, birthDate }
+  for (const d of details ?? []) {
+    if (d.field === 'link') {
+      const marked = linkErrors(values.links)
+      if (marked) errors.links = marked
+      continue
+    }
+    const [key, text] = (FIELD_CODES[d.field] ?? (() => ['general', DOCS.saveFailed] as [keyof FormErrors, string]))(d.message, ctx)
+    ;(errors as Record<string, string>)[key] = text
+  }
+  return errors
 }
