@@ -39,6 +39,7 @@ export const DOCS = {
   tooLong: 'Este texto es demasiado largo.',
   backList: '← Documentos',
   addTitle: 'Agregar documento',
+  planMark: 'Plan completo',
   editTitle: 'Editar documento',
   edit: 'Editar',
   deleteDoc: 'Eliminar documento',

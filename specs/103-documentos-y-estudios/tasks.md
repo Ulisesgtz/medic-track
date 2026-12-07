@@ -277,22 +277,22 @@ tiene el texto y que nadie visitó la liga.
 
 **Prueba independiente**: dos ediciones simultáneas dan conflicto sin perder lo escrito, y eliminar encola los objetos.
 
-- [ ] T032 [US3] Implementar `Update` en `backend/internal/documents/repository_write.go` (+ prueba) (research R10).
+- [X] T032 [US3] Implementar `Update` en `backend/internal/documents/repository_write.go` (+ prueba) (research R10).
   - Bloquea el sujeto y el documento con `FOR UPDATE`.
   - Una versión distinta responde `ConflictError`.
   - Compara las listas finales de archivos y ligas: lo que falta se borra (con el objeto encolado), lo nuevo se adjunta o se
     cifra, y se renumera `sort_order`.
   - Sin cambios, no sube la versión ni sella.
   - Con cambios, `corrected_by/at` y `version+1`.
-- [ ] T033 [US3] Implementar `Delete` en `backend/internal/documents/repository_write.go` (+ prueba): borra el documento (en
+- [X] T033 [US3] Implementar `Delete` en `backend/internal/documents/repository_write.go` (+ prueba): borra el documento (en
   cascada caen archivos y ligas) y encola los objetos en la misma transacción (FR-014).
-- [ ] T034 [US3] Agregar `PUT` y `DELETE {subject}/documents/{id}` a `handler.go` y `router.go` (+ pruebas), con 409
+- [X] T034 [US3] Agregar `PUT` y `DELETE {subject}/documents/{id}` a `handler.go` y `router.go` (+ pruebas), con 409
   `document_conflict` y `currentVersion`.
-- [ ] T035 [US3] Agregar el modo editar a `DocumentEditorPage` y la ruta `/editar` (+ prueba) (estados D2 y D6).
+- [X] T035 [US3] Agregar el modo editar a `DocumentEditorPage` y la ruta `/editar` (+ prueba) (estados D2 y D6).
   - Precarga lo guardado.
   - El conflicto «Alguien cambió este documento…» con «Ver la versión nueva»: muestra la versión guardada y conserva lo
     escrito, y guardar otra vez usa la versión nueva (desviación 18).
-- [ ] T036 [US3] Agregar el diálogo de eliminar en `DocumentDetailPage` (+ prueba) (estado E): `ConfirmDialog` con tono
+- [X] T036 [US3] Agregar el diálogo de eliminar en `DocumentDetailPage` (+ prueba) (estado E): `ConfirmDialog` con tono
   `confirmed`, los textos del mock y foco inicial en «Cancelar»; al eliminar vuelve a la lista.
 
 ---
@@ -304,7 +304,7 @@ tiene el texto y que nadie visitó la liga.
 **Prueba independiente**: un Tutor no los ve con «Compartir» apagado y los ve en solo lectura con él encendido. Nada aparece
 en un hijo.
 
-- [ ] T037 [US4] Sumar el sujeto titular al backend, en `repository.go`, `service.go` y `router.go` (+ pruebas).
+- [X] T037 [US4] Sumar el sujeto titular al backend, en `repository.go`, `service.go` y `router.go` (+ pruebas).
   - Para el titular, `child_id IS NULL AND account_id`, con la fila de `accounts` bloqueada.
   - El plan sale de `supplement.PersonalPlanSQL`.
   - Las rutas `/accounts/{accountId}/documents…` y `/document-uploads…`: lectura con `seesPerson` (`access.OwnLevelSQL`) y
@@ -314,7 +314,7 @@ en un hijo.
     - Un Tutor recibe 403 sin compartir y 200 al compartir.
     - Apagar «Compartir» corta en la siguiente petición.
     - Lo del titular nunca sale en la lista de un hijo (SC-005).
-- [ ] T038 [US4] Llevar los documentos al titular en el frontend (+ pruebas en los dos diseños).
+- [X] T038 [US4] Llevar los documentos al titular en el frontend (+ pruebas en los dos diseños).
   - `DocumentsSection` en `frontend/src/features/profile/ProfilePage.tsx`, con la nota de privacidad (estado I).
   - Las rutas `/yo/documentos…`.
   - `/personas/:accountId/documentos…` en solo lectura dentro de `SharedProfilePage` (desviación 14).
@@ -328,7 +328,7 @@ en un hijo.
 **Prueba independiente**: el plan gratuito recibe 422 sin filas ni objetos y conserva lo de antes; la Cuidadora no tiene
 botones de escritura y recibe 403.
 
-- [ ] T039 [US5] Completar la revisión del plan en el backend (+ pruebas en `repository_write_test.go` y `handler_test.go`)
+- [X] T039 [US5] Completar la revisión del plan en el backend (+ pruebas en `repository_write_test.go` y `handler_test.go`)
   (research R9).
   - Crear, subir y una edición que **agrega** un archivo o una liga sin plan responden 422
     `freemium_consultation_limit_exceeded` `reason: "documents"`, sin escribir y sin objetos.
@@ -336,7 +336,7 @@ botones de escritura y recibe 403.
   - Topes: 422 `document_limit_exceeded`, `file_limit_exceeded` y `link_limit_exceeded`.
   - Una Cuidadora y un Tutor de una familia vencida reciben 403 al escribir y 200 al leer.
   - Al salir de la familia, 403 en la siguiente petición.
-- [ ] T040 [US5] Aplicar el plan y los permisos en el frontend (+ pruebas).
+- [X] T040 [US5] Aplicar el plan y los permisos en el frontend (+ pruebas).
   - Estados F y F2: la marca «Plan completo», y «+ Agregar documento» de contorno abre `FreemiumLimitModal
     reason="documents"` sin pedir nada al servidor.
   - En la edición sin plan, «Agregar foto», «Agregar PDF» y «Agregar liga» abren el aviso.
@@ -364,14 +364,14 @@ botones de escritura y recibe 403.
   - Siembra un título, una nota, un lugar, una liga y un nombre de archivo únicos.
   - Provoca 400, 403, 404, 409, 422 y 503.
   - Ni `error_logs` ni las direcciones registradas los contienen.
-- [ ] T045 [P] Agregar el modo sin conexión en `frontend/src/shared/offline/persistPolicy.ts` (+ `persistPolicy.test.ts`)
+- [X] T045 [P] Agregar el modo sin conexión en `frontend/src/shared/offline/persistPolicy.ts` (+ `persistPolicy.test.ts`)
   (D10, FR-017, estados H y H2).
   - Sumar `documents` a `PERSISTED_ROOTS`.
   - `stripImages` pasa a `stripSensitive`, que vacía `photoBase64` y `links[].url` y conserva `name` y `host`.
   - Prueba: una respuesta del detalle guardada no contiene la dirección.
   - En las pantallas: «Sin conexión · datos de las HH:MM», «Agregar necesita conexión.», «Abrir el archivo necesita
     conexión.», «Abrir la liga necesita conexión.» y «Editar y eliminar necesitan conexión.».
-- [ ] T046 [P] Agregar una prueba estática de que no hay `dangerouslySetInnerHTML`, `<iframe>`, `<embed>` ni `<object>` en
+- [X] T046 [P] Agregar una prueba estática de que no hay `dangerouslySetInnerHTML`, `<iframe>`, `<embed>` ni `<object>` en
   `frontend/src/features/documents/` (D7, D8), en `frontend/src/features/documents/noUnsafeRender.test.ts`.
 - [ ] T047 Escribir la E2E `frontend/e2e/documentos.spec.ts` (390 y 1280 px, Chromium y WebKit) y correrla con
   `scripts/e2e-local.sh e2e/documentos.spec.ts` y `E2E_PROJECT=webkit`.

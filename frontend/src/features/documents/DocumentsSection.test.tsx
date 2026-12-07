@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DocumentsSection } from './DocumentsSection'
 import { DOCS } from './documentText'
-import { list, renderAt, stubApi, summary } from './documents.test-utils'
+import { list, owner, renderAt, stubApi, summary } from './documents.test-utils'
 
 const GET = 'GET /children/child-1/documents'
 const show = () => renderAt('/x', <DocumentsSection childId="child-1" variant="phone" />, '/x')
@@ -61,5 +61,27 @@ describe('DocumentsSection anchor', () => {
     stubApi({ [GET]: { body: list([]) } })
     show()
     expect((await screen.findByRole('region', { name: DOCS.title })).id).toBe('documentos')
+  })
+})
+
+describe('DocumentsSection of a person', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const OWN = 'GET /accounts/a1/documents'
+  const SHARED = 'GET /accounts/p9/documents'
+
+  it('the own one links to /yo, carries the privacy note and offers to add', async () => {
+    stubApi({ 'GET /accounts/me': { body: owner }, [OWN]: { body: list([summary({ id: 'x', title: 'Mi estudio' })]) } })
+    renderAt('/x', <DocumentsSection subject={{ kind: 'person', accountId: 'a1' }} note={DOCS.mine} variant="phone" />, '/x')
+    expect(await screen.findByRole('link', { name: /Mi estudio/ })).toHaveAttribute('href', '/yo/documentos/x')
+    expect(screen.getByText(DOCS.mine)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: DOCS.add })).toHaveAttribute('href', '/yo/documentos/nuevo')
+  })
+
+  it('somebody sharing links to /personas and offers no add when the server says they cannot write', async () => {
+    stubApi({ 'GET /accounts/me': { body: owner }, [SHARED]: { body: list([summary({ id: 'y', title: 'Estudio de Laura' })], { canWrite: false }) } })
+    renderAt('/x', <DocumentsSection subject={{ kind: 'person', accountId: 'p9' }} variant="desktop" />, '/x')
+    expect(await screen.findByRole('link', { name: /Estudio de Laura/ })).toHaveAttribute('href', '/personas/p9/documentos/y')
+    expect(screen.queryByRole('link', { name: DOCS.add })).toBeNull()
+    expect(screen.queryByText(DOCS.mine)).toBeNull()
   })
 })

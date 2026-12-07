@@ -96,22 +96,14 @@ func planEdit(cur savedFields, c Cleaned, items []FileItem, files []fileRow, lin
 }
 
 func (p *editPlan) planFiles(items []FileItem, files []fileRow) (changed bool, err error) {
-	have := map[uuid.UUID]fileRow{}
-	for _, f := range files {
-		have[f.id] = f
+	keptOrder, err := keptFiles(items, files)
+	if err != nil {
+		return false, err
 	}
+	p.newUploads = len(items) - len(keptOrder)
 	kept := map[uuid.UUID]bool{}
-	var keptOrder []uuid.UUID
-	for _, it := range items {
-		if it.Keep == uuid.Nil {
-			p.newUploads++
-			continue
-		}
-		if _, ok := have[it.Keep]; !ok || kept[it.Keep] {
-			return false, filesInvalidErr
-		}
-		kept[it.Keep] = true
-		keptOrder = append(keptOrder, it.Keep)
+	for _, id := range keptOrder {
+		kept[id] = true
 	}
 	for _, f := range files {
 		if !kept[f.id] {
@@ -119,6 +111,27 @@ func (p *editPlan) planFiles(items []FileItem, files []fileRow) (changed bool, e
 		}
 	}
 	return p.newUploads > 0 || len(p.removedFiles) > 0 || !sameFileOrder(keptOrder, files), nil
+}
+
+// keptFiles is the saved files the final list keeps, in its order; one that is not the document's or that comes twice is invalid.
+func keptFiles(items []FileItem, files []fileRow) ([]uuid.UUID, error) {
+	have := map[uuid.UUID]bool{}
+	for _, f := range files {
+		have[f.id] = true
+	}
+	seen := map[uuid.UUID]bool{}
+	var order []uuid.UUID
+	for _, it := range items {
+		if it.Keep == uuid.Nil {
+			continue
+		}
+		if !have[it.Keep] || seen[it.Keep] {
+			return nil, filesInvalidErr
+		}
+		seen[it.Keep] = true
+		order = append(order, it.Keep)
+	}
+	return order, nil
 }
 
 func sameFileOrder(kept []uuid.UUID, files []fileRow) bool {

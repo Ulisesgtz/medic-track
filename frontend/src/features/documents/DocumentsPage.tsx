@@ -142,9 +142,12 @@ export function DocumentsPage() {
         {DOCS.addPlus}
       </Link>
     ) : (
-      <button type="button" onClick={() => setPlanOpen(true)} className={addClass}>
-        {DOCS.addPlus}
-      </button>
+      <span className="flex flex-col items-start gap-1.5">
+        <button type="button" onClick={() => setPlanOpen(true)} className={`${pageHeaderButton('secondary', variant, { tall: true })} ${isDesktop ? '' : 'w-full'}`}>
+          {DOCS.addPlus}
+        </button>
+        <span className="rounded-full bg-hint px-2.5 py-0.5 text-[12px] font-extrabold text-action">{DOCS.planMark}</span>
+      </span>
     )
   ) : undefined
 

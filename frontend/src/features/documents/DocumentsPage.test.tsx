@@ -63,6 +63,7 @@ describe('DocumentsPage on the phone', () => {
     stubWeb(false)
     api(list(docs, { planAllowsAdd: false }))
     renderAt(PATH, <DocumentsPage />, ROUTE)
+    expect(await screen.findByText(DOCS.planMark)).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: DOCS.addPlus }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Ahora no/ }))

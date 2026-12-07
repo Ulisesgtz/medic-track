@@ -106,7 +106,7 @@ describe('ProfilePage — phone', () => {
     renderAt()
 
     const index = await screen.findByRole('navigation', { name: 'Secciones' })
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora'])
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora', 'Documentos'])
     const sups = screen.getByRole('region', { name: 'Mis suplementos' })
     expect(await within(sups).findByRole('link', { name: /Omega 3/ })).toHaveAttribute('href', '/suplementos/r1')
     expect(within(sups).getByRole('link', { name: '+ Agregar suplemento' })).toHaveAttribute('href', '/mis-suplementos/nueva')

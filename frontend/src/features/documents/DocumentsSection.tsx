@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
+import type { Subject } from '../../shared/subject'
+import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { SectionTitle } from '../childDetail/ChildDetailParts'
 import { DocTypeIcon } from './DocTypeIcon'
 import { DOCS, typeDateLine } from './documentText'
@@ -9,8 +11,19 @@ import { useDocuments } from './hooks'
 const RECENT = 3
 
 interface DocumentsSectionProps {
-  childId: string
+  /** A child's documents (the child's detail)… */
+  childId?: string
+  /** …or a person's: their own at `/yo` or somebody's who shares with the session. */
+  subject?: Subject
+  /** The privacy sentence of the person's own documents (state I). */
+  note?: string
   variant: 'phone' | 'desktop'
+}
+
+/** The address of a subject's documents: `/children/:id/documentos`, `/yo/documentos` or `/personas/:accountId/documentos`. */
+function documentsBase(subject: Subject, myAccountId: string | undefined): string {
+  if (subject.kind === 'child') return `/children/${subject.childId}/documentos`
+  return subject.accountId === myAccountId ? '/yo/documentos' : `/personas/${subject.accountId}/documentos`
 }
 
 const outline =
@@ -21,18 +34,21 @@ const outline =
  * «Agregar documento» as an outline button («Nueva consulta» stays the one solid button). With none it says what to keep here. When the
  * plan does not allow adding, the button opens the plan notice. If the list cannot be read nothing is drawn.
  */
-export function DocumentsSection({ childId, variant }: DocumentsSectionProps) {
-  const query = useDocuments({ kind: 'child', childId })
+export function DocumentsSection({ childId, subject, note, variant }: DocumentsSectionProps) {
+  const mine = useCurrentAccount().data?.id
+  const whose: Subject = subject ?? { kind: 'child', childId: childId ?? '' }
+  const query = useDocuments(whose)
   const navigate = useNavigate()
   const [planOpen, setPlanOpen] = useState(false)
   const desktop = variant === 'desktop'
   const data = query.data
   if (query.isError && !data) return null
-  const base = `/children/${childId}/documentos`
+  const base = documentsBase(whose, mine)
   const docs = data?.documents ?? []
   return (
     <section id="documentos" aria-label={DOCS.title} className={`flex scroll-mt-16 flex-col ${desktop ? 'gap-3' : 'gap-2.5'}`}>
       <SectionTitle variant={variant}>{DOCS.title}</SectionTitle>
+      {note && <p className="text-[13px] leading-normal text-body">{note}</p>}
       {data && docs.length === 0 && (
         <p className="rounded-[22px] bg-surface px-5 py-4 text-[15px] font-bold text-ink shadow-[0_8px_20px_rgba(4,37,43,0.07)]">{DOCS.emptyTitle}</p>
       )}

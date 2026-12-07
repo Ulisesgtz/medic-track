@@ -64,11 +64,7 @@ func (r *Repository) preparedEdit(ctx context.Context, tx pgx.Tx, s Subject, id 
 	if err := checkBirth(c.StudyDate, birth); err != nil {
 		return editPlan{}, err
 	}
-	files, err := savedFiles(ctx, tx, id)
-	if err != nil {
-		return editPlan{}, err
-	}
-	links, err := r.savedLinks(ctx, tx, id)
+	files, links, err := r.savedLists(ctx, tx, id)
 	if err != nil {
 		return editPlan{}, err
 	}
@@ -100,6 +96,16 @@ func lockDocument(ctx context.Context, tx pgx.Tx, s Subject, id uuid.UUID) (save
 		return savedFields{}, fmt.Errorf("locking the document: %w", err)
 	}
 	return cur, nil
+}
+
+// savedLists reads the files and the links the document has before the edit.
+func (r *Repository) savedLists(ctx context.Context, tx pgx.Tx, id uuid.UUID) ([]fileRow, []linkRow, error) {
+	files, err := savedFiles(ctx, tx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	links, err := r.savedLinks(ctx, tx, id)
+	return files, links, err
 }
 
 func savedFiles(ctx context.Context, tx pgx.Tx, documentID uuid.UUID) ([]fileRow, error) {

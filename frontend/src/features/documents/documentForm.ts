@@ -115,9 +115,12 @@ export function toInput(values: FormValues): CreateDocumentInput {
 
 /** The body of an edit: the whole document, the final lists in order and the version it was read at. */
 export function toUpdateInput(values: FormValues, expectedVersion: number): UpdateDocumentInput {
-  const { uploads: _uploads, links: _links, ...fields } = toInput(values)
   return {
-    ...fields,
+    title: values.title.trim(),
+    type: values.type as DocumentType,
+    studyDate: values.studyDate,
+    place: orNull(values.place),
+    note: orNull(values.note),
     expectedVersion,
     files: values.files.map((f) => (f.fileId ? { id: f.fileId } : { uploadId: f.uploadId })),
     links: values.links.map((l) => ({ ...(l.id ? { id: l.id } : {}), url: l.url.trim(), name: orNull(l.name) })),

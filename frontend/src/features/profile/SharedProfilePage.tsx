@@ -8,6 +8,7 @@ import { useLocalDay } from '../../shared/useLocalDay'
 import { subjectKey, type Subject } from '../../shared/subject'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { NextAppointmentCompact } from '../appointments/NextAppointmentCompact'
+import { DocumentsSection } from '../documents/DocumentsSection'
 import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
 import { AsNeededBlock } from '../asNeeded/AsNeededBlock'
 import { ConsultationsSection, TreatmentCard } from '../childDetail/ChildDetailParts'
@@ -116,6 +117,7 @@ export function SharedProfilePage() {
   )
   const appointment = person && <NextAppointmentCompact childId={subject} variant={variant} />
   const illness = person && <IllnessLogSection subject={subject} canWrite={false} variant={variant} />
+  const documents = person && <DocumentsSection subject={subject} variant={variant} />
 
   if (isDesktop)
     return frame(
@@ -127,6 +129,7 @@ export function SharedProfilePage() {
           <div className="flex min-w-0 flex-col gap-6">
             {list}
             {illness}
+            {documents}
           </div>
           <aside className="sticky top-6 flex flex-col gap-4">
             {treatment && <TreatmentCard treatment={treatment} variant="desktop" />}
@@ -145,6 +148,7 @@ export function SharedProfilePage() {
         {appointment}
         {list}
         {illness}
+        {documents}
       </div>
     </>,
   )
