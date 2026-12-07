@@ -146,6 +146,9 @@ Todos viven en `documentText.ts`.
 | Autoría | «Agregado el {fecha} por {nombre}» y «Corregido el {fecha} por {nombre}» |
 | Yo | «Tus documentos son privados. Solo los ven los Tutores de tu familia si compartes tus consultas.» |
 
+**Errores de campo**: rojo `--color-error` (`text-error`, `border-error`), texto 14 semibold con `role="alert"`, como la
+bitácora (`IllnessLogForm`) y la ficha (desviación 1, decisión del dueño).
+
 **Prueba de redacción** (`documentText.test.ts`, FR-019): prohíbe «normal», «alterad», «revis», «urgente», «resultado»,
 «riesgo», «anormal» y «preocup». La única excepción es la frase exacta del aviso de las ligas (desviación 6).
 
