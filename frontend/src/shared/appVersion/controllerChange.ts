@@ -37,10 +37,16 @@ export function watchControllerChange(overrides: Partial<WatchDeps> = {}): () =>
   const serviceWorker = deps.serviceWorker
   if (!serviceWorker) return () => {}
 
-  const hadController = serviceWorker.controller != null
+  // The first installation's take-over (a page that started without a controller) is ignored ONCE; any later version in the same
+  // page is followed like in any other tab.
+  let hadController = serviceWorker.controller != null
   let reloading = false
   const onChange = () => {
-    if (!hadController || reloading) return
+    if (reloading) return
+    if (!hadController) {
+      hadController = true
+      return
+    }
     if (requested || !deps.hasUnsavedWork()) {
       reloading = true
       deps.reload()

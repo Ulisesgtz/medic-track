@@ -31,6 +31,25 @@ afterEach(() => {
 })
 
 describe('watchControllerChange (specs/101)', () => {
+  it('after the first installation, a later new version is followed like in any other tab', () => {
+    const { deps, change } = setup(null)
+
+    change() // the first installation takes the page: ignored
+    change() // a later version takes over while the same page is still open
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('a first-visit tab that asked to update reloads when the new version takes over', () => {
+    const { deps, change } = setup(null, true)
+
+    change() // the first installation takes the page
+    markRequestedUpdate()
+    change()
+
+    expect(deps.reload).toHaveBeenCalledTimes(1)
+  })
+
   it('ignores the first installation: a page without a controller at start does not reload when it gets one', () => {
     const { deps, change } = setup(null)
 
