@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { useEffect } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { fetchPublishedVersion, markNewVersionDetected, resetNewVersion, useNewVersion, VERSION_CHECK_MS } from './useNewVersion'
 
@@ -149,6 +150,24 @@ describe('markNewVersionDetected (specs/101)', () => {
     resetNewVersion()
     render(<Probe />)
     expect(screen.getByText('igual')).toBeInTheDocument()
+  })
+
+  it('does not miss a version marked between the first render and the subscription', async () => {
+    answer({ version: __APP_VERSION__ })
+    // A sibling drawn before the probe whose effect runs before the probe's: the probe has already read `detected` as false.
+    function Marker() {
+      useEffect(() => markNewVersionDetected(), [])
+      return null
+    }
+
+    render(
+      <>
+        <Marker />
+        <Probe />
+      </>,
+    )
+
+    expect(await screen.findByText('nueva')).toBeInTheDocument()
   })
 
   it('stops notifying a hook that unmounted', async () => {

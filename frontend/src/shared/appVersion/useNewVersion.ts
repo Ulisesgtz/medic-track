@@ -42,6 +42,8 @@ export function useNewVersion(): boolean {
   useEffect(() => {
     const onDetected = () => setHasNew(true)
     listeners.add(onDetected)
+    // A version marked between the first render and this subscription would otherwise be missed.
+    if (detected) onDetected()
     return () => void listeners.delete(onDetected)
   }, [])
 
