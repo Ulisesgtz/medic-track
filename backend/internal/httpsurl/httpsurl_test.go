@@ -34,6 +34,9 @@ func TestCheckLink(t *testing.T) {
 		"https://maps.app.goo.gl/abc":              "maps.app.goo.gl",
 		"https://Hospital.EXAMPLE/Visor?id=1":      "hospital.example",
 		"https://imagenes.hospital.example:8443/x": "imagenes.hospital.example",
+		"https://x.example:1/":                     "x.example",
+		"https://x.example:65535/":                 "x.example",
+		"https://x.example:/":                      "x.example", // an empty port is no port
 		"https://Imágenes.example":                 "xn--imgenes-iwa.example",
 		"https://аpple.example":                    "xn--pple-43d.example", // the first letter is Cyrillic
 		"https://example.com/" + strings.Repeat("a", 2000-len("https://example.com/")): "example.com",
@@ -49,6 +52,7 @@ func TestCheckLink(t *testing.T) {
 		"https://a:b@x.example", "https://a@x.example", `https://x\@y`, "https://x.example/a\tb", "https://x.example/\n",
 		"https://x.example/a b", " https://x.example", "https://x.example/\u200b", "https://x.example/\u0007", "https://x.example/\u2028",
 		long, "https:opaque", "https://x.example:99999999999999999999",
+		"https://x.example:0/", "https://x.example:65536/",
 	}
 	for _, raw := range bad {
 		if host, err := httpsurl.CheckLink(raw); err == nil {
