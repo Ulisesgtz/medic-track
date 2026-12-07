@@ -344,6 +344,8 @@ El plan completo (MX$499 al año) se contrata desde `/planes`: el padre paga **e
 
 Después de desplegar el frontend (Cloudflare Pages), comprobar dos cosas: `https://dev.pedi-track.com/assets/no-existe.js` responde **404** (antes: la página de la app con 200) y `https://dev.pedi-track.com/familia` y `/hijo/hoy` abren la app. Los pasos con el teléfono están en `specs/101-service-worker-espera/quickstart.md`.
 
+**Solo en el primer despliegue de la spec 101:** las páginas que ya están abiertas corren la versión anterior, donde «Actualizar» es una recarga simple, así que el service worker nuevo se queda esperando hasta que la app se cierre por completo (todas las pestañas, o la app instalada). Pasa una sola vez; cerrar la app y volver a abrirla lo completa.
+
 ## Respaldos de la base (spec 069)
 
 El código está listo, pero **todavía no corre en ningún ambiente**: falta que el dueño haga sus pasos (Cloudflare R2 pide
