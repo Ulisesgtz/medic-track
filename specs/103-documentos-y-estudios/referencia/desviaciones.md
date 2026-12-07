@@ -1,8 +1,8 @@
 # Desviaciones del mock — Documentos y estudios
 
 Mock: `Documentos y estudios PediTrack.dc.html` (Claude Design, 2026-12-07; estados A, A2, B, B2, C, D, D2–D6, E, F, F2, G,
-G2, H, H2 e I; cada uno en teléfono a 390 px y en web a 1280 px). **El mock manda.** Esta lista inicial sale de la lectura del
-HTML y se completa al medir la app contra el mock, lado a lado, antes de terminar.
+G2, H, H2 e I; cada uno en teléfono a 390 px y en web a 1280 px). **El mock manda.** Las filas 1 a 20 salen de la lectura del
+HTML; las 21 en adelante, de medir la app contra el mock lado a lado (T048; medidas en `medidas.md`, capturas en `comparacion/`).
 
 | # | Dónde | Mock | App | Motivo | Estado |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ HTML y se completa al medir la app contra el mock, lado a lado, antes de termina
 | 4 | B, B2, D: chips de tipo y filtro | `<span role="radio">` sin `tabindex` | `<button>` con `aria-pressed` (filtro) o `role="radio"` con foco y flechas (formulario), mismo aspecto | Con el mock no se llegan a elegir con teclado | Aprobada (recomendación aceptada por el dueño el 2026-12-07) |
 | 5 | B: chips del filtro con conteo («Análisis de laboratorio 4») | Con conteo | Con conteo, como el mock | FR-003 decía «sin conteos por tipo». Se pensó contra contar «hechos», no contra contar documentos. Se ajusta FR-003: el conteo de documentos por tipo en el filtro es neutral | Aprobada (recomendación aceptada por el dueño el 2026-12-07; la spec ya se ajustó) |
 | 6 | Texto fijo de las ligas | «…PediTrack no revisa su contenido.» | Igual. La prueba de redacción prohíbe «revis» **excepto** en esa frase exacta, que es obligatoria (FR-005a) | La frase dice lo que la app no hace; no evalúa un estudio | Aprobada (recomendación aceptada por el dueño el 2026-12-07) |
-| 7 | C, D2, H2: icono «PDF» | Texto de 10 px dentro del icono | 12 px como mínimo, o el icono sin texto con el nombre accesible «PDF» | El sistema no usa texto de menos de 12 px | Aprobada: 12 px como mínimo; se confirma al medir (T048) |
+| 7 | C, D2, H2: icono «PDF» | Texto de 10 px dentro del icono | 12 px como mínimo, o el icono sin texto con el nombre accesible «PDF» | El sistema no usa texto de menos de 12 px | **Cerrada**: 12 px como mínimo (medido en T048) |
 | 8 | A: índice del detalle del hijo | No dibuja la pastilla «Documentos» en `SectionIndex` («más secciones, sin cambios») | Pastilla «Documentos» en el índice, después de «Bitácora» | Toda sección del detalle tiene su pastilla (spec 056) | Aprobada (recomendación aceptada por el dueño el 2026-12-07) |
 | 9 | H2: liga sin conexión | Bajo «Abrir liga ↗» dice «Abrir el archivo necesita conexión.» | «Abrir la liga necesita conexión.» | El texto del mock habla de un archivo | Aprobada (recomendación aceptada por el dueño el 2026-12-07) |
 | 10 | Colores sueltos | `#cbd5e1` (borde deshabilitado, asidero), `#f1f5f9` (fondo deshabilitado), degradado `#dbe9ee → #eef5f7` (recuadro del archivo) | Tokens nuevos en `@theme` con esos valores exactos | `noColorLiterals.test.ts` (spec 028) | Cerrada |
@@ -26,3 +26,10 @@ HTML y se completa al medir la app contra el mock, lado a lado, antes de termina
 | 18 | D6: «Ver la versión nueva» | No dice qué se conserva | Muestra la versión guardada en un aviso y deja lo escrito en el formulario; guardar otra vez usa la versión nueva (como la ficha, spec 073) | La spec exige no perder lo escrito | Aprobada (recomendación aceptada por el dueño el 2026-12-07) |
 | 19 | Datos de ejemplo | «Mateo · 4 años 9 meses» con nacimiento el 12 mar 2022 y hoy el 8 dic 2026 | La app calcula la edad (4 años 8 meses) | Error del dibujo | Cerrada |
 | 20 | Barra de estado y bisel del teléfono | `9:41`, bisel de 10 px | No se construye | Es el dibujo del dispositivo | Cerrada |
+| 21 | D: fecha del estudio | Campo de texto «3 oct 2026» | Selector nativo de fecha | El nativo valida y limita (no futura) y abre el calendario del dispositivo; una fecha escrita a mano pediría analizarla | Por aprobar |
+| 22 | E: diálogo de eliminar | Asidero, botones en fila, sin «×» | `ConfirmDialog` compartido: con «×», botones apilados y sin asidero | Un solo diálogo de confirmación en la app (spec 066, ver 16) | Por aprobar |
+| 23 | D: «Agregar PDF» | Mismo icono de cámara que «Agregar foto» | Icono de hoja en «Agregar PDF» | Con el mismo icono no se distingue cuál es cuál | Por aprobar |
+| 24 | D: borde de los chips sin elegir | `hint-border` (`#67e8f9`) | Igual | El contraste del borde es menor a 3:1, pero el relleno y el texto 4.5:1 llevan el significado; se deja como el mock | Por aprobar |
+| 25 | D: flujo de «Agregar liga» | Tarjeta de borrador con «Agregar liga» y «Cancelar» | Igual; una liga abierta al guardar se valida como cualquier otra | Así no se pierde una liga escrita | Cerrada |
+| 26 | H: franja «Sin conexión» y nota «Agregar necesita conexión.» | Franja de 44 px dentro de la página y nota a todo el ancho bajo el botón | La franja compartida de la app (spec 067) y la nota junto al botón deshabilitado | La franja es de toda la app; la nota va en el encabezado | Por aprobar |
+| 27 | A: sección dentro del detalle del hijo | Columna de 904 px a todo el ancho | La sección vive en la columna del detalle del hijo (más angosta en web) | El diseño del detalle del hijo es el de la spec 056 | Cerrada |

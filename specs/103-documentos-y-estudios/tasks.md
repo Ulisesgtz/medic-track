@@ -381,7 +381,7 @@ botones de escritura y recibe 403.
   - Editar, el conflicto y eliminar.
   - Plan gratuito, Cuidadora y titular privado.
   - axe sin violaciones.
-- [ ] T048 Medir la app contra el mock a 390 y 1280 px, estado por estado (A a I), con capturas lado a lado en
+- [X] T048 Medir la app contra el mock a 390 y 1280 px, estado por estado (A a I), con capturas lado a lado en
   `referencia/comparacion/`. Completar `referencia/desviaciones.md` con lo que quede.
 - [X] T049 [P] Documentar.
   - Una entrada `specs/103-documentos-y-estudios/` en `CLAUDE.md`.
