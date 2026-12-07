@@ -23,7 +23,7 @@ pequeños y se hace push de la rama a medida que se avanza.
 
 ## Fase 1: Configuración
 
-- [ ] T001 Crear `backend/migrations/0046_documents.sql` con las tablas del data-model.md.
+- [X] T001 Crear `backend/migrations/0046_documents.sql` con las tablas del data-model.md.
   - **Reglas de la migración**: cabecera `-- specs/103: …`, sin `BEGIN`/`COMMIT` y solo aditiva.
   - **`documents`**:
     - `account_id UUID NOT NULL REFERENCES accounts(id)` y `child_id UUID NULL`, con
@@ -55,7 +55,7 @@ pequeños y se hace push de la rama a medida que se avanza.
     - `name TEXT NULL CHECK char_length BETWEEN 1 AND 80`.
     - `sort_order SMALLINT NOT NULL`, con `UNIQUE (document_id, sort_order)`.
   - Aplicarla con `cd backend && go run ./cmd/migrate apply`.
-- [ ] T002 [P] Agregar a `@theme` de `frontend/src/index.css` los tokens del mock (desviación 10): `--color-disabled-edge`
+- [X] T002 [P] Agregar a `@theme` de `frontend/src/index.css` los tokens del mock (desviación 10): `--color-disabled-edge`
   `#cbd5e1`, `--color-disabled` `#f1f5f9`, `--color-doc-tile-from` `#dbe9ee` y `--color-doc-tile-to` `#eef5f7`. Verificar
   `noColorLiterals.test.ts`.
 
@@ -63,7 +63,7 @@ pequeños y se hace push de la rama a medida que se avanza.
 
 ## Fase 2: Fundamental (bloquea todas las historias)
 
-- [ ] T003 [P] En `backend/internal/httpsurl/httpsurl.go` (+ `httpsurl_test.go`), agregar `CheckLink(raw string) (host string,
+- [X] T003 [P] En `backend/internal/httpsurl/httpsurl.go` (+ `httpsurl_test.go`), agregar `CheckLink(raw string) (host string,
   err error)` (D1–D3, research R6).
   - **Rechaza**:
     - Longitud fuera de 1–2000.
@@ -75,7 +75,7 @@ pequeños y se hace push de la rama a medida que se avanza.
     host con puerto.
   - `golang.org/x/net` pasa a dependencia directa en `backend/go.mod`, sin cambiar la versión.
   - `Valid` no cambia.
-- [ ] T004 [P] Neutralizar las fórmulas en **todos** los CSV de la descarga (D11, FR-016a), en
+- [X] T004 [P] Neutralizar las fórmulas en **todos** los CSV de la descarga (D11, FR-016a), en
   `backend/internal/dataexport/write.go` (+ `export_test.go`).
   - Agregar `neutralizeCell(s string) string`: si la celda empieza con `=`, `+`, `-`, `@`, `\t` o `\r`, se antepone `'`.
   - `writeCSV` la aplica a cada celda no nula. `writeJSON` no cambia.
@@ -83,7 +83,7 @@ pequeños y se hace push de la rama a medida que se avanza.
   - Prueba de la descarga: siembra `=HYPERLINK("https://x")` en un campo de texto de cada tabla exportada (nombre del hijo,
     doctor de una consulta, nota de la bitácora, botiquín, doctores, ficha), abre cada CSV del ZIP y comprueba que **ninguna**
     celda empieza con un carácter de fórmula sin `'`, y que el JSON guarda el texto tal cual (SC-007).
-- [ ] T005 [P] En `backend/internal/photos/service.go` (+ `service_test.go`), preparar el servicio para archivos y ligas
+- [X] T005 [P] En `backend/internal/photos/service.go` (+ `service_test.go`), preparar el servicio para archivos y ligas
   (research R1 y R5).
   - Agregar `SaveFile(ctx, data []byte, kind string) (Ref, error)`: el llamador ya revisó la firma; la función cifra y sube
     con el mismo tiempo límite y responde `ErrStorageUnavailable`.
@@ -95,9 +95,9 @@ pequeños y se hace push de la rama a medida que se avanza.
     - Un texto cifrado no contiene el texto en claro.
     - Una llave distinta no abre.
     - Con el bucket caído responde `ErrStorageUnavailable`.
-- [ ] T006 [P] En `backend/internal/photos/sweeper.go` (+ prueba), sumar `document_files.photo_object` al `NOT EXISTS`. La
+- [X] T006 [P] En `backend/internal/photos/sweeper.go` (+ prueba), sumar `document_files.photo_object` al `NOT EXISTS`. La
   prueba: un objeto de un archivo en espera o adjunto **no** se encola a las 24 h.
-- [ ] T007 Crear la base del paquete `backend/internal/documents/`.
+- [X] T007 Crear la base del paquete `backend/internal/documents/`.
   - **`model.go`**:
     - `Subject` (ChildID *uuid / AccountID).
     - `Document`, `File`, `Link`, `Input`.
@@ -116,7 +116,7 @@ pequeños y se hace push de la rama a medida que se avanza.
       «Documento.pdf».
   - **`filecheck.go`** (+ prueba): `DetectKind(data, intent)` usa `imagecheck.Kind` (solo `jpeg`, `png` y `webp`) o el
     prefijo `%PDF-`, y rechaza si no coincide con `intent` o pasa del tope (D8).
-- [ ] T008 [P] Agregar las ligas seguras del frontend en `frontend/src/shared/links/` (D1–D3, D6, D7).
+- [X] T008 [P] Agregar las ligas seguras del frontend en `frontend/src/shared/links/` (D1–D3, D6, D7).
   - `safeLink.ts` (+ `safeLink.test.ts`): `parseLink(raw)` → `{ok: true, url, host} | {ok: false}`.
     - Recorta los extremos.
     - Rechaza espacios, controles, U+200B, `\`, `user:pass@`, cualquier esquema que no sea `https:` y más de 2000
@@ -124,30 +124,30 @@ pequeños y se hace push de la rama a medida que se avanza.
     - `host` es `new URL(x).hostname`, ya en punycode. La prueba lo comprueba con un dominio con «é» y con uno cirílico.
   - `ExternalLink.tsx` (+ prueba): `<a target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">`. Si
     `parseLink` no acepta la liga, dibuja texto sin `<a>`.
-- [ ] T009 [P] Crear `frontend/src/features/documents/documentText.ts` y `documentText.test.ts` (FR-019).
+- [X] T009 [P] Crear `frontend/src/features/documents/documentText.ts` y `documentText.test.ts` (FR-019).
   - `documentText.ts` lleva todos los textos de la tabla de `contracts/ui.md`, los nombres de los tipos, el formato de tamaño
     («1.4 MB», «612 KB»), «1 archivo · 1 liga» con su singular y plural, y «Agregado/Corregido el … por …».
   - La prueba de redacción prohíbe «normal», «alterad», «revis», «urgente», «resultado», «riesgo», «anormal» y «preocup».
     La única excepción es la frase exacta del aviso de las ligas (desviación 6).
-- [ ] T010 [P] Crear la base del frontend en `frontend/src/features/documents/`.
+- [X] T010 [P] Crear la base del frontend en `frontend/src/features/documents/`.
   - `types.ts`.
   - `api.ts` (+ prueba): lista, detalle, crear, editar, eliminar y quitar una subida sobre `apiBase(subject)` de
     `shared/subject.ts`. Los textos van solo en el cuerpo. `ApiError` lleva su `kind` (`plan`, `conflict`, `storage`,
     `validation`, `limit`, `notFound`).
   - `upload.ts` (+ prueba): `XMLHttpRequest` con `upload.onprogress` y el token de `withAuthHeader`.
   - `hooks.ts` (+ prueba): llaves `['documents', subjectKey, …]` y la invalidación después de escribir.
-- [ ] T011 [P] Agregar `'documents'` a `PlanLimitReason` en `frontend/src/features/account-signup/FreemiumLimitModal.tsx` y su
+- [X] T011 [P] Agregar `'documents'` a `PlanLimitReason` en `frontend/src/features/account-signup/FreemiumLimitModal.tsx` y su
   motivo a `LIMIT_MOTIVES` en `frontend/src/features/plans/planCopy.ts` (+ prueba del texto).
-- [ ] T012 Registrar las tablas en la unión de hijos (spec 074), en `backend/internal/childmerge/repository.go` (+
+- [X] T012 Registrar las tablas en la unión de hijos (spec 074), en `backend/internal/childmerge/repository.go` (+
   `inventory_test.go`, `mergeMoves`). Mueve `documents` y `document_files`, también los que están en espera, con `child_id` y
   `account_id`. Así `TestMerge_KnowsEveryChildTable` y `…ThatHangsFromTheOwnerAccount` siguen en verde.
-- [ ] T013 Registrar las tablas en la purga, en `backend/internal/accountdeletion/purge.go` (+ `purge_test.go`).
+- [X] T013 Registrar las tablas en la purga, en `backend/internal/accountdeletion/purge.go` (+ `purge_test.go`).
   - Sumar a `photo_object_deletions` los objetos de `document_files` de la cuenta y de sus hijos.
   - `UPDATE … SET created_by_account_id/corrected_by_account_id/uploaded_by_account_id = NULL` en lo que hizo sobre otras
     familias.
   - Borrar sus archivos en espera de otros sujetos (con su objeto encolado) y `DELETE FROM documents` de sus sujetos.
   - `TestPurge_KnowsEveryTable` sigue en verde.
-- [ ] T014 Revisar los documentos al cambiar el nacimiento, en `backend/internal/childprofile/repository.go` `conflicts()` (+
+- [X] T014 Revisar los documentos al cambiar el nacimiento, en `backend/internal/childprofile/repository.go` `conflicts()` (+
   prueba). Sumar `documents.study_date < $2` del hijo, para que el 409 `birth_date_conflict` los cuente (research R11).
 
 **Punto de control**: la migración aplica y pasa `go test ./internal/httpsurl/... ./internal/photos/... ./internal/dataexport/...
