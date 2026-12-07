@@ -12,8 +12,6 @@ var (
 	ErrNotFound = errors.New("document not found")
 	// ErrSubjectNotFound is a child or a person that does not exist.
 	ErrSubjectNotFound = errors.New("document subject not found")
-	// ErrDateBeforeBirth is a study date earlier than the child's birth (checked with the child's row locked).
-	ErrDateBeforeBirth = errors.New("the study date is before the birth")
 	// ErrAttachmentsRequired is a document with neither a file nor a link.
 	ErrAttachmentsRequired = errors.New("a document needs a file or a link")
 	// ErrUploadInvalid is an upload id that does not exist, is not the writer's, is of another subject, is already attached or expired.
@@ -37,6 +35,10 @@ const (
 	CodeInvalid  = "invalid"
 	CodeTooLong  = "too_long"
 	CodeFuture   = "future"
+
+	CodeBeforeBirth = "before_birth"
+	CodeNotAllowed  = "not_allowed"
+	CodeTooLarge    = "too_large"
 )
 
 // ValidationErrors are the invalid fields of an input.

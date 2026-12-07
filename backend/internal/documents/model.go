@@ -107,3 +107,63 @@ type Cleaned struct {
 	Note      *string
 	Links     []Link
 }
+
+// Upload is a file waiting in the zone of uploads: saved in the bucket, not yet attached to a document.
+type Upload struct {
+	ID   uuid.UUID
+	Kind string
+	Size int
+	Name string
+}
+
+// File is a file attached to a document, as the detail shows it (never its bytes).
+type File struct {
+	ID   uuid.UUID
+	Kind string
+	Name string
+	Size int
+}
+
+// Correction is who corrected a document and when.
+type Correction struct {
+	At time.Time
+	By *string
+}
+
+// Document is a saved document as the detail shows it: the links already opened (never kept in the clear in the database) and
+// the first names of who added and who corrected it. CanWrite and PlanAllowsAdd are the service's.
+type Document struct {
+	ID            uuid.UUID
+	Title         string
+	Type          string
+	StudyDate     string
+	Place         *string
+	Note          *string
+	Files         []File
+	Links         []Link
+	CreatedAt     time.Time
+	CreatedBy     *string
+	Corrected     *Correction
+	Version       int
+	CanWrite      bool
+	PlanAllowsAdd bool
+}
+
+// Summary is a document as the list shows it: counts, no files and no links (nothing is read from the bucket).
+type Summary struct {
+	ID        uuid.UUID
+	Title     string
+	Type      string
+	StudyDate string
+	Place     *string
+	FileCount int
+	LinkCount int
+	Version   int
+}
+
+// Listing is the list of a subject's documents.
+type Listing struct {
+	Documents     []Summary
+	CanWrite      bool
+	PlanAllowsAdd bool
+}
