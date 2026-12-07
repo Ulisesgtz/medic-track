@@ -159,7 +159,7 @@ var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 // neutralizeCell stops a spreadsheet from running a cell as a formula (CSV injection): a cell that starts with = + - @ tab or
 // CR gets a ' in front. Only the CSVs use it; the JSON keeps the text as written.
 func neutralizeCell(s string) string {
-	if s != "" && strings.ContainsRune("=+-@	", rune(s[0])) {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
 		return "'" + s
 	}
 	return s
