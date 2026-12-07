@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { blankValues, isDirty, toInput, validate, type FormValues } from './documentForm'
+import { DOCS } from './documentText'
+
+const today = new Date(2026, 11, 7)
+const file = { uploadId: 'u1', kind: 'jpeg' as const, name: 'a.jpg', size: 10 }
+const filled = (over: Partial<FormValues> = {}): FormValues => ({ ...blankValues(today), title: 'Hemograma', type: 'lab_test', files: [file], ...over })
+
+describe('documentForm', () => {
+  it('starts with today and nothing else', () => {
+    expect(blankValues(today)).toEqual({ title: '', type: '', studyDate: '2026-12-07', place: '', note: '', files: [], links: [] })
+  })
+
+  it('asks for a title, a type and at least one attachment', () => {
+    expect(validate(blankValues(today), today)).toEqual({ title: DOCS.titleRequired, type: DOCS.typeRequired, attachments: DOCS.noAttachments })
+  })
+
+  it('accepts a file or a link as the attachment', () => {
+    expect(validate(filled(), today)).toEqual({})
+    expect(validate(filled({ files: [], links: [{ url: 'https://lab.example/r', name: '' }] }), today)).toEqual({})
+  })
+
+  it('refuses a future date and one before the birth', () => {
+    expect(validate(filled({ studyDate: '2026-12-08' }), today).studyDate).toBe(DOCS.dateFuture('2026-12-07'))
+    expect(validate(filled({ studyDate: '2020-01-01' }), today, '2021-01-01', 'Ana').studyDate).toBe(DOCS.dateBeforeBirth('Ana', '2021-01-01'))
+    expect(validate(filled({ studyDate: '2021-01-01' }), today, '2021-01-01', 'Ana').studyDate).toBeUndefined()
+    expect(validate(filled({ studyDate: '2020-01-01' }), today, undefined).studyDate).toBeUndefined()
+    expect(validate(filled({ studyDate: '2020-01-01' }), today, '2021-01-01').studyDate).toBe(DOCS.dateBeforeBirth('', '2021-01-01'))
+  })
+
+  it('flags each invalid link by its position', () => {
+    const errors = validate(filled({ links: [{ url: 'https://ok.example', name: '' }, { url: 'http://no.example', name: '' }, { url: 'javascript:alert(1)', name: '' }] }), today)
+    expect(errors.links).toEqual({ 1: DOCS.linkInvalid, 2: DOCS.linkInvalid })
+  })
+
+  it('sends empty optional fields as null and trims', () => {
+    const input = toInput(filled({ title: '  Hemograma ', links: [{ url: ' https://lab.example/r ', name: '  ' }, { url: 'https://b.example', name: ' Rx ' }], place: ' ', note: ' x ' }))
+    expect(input).toEqual({
+      title: 'Hemograma', type: 'lab_test', studyDate: '2026-12-07', place: null, note: 'x', uploads: ['u1'],
+      links: [{ url: 'https://lab.example/r', name: null }, { url: 'https://b.example', name: 'Rx' }],
+    })
+  })
+
+  it('knows when something changed', () => {
+    const a = blankValues(today)
+    expect(isDirty(a, a)).toBe(false)
+    expect(isDirty({ ...a, title: 'x' }, a)).toBe(true)
+  })
+})
