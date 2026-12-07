@@ -483,6 +483,15 @@ definitions:
     type: object
   ChildBirthDateConflictResponse:
     properties:
+      documentCount:
+        example: 1
+        type: integer
+      documents:
+        example:
+        - "2022-03-12"
+        items:
+          type: string
+        type: array
       error:
         example: birth_date_conflict
         type: string

@@ -9073,6 +9073,19 @@ const docTemplate = `{
         "ChildBirthDateConflictResponse": {
             "type": "object",
             "properties": {
+                "documentCount": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "documents": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "2022-03-12"
+                    ]
+                },
                 "error": {
                     "type": "string",
                     "example": "birth_date_conflict"

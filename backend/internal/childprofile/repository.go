@@ -104,7 +104,7 @@ func (r *Repository) Update(ctx context.Context, childID, actor uuid.UUID, c Cle
 	return &saved, nil
 }
 
-// conflicts finds the measurements, vaccinations and illness log entries dated before the new birth date. *ConflictError if there is any.
+// conflicts finds the measurements, vaccinations, illness log entries and documents dated before the new birth date. *ConflictError if there is any.
 func conflicts(ctx context.Context, tx pgx.Tx, childID uuid.UUID, c Cleaned) error {
 	var conflict ConflictError
 	for _, q := range []struct {
@@ -121,6 +121,8 @@ func conflicts(ctx context.Context, tx pgx.Tx, childID uuid.UUID, c Cleaned) err
 			SELECT ((recorded_at AT TIME ZONE 'UTC') + make_interval(mins => utc_offset_minutes))::date AS d, created_at
 			FROM illness_log_entries WHERE child_id = $1) e
 		  WHERE d < $2 ORDER BY d, created_at LIMIT $3`, &conflict.IllnessLogCount, &conflict.IllnessLogEntries},
+		{`SELECT to_char(study_date, 'YYYY-MM-DD'), count(*) OVER () FROM documents
+		  WHERE child_id = $1 AND study_date < $2 ORDER BY study_date, created_at LIMIT $3`, &conflict.DocumentCount, &conflict.Documents},
 	} {
 		rows, err := tx.Query(ctx, q.sql, childID, c.BirthDate, MaxConflictDates)
 		if err != nil {
@@ -140,7 +142,7 @@ func conflicts(ctx context.Context, tx pgx.Tx, childID uuid.UUID, c Cleaned) err
 			return fmt.Errorf("iterating the records before the birth: %w", err)
 		}
 	}
-	if conflict.MeasurementCount+conflict.VaccinationCount+conflict.IllnessLogCount > 0 {
+	if conflict.MeasurementCount+conflict.VaccinationCount+conflict.IllnessLogCount+conflict.DocumentCount > 0 {
 		return &conflict
 	}
 	return nil
