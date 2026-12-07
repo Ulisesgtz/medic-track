@@ -24,6 +24,7 @@ export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
   'vaccine-photos',
   'child-record',
   'illness-log',
+  'documents',
   'as-needed',
   'family',
   'child-device',
@@ -43,8 +44,11 @@ export function shouldPersist(queryKey: readonly unknown[], status: string): boo
 
 const isImageText = (value: unknown) => typeof value === 'string' && value.startsWith('data:image')
 
-function stripImages(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripImages)
+/** A document's link (`url` + its real `host`): the address is a secret of the family and never stays on the phone (specs/103, D10). */
+const isDocumentLink = (value: object) => 'url' in value && 'host' in value && typeof (value as { url: unknown }).url === 'string'
+
+function stripSensitive(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripSensitive)
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {}
     for (const [key, inner] of Object.entries(value)) {
@@ -52,8 +56,10 @@ function stripImages(value: unknown): unknown {
         // The consultation carries its prescription inside (spec 004): kept without it, saying there was one.
         out[key] = ''
         if (inner !== '') out.photoOmitted = true
+      } else if (key === 'url' && isDocumentLink(value)) {
+        out[key] = ''
       } else if (!isImageText(inner)) {
-        out[key] = stripImages(inner)
+        out[key] = stripSensitive(inner)
       }
     }
     return out
@@ -61,9 +67,9 @@ function stripImages(value: unknown): unknown {
   return value
 }
 
-/** The answer as it may be kept: the same data without any photo. */
+/** The answer as it may be kept: the same data without any photo and without the address of any link. */
 export function stripForStorage(data: unknown): unknown {
-  return stripImages(data)
+  return stripSensitive(data)
 }
 
 export function isExpired(dataUpdatedAt: number, now: number): boolean {
