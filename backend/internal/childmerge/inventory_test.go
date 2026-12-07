@@ -17,7 +17,7 @@ import (
 var (
 	mergeMoves = []string{
 		"consultations", "consultation_symptoms", "consultation_appointments", "supplement_routines", "vaccine_records",
-		"vaccine_card_photos", "growth_measurements", "illness_log_entries", "child_device_links",
+		"vaccine_card_photos", "growth_measurements", "illness_log_entries", "child_device_links", "documents", "document_files",
 		"child_records", "child_record_allergies", "child_record_conditions", // merged by childrecord.MergeInto
 	}
 	mergeExcluded = map[string]string{
@@ -33,7 +33,7 @@ var (
 var (
 	mergeAccountMoved = []string{
 		"consultation_symptoms", "consultation_appointments", "child_record_allergies", "child_record_conditions",
-		"illness_log_entries", // has a child_id of its own and moves with the generic UPDATE (specs/082); listed because it hangs from consultations
+		"illness_log_entries",   // has a child_id of its own and moves with the generic UPDATE (specs/082); listed because it hangs from consultations
 		"medication_extensions", // the account that owns the consultation: no child column, rewritten after the consultations move
 	}
 	mergeAccountExcluded = map[string]string{

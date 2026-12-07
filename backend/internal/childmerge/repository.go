@@ -68,7 +68,7 @@ var childSelect = `
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'supplement' AND x.status = 'active'),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'activity' AND x.status = 'active'),
 	       (SELECT count(*) FROM child_device_links x WHERE x.child_id = c.id AND x.status <> 'revoked'),
-	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND `+photos.HasPhotoSQL("x")+`)
+	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND ` + photos.HasPhotoSQL("x") + `)
 	FROM children c LEFT JOIN child_records r ON r.child_id = c.id`
 
 func scanChild(row pgx.Row) (*loaded, error) {
@@ -379,6 +379,8 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 		{"vaccine_card_photos", &moves.CardPhotos},
 		{"growth_measurements", &moves.Measurements},
 		{"illness_log_entries", &moves.IllnessLogEntries},
+		{"documents", nil},
+		{"document_files", nil}, // also the ones waiting for their document (specs/103)
 		{"child_device_links", nil},
 	} {
 		tag, err := tx.Exec(ctx, `UPDATE `+m.table+` SET child_id = $1, account_id = $2 WHERE child_id = $3`, dst.ID, familyID, src.ID)
