@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useUnsavedWork } from '../../shared/appVersion/unsavedWork'
 import { FormField } from '../../shared/ui/FormField'
 import { fieldBorder, fieldModal } from '../../shared/ui/formStyles'
 import { Notice } from '../../shared/ui/Notice'
@@ -57,6 +58,8 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
   const [error, setError] = useState<string | null>(null)
 
   const trimmed = email.trim()
+  // A typed e-mail is work a reload would lose (the update asks first).
+  useUnsavedWork(trimmed !== '')
   const emailError = !touched
     ? undefined
     : trimmed === ''
