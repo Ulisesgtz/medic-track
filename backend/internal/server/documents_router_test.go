@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -32,8 +33,30 @@ func TestRouter_TheDocumentsAreNeverTheChildsPhoneNorAPausedAccounts(t *testing.
 	for _, k := range []string{
 		"GET /children/{childId}/documents", "POST /children/{childId}/documents", "GET /children/{childId}/documents/{documentId}",
 		"GET /children/{childId}/documents/{documentId}/files/{fileId}", "POST /children/{childId}/document-uploads",
-		"DELETE /children/{childId}/document-uploads/{uploadId}",
+		"DELETE /children/{childId}/document-uploads/{uploadId}", "PUT /children/{childId}/documents/{documentId}",
+		"DELETE /children/{childId}/documents/{documentId}", "GET /accounts/{accountId}/documents", "POST /accounts/{accountId}/documents",
+		"GET /accounts/{accountId}/documents/{documentId}", "PUT /accounts/{accountId}/documents/{documentId}",
+		"DELETE /accounts/{accountId}/documents/{documentId}", "POST /accounts/{accountId}/document-uploads",
+		"DELETE /accounts/{accountId}/document-uploads/{uploadId}", "GET /accounts/{accountId}/documents/{documentId}/files/{fileId}",
 	} {
 		require.True(t, found[k], k)
 	}
+}
+
+// TestRouter_ThePersonsDocumentsFollowTheSharingSwitchOnTheNextRequest (specs/103, T037): private by default, readable (not writable)
+// by a Tutor while the person shares, and cut again on the very next request when it is turned off.
+func TestRouter_ThePersonsDocumentsFollowTheSharingSwitchOnTheNextRequest(t *testing.T) {
+	w := newWorld(t)
+	tutor := w.verifier.Token(t, w.clerkTutor)
+	list := "/accounts/" + w.accountA.String() + "/documents"
+	save := "/accounts/" + w.accountA.String() + "/documents"
+
+	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodGet, list, tutor, "").Code, "private by default")
+	_, err := w.pool.Exec(context.Background(), `INSERT INTO own_consultation_sharing (account_id, shared) VALUES ($1, true)`, w.accountA)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, w.do(t, http.MethodGet, list, tutor, "").Code, "shared: reads")
+	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodPost, save, tutor, `{}`).Code, "shared: never writes")
+	_, err = w.pool.Exec(context.Background(), `UPDATE own_consultation_sharing SET shared = false WHERE account_id = $1`, w.accountA)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodGet, list, tutor, "").Code, "cut on the next request")
 }

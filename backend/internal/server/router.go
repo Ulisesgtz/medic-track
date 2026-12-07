@@ -439,8 +439,20 @@ func NewRouter(d Deps) *chi.Mux {
 			r.With(seesChild).Get("/children/{childId}/documents/{documentId}", d.Documents.Get)
 			r.With(seesChild).Get("/children/{childId}/documents/{documentId}/files/{fileId}", d.Documents.File)
 			r.With(fullChild).Post("/children/{childId}/documents", d.Documents.Create)
+			r.With(fullChild).Put("/children/{childId}/documents/{documentId}", d.Documents.Update)
+			r.With(fullChild).Delete("/children/{childId}/documents/{documentId}", d.Documents.Delete)
 			r.With(fullChild).Post("/children/{childId}/document-uploads", d.Documents.Upload)
 			r.With(fullChild).Delete("/children/{childId}/document-uploads/{uploadId}", d.Documents.DeleteUpload)
+			// The person's own documents (spec 103, US4): private. The person reads and writes; a Tutor of their family only reads, and
+			// only while they share their consultations (`access.OwnLevelSQL`); a Caregiver, a Child-role member and the phone never.
+			r.With(seesPerson).Get("/accounts/{accountId}/documents", d.Documents.List)
+			r.With(seesPerson).Get("/accounts/{accountId}/documents/{documentId}", d.Documents.Get)
+			r.With(seesPerson).Get("/accounts/{accountId}/documents/{documentId}/files/{fileId}", d.Documents.File)
+			r.With(fullPerson).Post("/accounts/{accountId}/documents", d.Documents.Create)
+			r.With(fullPerson).Put("/accounts/{accountId}/documents/{documentId}", d.Documents.Update)
+			r.With(fullPerson).Delete("/accounts/{accountId}/documents/{documentId}", d.Documents.Delete)
+			r.With(fullPerson).Post("/accounts/{accountId}/document-uploads", d.Documents.Upload)
+			r.With(fullPerson).Delete("/accounts/{accountId}/document-uploads/{uploadId}", d.Documents.DeleteUpload)
 		}
 		// Specs/064: correcting the child's own data (names, birth date, height, weight) is Full; the service asks the paid plan
 		// for the identity. Never under /child-device.
