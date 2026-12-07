@@ -42,6 +42,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/backup"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
+	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -166,6 +167,12 @@ func main() {
 	growthHandler := growth.NewHandler(growthService, responder)
 	// The illness log of a child and of the person (specs/082).
 	illnessLogHandler := illnesslog.NewHandler(illnesslog.NewService(illnesslog.NewRepository(pool)), responder)
+	// The documents and studies of a child and of the person (specs/103). They need the bucket and its key (the links are sealed with
+	// it too): without them the routes answer 503. The files that waited too long for their document are dropped every 10 minutes
+	// (job:documents).
+	documentRepo := documents.NewRepository(pool).WithPhotos(photoService)
+	documentsHandler := documents.NewHandler(documents.NewService(documentRepo), responder)
+	go documents.RunExpiry(ctx, documentRepo, jobreport.New(errorLogRepo, "documents"), documents.ExpiryInterval)
 	// The child's record sheet (specs/073); the PDF's cover reads it too.
 	childRecordRepo := childrecord.NewRepository(pool)
 	childRecordHandler := childrecord.NewHandler(childRecordRepo, responder)
@@ -352,6 +359,7 @@ func main() {
 		Doctors:           doctors.NewHandler(doctors.NewService(doctors.NewRepository(pool)), responder),
 		Growth:            growthHandler,
 		IllnessLog:        illnessLogHandler,
+		Documents:         documentsHandler,
 		ChildProfile:      childProfileHandler,
 		ChildRecord:       childRecordHandler,
 		ChildMerge:        childMergeHandler,

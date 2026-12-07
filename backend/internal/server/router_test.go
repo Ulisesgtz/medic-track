@@ -25,6 +25,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw/authmwtest"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
+	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -184,6 +185,7 @@ func newWorld(t *testing.T) *world {
 		Doctors:      doctors.NewHandler(doctors.NewService(doctors.NewRepository(pool)), responder),
 		Growth:       growth.NewHandler(growth.NewService(growth.NewRepository(pool)), responder),
 		IllnessLog:   illnesslog.NewHandler(illnesslog.NewService(illnesslog.NewRepository(pool)), responder),
+		Documents:    documents.NewHandler(documents.NewService(documents.NewRepository(pool)), responder),
 		ChildProfile: childprofile.NewHandler(childprofile.NewService(childprofile.NewRepository(pool)), responder),
 		ChildRecord:  childrecord.NewHandler(childrecord.NewRepository(pool), responder),
 		ChildMerge:   childmerge.NewHandler(childmerge.NewRepository(pool), responder),
@@ -369,6 +371,14 @@ func (w *world) routes() []struct {
 		{"write own illness log", http.MethodPost, "/accounts/" + w.accountA.String() + "/illness-log", `{}`, http.StatusBadRequest},
 		{"correct own illness log", http.MethodPut, "/accounts/" + w.accountA.String() + "/illness-log/" + uuid.NewString(), `{}`, http.StatusBadRequest},
 		{"delete own illness log", http.MethodDelete, "/accounts/" + w.accountA.String() + "/illness-log/" + uuid.NewString(), `{"expectedVersion":1}`, http.StatusNotFound},
+		// Specs/103: the documents of a child. Mark lists, reads and opens; saving and uploading are Full. Without the bucket (this world has
+		// none) an empty form is still a 400 before the storage is asked.
+		{"list documents", http.MethodGet, "/children/" + w.childA.String() + "/documents", "", http.StatusOK},
+		{"get document", http.MethodGet, "/children/" + w.childA.String() + "/documents/" + uuid.NewString(), "", http.StatusNotFound},
+		{"open document file", http.MethodGet, "/children/" + w.childA.String() + "/documents/" + uuid.NewString() + "/files/" + uuid.NewString(), "", http.StatusNotFound},
+		{"save document", http.MethodPost, "/children/" + w.childA.String() + "/documents", `{}`, http.StatusBadRequest},
+		{"upload document file", http.MethodPost, "/children/" + w.childA.String() + "/document-uploads", `{}`, http.StatusBadRequest},
+		{"remove document upload", http.MethodDelete, "/children/" + w.childA.String() + "/document-uploads/" + uuid.NewString(), "", http.StatusNotFound},
 		{"growth chart", http.MethodGet, "/children/" + w.childA.String() + "/growth-chart", "", http.StatusUnprocessableEntity},
 		// Specs/064: correcting the child's own data is Full; an empty body is a 400 before the database is asked.
 		{"correct child", http.MethodPut, "/children/" + w.childA.String(), `{}`, http.StatusBadRequest},
@@ -488,7 +498,7 @@ var (
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	// The family's directory of doctors (specs/099) is the adults' too.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}
-	fullRoutes    = map[string]bool{"correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	fullRoutes    = map[string]bool{"save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
 )
 
 func (w *world) setOwnerPlan(t *testing.T, plan string) {

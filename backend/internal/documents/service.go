@@ -119,9 +119,6 @@ func parseUploads(raw []string) ([]uuid.UUID, error) {
 
 // Create validates and saves a document with the writer's waiting files and its links.
 func (s *Service) Create(ctx context.Context, subject Subject, actor Actor, in Input) (*Document, error) {
-	if !s.repo.StorageEnabled() {
-		return nil, photos.ErrStorageUnavailable
-	}
 	c, errs := Validate(in, s.now())
 	uploads, upErr := parseUploads(in.Uploads)
 	if upErr != nil {
@@ -129,6 +126,9 @@ func (s *Service) Create(ctx context.Context, subject Subject, actor Actor, in I
 	}
 	if len(errs) > 0 {
 		return nil, errs
+	}
+	if !s.repo.StorageEnabled() {
+		return nil, photos.ErrStorageUnavailable
 	}
 	d, err := s.repo.Create(ctx, subject, actor.AccountID, c, uploads)
 	if err != nil {

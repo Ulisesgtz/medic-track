@@ -19,6 +19,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
+	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
@@ -64,6 +65,8 @@ type Deps struct {
 	Doctors *doctors.Handler
 	// Growth: a child's measurements and the growth chart (specs/063).
 	Growth *growth.Handler
+	// Documents: the studies and papers of a child and of the person (specs/103). Nil = the routes are not registered.
+	Documents *documents.Handler
 	// IllnessLog: the log of temperature and symptoms during an illness (specs/082). Nil = the routes are not registered.
 	IllnessLog *illnesslog.Handler
 	// ChildProfile corrects a child's own data (specs/064).
@@ -428,6 +431,16 @@ func NewRouter(d Deps) *chi.Mux {
 			r.With(fullPerson).Post("/accounts/{accountId}/illness-log", d.IllnessLog.Create)
 			r.With(fullPerson).Put("/accounts/{accountId}/illness-log/{entryId}", d.IllnessLog.Update)
 			r.With(fullPerson).Delete("/accounts/{accountId}/illness-log/{entryId}", d.IllnessLog.Delete)
+		}
+		// Specs/103: the documents of a child. Reading and opening is Mark (a Caregiver sees and opens); uploading, saving, correcting and
+		// deleting are Full, and the server asks the paid plan for what adds. Never under /child-device nor in AllowedWhilePending.
+		if d.Documents != nil {
+			r.With(seesChild).Get("/children/{childId}/documents", d.Documents.List)
+			r.With(seesChild).Get("/children/{childId}/documents/{documentId}", d.Documents.Get)
+			r.With(seesChild).Get("/children/{childId}/documents/{documentId}/files/{fileId}", d.Documents.File)
+			r.With(fullChild).Post("/children/{childId}/documents", d.Documents.Create)
+			r.With(fullChild).Post("/children/{childId}/document-uploads", d.Documents.Upload)
+			r.With(fullChild).Delete("/children/{childId}/document-uploads/{uploadId}", d.Documents.DeleteUpload)
 		}
 		// Specs/064: correcting the child's own data (names, birth date, height, weight) is Full; the service asks the paid plan
 		// for the identity. Never under /child-device.
