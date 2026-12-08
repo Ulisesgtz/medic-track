@@ -14,15 +14,12 @@ Decisiones que solo el dueño puede tomar. No se construye nada de esto hasta qu
 desde el resto del BACKLOG (antes estaban repartidas en sus secciones). El primer punto que hubo aquí, editar consultas, se
 hizo en la spec 051.
 
-### Pruebas y CI
-
-- **Excepción de `cmd/api` en el gate de cobertura de CI** — actualmente `cmd/api` (wiring de Go) no
-  cuenta para el >90% exigido por el Principio VI. Pregunta abierta sin resolver con el usuario: si
-  se acepta la excepción permanentemente o se agrega alguna prueba de wiring.
+La excepción de `cmd/api` en el gate de cobertura de CI se resolvió el 2026-12-08: **queda fuera siempre** (decisión del
+dueño; es solo el armado del API y no se le escribe prueba de wiring).
 
 ### Diseño
 
-- **Calendario: inicio y fin visibles** (anotado 2026-09-30, a pedido del usuario: la fecha de inicio y la de fin marcadas con el color de cada medicamento) — la spec 022 (rebranding con el diseño de Claude Design) los quitó de la vista porque el «Turno 1» del diseño no los trae; siguen en el nombre accesible del día. Falta un segundo turno del diseño que los dibuje (p. ej. pastilla del día con el color del medicamento y la etiqueta «Inicio»/«Fin»).
+- **Calendario: inicio y fin visibles** (anotado 2026-09-30, a pedido del usuario: la fecha de inicio y la de fin marcadas con el color de cada medicamento) — la spec 022 (rebranding con el diseño de Claude Design) los quitó de la vista porque el «Turno 1» del diseño no los trae; siguen en el nombre accesible del día. **Decidido el 2026-12-08: sí se hace.** Falta un segundo turno del diseño en Claude Design (móvil y web) que los dibuje (p. ej. pastilla del día con el color del medicamento y la etiqueta «Inicio»/«Fin»); con el mock, su propia spec.
 
 ### Aprobar desviaciones de los mocks
 
