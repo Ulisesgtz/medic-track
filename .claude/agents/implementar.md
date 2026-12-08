@@ -24,8 +24,8 @@ Reglas:
 
 Ahorro de tokens (decisión del dueño, 2026-12-08):
 - **Lee solo lo necesario.** Si el encargo trae un mapa (archivos, funciones, líneas), úsalo y no busques por tu cuenta. Lee archivos grandes por rangos (`offset`/`limit`) y busca con `Grep` antes de abrir un archivo entero. De `FEATURES.md`, solo la entrada de la spec que tocas.
-- **Salidas de pruebas cortas.** Mientras trabajas corre solo las pruebas de lo que tocaste (`go test ./internal/<paquete>/...`, `npx vitest run <ruta>`); la suite completa con cobertura, **una vez al final**. Muestra solo el resumen y los fallos: `2>&1 | tail -30`, o `grep -E "FAIL|×|Error|Tests |Test Files|coverage"`. Nunca vuelques un registro entero (E2E, CI, cobertura por archivo).
-- **E2E solo de la spec** que tocas (`scripts/e2e-local.sh e2e/<archivo>.spec.ts`); la suite completa la corre el CI.
+- **Salidas de pruebas cortas.** Mientras trabajas corre solo las pruebas de lo que tocaste (`go test ./internal/<paquete>/...`, `npx vitest run <ruta>`); la suite completa con cobertura, **una vez al final**. Muestra solo el resumen y los fallos: `set -o pipefail; <comando> 2>&1 | tail -30`, o `grep -E "FAIL|×|Error|Tests |Test Files|coverage"` (con `pipefail`, para que un fallo de las pruebas no se reporte como éxito por el estado de `tail` o `grep`). Nunca vuelques un registro entero (E2E, CI, cobertura por archivo).
+- **E2E solo de la spec** que tocas (`scripts/e2e-local.sh e2e/<archivo>.spec.ts`), **más las de otras funcionalidades que nombren las tareas de la spec** (p. ej. con `E2E_PROJECT=webkit`); la suite completa la corre el CI.
 - **Un solo push por ronda de arreglos**: junta todos los commits de la ronda y súbelos juntos (cada push dispara el CI completo y una revisión).
 - **Reporte breve**: por punto, qué cambió, commit y resultado de pruebas; sin pegar diffs ni registros.
 

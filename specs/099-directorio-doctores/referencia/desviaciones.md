@@ -5,7 +5,7 @@ medir la app contra el mock antes de terminar.
 
 | # | Dónde | Mock | App | Motivo | Estado |
 |---|---|---|---|---|---|
-| 1 | C2 y D1: errores de campo | Tinta y negrita con borde de 2 px, sin rojo | Igual que el mock | El sistema tiene hoy **dos rojos** (`--color-error` en la ficha; `text-red-700` en citas y botiquín). El mock pide una sola regla. | **Decidida el 2026-12-07**: el rojo del token (`error`) en todas; falta aplicarlo (BACKLOG, «Spec 103») |
+| 1 | C2 y D1: errores de campo | Tinta y negrita con borde de 2 px, sin rojo | Rojo del token `error`: texto en negrita y borde de 2 px (al enfocarlo, borde de tinta, como la ficha) | El sistema tenía **dos rojos** (`--color-error` en la ficha; `text-red-700` en citas y botiquín). El mock pide una sola regla. | **Cerrada**: el dueño eligió el rojo del token el 2026-12-07; aplicado el 2026-12-08 en `doctorStyles.ts` |
 | 2 | G: entrada del inicio | Fila «Doctores» en «Lo demás» debajo de una fila «Botiquín» | Fila «Doctores» en «Lo demás» (después de «Familia»); el botiquín sigue entrando por «Checa tus medicamentos» | «Lo demás» no tiene fila del botiquín (el mock lo supuso) | Aprobada (2026-12-08) |
 | 3 | H: plan gratuito | Marca «Plan completo» en «+ Agregar doctor» | No se construye | Decisión del dueño del 2026-12-04: cualquier plan | Cerrada |
 | 4 | B: filas compactas de consultas | Supuestas por el diseño | Las filas compactas del detalle del hijo (spec 056) con el chip del sujeto y el resumen de síntomas | El diseño dijo no haber tenido esa pantalla abierta | Por medir |
