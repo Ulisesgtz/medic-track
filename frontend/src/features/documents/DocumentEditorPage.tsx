@@ -121,18 +121,17 @@ export function DocumentEditorPage() {
     if (refusals > 0) revealFirstError()
   }, [refusals])
 
-  // The saved document is the base of an edit: it fills the form once (a later read never overwrites what was typed).
-  // A copy kept on the phone has its links' addresses emptied (D10): the form never starts from one, it waits for the server's answer.
-  const filled = useRef(false)
-  useEffect(() => {
-    if (!editing || filled.current || !saved.data) return
-    if (!saved.isFetchedAfterMount && saved.data.links.some((l) => l.url === '')) return
-    filled.current = true
+  // The saved document is the base of an edit: it fills the form once (a later read never overwrites what was typed). A copy kept on
+  // the phone has its links' addresses emptied (D10): the form never starts from one, it waits for the server's answer.
+  const [seeded, setSeeded] = useState(false)
+  const usable = !!saved.data && (saved.isFetchedAfterMount || !saved.data.links.some((l) => l.url === ''))
+  if (editing && !seeded && saved.data && usable) {
     const base = valuesOfDetail(saved.data)
+    setSeeded(true)
     setInitial(base)
     setValues(base)
     setVersion(saved.data.version)
-  }, [editing, saved.data, saved.isFetchedAfterMount])
+  }
 
   const seeNew = async () => {
     const fresh = await saved.refetch()
