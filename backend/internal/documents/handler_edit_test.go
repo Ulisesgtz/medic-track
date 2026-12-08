@@ -113,3 +113,21 @@ func TestHandler_ThePersonsOwnDocumentsAreTheirsAndNeverAChilds(t *testing.T) {
 	require.Equal(t, http.StatusOK, a.do("PUT", path, editBody(doc, "Mío", 1)).Code)
 	require.Equal(t, http.StatusNoContent, a.do("DELETE", path, nil).Code)
 }
+
+func TestHandler_UpdateRefusesAnyUploadsFieldEvenEmptyOrNull(t *testing.T) {
+	a := newAPI(t, account.PlanPaid, access.Full)
+	doc := a.saved(t, a.base())
+	path := a.base() + "/documents/" + doc["id"].(string)
+
+	for name, value := range map[string]any{"empty": []string{}, "null": nil} {
+		body := editBody(doc, "Cambiado", 1)
+		body["uploads"] = value
+		require.Equal(t, http.StatusBadRequest, a.do("PUT", path, body).Code, name)
+	}
+	// Nothing was written: the version is still 1 and the title is the old one.
+	got := decode(t, a.do("GET", path, nil))
+	require.Equal(t, float64(1), got["version"])
+	require.Equal(t, "Estudio", got["title"])
+	// Without the field the edit still works.
+	require.Equal(t, http.StatusOK, a.do("PUT", path, editBody(doc, "Cambiado", 1)).Code)
+}

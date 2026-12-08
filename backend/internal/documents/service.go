@@ -142,7 +142,7 @@ func (s *Service) Create(ctx context.Context, subject Subject, actor Actor, in I
 // reaches the database.
 func (s *Service) Update(ctx context.Context, subject Subject, actor Actor, id uuid.UUID, in Input) (*Document, error) {
 	c, errs := Validate(in, s.now())
-	if len(in.Uploads) > 0 {
+	if in.UploadsPresent || len(in.Uploads) > 0 {
 		// `uploads` is how a new document brings its files; an edit sends the final list in `files` ({uploadId} attaches a waiting one).
 		errs = append(errs, httpx.FieldError{Field: "uploads", Message: CodeNotAllowed})
 	}

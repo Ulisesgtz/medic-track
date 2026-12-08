@@ -46,13 +46,25 @@ type fileRequest struct {
 	UploadID string `json:"uploadId"`
 } // @name DocumentFileInput
 
+// uploadList remembers whether `uploads` was sent at all (even as [] or null): an edit refuses the field whatever it holds.
+type uploadList struct {
+	Present bool
+	IDs     []string
+}
+
+// UnmarshalJSON is only called when the field is in the body, so it marks it present, null included.
+func (u *uploadList) UnmarshalJSON(b []byte) error {
+	u.Present = true
+	return json.Unmarshal(b, &u.IDs)
+}
+
 type inputRequest struct {
 	Title           string        `json:"title" example:"Radiografía de tórax"`
 	Type            string        `json:"type" example:"imaging"`
 	StudyDate       string        `json:"studyDate" example:"2026-11-28"`
 	Place           *string       `json:"place"`
 	Note            *string       `json:"note"`
-	Uploads         []string      `json:"uploads"`
+	Uploads         uploadList    `json:"uploads" swaggertype:"array,string"`
 	Files           []fileRequest `json:"files"`
 	Links           []linkRequest `json:"links"`
 	ExpectedVersion int           `json:"expectedVersion" example:"1"`
@@ -163,7 +175,7 @@ func toListResponse(l Listing) listResponse {
 }
 
 func inputOf(req inputRequest) Input {
-	in := Input{Title: req.Title, Type: req.Type, StudyDate: req.StudyDate, Uploads: req.Uploads, ExpectedVersion: req.ExpectedVersion}
+	in := Input{Title: req.Title, Type: req.Type, StudyDate: req.StudyDate, Uploads: req.Uploads.IDs, UploadsPresent: req.Uploads.Present, ExpectedVersion: req.ExpectedVersion}
 	if req.Place != nil {
 		in.Place = *req.Place
 	}

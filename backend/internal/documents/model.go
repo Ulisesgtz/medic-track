@@ -93,6 +93,7 @@ type Input struct {
 	Place           string
 	Note            string
 	Uploads         []string
+	UploadsPresent  bool // the body had an `uploads` field, even empty or null
 	Files           []FileInput
 	Links           []LinkInput
 	ExpectedVersion int
