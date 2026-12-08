@@ -126,4 +126,4 @@ export DATABASE_URL="postgres://root:abcd1234@localhost:5432/pediTrack?sslmode=d
 go test ./... -cover
 ```
 
-Coverage target: >90% per package (Principio VI of the constitution). `cmd/api` itself has 0% coverage (wiring-only, currently unaddressed — standing open question, not yet resolved with the user) and is excluded from the CI coverage gate for that reason.
+Coverage target: >90% per package (Principio VI of the constitution). `cmd/api` itself has 0% coverage (wiring-only) and is excluded from the CI coverage gate **permanently** (owner's decision, 2026-12-08: no wiring test).
