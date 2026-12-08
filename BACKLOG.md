@@ -486,9 +486,9 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
 - **Lo que la spec 066 dejó fuera** (anotado 2026-11-11): preguntar antes de descartar también con el botón «atrás» del sistema, con un enlace de la barra lateral web o al cerrar la pestaña (hoy no pregunta; necesitaría el bloqueo de navegación del router y `beforeunload`); hacer inmediatas las demás acciones (pausar, finalizar, «Tus avisos», marcar una cita), y que «Agregar hijo» pregunte al cerrar con datos.
 - **Directorio de doctores: ligar en lote las consultas de un nombre a un doctor que ya existe** (hoy solo desde cada consulta; «Agregar desde tus consultas» no lista los nombres que ya son exactamente el de un doctor, para no crear duplicados; anotado 2026-12-05, revisión del PR 124).
 - **Lo que la spec 099 (directorio de doctores) dejó fuera** (anotado 2026-12-05; el directorio ya existe): selector de lugares con Google Places (llave, cobro y scripts de terceros; hoy hay un enlace «Buscar … en Google Maps» que solo manda el lugar si el padre lo toca), importar doctores desde los contactos del teléfono, compartir un doctor con otra familia y el canal B2B2C con pediatras. Pendientes del dueño: el aviso de privacidad (datos de contacto de terceros) (las desviaciones de `specs/099-directorio-doctores/referencia/desviaciones.md` se aprobaron el 2026-12-08).
-- **Documentos y estudios por hijo** — análisis, radiografías, póliza: se guardan, no se leen. Depende de mover las
+- ~~**Documentos y estudios por hijo**~~ — **hecho** en `specs/103-documentos-y-estudios/` (2026-12-07, rama `feature/103-documentos-y-estudios`, PR a `develop`; lo que quedó fuera está en «Spec 103», al final). Texto original: análisis, radiografías, póliza: se guardan, no se leen. Depende de mover las
   fotos a object storage (sección Backend).
-- **Crecimiento: dejar de ofrecer la comparación con la OMS al pasar la edad de su curva** — **en `specs/076-curva-oms-por-edad/`** (2026-11-19: la medida se sigue anotando; la gráfica de cada indicador termina en la edad de su curva). Texto original (pedido del dueño,
+- ~~**Crecimiento: dejar de ofrecer la comparación con la OMS al pasar la edad de su curva**~~ — **hecho** en `specs/076-curva-oms-por-edad/` (2026-11-19: la medida se sigue anotando; la gráfica de cada indicador termina en la edad de su curva). Texto original (pedido del dueño,
   2026-11-18; spec 063/065). Las curvas de la OMS llegan a **10 años en peso** (120 meses) y a **19 años en talla**
   (228 meses), confirmado en `backend/internal/growth` (`MaxMonths`). Pedido: cuando el hijo pase la edad máxima de una
   curva, (1) **no mostrar esa curva** para registrar nuevas medidas que comparar (pestaña Peso pasados los 10, Talla
@@ -521,7 +521,7 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   celda del **día elegido del calendario del tratamiento** (tinta con puntos de colores encima, spec 022); (2) las **pestañas
   Peso / Talla** y la tabla **Niña / Niño** de crecimiento (la activa lleva borde de acción sobre blanco); (3) el borde de
   **«Tu plan actual»** en Planes (estado informativo, no un control).
-- **Tipo de actividad del hijo y actividades separadas por tipo** — **en `specs/075-tipos-de-actividad/`** (2026-11-19:
+- ~~**Tipo de actividad del hijo y actividades separadas por tipo**~~ — **hecho** en `specs/075-tipos-de-actividad/` (2026-11-19:
   tipo obligatorio, solo catálogo, segmentos solo en la sección «Actividades» del hijo y de `/yo`, también lo personal,
   con iconos; cambiar el tipo sin plan). Texto original (pedido del dueño, 2026-11-19; specs 035/036). Al
   crear o editar una actividad del hijo, el padre elige su **tipo**; en la sección «Actividades» del detalle del hijo
@@ -544,7 +544,7 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   complementa los avisos push.
 - **«Repetir tratamiento» desde una consulta anterior** — precarga «Nueva consulta» con los medicamentos de una
   consulta previa; el padre confirma todo, la app no sugiere nada.
-- **Primer uso guiado** — **en spec: `specs/071-primer-uso-guiado/`** (2026-11-16, mock de Claude Design en su
+- ~~**Primer uso guiado**~~ — **hecho** en `specs/071-primer-uso-guiado/` (2026-11-16, mock de Claude Design en su
   `referencia/`). Texto original: tras el registro el inicio queda vacío. Tres pasos (foto de una receta, activar
   recordatorios, instalar en la pantalla de inicio; en iPhone sin instalar no hay avisos). Necesita diseño.
 
