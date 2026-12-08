@@ -258,6 +258,19 @@ describe('MergeFlow', () => {
     expect(await screen.findByRole('heading', { name: 'Empareja a tus hijos' })).toBeInTheDocument()
   })
 
+  it('blocks «Unir» when the child would keep more documents than the cap and says it without a title', async () => {
+    stubFlow({
+      'POST /family/merges/preview': {
+        body: { pairs: [preview({ differences: [], documentsTooMany: { resulting: 301, limit: 300 } })] },
+      },
+    })
+    renderPage(<MergeFlow />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText(/Mateo quedaría con 301 documentos y el máximo es 300/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir los documentos' })).toHaveAttribute('href', '/children/o1/documentos')
+    expect(screen.getByRole('button', { name: 'Unir' })).toBeDisabled()
+  })
+
   it('goes back from the data to the pairs and from the summary to the data', async () => {
     stubFlow()
     renderPage(<MergeFlow />)
@@ -489,6 +502,7 @@ describe('merge texts', () => {
     expect(text.quedaraCon({ kind: 'measurements', resulting: 501, limit: 500 })).toBe('Quedará con 501 medidas de crecimiento')
     expect(text.phoneLine('Mateo', 2)).toContain('2 teléfonos')
     expect(text.tooLongLine('Mateo', 'conditions', 31, 30)).toContain('31 padecimientos')
+    expect(text.documentsTooManyLine('Mateo', 301, 300)).toContain('301 documentos')
     expect(text.PAIRS.summary(2, 0)).toBe('2 parejas · 0 sin pareja')
     expect(text.DONE.merged(['Mateo', 'Sofía'])).toBe('Se unieron Mateo y Sofía')
     expect(text.DONE.mergedBody('Ana', undefined)).toBe('Ahora está en la familia de Ana.')

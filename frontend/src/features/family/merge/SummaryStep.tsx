@@ -10,6 +10,7 @@ import {
   pairHeading,
   phoneLine,
   quedaraCon,
+  documentsTooManyLine,
   tooLongLine,
 } from './mergeText'
 import type { MergeChild, MergePairPreview } from './types'
@@ -37,6 +38,7 @@ export function SummaryStep({
   )
   const devices = pairs.filter((p) => p.preview.moves.devicesRemoved > 0)
   const tooLong = pairs.filter((p) => p.preview.recordTooLong !== null)
+  const tooMany = pairs.filter((p) => !!p.preview.documentsTooMany)
   return (
     <>
       <p className="text-[16px] text-body">{SUMMARY.intro}</p>
@@ -77,6 +79,17 @@ export function SummaryStep({
             <strong className="font-extrabold">{SUMMARY.tooLongLead}</strong> {tooLongLine(p.own.firstName, t.list, t.resulting, t.limit)}{' '}
             <Link to={`/children/${p.own.id}/ficha/editar`} className="font-extrabold text-action underline">
               {SUMMARY.openRecord}
+            </Link>
+          </div>
+        )
+      })}
+      {tooMany.map((p) => {
+        const t = p.preview.documentsTooMany!
+        return (
+          <div key={p.preview.ownChildId} role="alert" className={`${noteClass} max-w-[760px]`}>
+            <strong className="font-extrabold">{SUMMARY.tooLongLead}</strong> {documentsTooManyLine(p.own.firstName, t.resulting, t.limit)}{' '}
+            <Link to={`/children/${p.own.id}/documentos`} className="font-extrabold text-action underline">
+              {SUMMARY.openDocuments}
             </Link>
           </div>
         )

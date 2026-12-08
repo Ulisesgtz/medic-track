@@ -262,7 +262,7 @@ export function MergeFlow() {
   })
   const pairedIds = new Set(previews.map((p) => p.ownChildId))
   const unpairedChildren: MergeChild[] = data.ownChildren.filter((c) => !pairedIds.has(c.id))
-  const blocked = previews.some((p) => p.recordTooLong !== null)
+  const blocked = previews.some((p) => p.recordTooLong !== null || !!p.documentsTooMany)
   const working = download.state === 'working'
   const goBackFromSummary = () => (diffPairs.length > 0 ? setStep({ kind: 'diff', index: diffPairs.length - 1 }) : toPairs())
   return (
