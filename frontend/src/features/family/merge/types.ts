@@ -81,6 +81,8 @@ export interface MergePairPreview extends PairIds {
   }
   overLimits: { kind: string; resulting: number; limit: number }[]
   recordTooLong: { list: string; resulting: number; limit: number } | null
+  /** The union is refused when the child would keep more documents than the cap (absent from an API that predates it). */
+  documentsTooMany?: { resulting: number; limit: number } | null
 }
 
 export interface MergePairRequest extends PairIds {
@@ -91,6 +93,7 @@ export type MergePairError =
   | 'merge_not_allowed'
   | 'not_found'
   | 'record_too_long'
+  | 'documents_too_many'
   | 'birth_date_conflict'
   | 'choices_missing'
   | 'internal_error'

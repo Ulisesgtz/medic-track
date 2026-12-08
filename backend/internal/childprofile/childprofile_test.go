@@ -474,3 +474,30 @@ func TestUpdate_ANameSavedWithSpacesIsTheSameName(t *testing.T) {
 	require.Equal(t, 14.0, *saved.Child.Weight)
 	require.Equal(t, " Mateo ", readChild(t, pool, fam.childID).first)
 }
+
+// Specs/103: the study date of a document is a record dated by the family too, so it counts like a measurement.
+func TestUpdate_ABirthDateAfterADocumentIsRefused(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	fam := newFamily(t, pool, account.PlanPaid)
+	svc := childprofile.NewService(childprofile.NewRepository(pool))
+	for _, d := range []time.Time{fam.birth.AddDate(0, 5, 0), fam.birth.AddDate(0, 3, 0), fam.birth.AddDate(0, 8, 0)} {
+		_, err := pool.Exec(ctx, `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id)
+			VALUES ($1, $2, 'Estudio', 'other', $3, $1)`, fam.accountID, fam.childID, d)
+		require.NoError(t, err)
+	}
+
+	in := fam.input()
+	in.BirthDate = day(fam.birth.AddDate(0, 6, 0))
+	_, err := svc.Update(ctx, fam.childID, fam.accountID, in)
+	var conflict *childprofile.ConflictError
+	require.ErrorAs(t, err, &conflict)
+	require.Equal(t, 2, conflict.DocumentCount)
+	require.Equal(t, []string{day(fam.birth.AddDate(0, 3, 0)), day(fam.birth.AddDate(0, 5, 0))}, conflict.Documents, "ascending")
+	require.Zero(t, conflict.MeasurementCount+conflict.VaccinationCount+conflict.IllnessLogCount)
+	require.Equal(t, day(fam.birth), day(readChild(t, pool, fam.childID).birth), "nothing saved")
+
+	in.BirthDate = day(fam.birth.AddDate(0, 3, 0))
+	_, err = svc.Update(ctx, fam.childID, fam.accountID, in)
+	require.NoError(t, err, "the day of the first document is allowed")
+}

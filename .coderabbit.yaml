@@ -5,5 +5,8 @@ reviews:
   profile: chill
   auto_review:
     enabled: true
+    # Revisa una vez al abrir el PR; no vuelve a revisar en cada push (gastaba rondas y tokens persiguiendo detalles,
+    # decisión del dueño del 2026-12-07). Para otra revisión, comenta «@coderabbitai review» en el PR.
+    auto_incremental_review: false
     base_branches:
       - develop

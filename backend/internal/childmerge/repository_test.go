@@ -34,15 +34,16 @@ func testPool(t *testing.T) *pgxpool.Pool {
 
 // world: Ana (Y) owns a family and has Mateo (T); Laura (X) is an invited person with her own Mateo (S).
 type world struct {
-	pool                    *pgxpool.Pool
-	ana, laura              uuid.UUID
-	anaChild, lauraChild    uuid.UUID
-	anaClerk, lauraClerk    string
-	consultation, medicine  uuid.UUID
-	doseTaken, dosePending  uuid.UUID
-	appointment, routine    uuid.UUID
-	vaccine, cardPhoto, msr uuid.UUID
-	link, entry             uuid.UUID
+	pool                          *pgxpool.Pool
+	ana, laura                    uuid.UUID
+	anaChild, lauraChild          uuid.UUID
+	anaClerk, lauraClerk          string
+	consultation, medicine        uuid.UUID
+	doseTaken, dosePending        uuid.UUID
+	appointment, routine          uuid.UUID
+	vaccine, cardPhoto, msr       uuid.UUID
+	link, entry                   uuid.UUID
+	document, docFile, docPending uuid.UUID // specs/103
 }
 
 func newAccountWith(t *testing.T, pool *pgxpool.Pool, first string, plan account.Plan, birth time.Time) (uuid.UUID, uuid.UUID, string) {
@@ -105,6 +106,14 @@ func newWorld(t *testing.T, role string, ownerPlan account.Plan) *world {
 		consultation_id, created_by_account_id, corrected_by_account_id, corrected_at, version)
 		VALUES ($1, $2, now() - interval '1 day', -360, 385, 'axillary', $3, $1, $4, now(), 2) RETURNING id`, w.laura, w.lauraChild, w.consultation, w.ana).Scan(&w.entry))
 	exec(t, pool, `INSERT INTO illness_log_symptoms (entry_id, symptom_code) VALUES ($1, 'fever')`, w.entry)
+	// and a document with a file and a link, plus a file waiting for its document (specs/103)
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id, corrected_by_account_id, corrected_at, version)
+		VALUES ($1, $2, 'Biometría', 'lab_test', '2026-10-02', $1, $3, now(), 2) RETURNING id`, w.laura, w.lauraChild, w.ana).Scan(&w.document))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO document_files (document_id, account_id, child_id, uploaded_by_account_id, file_kind, original_name, photo_object, photo_size, sort_order)
+		VALUES ($1, $2, $3, $2, 'pdf', 'a.pdf', 'p/' || gen_random_uuid(), 10, 0) RETURNING id`, w.document, w.laura, w.lauraChild).Scan(&w.docFile))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO document_files (document_id, account_id, child_id, uploaded_by_account_id, file_kind, original_name, photo_object, photo_size, sort_order)
+		VALUES (NULL, $1, $2, $1, 'jpeg', 'b.jpg', 'p/' || gen_random_uuid(), 10, NULL) RETURNING id`, w.laura, w.lauraChild).Scan(&w.docPending))
+	exec(t, pool, `INSERT INTO document_links (document_id, url_sealed, name, sort_order) VALUES ($1, decode('01', 'hex'), 'Visor', 0)`, w.document)
 	return w
 }
 
@@ -131,7 +140,8 @@ func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 
 	// the child that remains holds the rows with the same ids, now in Ana's account
 	for table, id := range map[string]uuid.UUID{"consultations": w.consultation, "supplement_routines": w.routine, "vaccine_records": w.vaccine,
-		"vaccine_card_photos": w.cardPhoto, "growth_measurements": w.msr, "illness_log_entries": w.entry, "consultation_appointments": w.appointment, "child_device_links": w.link} {
+		"vaccine_card_photos": w.cardPhoto, "growth_measurements": w.msr, "illness_log_entries": w.entry, "consultation_appointments": w.appointment, "child_device_links": w.link,
+		"documents": w.document, "document_files": w.docFile} {
 		var child, acc uuid.UUID
 		require.NoError(t, w.pool.QueryRow(ctx, fmt.Sprintf(`SELECT child_id, account_id FROM %s WHERE id = $1`, table), id).Scan(&child, &acc), table)
 		require.Equal(t, w.anaChild, child, table)
@@ -151,6 +161,19 @@ func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 	require.Equal(t, w.consultation, linked)
 	require.Equal(t, 2, version)
 	require.Equal(t, 1, w.count(t, "illness_log_symptoms", "entry_id", w.entry))
+
+	// the document keeps its authors and its version; the file that was waiting moved too and the link stays with it (specs/103)
+	var docBy, docCorrectedBy uuid.UUID
+	var docVersion int
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT created_by_account_id, corrected_by_account_id, version FROM documents WHERE id = $1`, w.document).Scan(&docBy, &docCorrectedBy, &docVersion))
+	require.Equal(t, w.laura, docBy)
+	require.Equal(t, w.ana, docCorrectedBy)
+	require.Equal(t, 2, docVersion)
+	var pendingChild, pendingAccount uuid.UUID
+	require.NoError(t, w.pool.QueryRow(ctx, `SELECT child_id, account_id FROM document_files WHERE id = $1 AND document_id IS NULL`, w.docPending).Scan(&pendingChild, &pendingAccount))
+	require.Equal(t, w.anaChild, pendingChild)
+	require.Equal(t, w.ana, pendingAccount)
+	require.Equal(t, 1, w.count(t, "document_links", "document_id", w.document))
 
 	// authors and marks untouched
 	var by *uuid.UUID
@@ -588,4 +611,53 @@ func TestMerge_ADoctorOfAnotherDirectoryBecomesPlainText(t *testing.T) {
 	require.NoError(t, w.pool.QueryRow(ctx, `SELECT doctor_id FROM consultations WHERE id = $1`, second).Scan(&doctor))
 	require.NotNil(t, doctor, "the family's own doctor stays linked")
 	require.Equal(t, shared, *doctor)
+}
+
+func TestMerge_BirthDateAfterAMovedDocumentRollsEverythingBack(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	// Laura's document is dated 2026-10-02; nothing else of hers conflicts
+	exec(t, w.pool, `DELETE FROM vaccine_records WHERE id = $1`, w.vaccine)
+	exec(t, w.pool, `DELETE FROM growth_measurements WHERE id = $1`, w.msr)
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-10-03' WHERE id = $1`, w.anaChild)
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-08-01' WHERE id = $1`, w.lauraChild)
+	_, err := childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(map[string]string{"birthDate": "family"}))
+	require.ErrorIs(t, err, childmerge.ErrBirthDateConflict)
+	require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild))
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.lauraChild), "the document did not move")
+
+	// a document dated ON the birth date is valid
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-10-02' WHERE id = $1`, w.anaChild)
+	_, err = childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(map[string]string{"birthDate": "family"}))
+	require.NoError(t, err)
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.anaChild))
+}
+
+func TestMergeAndPreview_RefuseMoreThanTheCapOfDocuments(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	// Ana's Mateo keeps 300 documents already; Laura's one more would be 301
+	exec(t, w.pool, `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id)
+		SELECT $1, $2, 'D' || g, 'other', '2026-10-01', $1 FROM generate_series(1, 300) g`, w.ana, w.anaChild)
+	repo := childmerge.NewRepository(w.pool)
+
+	got, err := repo.Preview(ctx, w.laura, []childmerge.PairInput{w.pair(nil)})
+	require.NoError(t, err)
+	require.NotNil(t, got[0].DocumentsTooMany)
+	require.Equal(t, childmerge.TooMany{Resulting: 301, Limit: 300}, *got[0].DocumentsTooMany)
+
+	_, err = repo.Merge(ctx, w.laura, w.pair(nil))
+	var tooMany *childmerge.DocumentsTooManyError
+	require.True(t, errors.As(err, &tooMany))
+	require.Equal(t, 301, tooMany.Resulting)
+	require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild), "nothing moved")
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.lauraChild))
+
+	// exactly the cap is fine
+	exec(t, w.pool, `DELETE FROM documents WHERE id = (SELECT id FROM documents WHERE child_id = $1 LIMIT 1)`, w.anaChild)
+	got, err = repo.Preview(ctx, w.laura, []childmerge.PairInput{w.pair(nil)})
+	require.NoError(t, err)
+	require.Nil(t, got[0].DocumentsTooMany)
+	_, err = repo.Merge(ctx, w.laura, w.pair(nil))
+	require.NoError(t, err)
 }

@@ -74,6 +74,33 @@ describe('stripForStorage', () => {
   })
 })
 
+describe('the documents (specs/103, D10)', () => {
+  it('keeps the list and the detail, under the documents root', () => {
+    expect(shouldPersist(['documents', 'child-1', 'list'], 'success')).toBe(true)
+    expect(shouldPersist(['documents', 'child-1', 'one', 'd1'], 'success')).toBe(true)
+  })
+
+  it('never keeps the address of a link, only its name and its real domain', () => {
+    const kept = stripForStorage({
+      id: 'd1',
+      title: 'Hemograma',
+      files: [{ id: 'f1', name: 'a.pdf' }],
+      links: [{ id: 'l1', url: 'https://lab.example/visor?id=SECRETO', host: 'lab.example', name: 'Visor' }],
+    })
+    expect(JSON.stringify(kept)).not.toContain('SECRETO')
+    expect(kept).toEqual({
+      id: 'd1',
+      title: 'Hemograma',
+      files: [{ id: 'f1', name: 'a.pdf' }],
+      links: [{ id: 'l1', url: '', host: 'lab.example', name: 'Visor' }],
+    })
+  })
+
+  it('leaves other answers that have a url alone', () => {
+    expect(stripForStorage({ url: 'https://x.example' })).toEqual({ url: 'https://x.example' })
+  })
+})
+
 describe('isExpired', () => {
   it('counts 7 days for each answer', () => {
     const now = Date.UTC(2026, 10, 11)

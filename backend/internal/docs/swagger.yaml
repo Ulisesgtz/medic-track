@@ -483,6 +483,15 @@ definitions:
     type: object
   ChildBirthDateConflictResponse:
     properties:
+      documentCount:
+        example: 1
+        type: integer
+      documents:
+        example:
+        - "2022-03-12"
+        items:
+          type: string
+        type: array
       error:
         example: birth_date_conflict
         type: string
@@ -852,6 +861,11 @@ definitions:
         items:
           type: string
         type: array
+      documentsTooMany:
+        allOf:
+        - $ref: '#/definitions/ChildMergeTooMany'
+        description: DocumentsTooMany is set when the merged child would keep more
+          documents than the cap (the union is refused).
       familyChildId:
         type: string
       moves:
@@ -872,6 +886,7 @@ definitions:
         - merge_not_allowed
         - not_found
         - record_too_long
+        - documents_too_many
         - birth_date_conflict
         - choices_missing
         - internal_error
@@ -961,6 +976,13 @@ definitions:
         - allergies
         - conditions
         type: string
+      resulting:
+        type: integer
+    type: object
+  ChildMergeTooMany:
+    properties:
+      limit:
+        type: integer
       resulting:
         type: integer
     type: object
@@ -1638,6 +1660,188 @@ definitions:
         items:
           $ref: '#/definitions/DoctorUnlinkedName'
         type: array
+    type: object
+  DocumentCorrection:
+    properties:
+      at:
+        type: string
+      by:
+        type: string
+    type: object
+  DocumentDetail:
+    properties:
+      canWrite:
+        type: boolean
+      corrected:
+        $ref: '#/definitions/DocumentCorrection'
+      createdAt:
+        type: string
+      createdBy:
+        type: string
+      files:
+        items:
+          $ref: '#/definitions/DocumentFile'
+        type: array
+      id:
+        type: string
+      links:
+        items:
+          $ref: '#/definitions/DocumentLink'
+        type: array
+      note:
+        type: string
+      place:
+        type: string
+      planAllowsAdd:
+        type: boolean
+      studyDate:
+        example: "2026-11-28"
+        type: string
+      title:
+        type: string
+      type:
+        example: imaging
+        type: string
+      version:
+        type: integer
+    type: object
+  DocumentErrorResponse:
+    properties:
+      error:
+        example: not_found
+        type: string
+      message:
+        type: string
+    type: object
+  DocumentFile:
+    properties:
+      id:
+        type: string
+      kind:
+        example: pdf
+        type: string
+      name:
+        type: string
+      size:
+        type: integer
+    type: object
+  DocumentFileInput:
+    properties:
+      id:
+        type: string
+      uploadId:
+        type: string
+    type: object
+  DocumentInput:
+    properties:
+      expectedVersion:
+        example: 1
+        type: integer
+      files:
+        items:
+          $ref: '#/definitions/DocumentFileInput'
+        type: array
+      links:
+        items:
+          $ref: '#/definitions/DocumentLinkInput'
+        type: array
+      note:
+        type: string
+      place:
+        type: string
+      studyDate:
+        example: "2026-11-28"
+        type: string
+      title:
+        example: Radiografía de tórax
+        type: string
+      type:
+        example: imaging
+        type: string
+      uploads:
+        items:
+          type: string
+        type: array
+    type: object
+  DocumentLink:
+    properties:
+      host:
+        example: imagenes.hospital.example
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      url:
+        type: string
+    type: object
+  DocumentLinkInput:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      url:
+        example: https://imagenes.hospital.example/visor?id=abc
+        type: string
+    type: object
+  DocumentList:
+    properties:
+      canWrite:
+        type: boolean
+      documents:
+        items:
+          $ref: '#/definitions/DocumentSummary'
+        type: array
+      planAllowsAdd:
+        type: boolean
+    type: object
+  DocumentSummary:
+    properties:
+      fileCount:
+        type: integer
+      id:
+        type: string
+      linkCount:
+        type: integer
+      place:
+        type: string
+      studyDate:
+        example: "2026-10-03"
+        type: string
+      title:
+        type: string
+      type:
+        example: lab_test
+        type: string
+      version:
+        type: integer
+    type: object
+  DocumentUpload:
+    properties:
+      kind:
+        example: pdf
+        type: string
+      name:
+        example: biometria.pdf
+        type: string
+      size:
+        example: 182344
+        type: integer
+      uploadId:
+        example: a1b2c3d4-0000-0000-0000-000000000000
+        type: string
+    type: object
+  DocumentUploadInput:
+    properties:
+      dataBase64:
+        type: string
+      kind:
+        example: pdf
+        type: string
+      name:
+        example: biometria.pdf
+        type: string
     type: object
   DoseNotFoundResponse:
     properties:
@@ -4467,6 +4671,15 @@ definitions:
         example: true
         type: boolean
     type: object
+  internal_documents.photoUnavailableDoc:
+    properties:
+      error:
+        example: photo_storage_unavailable
+        type: string
+      message:
+        example: The photo storage did not respond; nothing was saved
+        type: string
+    type: object
   internal_health.StatusResponse:
     properties:
       status:
@@ -7240,6 +7453,369 @@ paths:
       summary: Remove a phone
       tags:
       - child-device
+  /children/{childId}/document-uploads:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        `kind` is `photo` or `pdf`; the server decides by the signature. Photos up to 8 MiB, PDF up to 10 MiB, body up to 14 MiB.
+        Paid plan. 20 waiting files per person. The file is saved encrypted; 503 when the storage does not answer.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: The file
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DocumentUploadInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/DocumentUpload'
+        "400":
+          description: The file is not an accepted photo or PDF, or is too large
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "413":
+          description: The body is over 14 MiB
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "422":
+          description: The plan or the cap of waiting files
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: Upload one file to the waiting zone (24 h) before saving its document
+      tags:
+      - documents
+  /children/{childId}/document-uploads/{uploadId}:
+    delete:
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Upload UUID
+        in: path
+        name: uploadId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not waiting, not yours or unknown
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Take back a file that is waiting (before saving the document)
+      tags:
+      - documents
+  /children/{childId}/documents:
+    get:
+      description: Any plan. Nothing is read from the bucket and nothing is decrypted.
+        `canWrite` is the level, `planAllowsAdd` the plan.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DocumentList'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session has no access to this child
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: 'The documents of a child: title, type, date, place and how many files
+        and links, newest study first'
+      tags:
+      - documents
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Paid plan (422 `freemium_consultation_limit_exceeded`, `reason: "documents"`, nothing written). At least one file or link.
+        The files are the ones already uploaded to `document-uploads` by the same person. The links must be https (400 `link`).
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: The document
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DocumentInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/DocumentDetail'
+        "400":
+          description: 'An invalid field (`details`: field and code)'
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "422":
+          description: The plan or a cap
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: Save a document with the files waiting and its links
+      tags:
+      - documents
+  /children/{childId}/documents/{documentId}:
+    delete:
+      description: Any plan. The objects of its files are queued for deletion in the
+        same transaction.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Delete a document for good, with its files and links
+      tags:
+      - documents
+    get:
+      description: Any plan. 503 `photo_storage_unavailable` when a link cannot be
+        opened.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DocumentDetail'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session has no access to this child
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: One document with its files and its links (opened, with their real
+        domain)
+      tags:
+      - documents
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Same fields as saving, plus `expectedVersion` and `files` (`{id}` keeps a file, `{uploadId}` attaches a waiting one; the order is the final order).
+        `uploads` is only for saving (a new document): sending it here is 400 `uploads` `not_allowed`, before anything changes.
+        Links with `id` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.
+        Saving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 `reason: "documents"`); removing and changing texts never do.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      - description: The document
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DocumentInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DocumentDetail'
+        "400":
+          description: 'An invalid field (`details`: field and code)'
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session cannot write here
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "409":
+          description: '`document_conflict` with `currentVersion`'
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "422":
+          description: The plan or a cap
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: 'Correct a document: the final lists of files and links, with the version
+        the writer saw'
+      tags:
+      - documents
+  /children/{childId}/documents/{documentId}/files/{fileId}:
+    get:
+      description: '`Content-Disposition: attachment; filename="documento.<ext>"`
+        (never the family''s name), `nosniff`, a sandboxing CSP, `no-store`.'
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Document UUID
+        in: path
+        name: documentId
+        required: true
+        type: string
+      - description: File UUID
+        in: path
+        name: fileId
+        required: true
+        type: string
+      produces:
+      - application/pdf
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "403":
+          description: The session has no access to this child
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/DocumentErrorResponse'
+        "503":
+          description: The storage did not respond
+          schema:
+            $ref: '#/definitions/internal_documents.photoUnavailableDoc'
+      security:
+      - ClerkSession: []
+      summary: 'Open one file: binary, with a type of a closed list, as an attachment
+        with a generic name'
+      tags:
+      - documents
   /children/{childId}/export:
     post:
       consumes:

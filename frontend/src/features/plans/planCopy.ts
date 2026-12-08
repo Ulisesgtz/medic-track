@@ -144,6 +144,15 @@ export const LIMIT_MOTIVES: Record<PlanLimitReason, LimitMotive> = {
       row('Hijos', '1', 'Hasta 10'),
     ],
   },
+  documents: {
+    title: 'Documentos y estudios',
+    line: 'Intentaste agregar un documento. Guardar estudios, papeles y ligas es del plan completo; lo que ya guardaste se sigue viendo y abriendo.',
+    rows: [
+      row('Documentos y estudios', NO, 'Fotos, PDF y ligas de cada hijo y tuyos'),
+      row('Ver y abrir lo ya guardado', 'Sí', 'Sí'),
+      row('Familia', 'Solo tú', 'Hasta 4 personas'),
+    ],
+  },
   own_consultations: {
     title: 'Tus propias consultas',
     line: 'Intentaste registrar una consulta tuya. Tus consultas, con sus tomas, avisos, historial y PDF, son del plan completo; lo de tus hijos sigue igual.',

@@ -1,6 +1,7 @@
 package photos_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -168,4 +169,59 @@ func TestEnqueueAndDiscard(t *testing.T) {
 	var none *photos.Service
 	none.Discard(ctx, key) // no panic
 	svc.Discard(ctx, "")
+}
+
+func TestSaveFile_RoundTripsAnAlmostTenMiBPDF(t *testing.T) {
+	svc, store := newService(t)
+	pdf := append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte{'x'}, 10<<20-9)...)
+	require.Len(t, pdf, 10<<20)
+	ref, err := svc.SaveFile(context.Background(), pdf, "pdf")
+	require.NoError(t, err)
+	require.Regexp(t, `^p/[0-9a-f-]{36}$`, ref.Object)
+	require.Equal(t, photos.Ref{Object: ref.Object, Size: 10 << 20, Type: "pdf"}, ref)
+	sealed, ok := store.Bytes(ref.Object)
+	require.True(t, ok)
+	require.Less(t, len(sealed), photos.MaxSealedBytes, "the sealed PDF fits what a download reads")
+	got, err := svc.Load(context.Background(), ref)
+	require.NoError(t, err)
+	require.Equal(t, pdf, got)
+}
+
+func TestSaveFile_StorageDownIsUnavailableAndLeavesNothing(t *testing.T) {
+	svc, store := newService(t)
+	store.SetDown(true)
+	_, err := svc.SaveFile(context.Background(), []byte("%PDF-1.7"), "pdf")
+	require.ErrorIs(t, err, photos.ErrStorageUnavailable)
+	store.SetDown(false)
+	list, _ := store.List(context.Background(), "")
+	require.Empty(t, list)
+}
+
+func TestSealText_IsNotPlainAndOnlyTheSameKeyOpensIt(t *testing.T) {
+	svc, _ := newService(t)
+	link := "https://visor.hospital.example/estudio?id=42"
+	sealed, err := svc.SealText(link)
+	require.NoError(t, err)
+	require.NotContains(t, string(sealed), "hospital")
+	require.NotContains(t, string(sealed), "estudio")
+	got, err := svc.OpenText(sealed)
+	require.NoError(t, err)
+	require.Equal(t, link, got)
+
+	other := photos.NewService(objectstore.NewMemoryStore(), nil, []*age.X25519Identity{newKey(t)})
+	_, err = other.OpenText(sealed)
+	require.Error(t, err, "another key does not open it")
+	_, err = svc.OpenText([]byte("not sealed"))
+	require.Error(t, err)
+}
+
+func TestSealText_ARotatedKeyStillOpensWhatTheOldOneSealed(t *testing.T) {
+	oldKey, newer := newKey(t), newKey(t)
+	before := photos.NewService(objectstore.NewMemoryStore(), nil, []*age.X25519Identity{oldKey})
+	sealed, err := before.SealText("https://x.example")
+	require.NoError(t, err)
+	after := photos.NewService(objectstore.NewMemoryStore(), nil, []*age.X25519Identity{newer, oldKey})
+	got, err := after.OpenText(sealed)
+	require.NoError(t, err)
+	require.Equal(t, "https://x.example", got)
 }

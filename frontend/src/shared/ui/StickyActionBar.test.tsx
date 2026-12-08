@@ -10,7 +10,13 @@ describe('StickyActionBar', () => {
       </StickyActionBar>,
     )
     const bar = screen.getByRole('button', { name: 'Guardar suplemento' }).parentElement!
-    expect(bar).toHaveClass('sticky', 'bottom-0', 'border-hint-edge', '[&>*]:w-full', '[&>*]:flex-none')
+    expect(bar).toHaveClass(
+      'sticky',
+      'bottom-0',
+      'border-hint-edge',
+      '[&>*]:w-full',
+      '[&>*]:flex-none',
+    )
     expect(bar).not.toHaveClass('fixed')
     expect(bar.style.paddingBottom).toContain('safe-area-inset-bottom')
   })
@@ -22,5 +28,17 @@ describe('StickyActionBar', () => {
       </StickyActionBar>,
     )
     expect(screen.getByRole('button', { name: 'Guardar' }).parentElement).not.toHaveClass('sticky')
+  })
+
+  it('in a row, the buttons sit side by side and the last one takes the rest', () => {
+    render(
+      <StickyActionBar variant="phone" row>
+        <button>Cancelar</button>
+        <button>Guardar</button>
+      </StickyActionBar>,
+    )
+    const bar = screen.getByRole('button', { name: 'Guardar' }).parentElement!
+    expect(bar).toHaveClass('sticky', 'bottom-0', 'flex', '[&>*:last-child]:flex-1')
+    expect(bar.style.paddingBottom).toContain('safe-area-inset-bottom')
   })
 })

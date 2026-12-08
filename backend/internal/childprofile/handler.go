@@ -67,6 +67,8 @@ type conflictDoc struct {
 	Vaccinations      []string `json:"vaccinations" example:"2022-03-10"`
 	IllnessLogCount   int      `json:"illnessLogCount" example:"1"`
 	IllnessLogEntries []string `json:"illnessLogEntries" example:"2022-03-12"`
+	DocumentCount     int      `json:"documentCount" example:"1"`
+	Documents         []string `json:"documents" example:"2022-03-12"`
 } // @name ChildBirthDateConflictResponse
 
 type planLimitDoc struct {
@@ -146,6 +148,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 			MeasurementCount: conflict.MeasurementCount, Measurements: conflict.Measurements,
 			VaccinationCount: conflict.VaccinationCount, Vaccinations: conflict.Vaccinations,
 			IllnessLogCount: conflict.IllnessLogCount, IllnessLogEntries: conflict.IllnessLogEntries,
+			DocumentCount: conflict.DocumentCount, Documents: conflict.Documents,
 		}, &actor)
 	case errors.Is(err, ErrPlanRequired):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, planLimitDoc{

@@ -186,6 +186,7 @@ export const SUMMARY = {
   merge: 'Unir',
   tooLongLead: 'Todavía no se puede unir.',
   openRecord: 'Abrir la ficha',
+  openDocuments: 'Abrir los documentos',
 }
 
 export const pairHeading = (ownFirstName: string, familyFirstName: string) => `${ownFirstName} (tuyo) → ${familyFirstName} (familia)`
@@ -224,6 +225,9 @@ export const phoneLine = (ownFirstName: string, devices: number) =>
 
 export const tooLongLine = (ownFirstName: string, list: string, resulting: number, limit: number) =>
   `La ficha de ${ownFirstName} quedaría con ${resulting} ${list === 'conditions' ? 'padecimientos' : 'alergias'} y el máximo es ${limit}. Quita alguno desde su ficha y vuelve a intentarlo.`
+
+export const documentsTooManyLine = (ownFirstName: string, resulting: number, limit: number) =>
+  `${ownFirstName} quedaría con ${resulting} documentos y el máximo es ${limit}. Elimina alguno desde Documentos y vuelve a intentarlo.`
 
 // E1, E2, E3
 export const DONE = {

@@ -49,7 +49,7 @@ type pairResult struct {
 	FamilyChildID string      `json:"familyChildId"`
 	Status        string      `json:"status" enums:"merged,failed"`
 	Moves         *MoveCounts `json:"moves,omitempty"`
-	Error         string      `json:"error,omitempty" enums:"merge_not_allowed,not_found,record_too_long,birth_date_conflict,choices_missing,internal_error"`
+	Error         string      `json:"error,omitempty" enums:"merge_not_allowed,not_found,record_too_long,documents_too_many,birth_date_conflict,choices_missing,internal_error"`
 	Field         string      `json:"field,omitempty"`
 	List          string      `json:"list,omitempty"`
 	Resulting     int         `json:"resulting,omitempty"`
@@ -256,6 +256,7 @@ func (h *Handler) Merge(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) describe(res *pairResult, err error) bool {
 	var missing *ChoicesMissingError
 	var tooLong *childrecord.RecordTooLongError
+	var tooMany *DocumentsTooManyError
 	switch {
 	case errors.Is(err, ErrMergeNotAllowed), errors.Is(err, ErrNoFamily):
 		res.Error = "merge_not_allowed"
@@ -267,6 +268,8 @@ func (h *Handler) describe(res *pairResult, err error) bool {
 		res.Error, res.Field = "choices_missing", missing.Field
 	case errors.As(err, &tooLong):
 		res.Error, res.List, res.Resulting, res.Limit = "record_too_long", tooLong.List, tooLong.Resulting, childrecord.MaxEntries
+	case errors.As(err, &tooMany):
+		res.Error, res.Resulting, res.Limit = "documents_too_many", tooMany.Resulting, LimitDocuments
 	default:
 		res.Error = "internal_error"
 		return true

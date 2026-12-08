@@ -138,6 +138,18 @@ func TestHandler_PerPairErrors(t *testing.T) {
 	require.EqualValues(t, 31, res["resulting"])
 	require.EqualValues(t, 30, res["limit"])
 
+	// too many documents: the code and the count, never a title
+	exec(t, w.pool, `DELETE FROM child_record_conditions WHERE child_id = ANY($1::uuid[])`, []string{w.lauraChild.String(), w.anaChild.String()})
+	exec(t, w.pool, `DELETE FROM child_records WHERE child_id = ANY($1::uuid[])`, []string{w.lauraChild.String(), w.anaChild.String()})
+	exec(t, w.pool, `INSERT INTO documents (account_id, child_id, title, doc_type, study_date)
+		SELECT $1, $2, 'D' || g, 'other', '2026-10-01' FROM generate_series(1, 300) g`, w.ana, w.anaChild)
+	_, body = a.call(w.lauraClerk, http.MethodPost, "/family/merges", pairsBody(w.lauraChild, w.anaChild, `{"weight":"own"}`))
+	res = body["results"].([]any)[0].(map[string]any)
+	require.Equal(t, "documents_too_many", res["error"])
+	require.EqualValues(t, 301, res["resulting"])
+	require.EqualValues(t, 300, res["limit"])
+	exec(t, w.pool, `DELETE FROM documents WHERE child_id = $1`, w.anaChild)
+
 	// a birth date conflict
 	both := []string{w.lauraChild.String(), w.anaChild.String()}
 	exec(t, w.pool, `DELETE FROM child_record_conditions WHERE child_id = ANY($1::uuid[])`, both)

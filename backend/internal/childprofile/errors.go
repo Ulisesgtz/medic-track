@@ -35,6 +35,9 @@ type ConflictError struct {
 	// IllnessLogCount and IllnessLogEntries are the illness log entries (spec 082) whose local day is before the new date.
 	IllnessLogCount   int
 	IllnessLogEntries []string
+	// DocumentCount and Documents are the documents (spec 103) whose study date is before the new date.
+	DocumentCount int
+	Documents     []string
 }
 
 func (c *ConflictError) Error() string {

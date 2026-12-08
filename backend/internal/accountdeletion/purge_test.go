@@ -491,3 +491,74 @@ func TestPurge_AsNeededDosesRegisteredByAPurgedMemberStayAuthorless(t *testing.T
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A' AND recorded_by_account_id IS NULL`).Scan(&n))
 	require.Equal(t, 1, n)
 }
+
+// specs/103: A's documents go with their files and links and their objects are queued; the files A uploaded and never attached
+// to somebody else's subject go too; what A wrote in X's documents stays, without A.
+func TestPurge_DocumentsGoQueuedAndWhatItWroteInAnotherFamilyStaysAuthorless(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+	key := func() string { return "p/" + uuid.NewString() }
+	own, ownPerson, ownPending, theirPendingOfA, theirs := key(), key(), key(), key(), key()
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM photo_object_deletions WHERE object_key = ANY($1)`, []string{own, ownPerson, ownPending, theirPendingOfA, theirs})
+	})
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := pool.Exec(ctx, sql, args...)
+		require.NoError(t, err, sql)
+	}
+	var ownDoc, personDoc, theirDoc uuid.UUID
+	insertDoc := func(dst *uuid.UUID, account uuid.UUID, child *uuid.UUID, by uuid.UUID, corrected bool) {
+		t.Helper()
+		sql := `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id) VALUES ($1, $2, 'Estudio', 'other', '2026-10-01', $3) RETURNING id`
+		if corrected {
+			sql = `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id, corrected_by_account_id, corrected_at, version) VALUES ($1, $2, 'Estudio', 'other', '2026-10-01', $3, $3, now(), 2) RETURNING id`
+		}
+		require.NoError(t, pool.QueryRow(ctx, sql, account, child, by).Scan(dst))
+	}
+	insertDoc(&ownDoc, w.A, &w.C1, w.A, false)
+	insertDoc(&personDoc, w.A, nil, w.A, false)
+	insertDoc(&theirDoc, w.X, &w.CX, w.A, true)
+	file := func(doc *uuid.UUID, account uuid.UUID, child *uuid.UUID, uploader uuid.UUID, object string, order *int) {
+		t.Helper()
+		exec(`INSERT INTO document_files (document_id, account_id, child_id, uploaded_by_account_id, file_kind, original_name, photo_object, photo_size, sort_order)
+			VALUES ($1, $2, $3, $4, 'pdf', 'a.pdf', $5, 10, $6)`, doc, account, child, uploader, object, order)
+	}
+	zero := 0
+	file(&ownDoc, w.A, &w.C1, w.A, own, &zero)
+	file(&personDoc, w.A, nil, w.A, ownPerson, &zero)
+	file(nil, w.A, &w.C1, w.A, ownPending, nil)
+	file(nil, w.X, &w.CX, w.A, theirPendingOfA, nil) // A uploaded it to X's child and never saved
+	file(&theirDoc, w.X, &w.CX, w.A, theirs, &zero)  // A's file inside X's document
+	exec(`INSERT INTO document_links (document_id, url_sealed, name, sort_order) VALUES ($1, '\x01', NULL, 0), ($2, '\x02', NULL, 0)`, ownDoc, theirDoc)
+
+	purge(t, pool, w.A)
+
+	count := func(sql string, args ...any) int {
+		t.Helper()
+		var n int
+		require.NoError(t, pool.QueryRow(ctx, sql, args...).Scan(&n))
+		return n
+	}
+	require.Zero(t, count(`SELECT count(*) FROM documents WHERE account_id = $1`, w.A), "A's documents, of its children and its own, are gone")
+	require.Zero(t, count(`SELECT count(*) FROM document_files WHERE account_id = $1`, w.A))
+	require.Zero(t, count(`SELECT count(*) FROM document_links WHERE document_id = ANY($1)`, []uuid.UUID{ownDoc, personDoc}))
+	require.Zero(t, count(`SELECT count(*) FROM document_files WHERE photo_object = $1`, theirPendingOfA), "the file A left waiting on X's child is deleted")
+
+	var queued []string
+	rows, err := pool.Query(ctx, `SELECT object_key FROM photo_object_deletions WHERE object_key = ANY($1)`, []string{own, ownPerson, ownPending, theirPendingOfA, theirs})
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var k string
+		require.NoError(t, rows.Scan(&k))
+		queued = append(queued, k)
+	}
+	require.ElementsMatch(t, []string{own, ownPerson, ownPending, theirPendingOfA}, queued, "A's objects and its waiting upload are queued; X's attached file is not")
+
+	require.Equal(t, 1, count(`SELECT count(*) FROM documents WHERE id = $1 AND created_by_account_id IS NULL AND corrected_by_account_id IS NULL AND corrected_at IS NOT NULL`, theirDoc),
+		"X's document stays, without A as its author or its corrector")
+	require.Equal(t, 1, count(`SELECT count(*) FROM document_files WHERE photo_object = $1 AND uploaded_by_account_id IS NULL`, theirs))
+	require.Equal(t, 1, count(`SELECT count(*) FROM document_links WHERE document_id = $1`, theirDoc))
+}

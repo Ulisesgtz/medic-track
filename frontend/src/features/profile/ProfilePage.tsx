@@ -11,6 +11,8 @@ import { subjectAccessOf, subjectKey, type Subject } from '../../shared/subject'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useFamily } from '../family/useFamily'
 import { NextAppointmentCompact } from '../appointments/NextAppointmentCompact'
+import { DocumentsSection } from '../documents/DocumentsSection'
+import { DOCS } from '../documents/documentText'
 import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
 import { ILLNESS } from '../illnessLog/illnessLogText'
 import { CHILD, activitiesDone, nameAtTime, summaryDoses } from '../childDetail/childDetailText'
@@ -37,6 +39,7 @@ const SECTIONS = [
   { id: 'suplementos', label: CHILD.supplements },
   { id: 'actividades', label: CHILD.activities },
   { id: 'bitacora', label: ILLNESS.title },
+  { id: 'documentos', label: DOCS.title },
 ]
 
 /** A supplement's doses as the doses «Hoy» marks (the same toggle as a child's supplement: by its routine). */
@@ -203,14 +206,21 @@ export function ProfilePage() {
       emptyText={PROFILE.noConsultationsText}
     />
   )
-  const sections = ready && (
+  // «Documentos» has requests of its own: it does not wait for the overview or the routines (and the pill that points to it stays valid).
+  const documents = me && <DocumentsSection subject={me} note={DOCS.mine} variant={variant} />
+  const sections = (ready || documents) && (
     <>
-      <SectionIndex sections={SECTIONS} variant={variant} />
-      {consultations}
-      {how}
-      <RegistroCompacto kind="supplement" personal sectionId="suplementos" variant={variant} />
-      <RegistroCompacto kind="activity" personal sectionId="actividades" variant={variant} />
-      {me && <IllnessLogSection subject={me} canWrite variant={variant} />}
+      {ready && (
+        <>
+          <SectionIndex sections={SECTIONS} variant={variant} />
+          {consultations}
+          {how}
+          <RegistroCompacto kind="supplement" personal sectionId="suplementos" variant={variant} />
+          <RegistroCompacto kind="activity" personal sectionId="actividades" variant={variant} />
+          {me && <IllnessLogSection subject={me} canWrite variant={variant} />}
+        </>
+      )}
+      {documents}
     </>
   )
   // Only with a family there is somebody to share with (specs/058, research R5): the person is invited to one (`account.family`)
@@ -276,12 +286,14 @@ export function ProfilePage() {
             {sections && (
               <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
                 <div className="flex min-w-0 flex-col gap-6">{sections}</div>
-                <aside className="sticky top-6 flex flex-col gap-4">
-                  {treatment && <TreatmentCard treatment={treatment} variant="desktop" />}
-                  {appointment}
-                  <DaySummaryView rows={summary} />
-                  {sharingCard}
-                </aside>
+                {ready && (
+                  <aside className="sticky top-6 flex flex-col gap-4">
+                    {treatment && <TreatmentCard treatment={treatment} variant="desktop" />}
+                    {appointment}
+                    <DaySummaryView rows={summary} />
+                    {sharingCard}
+                  </aside>
+                )}
               </div>
             )}
           </div>

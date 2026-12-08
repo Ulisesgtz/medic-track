@@ -68,7 +68,7 @@ var childSelect = `
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'supplement' AND x.status = 'active'),
 	       (SELECT count(*) FROM supplement_routines x WHERE x.child_id = c.id AND x.kind = 'activity' AND x.status = 'active'),
 	       (SELECT count(*) FROM child_device_links x WHERE x.child_id = c.id AND x.status <> 'revoked'),
-	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND `+photos.HasPhotoSQL("x")+`)
+	       (SELECT count(*) FROM consultations x WHERE x.child_id = c.id AND ` + photos.HasPhotoSQL("x") + `)
 	FROM children c LEFT JOIN child_records r ON r.child_id = c.id`
 
 func scanChild(row pgx.Row) (*loaded, error) {
@@ -242,6 +242,14 @@ func (r *Repository) Preview(ctx context.Context, actor uuid.UUID, pairs []PairI
 		accountPhotos += src.Photos
 		add("consultationPhotos", accountPhotos, LimitConsultationPics)
 
+		documents, err := countDocuments(ctx, r.pool, src.ID, dst.ID)
+		if err != nil {
+			return nil, err
+		}
+		if documents > LimitDocuments {
+			pv.DocumentsTooMany = &TooMany{Resulting: documents, Limit: LimitDocuments}
+		}
+
 		if src.Record != nil && dst.Record != nil {
 			sr, err := recs.Get(ctx, src.ID)
 			if err != nil {
@@ -379,6 +387,8 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 		{"vaccine_card_photos", &moves.CardPhotos},
 		{"growth_measurements", &moves.Measurements},
 		{"illness_log_entries", &moves.IllnessLogEntries},
+		{"documents", nil},
+		{"document_files", nil}, // also the ones waiting for their document (specs/103)
 		{"child_device_links", nil},
 	} {
 		tag, err := tx.Exec(ctx, `UPDATE `+m.table+` SET child_id = $1, account_id = $2 WHERE child_id = $3`, dst.ID, familyID, src.ID)
@@ -462,11 +472,20 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 	var conflict bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM growth_measurements WHERE child_id = $1 AND measured_on < $2)
-		    OR EXISTS (SELECT 1 FROM vaccine_records WHERE child_id = $1 AND applied_on < $2)`, dst.ID, final.BirthDate).Scan(&conflict); err != nil {
+		    OR EXISTS (SELECT 1 FROM vaccine_records WHERE child_id = $1 AND applied_on < $2)
+		    OR EXISTS (SELECT 1 FROM documents WHERE child_id = $1 AND study_date < $2)`, dst.ID, final.BirthDate).Scan(&conflict); err != nil {
 		return nil, fmt.Errorf("checking the birth date: %w", err)
 	}
 	if conflict {
 		return nil, ErrBirthDateConflict
+	}
+
+	documents, err := countDocuments(ctx, tx, dst.ID)
+	if err != nil {
+		return nil, err
+	}
+	if documents > LimitDocuments {
+		return nil, &DocumentsTooManyError{Resulting: documents}
 	}
 
 	if _, err := tx.Exec(ctx, `DELETE FROM children WHERE id = $1`, src.ID); err != nil {
@@ -517,4 +536,13 @@ func unlinkForeignDoctors(ctx context.Context, tx pgx.Tx, childID, familyID uuid
 		}
 	}
 	return nil
+}
+
+// countDocuments is how many documents the given children hold together.
+func countDocuments(ctx context.Context, q querier, childIDs ...uuid.UUID) (int, error) {
+	var n int
+	if err := q.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = ANY($1::uuid[])`, childIDs).Scan(&n); err != nil {
+		return 0, fmt.Errorf("counting the documents: %w", err)
+	}
+	return n, nil
 }

@@ -41,6 +41,8 @@ func TestMerge_AFailureAtAnyStepLeavesNothingMoved(t *testing.T) {
 		{"card photos", "vaccine_card_photos", "UPDATE", "NEW.child_id = '{T}'"},
 		{"measurements", "growth_measurements", "UPDATE", "NEW.child_id = '{T}'"},
 		{"illness log", "illness_log_entries", "UPDATE", "NEW.child_id = '{T}'"},
+		{"documents", "documents", "UPDATE", "NEW.child_id = '{T}'"},
+		{"document files", "document_files", "UPDATE", "NEW.child_id = '{T}'"},
 		{"phones moved", "child_device_links", "UPDATE", "NEW.child_id = '{T}'"},
 		{"phones removed", "child_device_links", "UPDATE", "NEW.status = 'revoked'"},
 		{"treatment extensions", "medication_extensions", "UPDATE", "NEW.medication_id = '{M}'"},
@@ -64,10 +66,12 @@ func TestMerge_AFailureAtAnyStepLeavesNothingMoved(t *testing.T) {
 
 			require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild))
 			for _, table := range []string{"consultations", "consultation_symptoms", "consultation_appointments", "vaccine_records", "vaccine_card_photos",
-				"growth_measurements", "illness_log_entries", "supplement_routines", "child_device_links"} {
+				"growth_measurements", "illness_log_entries", "documents", "supplement_routines", "child_device_links"} {
 				require.Equal(t, 1, w.count(t, table, "child_id", w.lauraChild), table)
 				require.Equal(t, 0, w.count(t, table, "child_id", w.anaChild), table)
 			}
+			require.Equal(t, 2, w.count(t, "document_files", "child_id", w.lauraChild), "the attached file and the one waiting")
+			require.Equal(t, 0, w.count(t, "document_files", "child_id", w.anaChild))
 			var status string
 			require.NoError(t, w.pool.QueryRow(context.Background(), `SELECT status FROM child_device_links WHERE id = $1`, w.link).Scan(&status))
 			require.Equal(t, "active", status)

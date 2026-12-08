@@ -49,6 +49,9 @@ import { GrowthFormPage } from './features/growth/GrowthFormPage'
 import { IllnessLogPage } from './features/illnessLog/IllnessLogPage'
 import { IllnessLogNewPage } from './features/illnessLog/IllnessLogNewPage'
 import { IllnessLogEditPage } from './features/illnessLog/IllnessLogEditPage'
+import { DocumentsPage } from './features/documents/DocumentsPage'
+import { DocumentEditorPage } from './features/documents/DocumentEditorPage'
+import { DocumentDetailPage } from './features/documents/DocumentDetailPage'
 import { EditChildPage } from './features/childProfile/EditChildPage'
 import { EditChildRecordPage } from './features/childRecord/EditChildRecordPage'
 import { createQueryClient } from './shared/offline/offlineGuard'
@@ -260,6 +263,86 @@ function App() {
                 element={
                   <RequireSession>
                     <IllnessLogEditPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/documentos"
+                element={
+                  <RequireSession>
+                    <DocumentsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/documentos/nuevo"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/documentos/:documentId"
+                element={
+                  <RequireSession>
+                    <DocumentDetailPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/children/:childId/documentos/:documentId/editar"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos"
+                element={
+                  <RequireSession>
+                    <DocumentsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/nuevo"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/:documentId"
+                element={
+                  <RequireSession>
+                    <DocumentDetailPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/yo/documentos/:documentId/editar"
+                element={
+                  <RequireSession>
+                    <DocumentEditorPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/personas/:accountId/documentos"
+                element={
+                  <RequireSession>
+                    <DocumentsPage />
+                  </RequireSession>
+                }
+              />
+              <Route
+                path="/personas/:accountId/documentos/:documentId"
+                element={
+                  <RequireSession>
+                    <DocumentDetailPage />
                   </RequireSession>
                 }
               />

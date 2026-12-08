@@ -32,6 +32,7 @@ const CROSS_BROWSER_SPECS = [
   'primer-uso',
   'errores-cliente',
   'ficha-del-hijo',
+  'documentos',
   'bitacora',
   'en-caso-de',
   'toma-desde-el-aviso',

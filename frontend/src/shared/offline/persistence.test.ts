@@ -172,6 +172,10 @@ describe('subjects', () => {
     expect(subjectOfKey(['as-needed', 'c1'])).toBe('c1')
     expect(subjectOfKey(['as-needed', 'person:a1'])).toBe('person:a1')
     expect(subjectOfKey(['as-needed', undefined])).toBeNull()
+    // Documents (spec 103): the list and each detail are `['documents', subject, …]`.
+    expect(subjectOfKey(['documents', 'c1', 'list'])).toBe('c1')
+    expect(subjectOfKey(['documents', 'person:a1', 'one', 'd1'])).toBe('person:a1')
+    expect(subjectOfKey(['documents', undefined])).toBeNull()
     expect(subjectOfKey(['routines', 'personal', undefined])).toBeNull()
     // The family's directory of doctors (spec 099): the list, the names to import and each detail are the owner's.
     expect(subjectOfKey(['doctors', 'o1'])).toBe('directory:o1')
@@ -224,6 +228,19 @@ describe('subjects', () => {
     await pruneSubjects(client, new Set(['c1', 'person:a1']))
     expect((await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()).toEqual(['["consultation","k1"]', '["overview","c1","x"]'])
     expect(client.getQueryData(['overview', 'gone', 'x'])).toBeUndefined()
+  })
+
+  it('forgets, in memory and on the phone, the documents of a child or person the account no longer sees (spec 103)', async () => {
+    await startPersistence(client, 'user:u1')
+    const kept = [['documents', 'c1', 'list'], ['documents', 'person:a1', 'one', 'd1']]
+    const gone = [['documents', 'c2', 'list'], ['documents', 'c2', 'one', 'd2'], ['documents', 'person:a2', 'list'], ['documents', 'person:a2', 'one', 'd3']]
+    for (const key of [...kept, ...gone]) client.setQueryData(key, { id: 'x', links: [] })
+    await flush()
+    // accounts/me after the access was revoked: child c2 is gone and a2 stopped sharing.
+    await pruneSubjects(client, allowedSubjects({ id: 'a1', children: [{ id: 'c1' }], sharedProfiles: [] }))
+    expect((await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()).toEqual(kept.map((k) => JSON.stringify(k)).sort())
+    for (const key of gone) expect(client.getQueryData(key)).toBeUndefined()
+    for (const key of kept) expect(client.getQueryData(key)).toBeDefined()
   })
 })
 

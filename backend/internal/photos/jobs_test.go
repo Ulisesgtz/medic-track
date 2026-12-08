@@ -227,3 +227,48 @@ func TestSweeper_RunRecovers(t *testing.T) {
 	cancel()
 	<-done
 }
+
+// Spec 103: the file of a document, waiting or attached, is named by a row, so the sweep never queues it.
+func TestSweeper_NeverQueuesTheFileOfADocument(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	f := newFixture(t, pool)
+	store := objectstore.NewMemoryStore()
+	svc := photos.NewService(store, pool, []*age.X25519Identity{newKey(t)})
+
+	waiting, err := svc.SaveFile(ctx, []byte("%PDF-1.7 a"), "pdf")
+	require.NoError(t, err)
+	attached, err := svc.SaveFile(ctx, []byte("%PDF-1.7 b"), "pdf")
+	require.NoError(t, err)
+	orphan, err := svc.SaveFile(ctx, []byte("%PDF-1.7 c"), "pdf")
+	require.NoError(t, err)
+
+	var docID uuid.UUID
+	require.NoError(t, pool.QueryRow(ctx, `
+		INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id)
+		VALUES ($1, $2, 'Estudio', 'other', CURRENT_DATE, $1) RETURNING id`, f.accountID, f.childID).Scan(&docID))
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM document_files WHERE account_id = $1`, f.accountID)
+		_, _ = pool.Exec(ctx, `DELETE FROM documents WHERE account_id = $1`, f.accountID)
+	})
+	_, err = pool.Exec(ctx, `
+		INSERT INTO document_files (document_id, account_id, child_id, uploaded_by_account_id, file_kind, original_name, photo_object, photo_size, sort_order)
+		VALUES (NULL, $1, $2, $1, 'pdf', 'a.pdf', $3, $4, NULL), ($5, $1, $2, $1, 'pdf', 'b.pdf', $6, $7, 0)`,
+		f.accountID, f.childID, waiting.Object, waiting.Size, docID, attached.Object, attached.Size)
+	require.NoError(t, err)
+
+	old := time.Now().Add(-48 * time.Hour)
+	for _, r := range []photos.Ref{waiting, attached, orphan} {
+		store.SetModified(r.Object, old)
+	}
+	cleanQueue(t, waiting.Object, attached.Object, orphan.Object)
+
+	_, err = (&photos.Sweeper{Pool: pool, Store: store, Reporter: &reports{}}).Sweep(ctx)
+	require.NoError(t, err)
+	_, ok := queued(t, pool, waiting.Object)
+	require.False(t, ok, "a file waiting for its document is not an orphan")
+	_, ok = queued(t, pool, attached.Object)
+	require.False(t, ok, "an attached file is not an orphan")
+	_, ok = queued(t, pool, orphan.Object)
+	require.True(t, ok, "an old object no row names is queued")
+}

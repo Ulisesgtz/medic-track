@@ -101,12 +101,19 @@ describe('ProfilePage — phone', () => {
     await waitFor(() => expect(callsOf(fetchMock)).toContainEqual(expect.stringContaining('POST /routines/a1/done')))
   })
 
+  it('draws «Documentos» even when the overview does not load (its requests are its own)', async () => {
+    api([mine()], [myActivity()], {}, { 'GET /accounts/a1/overview': { status: 500, body: {} } })
+    const { container } = renderAt()
+    expect(await screen.findByRole('region', { name: 'Documentos' })).toBeInTheDocument()
+    expect(container.querySelector('#documentos')).not.toBeNull()
+  })
+
   it('then the index and both lists as compact rows, each to its detail', async () => {
     api([mine()], [myActivity()])
     renderAt()
 
     const index = await screen.findByRole('navigation', { name: 'Secciones' })
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora'])
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(['Consultas', 'Suplementos', 'Actividades', 'Bitácora', 'Documentos'])
     const sups = screen.getByRole('region', { name: 'Mis suplementos' })
     expect(await within(sups).findByRole('link', { name: /Omega 3/ })).toHaveAttribute('href', '/suplementos/r1')
     expect(within(sups).getByRole('link', { name: '+ Agregar suplemento' })).toHaveAttribute('href', '/mis-suplementos/nueva')

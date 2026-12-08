@@ -19,6 +19,8 @@ import { ChildRecordSection } from '../childRecord/ChildRecordSection'
 import { RECORD } from '../childRecord/recordText'
 import { GrowthSection } from '../growth/GrowthSection'
 import { IllnessLogSection } from '../illnessLog/IllnessLogSection'
+import { DocumentsSection } from '../documents/DocumentsSection'
+import { DOCS } from '../documents/documentText'
 import { ILLNESS } from '../illnessLog/illnessLogText'
 import { GROWTH } from '../growth/growthText'
 import { AsNeededBlock } from '../asNeeded/AsNeededBlock'
@@ -35,6 +37,7 @@ const SECTIONS = [
   { id: 'suplementos', label: CHILD.supplements },
   { id: 'actividades', label: CHILD.activities },
   { id: 'bitacora', label: ILLNESS.title },
+  { id: 'documentos', label: DOCS.title },
   { id: 'cartilla', label: CHILD.cartilla },
   { id: 'crecimiento', label: GROWTH.title },
   { id: 'ficha', label: RECORD.title },
@@ -149,6 +152,7 @@ export function ChildDetailPage() {
       <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} />
       <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} />
       <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} />
+      <DocumentsSection childId={childId} variant={variant} />
       <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} />
       <GrowthSection childId={childId} variant={variant} />
       <ChildRecordSection childId={childId} variant={variant} />
