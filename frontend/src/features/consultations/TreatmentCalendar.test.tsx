@@ -74,7 +74,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     expect(screen.getAllByRole('region', { name: 'Calendario del tratamiento' })).toHaveLength(1)
     const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
-    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Amoxicilina', '2Paracetamol'])
+    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1 Amoxicilina', '2 Paracetamol'])
     expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
   })
 
@@ -298,7 +298,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
     const numbers = within(legend).getAllByRole('listitem').map((li) => li.firstElementChild!)
-    expect(numbers.map((n) => n.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+    expect(numbers.map((n) => n.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7'])
     expect(numbers[0]).toHaveClass('bg-med-1')
     expect(numbers[5]).toHaveClass('bg-med-6')
     expect(numbers[6]).toHaveClass('bg-med-1')

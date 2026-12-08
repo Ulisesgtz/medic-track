@@ -173,7 +173,7 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 
 ## Fase 7: Pulido y aspectos transversales
 
-- [ ] T024 Actualizar las E2E en `frontend/e2e/calendario-tratamiento.spec.ts` (nombres del día con el formato de R3, encabezados
+- [X] T024 Actualizar las E2E en `frontend/e2e/calendario-tratamiento.spec.ts` (nombres del día con el formato de R3, encabezados
   «Tomas del …» → título de la tarjeta del día, nuevas aserciones: etiquetas «Inicio»/«Fin»/«Un día» visibles en el teléfono y
   «Inicio 1·2» en la web, «Fin» del finalizado), `frontend/e2e/detalle-consulta-web.spec.ts` (las seis filas de «Cómo leer el
   calendario») y `frontend/e2e/detalle-consulta-movil.spec.ts` (leyenda del teléfono). Revisar `detalle-consulta-hijo.spec.ts`,

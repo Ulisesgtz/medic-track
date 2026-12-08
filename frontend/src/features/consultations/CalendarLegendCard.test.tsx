@@ -12,7 +12,7 @@ describe('CalendarLegendCard (specs/022, 104)', () => {
     expect(items).toEqual([
       'Punto relleno: dosis dada',
       'Punto vacío: dosis sin dar',
-      'Día dentro del tratamiento',
+      'Píldora pálida: día dentro del tratamiento',
       'InicioInicio: el primer día del medicamento',
       'FinFin: el último día del medicamento',
       'Un díaUn día: empieza y termina el mismo día',

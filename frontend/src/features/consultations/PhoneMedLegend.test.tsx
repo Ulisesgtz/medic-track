@@ -28,8 +28,8 @@ describe('PhoneMedLegend (spec 104)', () => {
     const list = screen.getByRole('list', { name: 'Medicamentos del calendario' })
     expect(list.className).toContain('grid-cols-2')
     const items = within(list).getAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual(['1Amoxicilina', '2Paracetamol'])
-    expect(items[1].querySelector('span[aria-hidden]')).toHaveClass('bg-med-2')
+    expect(items.map((li) => li.textContent)).toEqual(['1 Amoxicilina', '2 Paracetamol'])
+    expect(items[1].querySelector('span[class*="rounded-full"]')).toHaveClass('bg-med-2')
   })
 
   it('says when an ended treatment ended, and only for that one', () => {

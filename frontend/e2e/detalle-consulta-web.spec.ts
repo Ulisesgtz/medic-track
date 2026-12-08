@@ -72,7 +72,12 @@ test.describe('Detalle de consulta — diseño web (specs/056)', () => {
     await expect(data.getByRole('button', { name: /Datos de la consulta/ })).toHaveAttribute('aria-expanded', 'true')
     await expect(data.getByText('Fiebre y tos', { exact: true })).toBeVisible()
     await expect(data.getByText('El texto se leyó en tu equipo; la foto se guarda solo en tu cuenta.')).toBeVisible()
-    await expect(main.getByRole('region', { name: 'Cómo leer el calendario' })).toBeVisible()
+    const key = main.getByRole('region', { name: 'Cómo leer el calendario' })
+    await expect(key).toBeVisible()
+    // Spec 104: the dots, the pill and the start / end / one-day labels.
+    await expect(key.getByRole('listitem')).toHaveCount(6)
+    await expect(key.getByText('Fin: el último día del medicamento')).toBeVisible()
+    await expect(main.getByRole('heading', { level: 3, name: /^Hoy · / })).toBeVisible()
   })
 
   test('las tomas van agrupadas en Mañana, Tarde y Noche (specs/015)', async ({ page }) => {

@@ -11,8 +11,9 @@ export function PhoneMedLegend({ meds }: { meds: NumberedMedication[] }) {
         {meds.map(({ number, medication, range }) => (
           <li key={medication.id} className="min-w-0">
             <span className="flex min-h-7 min-w-0 items-center gap-2 text-[14px] font-extrabold text-calendar-name">
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-white ${medBg(number)}`}>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-white ${medBg(number)}`}>
                 {number}
+                <span className="sr-only"> </span>
               </span>
               <span className="min-w-0 truncate">{medication.name}</span>
             </span>

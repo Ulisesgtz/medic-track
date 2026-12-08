@@ -31,7 +31,7 @@ export function CalendarLegendCard() {
           <span className={swatch}>
             <span aria-hidden="true" className="h-[26px] w-11 rounded-[9px] border border-hint-edge bg-hint" />
           </span>
-          Día dentro del tratamiento
+          Píldora pálida: día dentro del tratamiento
         </li>
       </ul>
       <hr className="my-0.5 border-0 border-t border-hint-edge" />
