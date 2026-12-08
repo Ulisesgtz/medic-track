@@ -33,6 +33,23 @@ describe('LinkFields', () => {
     expect(screen.getByText('0 de 5')).toBeInTheDocument()
   })
 
+  it('removing a saved link above an open draft keeps the draft open and its text', async () => {
+    const saved = [
+      { id: 'l1', url: 'https://uno.example/a', name: 'Uno' },
+      { id: 'l2', url: 'https://dos.example/b', name: 'Dos' },
+    ]
+    render(<Harness initial={saved} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    await user.type(screen.getByLabelText('Liga 3'), 'https://nueva.example/c')
+    await user.click(screen.getByRole('button', { name: 'Quitar la liga 1' }))
+    // the draft is now the second link and is still a draft (its field, its buttons), not a stray row
+    expect(screen.getByLabelText('Liga 2')).toHaveValue('https://nueva.example/c')
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    expect(screen.queryByLabelText('Liga 2')).toBeNull()
+    expect(screen.getByText('2 de 5')).toBeInTheDocument()
+  })
+
   it('shows the real domain under a valid link and nothing under an empty one', async () => {
     render(<Harness />)
     await userEvent.click(screen.getByRole('button', { name: 'Agregar liga' }))

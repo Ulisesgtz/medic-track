@@ -68,6 +68,11 @@ export function LinkFields({ links, onChange, errors = {}, onBlocked }: LinkFiel
     setOpen(links.length)
     onChange([...links, { url: '', name: '' }])
   }
+  // A link taken out above the open draft moves the draft one place up: it has to stay the open one.
+  const remove = (i: number) => {
+    if (open !== null && i < open) setOpen(open - 1)
+    onChange(links.filter((_, j) => j !== i))
+  }
   const cancel = () => {
     onChange(links.filter((_, j) => j !== open))
     setOpen(null)
@@ -112,7 +117,7 @@ export function LinkFields({ links, onChange, errors = {}, onBlocked }: LinkFiel
                 index={i}
                 value={l}
                 error={errors[i]}
-                onRemove={() => onChange(links.filter((_, j) => j !== i))}
+                onRemove={() => remove(i)}
               />
             ),
           )}
