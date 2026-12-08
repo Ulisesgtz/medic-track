@@ -172,6 +172,10 @@ describe('subjects', () => {
     expect(subjectOfKey(['as-needed', 'c1'])).toBe('c1')
     expect(subjectOfKey(['as-needed', 'person:a1'])).toBe('person:a1')
     expect(subjectOfKey(['as-needed', undefined])).toBeNull()
+    // Documents (spec 103): the list and each detail are `['documents', subject, …]`.
+    expect(subjectOfKey(['documents', 'c1', 'list'])).toBe('c1')
+    expect(subjectOfKey(['documents', 'person:a1', 'one', 'd1'])).toBe('person:a1')
+    expect(subjectOfKey(['documents', undefined])).toBeNull()
     expect(subjectOfKey(['routines', 'personal', undefined])).toBeNull()
     // The family's directory of doctors (spec 099): the list, the names to import and each detail are the owner's.
     expect(subjectOfKey(['doctors', 'o1'])).toBe('directory:o1')
