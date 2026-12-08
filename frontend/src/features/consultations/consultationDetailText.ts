@@ -35,8 +35,6 @@ export const inProgress = (endDay: string) => `En curso · termina el ${endDay}`
 export const finished = (endDay: string) => `Terminado el ${endDay}`
 export const toMarkChip = (count: number) => `${count} por marcar`
 export const unregisteredChip = (count: number) => `${count} sin registrar`
-/** «Tomas de hoy» / «Tomas del 20 de octubre» (the doses of the day chosen in the calendar, under it). */
-export const dayTitle = (isToday: boolean, longDay: string) => (isToday ? 'Tomas de hoy' : `Tomas del ${longDay}`)
 /** «Foto · 3 síntomas · notas» (the folded row of «Datos de la consulta»). */
 export function dataSummary(hasPhoto: boolean, symptoms: number, hasNotes: boolean): string {
   const parts = [hasPhoto ? 'Foto' : 'Sin foto']

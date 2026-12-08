@@ -131,12 +131,12 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 
 **Prueba independiente**: comparar la tarjeta web y la leyenda del teléfono con `referencia/`.
 
-- [ ] T018 [P] [US3] Crear `frontend/src/features/consultations/PhoneMedLegend.tsx` (+ `PhoneMedLegend.test.tsx`): tarjeta blanca,
+- [X] T018 [P] [US3] Crear `frontend/src/features/consultations/PhoneMedLegend.tsx` (+ `PhoneMedLegend.test.tsx`): tarjeta blanca,
   radio 22, relleno 14 × 16, sombra `0 8px 20px rgba(4,37,43,.07)`; `ul` con `aria-label="Medicamentos del calendario"`, rejilla de
   2 columnas, separación 6 × 12; cada `li`: círculo 24 px (color del medicamento, número 13/900 blanco) + nombre 14/800
   `calendar-name`, gap 8, alto mínimo 28; si el medicamento tiene `endedAt` y rango, debajo «finalizado el <shortDay(end)>»
   (12/700 `calendar-note`, margen `-2px 0 0 32px`). Pruebas: dos columnas, «finalizado el 20 oct», nombres largos truncados.
-- [ ] T019 [P] [US3] En `frontend/src/features/consultations/CalendarLegendCard.tsx` (+ `CalendarLegendCard.test.tsx`), construir
+- [X] T019 [P] [US3] En `frontend/src/features/consultations/CalendarLegendCard.tsx` (+ `CalendarLegendCard.test.tsx`), construir
   el mock (R6 #12–#14): tarjeta radio 22, relleno 18, sombra `0 8px 20px rgba(4,37,43,.07)`, gap 8; título `h2` «Cómo leer el
   calendario» 18/900 tinta (sin mayúsculas); filas de alto mínimo 34, gap 12, columna de muestra de 84 px centrada; punto 12 px
   con aro 2.5 `action` (relleno / vacío); píldora 44 × 26 radio 9; textos 14/1.4 600 `body`. Luego una línea de 1 px `hint-edge`
@@ -145,7 +145,7 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
   día»; y el párrafo (14/1.5 600 `body`, margen superior 4): «El color de la etiqueta es el del medicamento. Si hay varios el
   mismo día, la etiqueta lleva sus números, como en la leyenda. Si finalizas un tratamiento antes, el fin queda en el día en que
   lo finalizaste.»
-- [ ] T020 [US3] En `frontend/src/features/consultations/ConsultationDetailPage.tsx` (+ prueba), montar `PhoneMedLegend` **solo en
+- [X] T020 [US3] En `frontend/src/features/consultations/ConsultationDetailPage.tsx` (+ prueba), montar `PhoneMedLegend` **solo en
   el teléfono**, justo debajo del calendario (si hay calendario). Commit y push.
 
 ---
@@ -156,17 +156,17 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 
 **Prueba independiente**: elegir el 19 (con inicios) y el 23 (sin inicio ni fin) y comparar con `referencia/`.
 
-- [ ] T021 [P] [US4] Crear `frontend/src/features/consultations/SelectedDayCard.tsx` (+ `SelectedDayCard.test.tsx`): `section`
+- [X] T021 [P] [US4] Crear `frontend/src/features/consultations/SelectedDayCard.tsx` (+ `SelectedDayCard.test.tsx`): `section`
   con `aria-labelledby` a su título; tarjeta blanca, radio 22, relleno 14 × 16, gap 6, sombra `0 8px 20px rgba(4,37,43,.07)`;
   en la web `max-width: 420px`; título `h3` 16/900 tinta con `weekdayShortDay`; por cada fila de `selectedDayRows`: flex gap 10,
   15/1.4 `body`, término de 52 px 800 tinta («Inicio» / «Fin» / «Un día») y texto 600. Sin filas, solo el título. Pruebas: hoy,
   otro día, con 1–3 filas, sin filas.
-- [ ] T022 [US4] En `frontend/src/features/consultations/ConsultationDetailPage.tsx` (+ `ConsultationDetailPage.test.tsx`),
+- [X] T022 [US4] En `frontend/src/features/consultations/ConsultationDetailPage.tsx` (+ `ConsultationDetailPage.test.tsx`),
   reemplazar el `<h3>` de `dayTitle` (línea ~293) por `SelectedDayCard` (misma condición `!recordOnly && selectedDay`). Orden: en
   el teléfono calendario → `PhoneMedLegend` → `SelectedDayCard` → tarjetas de medicamentos; en la web calendario →
   `SelectedDayCard` → tarjetas. Actualizar las pruebas que esperan «Tomas de hoy» / «Tomas del 17 de enero». Quitar `dayTitle` de
   `consultationDetailText.ts` (+ su prueba) si ya nadie lo usa.
-- [ ] T023 [US4] Comprobar que «Terminado el …» / «En curso · termina el …» (`ConsultationDetailPage.tsx:226`) dan el día de R2
+- [X] T023 [US4] Comprobar que «Terminado el …» / «En curso · termina el …» (`ConsultationDetailPage.tsx:226`) dan el día de R2
   para un finalizado, con una prueba en `ConsultationDetailPage.test.tsx`. Commit y push.
 
 ---
