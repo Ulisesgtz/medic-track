@@ -191,7 +191,7 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 - [X] T028 [P] Documentación: entrada de la spec 104 en `FEATURES.md`; `frontend/CLAUDE.md` (mapa: los tres componentes nuevos y
   las reglas de `treatmentDays.ts`); en `BACKLOG.md`, marcar «Calendario: inicio y fin visibles» como hecho en la spec 104 (y,
   si algo se decide dejar fuera, anotarlo ahí).
-- [ ] T029 Abrir el PR de `feature/104-calendario-inicio-fin` a `develop` con el resumen y las desviaciones aprobadas.
+- [X] T029 Abrir el PR de `feature/104-calendario-inicio-fin` a `develop` con el resumen y las desviaciones aprobadas.
 
 ---
 
