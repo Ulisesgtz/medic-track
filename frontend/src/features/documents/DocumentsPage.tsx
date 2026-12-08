@@ -4,6 +4,8 @@ import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { selectedFill } from '../../shared/ui/selection'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import { useConnectivity } from '../../shared/offline/connectivity'
+import { OfflineMissing } from '../../shared/offline/OfflineMissing'
+import { needsConnection, showsLoadError } from '../../shared/offline/queryView'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { DocRow, DocTableRow, TableHead, rowsCard } from './DocRows'
@@ -156,6 +158,9 @@ export function DocumentsPage() {
     )
   ) : undefined
 
+  // Without a connection and without a copy: the standard offline screen. With data, a refresh that fails never replaces it.
+  if (needsConnection(query)) return <OfflineMissing />
+
   const title = scope.personal ? DOCS.mineTitle : `${DOCS.title} de ${scope.name ?? ''}`.trim()
   const count =
     type === null ? countLine(docs.length) : `${countLine(shown.length)} · ${TYPE_NAMES[type]}`
@@ -168,7 +173,7 @@ export function DocumentsPage() {
       title={title}
       subtitle={DOCS.sectionOrder}
       actions={add}
-      state={query.isError ? 'error' : query.isPending || !scope.subject ? 'loading' : undefined}
+      state={showsLoadError(query) ? 'error' : query.isPending || !scope.subject ? 'loading' : undefined}
       errorWhat={DOCS.loadFailed}
       onRetry={() => void query.refetch()}
       phoneContent="gap-4"

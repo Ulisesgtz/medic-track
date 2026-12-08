@@ -48,8 +48,12 @@ export function detail(over: Partial<DocumentDetail> = {}): DocumentDetail {
   }
 }
 
-export function renderAt(path: string, element: ReactNode, routePath: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+export function renderAt(
+  path: string,
+  element: ReactNode,
+  routePath: string,
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>

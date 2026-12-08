@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { formatDateShortNoPad } from '../../shared/date'
 import { OfflineError, useConnectivity } from '../../shared/offline/connectivity'
+import { OfflineMissing } from '../../shared/offline/OfflineMissing'
+import { needsConnection, showsLoadError } from '../../shared/offline/queryView'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { DocumentApiError } from './api'
 import { DocTypeIcon } from './DocTypeIcon'
@@ -256,6 +258,7 @@ export function DocumentDetailPage() {
       )}
     </div>
   )
+  if (needsConnection(query)) return <OfflineMissing />
   return (
     <RoutinePageFrame
       isDesktop={isDesktop}
@@ -264,7 +267,7 @@ export function DocumentDetailPage() {
       backTo={scope.basePath}
       title={doc?.title ?? DOCS.title}
       subtitle={doc ? typeDateLine(doc.type, doc.studyDate) : undefined}
-      state={query.isError ? 'error' : query.isPending || !scope.subject ? 'loading' : undefined}
+      state={showsLoadError(query) ? 'error' : query.isPending || !scope.subject ? 'loading' : undefined}
       errorWhat="el documento"
       onRetry={() => void query.refetch()}
       phoneContent="gap-4"

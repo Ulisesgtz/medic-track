@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DocumentsPage } from './DocumentsPage'
@@ -171,5 +172,36 @@ describe('DocumentsPage without connection', () => {
       'aria-disabled',
       'true',
     )
+  })
+
+  it('without a connection and without a copy it is the offline screen, not an eternal «Cargando»', async () => {
+    stubWeb(false)
+    stubApi({ 'GET /accounts/me': { body: owner }, 'GET /children/child-1/documents': { status: 500, body: {} } })
+    setOfflineSession(true)
+    renderAt(PATH, <DocumentsPage />, ROUTE)
+    expect(await screen.findByText('Esta pantalla necesita conexión.')).toBeInTheDocument()
+  })
+})
+
+describe('DocumentsPage when a refresh fails', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the list on screen instead of the load error', async () => {
+    stubWeb(false)
+    api()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderAt(PATH, <DocumentsPage />, ROUTE, client)
+    expect(await screen.findByText('Hemograma completo')).toBeInTheDocument()
+    stubApi({ 'GET /accounts/me': { body: owner }, 'GET /children/child-1/documents': { status: 500, body: {} } })
+    await client.refetchQueries({ queryKey: ['documents'] })
+    expect(screen.getByText('Hemograma completo')).toBeInTheDocument()
+    expect(screen.queryByText(/No pudimos cargar/)).toBeNull()
+  })
+
+  it('shows the load error when there is nothing to show', async () => {
+    stubWeb(false)
+    stubApi({ 'GET /accounts/me': { body: owner }, 'GET /children/child-1/documents': { status: 500, body: {} } })
+    renderAt(PATH, <DocumentsPage />, ROUTE)
+    expect(await screen.findByText(/No pudimos cargar/)).toBeInTheDocument()
   })
 })
