@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useUnsavedWork } from '../../shared/appVersion/unsavedWork'
 import { OfflineError, useConnectivity } from '../../shared/offline/connectivity'
@@ -46,11 +46,9 @@ function failureText(e: unknown, editing: boolean): string {
 function ConflictBanner({
   saved,
   onSeeNew,
-  buttonRef,
 }: {
   saved: DocumentDetail | null
   onSeeNew: () => void
-  buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
     <div
@@ -64,7 +62,6 @@ function ConflictBanner({
         </p>
       )}
       <button
-        ref={buttonRef}
         type="button"
         onClick={onSeeNew}
         className="inline-flex min-h-11 cursor-pointer items-center rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint"
@@ -105,7 +102,8 @@ export function DocumentEditorPage() {
   const blocked = list.data !== undefined && !list.data.planAllowsAdd
   const [pendingFiles, setPendingFiles] = useState(0)
   const [savedView, setSavedView] = useState<DocumentDetail | null>(null)
-  const seeNewRef = useRef<HTMLButtonElement>(null)
+  // «Ver la versión nueva» is gone (with the banner) by the time its window opens, so focus returns to Guardar, which stays.
+  const saveRef = useRef<HTMLButtonElement>(null)
   const offline = useConnectivity() === 'offline'
   // A file that was chosen and has not finished going up is work too: leaving then asks first.
   const dirty = (isDirty(values, initial) || pendingFiles > 0) && !done
@@ -187,6 +185,7 @@ export function DocumentEditorPage() {
   const leave = (e: MouseEvent) => guard.guardLink(e, backTo)
   const save = (
     <button
+      ref={saveRef}
       type="button"
       disabled={saving}
       onClick={submit}
@@ -213,7 +212,7 @@ export function DocumentEditorPage() {
     'flex flex-col gap-5 rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
   const topNotes = (
     <>
-      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} buttonRef={seeNewRef} />}
+      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} />}
       {message && (
         <p
           role="alert"
@@ -289,7 +288,7 @@ export function DocumentEditorPage() {
         <DocumentVersionDialog
           doc={savedView}
           variant={variant}
-          opener={seeNewRef}
+          opener={saveRef}
           onClose={() => setSavedView(null)}
         />
       )}

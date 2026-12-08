@@ -114,6 +114,8 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     expect(within(dialog).getByText('Cambiado por Ana')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: DOCS.close }))
     expect(screen.queryByRole('dialog')).toBeNull()
+    // the button that opened it is gone with the banner: focus goes back to a control that stays (Guardar), never to the page
+    expect(screen.getByRole('button', { name: DOCS.save })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     await screen.findByText('DETALLE')
     expect(lastPutVersion(mock)).toBe(5)
