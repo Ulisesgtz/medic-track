@@ -195,9 +195,18 @@ func copyPhotos(ctx context.Context, d deps) int {
 		return 1
 	}
 	copier := &backup.PhotoCopier{Env: d.cfg.Env, Source: source, Dest: d.svc.Store, Copies: backup.NewPhotoRepository(d.pool), Reporter: d.svc.Reporter}
+	// After rotating the photo key (RESPALDOS.md): copy again, over the old copy and keeping the inventory, what was copied before.
+	if v := strings.TrimSpace(os.Getenv("PHOTOS_RECOPY_BEFORE")); v != "" {
+		at, perr := time.Parse(time.RFC3339, v)
+		if perr != nil {
+			fmt.Fprintln(os.Stderr, "PHOTOS_RECOPY_BEFORE no es una fecha RFC 3339")
+			return 1
+		}
+		copier.RecopyBefore = at
+	}
 	res, err := copier.CopyPhotos(ctx)
-	fmt.Printf("fotos: %d copiadas, %d ya no están en el bucket (su copia se conserva %d días), %d copias viejas borradas, %d fallaron\n",
-		res.Copied, res.Missing, backup.PhotoRetentionDays, res.Deleted, res.Failed)
+	fmt.Printf("fotos: %d copiadas, %d copiadas de nuevo, %d ya no están en el bucket (su copia se conserva %d días), %d copias viejas borradas, %d fallaron\n",
+		res.Copied, res.Recopied, res.Missing, backup.PhotoRetentionDays, res.Deleted, res.Failed)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, backup.ConsoleLine("fotos", err))
 		return 1

@@ -37,6 +37,8 @@ type PhotoCopy struct {
 type PhotoCopies interface {
 	Known(ctx context.Context) (map[string]PhotoCopy, error)
 	MarkCopied(ctx context.Context, key string, at time.Time) error
+	// MarkRecopied moves the copy date of a row that stays: the copy was overwritten.
+	MarkRecopied(ctx context.Context, key string, at time.Time) error
 	MarkMissing(ctx context.Context, key string, at time.Time) error
 	Forget(ctx context.Context, key string) error
 	// InUse lists the photo objects the database names (consultations, vaccine card photos and medicine cabinet).
@@ -51,11 +53,14 @@ type PhotoCopier struct {
 	Copies   PhotoCopies
 	Reporter *Reporter
 	Now      func() time.Time
+	// RecopyBefore, when set, copies again (overwriting) every live photo copied before that moment, keeping its row: used after
+	// rotating the photo key so the copies carry the new one without losing the inventory that retires them (RESPALDOS.md).
+	RecopyBefore time.Time
 }
 
 // PhotoResult is what one run did, in counts.
 type PhotoResult struct {
-	Copied, Missing, Deleted, Failed int
+	Copied, Recopied, Missing, Deleted, Failed int
 }
 
 // CopyPhotos makes the copy and applies the 183 days. A photo that cannot be copied is counted and tried again the next day; the
@@ -106,6 +111,16 @@ func (c *PhotoCopier) copyNew(ctx context.Context, key string, known map[string]
 			return
 		}
 		res.Copied++
+	case prev.MissingSince == nil && c.needsRecopy(prev):
+		if err := objectstore.Copy(ctx, c.Dest, c.Source, key, PhotoPrefix(c.Env)+key); err != nil {
+			res.Failed++
+			return
+		}
+		if err := c.Copies.MarkRecopied(ctx, key, now); err != nil {
+			res.Failed++
+			return
+		}
+		res.Recopied++
 	case prev.MissingSince != nil:
 		// It is in the photos bucket again (a restore): it is not missing any more.
 		if err := c.Copies.MarkCopied(ctx, key, prev.CopiedAt); err != nil {
@@ -253,6 +268,10 @@ func (r *PhotoRepository) MarkCopied(ctx context.Context, key string, at time.Ti
 		ON CONFLICT (object_key) DO UPDATE SET missing_since = NULL`, key, at)
 }
 
+func (r *PhotoRepository) MarkRecopied(ctx context.Context, key string, at time.Time) error {
+	return r.exec(ctx, "recording a recopied photo", `UPDATE photo_backup_copies SET copied_at = $2 WHERE object_key = $1`, key, at)
+}
+
 func (r *PhotoRepository) MarkMissing(ctx context.Context, key string, at time.Time) error {
 	return r.exec(ctx, "marking a photo as missing", `UPDATE photo_backup_copies SET missing_since = $2 WHERE object_key = $1 AND missing_since IS NULL`, key, at)
 }
@@ -322,4 +341,9 @@ func LoadPhotosConfig(getenv func(string) string) (cfg PhotosConfig, note string
 		}
 	}
 	return PhotosConfig{}, "fotos sin copia: falta " + strings.Join(missing, ", ")
+}
+
+// needsRecopy says a live copy is older than RecopyBefore (so it must be overwritten).
+func (c *PhotoCopier) needsRecopy(prev PhotoCopy) bool {
+	return !c.RecopyBefore.IsZero() && prev.CopiedAt.Before(c.RecopyBefore)
 }
