@@ -117,3 +117,43 @@ test de contraste de tokens si existe (`design-tokens.md` documenta los valores)
 - E2E: `calendario-tratamiento.spec.ts` (nombres del día y encabezados «Tomas del …» cambian; casos del mock en 390 y
   1280), `detalle-consulta-web.spec.ts` («Cómo leer el calendario» con las filas nuevas), `detalle-consulta-movil.spec.ts`
   (leyenda del teléfono). Se corren con `scripts/e2e-local.sh` antes de empujar.
+
+## Desviaciones restantes (T025, comparación lado a lado, 2026-12-08)
+
+Se comparó la app con `referencia-telefono.html` (390 px), `referencia-web.html` (1280 px) y a 360 px, sección por sección:
+encabezado, letras, píldoras y altos por fila, etiquetas, día elegido, hoy, leyenda, tarjeta del día y «Cómo leer el
+calendario». La consulta sembrada fue la del `quickstart.md`, con sus días movidos a la semana en curso (diciembre en vez de
+octubre). Medidas tomadas con Playwright:
+
+- **Teléfono**:
+  - tarjeta de 366 px a 390 y de 336 px a 360, a 12 px del borde;
+  - celda de 45.4 / 41.1 px;
+  - filas de 91 (semana) y 73/91/56/56/56 (mes);
+  - sin etiquetas cortadas y sin desplazamiento horizontal.
+- **Web**: filas de 76/97/60/60/60; flechas juntas a la izquierda, con 10 px de separación visible.
+
+Lo que se corrigió al comparar:
+
+- el margen de 12 px del teléfono;
+- el texto «Píldora pálida: día dentro del tratamiento»;
+- la separación de 8 px entre las filas de «Cómo leer…»;
+- el mes con mayúscula («Octubre 2026»).
+
+Lo que queda distinto, con su motivo:
+
+1. **Margen del teléfono solo en el bloque del calendario.** El mock dibuja la pantalla con 12 px de margen. La página del
+   detalle usa 20 px (`px-5`), que viene del diseño anterior de la página. Con 20 px, a 360 px «Un día» se cortaba (SC-004).
+   Por eso el calendario, la leyenda y la tarjeta del día salen 8 px más allá del margen (`-mx-2`) y miden lo mismo que en el
+   mock. Las tarjetas de medicamentos y el resto de la página siguen a 20 px: el mock no las dibuja. **Decisión del dueño**:
+   dejarlo así o pasar toda la página del teléfono a 12 px.
+2. **Ancho del calendario en la web.** A 1280 px la tarjeta mide unos 575 px y la celda 71.4 px (mock: 672 y 85.1). La
+   rejilla de la página web viene del diseño web del detalle y no es de esta spec: barra lateral, columna central y columna
+   derecha con «Próxima cita», «Doctor» y «Datos de la consulta» sobre «Cómo leer el calendario». Las etiquetas con números
+   caben sin cortarse («Fin 1·3·6», «Inicio 1·2·3»).
+3. **«Terminado el 08 dic»** (tarjeta del medicamento) lleva el día con cero y «finalizado el 8 dic» (leyenda) no. El
+   formato de la tarjeta es anterior a esta spec y el mock no dibuja la tarjeta. El día es el mismo (R2).
+4. Desviaciones ya aprobadas por el dueño (plan.md): el nombre accesible con el estado de las tomas, el título
+   «Hoy · lunes 19 oct» y el área táctil de 41.1 px a 360 px.
+
+Fuera de esta spec: a 360 px, en la tarjeta del medicamento, el chip «sin registrar» se encima a la hora («00:00»). No lo
+causó esta spec, porque la tarjeta no cambió. Se propone para un `bugfix/…`.

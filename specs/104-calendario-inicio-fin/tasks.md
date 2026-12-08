@@ -180,7 +180,7 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
   `consulta-solo-registro.spec.ts` y `en-caso-de.spec.ts` por si leen el título del día. Correr con
   `scripts/e2e-local.sh e2e/calendario-tratamiento.spec.ts e2e/detalle-consulta-web.spec.ts e2e/detalle-consulta-movil.spec.ts`
   (y `E2E_PROJECT=webkit`) antes de empujar.
-- [ ] T025 Comparar con el mock (regla del proyecto): app a 390 px y 1280 px lado a lado con `referencia/referencia-telefono.html`
+- [X] T025 Comparar con el mock (regla del proyecto): app a 390 px y 1280 px lado a lado con `referencia/referencia-telefono.html`
   y `referencia-web.html` (misma consulta del `quickstart.md`), sección por sección: encabezado, letras, píldoras y altos por fila,
   etiquetas, día elegido, hoy, leyenda, tarjeta del día, «Cómo leer el calendario». También a 360 px (SC-004: nada se corta ni
   hay desplazamiento horizontal). Anotar cada diferencia que quede con su motivo en `specs/104-calendario-inicio-fin/research.md`
@@ -188,7 +188,7 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 - [X] T026 [P] Correr la suite completa: `cd frontend && npx vitest run --coverage` (> 90 %) y `npx tsc -b` / lint del proyecto.
 - [X] T027 Correr `mutator` una vez sobre los archivos nuevos/cambiados de la spec (`treatmentDays.ts`, `CalendarDayLabels.tsx`,
   `PhoneMedLegend.tsx`, `SelectedDayCard.tsx`, `CalendarLegendCard.tsx`) y matar los mutantes que sobrevivan con pruebas.
-- [ ] T028 [P] Documentación: entrada de la spec 104 en `FEATURES.md`; `frontend/CLAUDE.md` (mapa: los tres componentes nuevos y
+- [X] T028 [P] Documentación: entrada de la spec 104 en `FEATURES.md`; `frontend/CLAUDE.md` (mapa: los tres componentes nuevos y
   las reglas de `treatmentDays.ts`); en `BACKLOG.md`, marcar «Calendario: inicio y fin visibles» como hecho en la spec 104 (y,
   si algo se decide dejar fuera, anotarlo ahí).
 - [ ] T029 Abrir el PR de `feature/104-calendario-inicio-fin` a `develop` con el resumen y las desviaciones aprobadas.
