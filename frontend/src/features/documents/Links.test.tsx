@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { resetConnectivity, setOfflineSession } from '../../shared/offline/connectivity'
 import { LinkFields } from './LinkFields'
 import { LinkRow } from './LinkRow'
 import { DOCS } from './documentText'
@@ -145,6 +146,19 @@ describe('LinkRow', () => {
       </ul>,
     )
     expect(screen.getAllByText(/lab\.example\.com/)[0]).toBeInTheDocument()
+  })
+
+  it('offline, a link whose address is in memory is not a live anchor either', async () => {
+    setOfflineSession(true)
+    render(
+      <ul>
+        <LinkRow link={link} />
+      </ul>,
+    )
+    expect(screen.queryByRole('link')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: DOCS.openLink }))
+    expect(screen.getByRole('status')).toHaveTextContent(DOCS.offlineLink)
+    resetConnectivity()
   })
 
   it('offline, an address that was not kept shows a button that says it needs connection', async () => {

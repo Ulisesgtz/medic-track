@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConnectivity } from '../../shared/offline/connectivity'
 import { ExternalLink } from '../../shared/links/ExternalLink'
 import { parseLink } from '../../shared/links/safeLink'
 import { DOCS } from './documentText'
@@ -21,7 +22,9 @@ export const openButton =
 export function LinkRow({ link }: LinkRowProps) {
   const ok = parseLink(link.url).ok
   // Offline the address is never kept on the phone (D10): the button is still there and says why it cannot open.
-  const kept = link.url === ''
+  // Without a connection a link never opens either (a live anchor would try to open a tab that cannot load).
+  const offline = useConnectivity() === 'offline'
+  const kept = link.url === '' || offline
   const [note, setNote] = useState(false)
   const title = link.name?.trim() || link.host
   const [lead, host] = DOCS.domain(link.host).split(link.host)
@@ -36,7 +39,7 @@ export function LinkRow({ link }: LinkRowProps) {
           {host}
         </span>
       </span>
-      {ok && (
+      {ok && !kept && (
         <ExternalLink href={link.url} className={openButton}>
           {DOCS.openLink}
         </ExternalLink>
