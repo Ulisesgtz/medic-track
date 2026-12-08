@@ -57,11 +57,12 @@ describe.each(['phone', 'desktop'] as const)('DocumentsSection (%s)', (variant) 
     expect(screen.queryByText(DOCS.add)).toBeNull()
   })
 
-  it('draws nothing when the list cannot be read', async () => {
+  it('keeps the section (and the anchor of its pill) with a neutral sentence when the list cannot be read', async () => {
     stubApi({ [GET]: { status: 500, body: {} } })
     const { container } = render()
-    await new Promise((r) => setTimeout(r, 30))
-    expect(container.querySelector('section')).toBeNull()
+    expect(await screen.findByText(DOCS.sectionFailed)).toBeInTheDocument()
+    expect(container.querySelector('section#documentos')).not.toBeNull()
+    expect(screen.queryByText(DOCS.add)).toBeNull()
   })
 })
 

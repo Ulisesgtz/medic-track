@@ -69,6 +69,7 @@ export const DOCS = {
   optional: '(opcional)',
   required: '· Obligatorio',
   loadFailed: 'los documentos',
+  sectionFailed: 'No se pudieron cargar los documentos.',
   gone: 'No se encontró este documento.',
   dateInvalid: 'Elige una fecha válida.',
   typeRequired: 'Elige un tipo.',

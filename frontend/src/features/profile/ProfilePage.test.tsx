@@ -101,6 +101,13 @@ describe('ProfilePage — phone', () => {
     await waitFor(() => expect(callsOf(fetchMock)).toContainEqual(expect.stringContaining('POST /routines/a1/done')))
   })
 
+  it('draws «Documentos» even when the overview does not load (its requests are its own)', async () => {
+    api([mine()], [myActivity()], {}, { 'GET /accounts/a1/overview': { status: 500, body: {} } })
+    const { container } = renderAt()
+    expect(await screen.findByRole('region', { name: 'Documentos' })).toBeInTheDocument()
+    expect(container.querySelector('#documentos')).not.toBeNull()
+  })
+
   it('then the index and both lists as compact rows, each to its detail', async () => {
     api([mine()], [myActivity()])
     renderAt()

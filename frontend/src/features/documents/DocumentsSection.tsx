@@ -124,7 +124,6 @@ export function DocumentsSection({ childId, subject, note }: DocumentsSectionPro
   const navigate = useNavigate()
   const [planOpen, setPlanOpen] = useState(false)
   const data = query.data
-  if (query.isError && !data) return null
   const base = documentsBase(whose, account?.id)
   const docs = data?.documents ?? []
   const childName =
@@ -136,6 +135,7 @@ export function DocumentsSection({ childId, subject, note }: DocumentsSectionPro
     <section id="documentos" aria-label={DOCS.title} className="flex scroll-mt-16 flex-col gap-4">
       <Heading count={docs.length} marked={marked} />
       {note && <p className={wrapNote}>{note}</p>}
+      {query.isError && !data && <p className={wrapNote}>{DOCS.sectionFailed}</p>}
       {data && docs.length === 0 && <EmptyBox name={childName ?? 'tu familia'} />}
       {docs.length > 0 && <RecentCard docs={docs} base={base} />}
       {data?.canWrite && (
