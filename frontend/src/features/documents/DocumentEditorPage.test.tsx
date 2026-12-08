@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DocumentEditorPage } from './DocumentEditorPage'
 import { DOCS, TYPE_NAMES } from './documentText'
@@ -82,6 +82,35 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
       target: { files: [new File(['x'], 'estudio.jpg', { type: 'image/jpeg' })] },
     })
     expect(await screen.findByText('Foto · 2 KB')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    await screen.findByText('DETALLE')
+    expect(bodyOf(mock, POST).uploads).toEqual(['u1'])
+  })
+
+  it('does not save while a chosen file is still going up, and saves once it is there', async () => {
+    stubWeb(web)
+    const mock = api()
+    let finish: (v: unknown) => void = () => undefined
+    uploadFile.mockReturnValueOnce({
+      promise: new Promise((resolve) => {
+        finish = resolve
+      }),
+      abort: vi.fn(),
+    })
+    renderAt(PATH, <DocumentEditorPage />, ROUTE)
+    const user = userEvent.setup()
+    await fillBasics(user)
+    await attachLink()
+    await user.type(screen.getByLabelText('Liga 1'), 'https://lab.example.com/r')
+    fireEvent.change(screen.getByTestId('photo-input'), {
+      target: { files: [new File(['x'], 'estudio.jpg', { type: 'image/jpeg' })] },
+    })
+    await screen.findByRole('progressbar')
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    expect(await screen.findByText(DOCS.uploadsPending)).toBeInTheDocument()
+    expect(callsOf(mock)).not.toContain(POST)
+    await act(async () => finish({ uploadId: 'u1', kind: 'jpeg', size: 2048, name: 'estudio.jpg' }))
+    await screen.findByText('Foto · 2 KB')
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     await screen.findByText('DETALLE')
     expect(bodyOf(mock, POST).uploads).toEqual(['u1'])

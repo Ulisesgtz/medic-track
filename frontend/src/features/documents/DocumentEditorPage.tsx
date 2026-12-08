@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useUnsavedWork } from '../../shared/appVersion/unsavedWork'
-import { OfflineError } from '../../shared/offline/connectivity'
+import { OfflineError, useConnectivity } from '../../shared/offline/connectivity'
+import { OfflineMissing } from '../../shared/offline/OfflineMissing'
 import { dayKey } from '../consultations/treatmentDays'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
@@ -12,6 +13,8 @@ import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { DocumentApiError } from './api'
 import { openButton } from './LinkRow'
 import { DocumentFormFields } from './DocumentFormFields'
+import { DocumentVersionDialog } from './DocumentVersionDialog'
+import { reconcileWithSaved } from './reconcile'
 import {
   blankValues,
   isDirty,
@@ -43,9 +46,11 @@ function failureText(e: unknown, editing: boolean): string {
 function ConflictBanner({
   saved,
   onSeeNew,
+  buttonRef,
 }: {
   saved: DocumentDetail | null
   onSeeNew: () => void
+  buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
     <div
@@ -59,6 +64,7 @@ function ConflictBanner({
         </p>
       )}
       <button
+        ref={buttonRef}
         type="button"
         onClick={onSeeNew}
         className="inline-flex min-h-11 cursor-pointer items-center rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint"
@@ -97,7 +103,12 @@ export function DocumentEditorPage() {
   const update = useUpdateDocument(subject, documentId ?? '')
   const saving = create.isPending || update.isPending
   const blocked = list.data !== undefined && !list.data.planAllowsAdd
-  const dirty = isDirty(values, initial) && !done
+  const [pendingFiles, setPendingFiles] = useState(0)
+  const [savedView, setSavedView] = useState<DocumentDetail | null>(null)
+  const seeNewRef = useRef<HTMLButtonElement>(null)
+  const offline = useConnectivity() === 'offline'
+  // A file that was chosen and has not finished going up is work too: leaving then asks first.
+  const dirty = (isDirty(values, initial) || pendingFiles > 0) && !done
   useUnsavedWork(dirty)
   const guard = useDiscardGuard({
     isDirty: () => dirty,
@@ -111,22 +122,29 @@ export function DocumentEditorPage() {
   }, [refusals])
 
   // The saved document is the base of an edit: it fills the form once (a later read never overwrites what was typed).
+  // A copy kept on the phone has its links' addresses emptied (D10): the form never starts from one, it waits for the server's answer.
   const filled = useRef(false)
   useEffect(() => {
     if (!editing || filled.current || !saved.data) return
+    if (!saved.isFetchedAfterMount && saved.data.links.some((l) => l.url === '')) return
     filled.current = true
     const base = valuesOfDetail(saved.data)
     setInitial(base)
     setValues(base)
     setVersion(saved.data.version)
-  }, [editing, saved.data])
+  }, [editing, saved.data, saved.isFetchedAfterMount])
 
   const seeNew = async () => {
     const fresh = await saved.refetch()
-    if (!fresh.data) return
-    setVersion(fresh.data.version)
+    const detail = fresh.data
+    if (!detail || fresh.isError) return setMessage(DOCS.saveFailed)
+    // What was typed stays; the attachments are made to match the saved revision and the next save is made on top of its version.
+    setValues((v) => reconcileWithSaved(v, initial, detail))
+    setInitial(valuesOfDetail(detail))
+    setVersion(detail.version)
     setConflict(false)
     setMessage(null)
+    setSavedView(detail)
   }
 
   const refuse = (found: FormErrors) => {
@@ -144,6 +162,7 @@ export function DocumentEditorPage() {
 
   const submit = () => {
     if (!scope.subject || saving || (editing && version === null)) return
+    if (pendingFiles > 0) return setMessage(DOCS.uploadsPending)
     setMessage(null)
     const found = validate(values, new Date(), scope.birthDate, scope.name)
     if (Object.keys(found).length > 0) return refuse(found)
@@ -185,6 +204,7 @@ export function DocumentEditorPage() {
       errors={errors}
       onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
       onFiles={(update) => setValues((v) => ({ ...v, files: update(v.files) }))}
+      onPendingFiles={setPendingFiles}
       today={today}
       birthDate={scope.birthDate}
     />
@@ -194,7 +214,7 @@ export function DocumentEditorPage() {
     'flex flex-col gap-5 rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
   const topNotes = (
     <>
-      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} />}
+      {conflict && <ConflictBanner saved={saved.data ?? null} onSeeNew={() => void seeNew()} buttonRef={seeNewRef} />}
       {message && (
         <p
           role="alert"
@@ -217,6 +237,7 @@ export function DocumentEditorPage() {
       {DOCS.cancel}
     </button>
   )
+  if (editing && offline && version === null) return <OfflineMissing />
   return (
     <RoutinePageFrame
       isDesktop={isDesktop}
@@ -265,6 +286,14 @@ export function DocumentEditorPage() {
         />
       )}
       {guard.dialog}
+      {savedView && (
+        <DocumentVersionDialog
+          doc={savedView}
+          variant={variant}
+          opener={seeNewRef}
+          onClose={() => setSavedView(null)}
+        />
+      )}
     </RoutinePageFrame>
   )
 }

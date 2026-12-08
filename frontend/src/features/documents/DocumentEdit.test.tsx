@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient } from '@tanstack/react-query'
 import { DocumentDetailPage } from './DocumentDetailPage'
 import { DocumentEditorPage } from './DocumentEditorPage'
 import { DOCS } from './documentText'
@@ -108,9 +109,71 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     )
     await waitFor(() => expect(screen.queryByText(DOCS.conflictTitle)).toBeNull())
     expect(title).toHaveValue('Hemograma completo B')
+    // the saved revision is shown read-only in a window of its own
+    const dialog = await screen.findByRole('dialog', { name: DOCS.conflictAction })
+    expect(within(dialog).getByText('Cambiado por Ana')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: DOCS.close }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(screen.getByRole('button', { name: DOCS.save }))
     await screen.findByText('DETALLE')
     expect(lastPutVersion(mock)).toBe(5)
+  })
+
+  it('on a conflict the attachments follow the saved revision: what the other person added stays, what they removed goes', async () => {
+    stubWeb(web)
+    let reads = 0
+    const mock = stubApi({
+      'GET /accounts/me': { body: owner },
+      'GET /children/child-1/documents': { body: list() },
+      [GET]: () => ({
+        body:
+          reads++ === 0
+            ? detail()
+            : detail({
+                version: 5,
+                files: [{ id: 'f9', kind: 'pdf', name: 'nuevo-de-ana.pdf', size: 2048 }],
+              }),
+      }),
+      [PUT]: () =>
+        lastPutVersion(mock) === 1
+          ? { status: 409, body: { error: 'document_conflict', currentVersion: 5 } }
+          : { body: detail({ version: 6 }) },
+    })
+    renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE)
+    const user = userEvent.setup()
+    const title = await screen.findByLabelText(/^Título/)
+    await waitFor(() => expect(title).toHaveValue('Hemograma completo'))
+    await user.type(title, ' B')
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    await user.click(await screen.findByRole('button', { name: DOCS.conflictAction }))
+    await user.click(await screen.findByRole('button', { name: DOCS.close }))
+    expect(await screen.findByText('nuevo-de-ana.pdf')).toBeInTheDocument()
+    expect(screen.queryByText('resultado.pdf')).toBeNull()
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    await screen.findByText('DETALLE')
+    const puts = mock.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'PUT')
+    const last = JSON.parse(String((puts[puts.length - 1][1] as RequestInit).body))
+    expect(last.files).toEqual([{ id: 'f9' }])
+    expect(last.title).toBe('Hemograma completo B')
+    expect(last.expectedVersion).toBe(5)
+  })
+
+  it('does not start the form from a copy kept on the phone (its links have no address) but from the server answer', async () => {
+    stubWeb(web)
+    const mock = stubApi({
+      'GET /accounts/me': { body: owner },
+      'GET /children/child-1/documents': { body: list() },
+      [GET]: { body: detail() },
+      [PUT]: { body: detail({ version: 2 }) },
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(['documents', 'child-1', 'one', 'd1'], detail({ links: [{ id: 'l1', url: '', host: 'lab.example.com', name: null }] }))
+    renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE, client)
+    expect(await screen.findByText('Resultados en línea')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: DOCS.save }))
+    await screen.findByText('DETALLE')
+    const put = mock.mock.calls.find((c) => (c[1] as RequestInit | undefined)?.method === 'PUT')!
+    expect(JSON.parse(String((put[1] as RequestInit).body)).links[0].url).toBe('https://lab.example.com/r')
   })
 
   it('without the plan, adding a link opens the notice and changes nothing', async () => {

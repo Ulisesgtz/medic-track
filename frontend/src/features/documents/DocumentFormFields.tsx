@@ -17,6 +17,8 @@ interface DocumentFormFieldsProps {
   birthDate?: string
   /** The plan does not allow adding a file or a link: the add buttons open the notice instead. */
   onBlocked?: () => void
+  /** How many chosen files are still being prepared or uploaded. */
+  onPendingFiles?: (count: number) => void
 }
 
 const label = 'text-[13px] leading-[normal] font-bold text-ink'
@@ -82,6 +84,7 @@ export function DocumentFormFields({
   today,
   birthDate,
   onBlocked,
+  onPendingFiles,
 }: DocumentFormFieldsProps) {
   return (
     <>
@@ -155,6 +158,7 @@ export function DocumentFormFields({
         error={errors.attachments}
         errorId="doc-attachments-error"
         onBlocked={onBlocked}
+        onPendingChange={onPendingFiles}
       />
       <div className={rule} />
       <LinkFields

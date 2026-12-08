@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@clerk/react'
 import type { SubjectRef } from '../../shared/subject'
 import { shrinkPhoto } from '../consultations/shrinkPhoto'
@@ -21,6 +21,8 @@ interface FileAttachmentsProps {
   errorId?: string
   /** When set, adding is not allowed (the plan): the buttons call this instead of choosing a file. */
   onBlocked?: () => void
+  /** How many chosen files are still being scaled down or uploaded: the form must not be saved until it is 0. */
+  onPendingChange?: (count: number) => void
 }
 
 let nextKey = 0
@@ -51,6 +53,7 @@ export function FileAttachments({
   error,
   errorId,
   onBlocked,
+  onPendingChange,
 }: FileAttachmentsProps) {
   const { getToken } = useAuth()
   const remove = useDeleteUpload(subject)
@@ -60,12 +63,19 @@ export function FileAttachments({
   const [problem, setProblem] = useState<string | null>(null)
   const full = files.length + sending.length >= MAX_FILES
 
-  const send = async (blob: Blob, name: string, intent: UploadIntent) => {
+  const pending = sending.length
+  useEffect(() => {
+    onPendingChange?.(pending)
+  }, [pending, onPendingChange])
+
+  // `prepare` (scaling a photo down) runs inside the pending state: a file is pending from the moment it is chosen.
+  const send = async (prepare: () => Promise<Blob>, name: string, intent: UploadIntent) => {
     const key = nextKey++
     const patch = (progress: number) =>
       setSending((all) => all.map((s) => (s.key === key ? { ...s, progress } : s)))
     setSending((all) => [...all, { key, name, progress: 0 }])
     try {
+      const blob = await prepare()
       const done = await uploadFile(subject, blob, name, intent, await getToken(), patch).promise
       onChange((all) => [
         ...all,
@@ -86,9 +96,9 @@ export function FileAttachments({
     if (intent === 'pdf') {
       const refused = pdfProblem(file)
       if (refused) return setProblem(refused)
-      return void send(file, file.name, 'pdf')
+      return void send(async () => file, file.name, 'pdf')
     }
-    await send(await shrinkPhoto(file), file.name, 'photo')
+    await send(() => shrinkPhoto(file), file.name, 'photo')
   }
 
   const take = (file: AttachedFile) => {
