@@ -464,3 +464,30 @@ describe('the title and the rows of the chosen day (spec 104, R4)', () => {
     expect(selectedDayRows('2026-10-21', names())).toEqual([])
   })
 })
+
+describe('boundaries the mutator checks (spec 104)', () => {
+  it('joins two names with «y» and one name alone', () => {
+    const meds = numbered([med('Amoxicilina', [['2026-10-19', '08:00']]), med('Zinc', [['2026-10-19', '08:00']])])
+    expect(dayName('2026-10-19', meds, { isToday: false, selected: false })).toBe(
+      '19 de octubre, inicio y fin de Amoxicilina y Zinc · 1 Amoxicilina (sin dar), 2 Zinc (sin dar)',
+    )
+    expect(selectedDayRows('2026-10-19', meds)).toEqual([{ kind: 'one', text: '1 Amoxicilina y 2 Zinc' }])
+  })
+
+  it('an end on the very day of its last dose, or of its last dose of any status, keeps that day', () => {
+    const sameDay = med('A', [['2026-10-19', '08:00'], ['2026-10-20', '08:00']], at('2026-10-20', '09:00'))
+    expect(medicationRange(sameDay)).toEqual({ start: '2026-10-19', end: '2026-10-20' })
+    const canceledLast = med('B', [['2026-10-19', '08:00'], ['2026-10-21', '08:00']], at('2026-10-21', '07:00'))
+    expect(medicationRange(canceledLast)).toEqual({ start: '2026-10-19', end: '2026-10-21' })
+  })
+
+  it('the calendar opens on today when it is the last day of the treatment', () => {
+    const meds = numbered([med('A', [['2026-10-19', '08:00'], ['2026-10-21', '08:00']])])
+    expect(initialDay(meds, '2026-10-21')).toBe('2026-10-21')
+    expect(initialDay(meds, '2026-10-19')).toBe('2026-10-19')
+  })
+
+  it('a month that starts on a Sunday and has 31 days needs six weeks', () => {
+    expect(monthGrid({ year: 2026, month: 2 })).toHaveLength(6)
+  })
+})
