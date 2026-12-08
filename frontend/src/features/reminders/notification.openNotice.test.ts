@@ -31,7 +31,13 @@ describe('openNotice', () => {
     expect(JSON.parse(saved[0].body).payload.actionToken).toBe('tok-secret')
     const [url] = clients.openWindow.mock.calls[0] as [string]
     expect(url).toMatch(new RegExp(`^${origin}/toma#[A-Za-z0-9_-]{22}$`))
-    for (const secret of ['tok-secret', 'Amoxicilina', 'Mateo', 'c1', 'd1']) expect(url).not.toContain(secret)
+    // Ids long enough that the 22 random characters cannot hold them by chance (with 'd1' it failed once in CI).
+    const ids = { doseId: 'dose-0f3e9a71b2c4', consultationId: 'consult-7d2c51e8a9b0' }
+    const other = fakes()
+    await openNotice(payload(ids), { storage: other.storage, clients: other.clients, origin })
+    const [idsUrl] = other.clients.openWindow.mock.calls[0] as [string]
+    for (const secret of ['tok-secret', 'Amoxicilina', 'Mateo']) expect(url).not.toContain(secret)
+    for (const id of Object.values(ids)) expect(idsUrl).not.toContain(id)
   })
 
   it('does the same for a supplement, an activity and a child phone, whose screen is /toma too', async () => {
