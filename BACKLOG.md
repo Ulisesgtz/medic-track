@@ -21,22 +21,11 @@ dueño; es solo el armado del API y no se le escribe prueba de wiring).
 
 - **Calendario: inicio y fin visibles** (anotado 2026-09-30, a pedido del usuario: la fecha de inicio y la de fin marcadas con el color de cada medicamento) — la spec 022 (rebranding con el diseño de Claude Design) los quitó de la vista porque el «Turno 1» del diseño no los trae; siguen en el nombre accesible del día. **Decidido el 2026-12-08: sí se hace.** Falta un segundo turno del diseño en Claude Design (móvil y web) que los dibuje (p. ej. pastilla del día con el color del medicamento y la etiqueta «Inicio»/«Fin»); con el mock, su propia spec.
 
-### Aprobar desviaciones de los mocks
+### Aprobar desviaciones de los mocks — aprobadas el 2026-12-08
 
-- **Aprobar las desviaciones del mock de suplementos**: el móvil de «Tomas de hoy» solo cuenta las tomas de suplemento (no las lista), el
-  texto de «Finalizar», fechas con selector nativo y hora local fija por rutina (un viaje obliga a editar la rutina).
-- **Aprobar las desviaciones del mock de próxima cita** (`specs/033-recordatorios-suplementos-citas/parte2/plan.md`): las etiquetas del campo son
-  «Fecha de la cita» y «Hora de la cita» (el mock dice «Fecha» y «Hora»: chocaban con la fecha de la consulta), la pantalla de ajustes N3 del
-  mock no se construyó (la elección de detalle o texto genérico ya está en la tarjeta de recordatorios del inicio), fecha y hora con selector
-  nativo, y la cita se guarda en una segunda llamada después de la consulta (si falla, la consulta queda y se avisa).
-- **Aprobar las desviaciones del mock de rutinas personales** (`specs/033-recordatorios-suplementos-citas/referencia/rutinas-personales-decisiones.md`):
-  **no se renombró el inicio a «Inicio»** ni se agregó «Inicio»/«Hijos» a la barra lateral web ni el panel «Tomas de hoy · Mateo» que el mock dibuja como
-  contexto (B2: cambia la navegación existente; el enlace de regreso sigue siendo «← Tus hijos»), el chip sin autor «a las HH:MM», el estado vacío con
-  botón sólido, y las decisiones D1–D8 del diseño resueltas como se anotan ahí (plan caducado: las rutinas siguen generando tomas y avisos y solo se
-  puede finalizar; aviso de primera vez por cuenta; tope de 10 propio de la persona).
-- **Aprobar las desviaciones del mock de suplementos y actividades** (`specs/035-actividades-y-suplementos/referencia/actividades-decisiones.md`): **«← Tus hijos» → «← Inicio»: aprobado el 2026-10-12 y hecho** (el enlace de regreso al inicio dice «← Inicio» en todas las pantallas; el título del inicio sigue siendo «Tus hijos» y la barra lateral sin «Inicio»/«Hijos», si se quiere renombrar es otra decisión); las fechas del formulario de actividad son el selector nativo (el mock las dibuja como texto «8 oct 2026»); «Próxima» es la primera toma sin marcar que todavía no llega («Sin más avisos hoy» si no queda ninguna) y «Realizado» marca la más temprana sin marcar del día aunque ya haya pasado; «Quitar la última marca» aparece siempre que haya marcas hoy (el diseño solo después de marcar en esa visita) y lo sigue gobernando la regla de las tomas (la autora o quien puede todo); el aviso «Antes de empezar» ahora nombra las actividades (subió la versión del aviso). Las respuestas a las preguntas abiertas D1–D9 del diseño están en la spec 035.
-- **Aprobar las desviaciones del mock de Familia** (spec 032): la lista está en `specs/032-compartir-con-familia/familia-mock-desviaciones.md`.
-- **Aprobar las desviaciones del mock de unir hijos** (spec 074): la lista está en `specs/074-unir-hijo-duplicado/referencia/desviaciones.md`.
+El dueño probó en DEV y aprobó todas las desviaciones que quedaban: suplementos, próxima cita y rutinas personales
+(spec 033), suplementos y actividades (035), Familia (032), unir hijos (074) y directorio de doctores (099; su desviación 1
+se decidió aparte: errores en rojo, ver «Spec 103»).
 
 ## Lanzamiento a producción (pendiente, anotado 2026-11-29)
 
@@ -77,7 +66,7 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 - Actualizar el aviso de privacidad con lo que dejaron pendiente las specs 046, 047, 058, 067, 069 (R2), 070, 072 y 082.
 - Completar los corchetes `[ ]` de `legal/*.md` y la revisión del abogado (`legal/estado.json`).
 - Verificación de exención de COFEPRIS y registro de marca en el IMPI (ver «Producto / Legal»).
-- Aprobar las desviaciones de los mocks (arriba).
+- ~~Aprobar las desviaciones de los mocks~~ — **hecho** el 2026-12-08.
 
 ## Próximo a trabajar (decidido 2026-09-28)
 
@@ -496,7 +485,7 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   PediTrack», «Marcar necesita conexión. Tu marca no se guardó.»).
 - **Lo que la spec 066 dejó fuera** (anotado 2026-11-11): preguntar antes de descartar también con el botón «atrás» del sistema, con un enlace de la barra lateral web o al cerrar la pestaña (hoy no pregunta; necesitaría el bloqueo de navegación del router y `beforeunload`); hacer inmediatas las demás acciones (pausar, finalizar, «Tus avisos», marcar una cita), y que «Agregar hijo» pregunte al cerrar con datos.
 - **Directorio de doctores: ligar en lote las consultas de un nombre a un doctor que ya existe** (hoy solo desde cada consulta; «Agregar desde tus consultas» no lista los nombres que ya son exactamente el de un doctor, para no crear duplicados; anotado 2026-12-05, revisión del PR 124).
-- **Lo que la spec 099 (directorio de doctores) dejó fuera** (anotado 2026-12-05; el directorio ya existe): selector de lugares con Google Places (llave, cobro y scripts de terceros; hoy hay un enlace «Buscar … en Google Maps» que solo manda el lugar si el padre lo toca), importar doctores desde los contactos del teléfono, compartir un doctor con otra familia y el canal B2B2C con pediatras. Pendientes del dueño: el aviso de privacidad (datos de contacto de terceros) y aprobar las desviaciones de `specs/099-directorio-doctores/referencia/desviaciones.md` (la 1, errores sin rojo, y la 8, borde del campo, sin decidir).
+- **Lo que la spec 099 (directorio de doctores) dejó fuera** (anotado 2026-12-05; el directorio ya existe): selector de lugares con Google Places (llave, cobro y scripts de terceros; hoy hay un enlace «Buscar … en Google Maps» que solo manda el lugar si el padre lo toca), importar doctores desde los contactos del teléfono, compartir un doctor con otra familia y el canal B2B2C con pediatras. Pendientes del dueño: el aviso de privacidad (datos de contacto de terceros) (las desviaciones de `specs/099-directorio-doctores/referencia/desviaciones.md` se aprobaron el 2026-12-08).
 - **Documentos y estudios por hijo** — análisis, radiografías, póliza: se guardan, no se leen. Depende de mover las
   fotos a object storage (sección Backend).
 - **Crecimiento: dejar de ofrecer la comparación con la OMS al pasar la edad de su curva** — **en `specs/076-curva-oms-por-edad/`** (2026-11-19: la medida se sigue anotando; la gráfica de cada indicador termina en la edad de su curva). Texto original (pedido del dueño,
