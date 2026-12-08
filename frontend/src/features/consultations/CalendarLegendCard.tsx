@@ -14,7 +14,7 @@ export function CalendarLegendCard() {
       <h2 id="calendar-legend-title" className="text-[18px] font-black text-ink">
         Cómo leer el calendario
       </h2>
-      <ul className="flex flex-col text-[14px] leading-[1.4] font-semibold text-body">
+      <ul className="flex flex-col gap-2 text-[14px] leading-[1.4] font-semibold text-body">
         <li className={row}>
           <span className={swatch}>
             <span aria-hidden="true" className="box-border h-3 w-3 rounded-full border-[2.5px] border-action bg-action" />
@@ -35,7 +35,7 @@ export function CalendarLegendCard() {
         </li>
       </ul>
       <hr className="my-0.5 border-0 border-t border-hint-edge" />
-      <ul className="flex flex-col text-[14px] leading-[1.4] font-semibold text-body">
+      <ul className="flex flex-col gap-2 text-[14px] leading-[1.4] font-semibold text-body">
         <li className={row}>
           <span aria-hidden="true" className={`${sample} bg-med-1`}>
             Inicio

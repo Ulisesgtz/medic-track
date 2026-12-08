@@ -18,7 +18,7 @@ const dayTitle = (d: Date, today = false) => {
   const short = `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`
   return today ? `Hoy · ${weekday} ${short}` : `${weekday[0].toUpperCase()}${weekday.slice(1)} ${short}`
 }
-const monthTitle = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+const monthTitle = (d: Date) => `${MONTHS[d.getMonth()][0].toUpperCase()}${MONTHS[d.getMonth()].slice(1)} ${d.getFullYear()}`
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 async function seedTwoMedications(page: Page) {

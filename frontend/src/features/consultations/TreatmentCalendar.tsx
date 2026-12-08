@@ -147,13 +147,16 @@ function weekPage(span: Range, monday: string, setWeek: (monday: string) => void
   }
 }
 
+/** «Octubre»: the design writes the month title with a capital. */
+const monthName = (month: number) => LONG_MONTHS[month][0].toUpperCase() + LONG_MONTHS[month].slice(1)
+
 /** A month of the treatment, with its weeks as rows. */
 function monthPage(months: Month[], view: Month, setView: (month: Month) => void): Page {
   const found = months.findIndex((m) => m.year === view.year && m.month === view.month)
   const index = found === -1 ? 0 : found
   const current = months[index]
   return {
-    title: `${LONG_MONTHS[current.month]} ${current.year}`,
+    title: `${monthName(current.month)} ${current.year}`,
     rows: monthGrid(current),
     prev: { label: 'Mes anterior', disabled: index === 0, go: () => setView(months[index - 1]) },
     next: { label: 'Mes siguiente', disabled: index === months.length - 1, go: () => setView(months[index + 1]) },

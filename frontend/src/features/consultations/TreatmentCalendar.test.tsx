@@ -75,7 +75,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     expect(screen.getAllByRole('region', { name: 'Calendario del tratamiento' })).toHaveLength(1)
     const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
     expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1 Amoxicilina', '2 Paracetamol'])
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
   })
 
   it('marks every day of each range with its number — both on a shared day — and no day outside it', () => {
@@ -97,7 +97,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     await user.click(next)
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(next).toBeDisabled()
     expect(day('1 de octubre · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)')).toBeInTheDocument() // in the middle of both
     expect(day('2 de octubre, fin de Paracetamol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)')).toBeInTheDocument()
@@ -105,7 +105,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     expect(day('6 de octubre, fin de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
     expect(day('7 de octubre')).toBeInTheDocument() // past the end: no mark
     await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
   })
 
   it('has no arrows on the web when the treatment is inside one month (the design draws none)', () => {
@@ -113,13 +113,13 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     expect(screen.queryByRole('button', { name: 'Mes anterior' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mes siguiente' })).not.toBeInTheDocument()
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
   })
 
   it('starts on today when it is inside the treatment, with today marked', () => {
     renderCalendar({ today: '2026-10-01' })
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     const today = day(/^1 de octubre/)
     expect(today).toHaveAttribute('aria-current', 'date')
     expect(today).toHaveAttribute('aria-pressed', 'true')
@@ -148,7 +148,7 @@ describe('TreatmentCalendar (specs/019)', () => {
   it('starts on the first day when today is outside the treatment', () => {
     renderCalendar({ today: '2026-12-25' })
 
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
     expect(day(/^30 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -187,7 +187,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(onSelect).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
     expect(day(/^30 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
@@ -421,7 +421,7 @@ describe('TreatmentCalendar on the phone: a week that opens to the month (specs/
     const toggle = screen.getByRole('button', { name: 'Ver mes' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await user.click(toggle)
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver semana' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Ver semana' }))
