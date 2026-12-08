@@ -242,9 +242,9 @@ func (r *Repository) Preview(ctx context.Context, actor uuid.UUID, pairs []PairI
 		accountPhotos += src.Photos
 		add("consultationPhotos", accountPhotos, LimitConsultationPics)
 
-		var documents int
-		if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = ANY($1::uuid[])`, []uuid.UUID{src.ID, dst.ID}).Scan(&documents); err != nil {
-			return nil, fmt.Errorf("counting the documents: %w", err)
+		documents, err := countDocuments(ctx, r.pool, src.ID, dst.ID)
+		if err != nil {
+			return nil, err
 		}
 		if documents > LimitDocuments {
 			pv.DocumentsTooMany = &TooMany{Resulting: documents, Limit: LimitDocuments}
@@ -480,9 +480,9 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 		return nil, ErrBirthDateConflict
 	}
 
-	var documents int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = $1`, dst.ID).Scan(&documents); err != nil {
-		return nil, fmt.Errorf("counting the documents: %w", err)
+	documents, err := countDocuments(ctx, tx, dst.ID)
+	if err != nil {
+		return nil, err
 	}
 	if documents > LimitDocuments {
 		return nil, &DocumentsTooManyError{Resulting: documents}
@@ -536,4 +536,13 @@ func unlinkForeignDoctors(ctx context.Context, tx pgx.Tx, childID, familyID uuid
 		}
 	}
 	return nil
+}
+
+// countDocuments is how many documents the given children hold together.
+func countDocuments(ctx context.Context, q querier, childIDs ...uuid.UUID) (int, error) {
+	var n int
+	if err := q.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = ANY($1::uuid[])`, childIDs).Scan(&n); err != nil {
+		return 0, fmt.Errorf("counting the documents: %w", err)
+	}
+	return n, nil
 }
