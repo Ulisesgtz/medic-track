@@ -31,6 +31,9 @@ Fecha: 2026-12-08. Fuentes: `referencia/` (mock del Turno 2, medido sobre su HTM
     aunque no lleve punto;
   - «finalizado» después de su última toma prevista → fin = última toma prevista (no se alarga);
   - finalizado antes de su primera toma → sin rango (como hoy).
+  - **Ajuste al implementar (T002)**: el límite inferior es el **último día con toma no cancelada**, no el inicio. Si el
+    padre marcó una toma después del día en que se finalizó (prueba existente «a dose the parent marked after the end still
+    counts»), el fin no la deja fuera del rango. En el caso normal (las tomas posteriores se cancelan) da lo mismo.
 - **Consecuencia**: el resumen «Terminado el …» (`span.end`) también pasa al día en que se finalizó, que es lo que dice la
   palabra; se ajustan sus pruebas. Recorrer (spec 020) no cambia: las tomas agregadas cuentan como cualquier otra.
 - **Alternativas**: dejar el cálculo de hoy (el «Fin» podría quedar un día antes de «finalizado el …»: incoherente con el

@@ -28,7 +28,7 @@ día «Lunes 19 oct» / «Hoy · lunes 19 oct» (R4); fin de un finalizado = dí
 
 ## Fase 1: Configuración
 
-- [ ] T001 Agregar a `@theme` de `frontend/src/index.css` el alias `--color-calendar-note: #475569;` (R5: texto «finalizado el …»
+- [X] T001 Agregar a `@theme` de `frontend/src/index.css` el alias `--color-calendar-note: #475569;` (R5: texto «finalizado el …»
   de la leyenda del teléfono, 7.58:1 sobre blanco), con un comentario que cite la spec 104. Sin otros tokens: los colores del mock
   ya existen (`hint`, `hint-edge`, `hint-border` = `#a5f3fc`, `body` = `#1f3d44`, `calendar-muted`, `calendar-name`, `med-1..6`).
 
@@ -38,40 +38,40 @@ día «Lunes 19 oct» / «Hoy · lunes 19 oct» (R4); fin de un finalizado = dí
 
 Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas en `treatmentDays.test.ts`.
 
-- [ ] T002 Fin de un medicamento finalizado (R2, data-model «Rango»). En `medicationRange` y en el `range` de `numbered`: sin
+- [X] T002 Fin de un medicamento finalizado (R2, data-model «Rango»). En `medicationRange` y en el `range` de `numbered`: sin
   `endedAt` sin cambio; con `endedAt`, `end` = `dayKey(endedAt)` acotado a `[start, último día con cualquier toma (también
   canceladas)]`; `null` si no hay tomas no canceladas. Extraer una función compartida para no duplicar el cálculo entre las dos.
   Pruebas: finalizado tras la toma del día (sin cambio), finalizado antes de la primera toma del día (fin = ese día, hoy daba el
   anterior), «finalizado» después de la última toma prevista (no se alarga), finalizado antes de su primera toma (null), recorrido
   (spec 020, sin cambio).
-- [ ] T003 Día dentro del tratamiento con el fin sin tomas (data-model «Día dentro del tratamiento»). Ajustar `marksOn` para que
+- [X] T003 Día dentro del tratamiento con el fin sin tomas (data-model «Día dentro del tratamiento»). Ajustar `marksOn` para que
   el día `end` de un medicamento cuente aunque no tenga tomas ese día (rol `end` o `both`, `taken: false`, y una bandera
   `noDoses: true` para no dibujar su punto), y `slotsOn` en consecuencia. Pruebas: el día del fin sin tomas tiene marca sin punto;
   los demás días sin cambio.
-- [ ] T004 [P] `labelsOn(day, meds): DayLabel[]` con `DayLabel = { kind: 'start' | 'end' | 'one'; numbers: number[] }` (R1,
+- [X] T004 [P] `labelsOn(day, meds): DayLabel[]` con `DayLabel = { kind: 'start' | 'end' | 'one'; numbers: number[] }` (R1,
   data-model «Etiqueta del día»): `start` = `day == start && day != end`, `end` = `day == end && day != start`, `one` =
   `day == start == end`; en ese orden, sin tipos vacíos, números en orden 1..N. Pruebas: los casos 1 a 7 de
   `referencia/referencia-casos.html` y tres tipos el mismo día.
-- [ ] T005 [P] `rowLabelCount(days: string[], meds): number` (máximo de `labelsOn(...).length` de la fila) y
+- [X] T005 [P] `rowLabelCount(days: string[], meds): number` (máximo de `labelsOn(...).length` de la fila) y
   `pillHeight(k: number, desktop: boolean): number` — k = 0 → 56 (teléfono) / 60 (web); k ≥ 1 → `55 + 18·k` / `55 + 21·k`
   (56/73/91/109 y 60/76/97/118). Pruebas con los ocho valores.
-- [ ] T006 [P] `labelText(kind, numbers, desktop): string` — teléfono «Inicio» / «Fin» / «Un día»; web el mismo más
+- [X] T006 [P] `labelText(kind, numbers, desktop): string` — teléfono «Inicio» / «Fin» / «Un día»; web el mismo más
   `' ' + numbers.join('·')` («Inicio 1·2·3»). Pruebas.
-- [ ] T007 [P] `labelBackground(numbers): string` — un número → la clase/valor de su color `--color-med-((n-1) % 6 + 1)`; varios →
+- [X] T007 [P] `labelBackground(numbers): string` — un número → la clase/valor de su color `--color-med-((n-1) % 6 + 1)`; varios →
   `linear-gradient(90deg, …)` con tiras iguales en orden, como `fondoEtiqueta` de `referencia/reglas-marcas.js`, usando
   `var(--color-med-N)`. Pruebas: 1, 2, 3 y 7 medicamentos (el 7.º repite el color 1).
-- [ ] T008 `dayName(day, meds, { today, selected }): string` (R3, data-model «Nombre accesible del día»):
+- [X] T008 `dayName(day, meds, { today, selected }): string` (R3, data-model «Nombre accesible del día»):
   `<longDay>[, hoy][, elegido][, inicio de A, B y C][, fin de D (finalizado)][, inicio y fin de E][ · 1 A (dada), 2 B (sin dar)…]`.
   «hoy» solo si el día está en el tratamiento; «(finalizado)» si el medicamento tiene `endedAt`; nombres unidos con comas e «y»
   (sin números, como `ariaDia`); la parte tras « · » es la de hoy (`markLabel` sin prefijo de rol), solo los que tienen tomas ese
   día. Reemplaza el armado del nombre en `TreatmentCalendar.tsx:148-150`; `markLabel` queda o se quita según lo use otro archivo.
   Pruebas: el ejemplo del mock «19 de octubre, elegido, inicio de Amoxicilina, Paracetamol y Ambroxol · …», hoy, finalizado,
   un día.
-- [ ] T009 [P] `weekdayShortDay(day: string, today: boolean): string` (R4) — «Lunes 19 oct»; si es hoy, «Hoy · lunes 19 oct»
+- [X] T009 [P] `weekdayShortDay(day: string, today: boolean): string` (R4) — «Lunes 19 oct»; si es hoy, «Hoy · lunes 19 oct»
   (reusa `shortDay`). Y `selectedDayRows(day, meds): { kind; text }[]` — en orden start, end, one, `text`
   «1 Amoxicilina, 2 Paracetamol y 3 Ambroxol» (número + nombre, comas e «y», «(finalizado)» tras el nombre del finalizado).
   Pruebas.
-- [ ] T010 Correr `crapper` y `dryer` sobre `treatmentDays.ts`; commit «feat(calendario): reglas de inicio y fin (spec 104)» y push.
+- [X] T010 Correr `crapper` y `dryer` sobre `treatmentDays.ts`; commit «feat(calendario): reglas de inicio y fin (spec 104)» y push.
 
 **Punto de control**: las reglas están probadas; las historias pueden empezar.
 

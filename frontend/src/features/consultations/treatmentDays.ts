@@ -2,7 +2,7 @@
 // in the parent's local time (the same clock as the dose chips). Nothing is stored and nothing changes a dose, a range
 // or a status: it only presents them (FR-008). Days are `YYYY-MM-DD` strings, which sort as dates.
 
-import { LONG_MONTHS } from '../../shared/date'
+import { LONG_MONTHS, WEEKDAYS } from '../../shared/date'
 import type { Dose, Medication } from './types'
 
 /** Local day of an instant as `YYYY-MM-DD`. */
@@ -31,12 +31,20 @@ export function medicationDays(medication: Medication): string[] {
 }
 
 /**
- * From the first to the last day with doses to take — the start and the end of the treatment (specs/020). An ended
- * treatment ends on its last day with a dose that was not canceled; one ended before its first dose has none.
+ * The start and the end of a medication (specs/020, 104). It starts on its first day with a dose to take. Without `endedAt`
+ * it ends on the last one. An ended treatment (spec 104, R2) ends on the day it was ended, kept between the last dose that
+ * was not canceled (a dose given after the end still counts) and the last dose of any status (it is never stretched). One
+ * ended before its first dose has none.
  */
 export function medicationRange(medication: Medication): Range | null {
   const days = medicationDays(medication)
-  return days.length === 0 ? null : { start: days[0], end: days[days.length - 1] }
+  if (days.length === 0) return null
+  const start = days[0]
+  const last = days[days.length - 1]
+  if (!medication.endedAt) return { start, end: last }
+  const lastAny = medication.doses.map((d) => dayKey(d.scheduledAt)).sort().pop() as string
+  const ended = dayKey(medication.endedAt)
+  return { start, end: ended < last ? last : ended > lastAny ? lastAny : ended }
 }
 
 export const MED_COLOR_COUNT = 6
@@ -83,7 +91,7 @@ export const numbered = (medications: Medication[]): NumberedMedication[] =>
     return {
       number: i + 1,
       medication,
-      range: days.length === 0 ? null : { start: days[0], end: days[days.length - 1] },
+      range: medicationRange(medication),
       days: new Set(days),
       dayDoses,
     }
@@ -97,18 +105,24 @@ export interface DayMark {
   role: MarkRole
   /** Every dose of this medication that day was given: the dot is filled (specs/022). */
   taken: boolean
+  /** Spec 104: the end of an ended treatment on a day with no dose to take: it is a day of the treatment but has no dot. */
+  noDoses?: true
 }
 
-/** The marks of a day, in the order of the medications: only those that have doses to take that day (specs/020). */
-export const marksOn = (day: string, meds: NumberedMedication[]): DayMark[] =>
-  meds.flatMap((m) => {
-    if (!m.range || !m.days.has(day)) return []
-    const first = day === m.range.start
-    const last = day === m.range.end
-    const doses = m.dayDoses.get(day) ?? []
-    const role = first && last ? 'both' : first ? 'start' : last ? 'end' : 'mid'
-    return [{ number: m.number, role, taken: doses.length > 0 && doses.every((d) => d.taken) } as DayMark]
-  })
+const roleOn = (range: Range, day: string): MarkRole =>
+  day === range.start ? (day === range.end ? 'both' : 'start') : day === range.end ? 'end' : 'mid'
+
+/** The mark of one medication on a day, or null: it has doses to take that day, or it is its end with none (spec 104). */
+const markOn = (m: NumberedMedication, day: string): DayMark | null => {
+  const hasDoses = m.days.has(day)
+  if (!m.range || (!hasDoses && day !== m.range.end)) return null
+  const doses = m.dayDoses.get(day) ?? []
+  const mark: DayMark = { number: m.number, role: roleOn(m.range, day), taken: doses.length > 0 && doses.every((d) => d.taken) }
+  return hasDoses ? mark : { ...mark, noDoses: true }
+}
+
+/** The marks of a day, in the order of the medications. */
+export const marksOn = (day: string, meds: NumberedMedication[]): DayMark[] => meds.flatMap((m) => markOn(m, day) ?? [])
 
 /**
  * One slot per medication of the consultation, in its order: the mark if it has doses that day, `null` if not. A dot keeps
@@ -117,14 +131,20 @@ export const marksOn = (day: string, meds: NumberedMedication[]): DayMark[] =>
  */
 export const slotsOn = (day: string, meds: NumberedMedication[]): (DayMark | null)[] => {
   const marks = marksOn(day, meds)
-  return meds.map((m) => marks.find((mark) => mark.number === m.number) ?? null)
+  return meds.map((m) => {
+    const mark = marks.find((x) => x.number === m.number)
+    return mark && !mark.noDoses ? mark : null
+  })
 }
 
 /** How a mark is said in the name of a day: "inicio de 1 Amoxicilina", "fin de …", "inicio y fin de …" or just "1 …". */
 export const markLabel = (mark: DayMark, name: string): string => {
   const prefix = { start: 'inicio de ', end: 'fin de ', both: 'inicio y fin de ', mid: '' }[mark.role]
-  return `${prefix}${mark.number} ${name} (${mark.taken ? 'dada' : 'sin dar'})`
+  return `${prefix}${doseLabel(mark, name)}`
 }
+
+/** «1 Amoxicilina (dada)»: a mark without its role, the state of its dot in words. */
+const doseLabel = (mark: DayMark, name: string) => `${mark.number} ${name} (${mark.taken ? 'dada' : 'sin dar'})`
 
 /** First and last day of the whole treatment (every medication), or null when none has a range. */
 export function treatmentSpan(meds: NumberedMedication[]): Range | null {
@@ -242,4 +262,88 @@ export const weekDays = (monday: string): GridDay[] =>
 export const shortDay = (day: string) => {
   const [, month, date] = day.split('-').map(Number)
   return `${date} ${LONG_MONTHS[month - 1].slice(0, 3)}`
+}
+
+export type LabelKind = 'start' | 'end' | 'one'
+
+export interface DayLabel {
+  kind: LabelKind
+  /** The medications of that kind that day, in the order of the dots. */
+  numbers: number[]
+}
+
+const LABEL_OF_ROLE: Record<MarkRole, LabelKind | null> = { start: 'start', end: 'end', both: 'one', mid: null }
+const LABEL_KINDS: LabelKind[] = ['start', 'end', 'one']
+
+/** Spec 104: the labels of a day, one per kind (never one per medication), in the order start, end, one. */
+export const labelsOn = (day: string, meds: NumberedMedication[]): DayLabel[] => {
+  const marks = marksOn(day, meds)
+  return LABEL_KINDS.map((kind) => ({ kind, numbers: marks.filter((m) => LABEL_OF_ROLE[m.role] === kind).map((m) => m.number) })).filter(
+    (label) => label.numbers.length > 0,
+  )
+}
+
+/** The most labels any day of a row has: all the pills of the row take the same height. */
+export const rowLabelCount = (days: string[], meds: NumberedMedication[]): number =>
+  Math.max(0, ...days.map((day) => labelsOn(day, meds).length))
+
+/** Height in px of a pill whose row has `k` labels (the design: 56/73/91/109 on the phone, 60/76/97/118 on the web). */
+export const pillHeight = (k: number, desktop: boolean): number => (k === 0 ? (desktop ? 60 : 56) : 55 + (desktop ? 21 : 18) * k)
+
+const LABEL_WORD: Record<LabelKind, string> = { start: 'Inicio', end: 'Fin', one: 'Un día' }
+
+/** «Inicio» on the phone; the web adds the numbers: «Inicio 1·2·3». */
+export const labelText = (kind: LabelKind, numbers: number[], desktop: boolean): string =>
+  desktop ? `${LABEL_WORD[kind]} ${numbers.join('·')}` : LABEL_WORD[kind]
+
+const medColorVar = (number: number) => `var(--color-med-${((number - 1) % MED_COLOR_COUNT) + 1})`
+
+/** One color, or equal strips in the order of the medications (the order of the dots). */
+export const labelBackground = (numbers: number[]): string => {
+  if (numbers.length === 1) return medColorVar(numbers[0])
+  const strips = numbers.map((n, i) => `${medColorVar(n)} ${((i * 100) / numbers.length).toFixed(2)}% ${(((i + 1) * 100) / numbers.length).toFixed(2)}%`)
+  return `linear-gradient(90deg, ${strips.join(', ')})`
+}
+
+/** «A, B y C». */
+const joinNames = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`)
+
+/** The medication's name, with «(finalizado)» when it has `endedAt` and the mark is its end. */
+const nameAtEnd = (m: NumberedMedication, role: MarkRole) => m.medication.name + (role === 'end' && m.medication.endedAt ? ' (finalizado)' : '')
+
+const medOf = (meds: NumberedMedication[], mark: DayMark) => meds.find((m) => m.number === mark.number) as NumberedMedication
+
+const ROLE_PREFIX: Record<LabelKind, string> = { start: 'inicio de ', end: 'fin de ', one: 'inicio y fin de ' }
+
+/**
+ * Spec 104 (R3): what a screen reader says of a day: the date, «hoy» (only on a day of the treatment), «elegido», what starts
+ * and ends, and then the state of each dot: «19 de octubre, elegido, inicio de A, B y C · 1 A (dada), 2 B (sin dar)».
+ */
+export function dayName(day: string, meds: NumberedMedication[], { isToday, selected }: { isToday: boolean; selected: boolean }): string {
+  const marks = marksOn(day, meds)
+  const parts = [longDay(day)]
+  if (isToday && marks.length > 0) parts.push('hoy')
+  if (selected) parts.push('elegido')
+  for (const kind of LABEL_KINDS) {
+    const group = marks.filter((m) => LABEL_OF_ROLE[m.role] === kind)
+    if (group.length > 0) parts.push(ROLE_PREFIX[kind] + joinNames(group.map((m) => nameAtEnd(medOf(meds, m), m.role))))
+  }
+  const doses = marks.filter((m) => !m.noDoses).map((m) => doseLabel(m, medOf(meds, m).medication.name))
+  return parts.join(', ') + (doses.length > 0 ? ` · ${doses.join(', ')}` : '')
+}
+
+/** «Lunes 19 oct»; «Hoy · lunes 19 oct» when it is today (spec 104, R4). */
+export function weekdayShortDay(day: string, isToday: boolean): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const weekday = WEEKDAYS[new Date(year, month - 1, date).getDay()]
+  return isToday ? `Hoy · ${weekday} ${shortDay(day)}` : `${weekday[0].toUpperCase()}${weekday.slice(1)} ${shortDay(day)}`
+}
+
+/** The rows of the chosen day's card: per kind, «1 Amoxicilina, 2 Paracetamol y 3 Ambroxol». */
+export function selectedDayRows(day: string, meds: NumberedMedication[]): { kind: LabelKind; text: string }[] {
+  const marks = marksOn(day, meds)
+  return LABEL_KINDS.flatMap((kind) => {
+    const group = marks.filter((m) => LABEL_OF_ROLE[m.role] === kind)
+    return group.length === 0 ? [] : [{ kind, text: joinNames(group.map((m) => `${m.number} ${nameAtEnd(medOf(meds, m), m.role)}`)) }]
+  })
 }

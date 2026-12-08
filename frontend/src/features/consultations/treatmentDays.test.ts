@@ -21,6 +21,14 @@ import {
   monthsOf,
   numbered,
   treatmentSpan,
+  labelsOn,
+  rowLabelCount,
+  pillHeight,
+  labelText,
+  labelBackground,
+  dayName,
+  weekdayShortDay,
+  selectedDayRows,
 } from './treatmentDays'
 import type { Medication } from './types'
 
@@ -76,9 +84,10 @@ describe('medicationRange', () => {
     expect(medicationRange(m)).toEqual({ start: '2026-09-30', end: '2026-10-01' })
   })
 
-  it('an end whose day only had doses after it stops the day before', () => {
+  it('spec 104 (R2): an end before the first dose of its day still ends on the day it was ended', () => {
     const m = med('A', [['2026-09-30', '08:00'], ['2026-10-01', '16:00']], at('2026-10-01', '09:00'))
-    expect(medicationRange(m)).toEqual({ start: '2026-09-30', end: '2026-09-30' })
+    expect(medicationRange(m)).toEqual({ start: '2026-09-30', end: '2026-10-01' })
+    expect(numbered([m])[0].range).toEqual({ start: '2026-09-30', end: '2026-10-01' })
   })
 
   it('an end after the last dose does not stretch it, and ending after the last day keeps it', () => {
@@ -311,5 +320,155 @@ describe('numbered, with a medication «en caso de» (specs/095)', () => {
     const list = numbered([med('A', [['2026-09-30', '08:00']]), asNeeded, med('B', [['2026-09-30', '09:00']])])
 
     expect(list.map((m) => [m.medication.name, m.number])).toEqual([['A', 1], ['B', 2]])
+  })
+})
+
+// Spec 104: start and end labels.
+describe('the end of an ended treatment (spec 104, R2)', () => {
+  it('an end after the dose of its day stays on that day', () => {
+    const m = med('A', [['2026-10-19', '08:00'], ['2026-10-20', '08:00'], ['2026-10-21', '08:00']], at('2026-10-20', '09:00'))
+    expect(medicationRange(m)).toEqual({ start: '2026-10-19', end: '2026-10-20' })
+  })
+
+  it('an end before every dose it ever had has no range', () => {
+    expect(medicationRange(med('A', [['2026-10-21', '08:00']], at('2026-10-19', '09:00')))).toBeNull()
+    expect(numbered([med('A', [['2026-10-21', '08:00']], at('2026-10-19', '09:00'))])[0].range).toBeNull()
+  })
+
+  it('an end in a day without doses to take is a day of the treatment, with no dot', () => {
+    const meds = numbered([med('L', [['2026-10-19', '08:00'], ['2026-10-20', '16:00']], at('2026-10-20', '09:00'))])
+    expect(marksOn('2026-10-20', meds)).toEqual([{ number: 1, role: 'end', taken: false, noDoses: true }])
+    expect(marksOn('2026-10-21', meds)).toEqual([])
+    expect(slotsOn('2026-10-20', meds)).toEqual([null])
+    expect(marksOn('2026-10-19', meds)).toEqual([{ number: 1, role: 'start', taken: false }])
+  })
+
+  it('a dose given after the end keeps the end on or after it', () => {
+    const m = med('A', [['2026-10-19', '08:00'], ['2026-10-22', '08:00']], at('2026-10-20', '09:00'))
+    m.doses[1] = { ...m.doses[1], taken: true, status: 'taken' }
+    expect(medicationRange(m)).toEqual({ start: '2026-10-19', end: '2026-10-22' })
+  })
+})
+
+describe('labels of a day (spec 104, R1)', () => {
+  const meds = numbered([
+    med('A', [['2026-10-19', '08:00'], ['2026-10-23', '08:00']]),
+    med('B', [['2026-10-19', '08:00'], ['2026-10-21', '08:00']]),
+    med('C', [['2026-10-19', '08:00']]),
+    med('D', [['2026-10-17', '08:00'], ['2026-10-21', '08:00']]),
+  ])
+
+  it('groups by kind in the order start, end, one, numbers in medication order', () => {
+    expect(labelsOn('2026-10-19', meds)).toEqual([
+      { kind: 'start', numbers: [1, 2] },
+      { kind: 'one', numbers: [3] },
+    ])
+    expect(labelsOn('2026-10-21', meds)).toEqual([{ kind: 'end', numbers: [2, 4] }])
+  })
+
+  it('has none on a day in the middle or outside', () => {
+    expect(labelsOn('2026-10-20', meds)).toEqual([])
+    expect(labelsOn('2026-11-01', meds)).toEqual([])
+  })
+
+  it('can have the three kinds the same day', () => {
+    const three = numbered([
+      med('A', [['2026-10-19', '08:00'], ['2026-10-25', '08:00']]),
+      med('B', [['2026-10-15', '08:00'], ['2026-10-19', '08:00']]),
+      med('C', [['2026-10-19', '08:00']]),
+    ])
+    expect(labelsOn('2026-10-19', three).map((l) => l.kind)).toEqual(['start', 'end', 'one'])
+  })
+
+  it('counts the most labels of a row', () => {
+    const days = ['2026-10-19', '2026-10-20', '2026-10-21']
+    expect(rowLabelCount(days, meds)).toBe(2)
+    expect(rowLabelCount(['2026-10-20'], meds)).toBe(0)
+    expect(rowLabelCount([], meds)).toBe(0)
+  })
+
+  it('has the height of the design by labels', () => {
+    expect([0, 1, 2, 3].map((k) => pillHeight(k, false))).toEqual([56, 73, 91, 109])
+    expect([0, 1, 2, 3].map((k) => pillHeight(k, true))).toEqual([60, 76, 97, 118])
+  })
+
+  it('says the text by design', () => {
+    expect(labelText('start', [1, 2, 3], false)).toBe('Inicio')
+    expect(labelText('end', [2], false)).toBe('Fin')
+    expect(labelText('one', [3], false)).toBe('Un día')
+    expect(labelText('start', [1, 2, 3], true)).toBe('Inicio 1·2·3')
+    expect(labelText('end', [2], true)).toBe('Fin 2')
+    expect(labelText('one', [3], true)).toBe('Un día 3')
+  })
+
+  it('paints one color or equal strips in order, repeating the colors from the seventh', () => {
+    expect(labelBackground([1])).toBe('var(--color-med-1)')
+    expect(labelBackground([7])).toBe('var(--color-med-1)')
+    expect(labelBackground([1, 2])).toBe('linear-gradient(90deg, var(--color-med-1) 0.00% 50.00%, var(--color-med-2) 50.00% 100.00%)')
+    expect(labelBackground([1, 2, 3])).toBe(
+      'linear-gradient(90deg, var(--color-med-1) 0.00% 33.33%, var(--color-med-2) 33.33% 66.67%, var(--color-med-3) 66.67% 100.00%)',
+    )
+    expect(labelBackground([6, 7])).toBe('linear-gradient(90deg, var(--color-med-6) 0.00% 50.00%, var(--color-med-1) 50.00% 100.00%)')
+  })
+})
+
+const names = () =>
+  numbered([
+    med('Amoxicilina', [['2026-10-19', '08:00'], ['2026-10-23', '08:00']]),
+    med('Paracetamol', [['2026-10-19', '08:00'], ['2026-10-22', '08:00']]),
+    med('Ambroxol', [['2026-10-19', '08:00'], ['2026-10-24', '08:00']]),
+    med('Loratadina', [['2026-10-18', '08:00'], ['2026-10-20', '16:00']], at('2026-10-20', '09:00')),
+    med('Zinc', [['2026-10-22', '08:00']]),
+  ])
+
+describe('the name of a day (spec 104, R3)', () => {
+  const meds = names()
+  const none = { isToday: false, selected: false }
+
+  it('says date, chosen, starts and the state of the doses, with commas and «y»', () => {
+    expect(dayName('2026-10-19', meds, { isToday: false, selected: true })).toBe(
+      '19 de octubre, elegido, inicio de Amoxicilina, Paracetamol y Ambroxol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar), 3 Ambroxol (sin dar)',
+    )
+  })
+
+  it('says today only when the day has marks, and the ended end without its dot', () => {
+    expect(dayName('2026-10-20', meds, { isToday: true, selected: false })).toBe('20 de octubre, hoy, fin de Loratadina (finalizado)')
+    expect(dayName('2026-11-20', meds, { isToday: true, selected: false })).toBe('20 de noviembre')
+  })
+
+  it('says one-day treatments, the end of a plain one and a day with only its date', () => {
+    expect(dayName('2026-10-22', meds, none)).toBe('22 de octubre, fin de Paracetamol, inicio y fin de Zinc · 2 Paracetamol (sin dar), 5 Zinc (sin dar)')
+    expect(dayName('2026-10-21', meds, none)).toBe('21 de octubre')
+  })
+
+  it('a given dose says «dada»', () => {
+    const base = med('A', [['2026-10-19', '08:00'], ['2026-10-20', '08:00']])
+    base.doses[0] = { ...base.doses[0], taken: true, status: 'taken' }
+    expect(dayName('2026-10-19', numbered([base]), none)).toBe('19 de octubre, inicio de A · 1 A (dada)')
+  })
+})
+
+describe('the title and the rows of the chosen day (spec 104, R4)', () => {
+  it('writes the weekday capitalized and the short day, «Hoy ·» first when it is today', () => {
+    expect(weekdayShortDay('2026-10-19', false)).toBe('Lunes 19 oct')
+    expect(weekdayShortDay('2026-10-24', false)).toBe('Sábado 24 oct')
+    expect(weekdayShortDay('2026-10-19', true)).toBe('Hoy · lunes 19 oct')
+  })
+
+  it('lists the rows in order with numbers, names, commas and «y»', () => {
+    const meds = names()
+    expect(selectedDayRows('2026-10-19', meds)).toEqual([{ kind: 'start', text: '1 Amoxicilina, 2 Paracetamol y 3 Ambroxol' }])
+    expect(selectedDayRows('2026-10-22', meds)).toEqual([
+      { kind: 'end', text: '2 Paracetamol' },
+      { kind: 'one', text: '5 Zinc' },
+    ])
+  })
+
+  it('says «(finalizado)» after the name of the ended one in the end row only', () => {
+    expect(selectedDayRows('2026-10-20', names())).toEqual([{ kind: 'end', text: '4 Loratadina (finalizado)' }])
+  })
+
+  it('has no rows on a day without starts or ends', () => {
+    expect(selectedDayRows('2026-10-21', names())).toEqual([])
   })
 })
