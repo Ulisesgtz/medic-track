@@ -18,6 +18,8 @@ interface DocumentFormFieldsProps {
   birthDate?: string
   /** The plan does not allow adding a file or a link: the add buttons open the notice instead. */
   onBlocked?: () => void
+  /** A save is in flight: nothing can change until it answers (a file finishing later would be left out of what was sent). */
+  disabled?: boolean
   /** The uploads of the form, owned by the page. */
   uploads: FileUploads
 }
@@ -86,9 +88,10 @@ export function DocumentFormFields({
   birthDate,
   onBlocked,
   uploads,
+  disabled = false,
 }: DocumentFormFieldsProps) {
   return (
-    <>
+    <fieldset disabled={disabled} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
       {errors.general && <ErrorLine id="doc-general" text={errors.general} />}
       <Field htmlFor="doc-title" text={DOCS.labelTitle} required>
         <input
@@ -168,6 +171,6 @@ export function DocumentFormFields({
         errors={errors.links}
         onBlocked={onBlocked}
       />
-    </>
+    </fieldset>
   )
 }

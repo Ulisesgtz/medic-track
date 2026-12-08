@@ -206,6 +206,7 @@ export function DocumentEditorPage() {
       onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
       onFiles={(update) => setValues((v) => ({ ...v, files: update(v.files) }))}
       uploads={uploads}
+      disabled={saving}
       today={today}
       birthDate={scope.birthDate}
     />

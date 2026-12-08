@@ -167,6 +167,37 @@ describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
     expect(bodyOf(mock, POST).uploads).toEqual(['u1'])
   })
 
+  it('locks the fields, the files and the links while saving, and frees them when the save fails', async () => {
+    stubWeb(web)
+    const mock = api({ status: 503, body: { error: 'photo_storage_unavailable' } })
+    const inner = mock.getMockImplementation()!
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    mock.mockImplementation(async (input: string, init?: RequestInit) => {
+      if (init?.method === 'POST') await gate
+      return inner(input, init)
+    })
+    renderAt(PATH, <DocumentEditorPage />, ROUTE)
+    const user = userEvent.setup()
+    await fillBasics(user)
+    await attachLink()
+    await user.type(screen.getByLabelText('Liga 1'), 'https://lab.example.com/r')
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    expect(await screen.findByRole('button', { name: DOCS.saving })).toBeDisabled()
+    expect(screen.getByLabelText(/^Título/)).toBeDisabled()
+    expect(screen.getByLabelText('Liga 1')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Agregar liga' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: TYPE_NAMES.lab_test })).toBeDisabled()
+    expect(screen.getByTestId('photo-input')).toBeDisabled()
+    await act(async () => release())
+    expect(await screen.findByText(DOCS.saveFailed)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Título/)).toBeEnabled()
+    expect(screen.getByLabelText('Liga 1')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Agregar liga' })).toBeEnabled()
+  })
+
   it('opens the plan notice on a 422 and keeps what was captured', async () => {
     stubWeb(web)
     api({
