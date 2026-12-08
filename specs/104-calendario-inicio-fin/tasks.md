@@ -83,27 +83,27 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 
 **Prueba independiente**: la consulta del `quickstart.md` a 390 y 1280 px, comparada con `referencia/`.
 
-- [ ] T011 [P] [US1] Crear `frontend/src/features/consultations/CalendarDayLabels.tsx` (+ `CalendarDayLabels.test.tsx`): la pila
+- [X] T011 [P] [US1] Crear `frontend/src/features/consultations/CalendarDayLabels.tsx` (+ `CalendarDayLabels.test.tsx`): la pila
   de etiquetas de una píldora con `aria-hidden="true"`, posición absoluta a 3 px de izquierda, derecha y abajo, separación 3;
   cada etiqueta: teléfono alto 15, radio 8, texto 11/15 800; web alto 18, radio 9, texto 12/18 800; blanco, centrado,
   `white-space: nowrap`, `overflow: hidden`; fondo de `labelBackground`; si `selected`, `box-shadow: 0 0 0 1.5px` `hint-border`
   (`#a5f3fc`). Texto de `labelText`. Pruebas: orden, texto por diseño, aro solo en elegido, tiras con varios números.
-- [ ] T012 [US1] En `frontend/src/features/consultations/TreatmentCalendar.tsx` (+ `TreatmentCalendar.test.tsx`): la píldora pasa
+- [X] T012 [US1] En `frontend/src/features/consultations/TreatmentCalendar.tsx` (+ `TreatmentCalendar.test.tsx`): la píldora pasa
   a `position: relative` y monta `CalendarDayLabels`; el alto de cada día sale de `pillHeight(rowLabelCount(fila))` **por fila**
   (vista de semana: 1 fila; mes: cada fila de `monthGrid`; los huecos fuera del mes toman el alto de su fila), en lugar de
   `h-14` / `h-[60px]` fijos. Un día es «dentro del tratamiento» si tiene marcas (T003 incluye el fin sin tomas). Pruebas: alto de
   una semana sin etiquetas (56/60), con 1, 2 y 3; mes con filas de altos distintos; día elegido con aro en la etiqueta; hoy.
-- [ ] T013 [US1] En `TreatmentCalendar.tsx` (+ prueba), aplicar las medidas del mock (research R6 #1–#11):
+- [X] T013 [US1] En `TreatmentCalendar.tsx` (+ prueba), aplicar las medidas del mock (research R6 #1–#11):
   tarjeta con sombra `0 10px 28px rgba(4,37,43,.10)` y relleno 12 (teléfono) / 20 (web); flechas radio 12 en los dos, glifo
   22/800 (teléfono) y 20/800 (web); **encabezado web con las dos flechas juntas a la izquierda** (gap 10), título 22/900 sin
   saltos con relleno izquierdo 4, separador flexible y la leyenda a la derecha (`justify-end`, gap 6 × 16, `max-width: 430px`,
   círculo 24 con número 13/900, alto mínimo 28); puntos de 9 px (rejilla de 3 columnas de 9, separación 3, 5 px bajo el número);
   número 15/18 (teléfono) y 16/18 (web); relleno superior de la píldora 7 en los dos; día fuera del tratamiento 800 con relleno 7;
   «Ver mes» / «Ver semana» 15/800 con relleno 0 × 14. Un solo mes en la web sigue sin flechas.
-- [ ] T014 [US1] Usar `dayName` (T008) como `aria-label` del día en `TreatmentCalendar.tsx` y actualizar las expectativas de
+- [X] T014 [US1] Usar `dayName` (T008) como `aria-label` del día en `TreatmentCalendar.tsx` y actualizar las expectativas de
   `TreatmentCalendar.test.tsx` y `ConsultationDetailPage.test.tsx` que leen el nombre del día («inicio de 1 Amoxicilina (sin dar)…»
   pasa a «…, inicio de Amoxicilina · 1 Amoxicilina (sin dar)»).
-- [ ] T015 [US1] Correr `crapper`/`dryer` sobre los archivos de la fase; commit y push.
+- [X] T015 [US1] Correr `crapper`/`dryer` sobre los archivos de la fase; commit y push.
 
 **Punto de control**: US1 y US2 (nombre accesible) se ven y se prueban solas.
 
@@ -115,10 +115,10 @@ Todo en `frontend/src/features/consultations/treatmentDays.ts` con sus pruebas e
 
 **Prueba independiente**: leer con el lector de pantalla (o `getByRole('button', { name })`) cada día de los casos 1 a 7.
 
-- [ ] T016 [US2] En `frontend/src/features/consultations/TreatmentCalendar.test.tsx`, pruebas de accesibilidad: las etiquetas no
+- [X] T016 [US2] En `frontend/src/features/consultations/TreatmentCalendar.test.tsx`, pruebas de accesibilidad: las etiquetas no
   son botones ni se anuncian aparte (`aria-hidden`), el día sigue siendo un solo botón con `aria-pressed`/`aria-current`, y el
   nombre del 20 dice «fin de Loratadina (finalizado)».
-- [ ] T017 [P] [US2] Documentar en `specs/005-identidad-visual-front-end/design-tokens.md` (sección de colores de medicamento) la
+- [X] T017 [P] [US2] Documentar en `specs/005-identidad-visual-front-end/design-tokens.md` (sección de colores de medicamento) la
   etiqueta de inicio/fin: contraste del blanco sobre cada color (5.36 · 5.70 · 4.60 · 5.17 · 7.58 · 9.07), etiqueta sobre
   `#ecfeff` (≥ 4.42) y el aro `#a5f3fc` sobre `#04252b` (12.9:1), y el alias `--color-calendar-note`. Si existe una prueba de
   contraste de tokens en `frontend/src`, sumarle estos pares.

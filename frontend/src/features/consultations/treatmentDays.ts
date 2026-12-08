@@ -137,12 +137,6 @@ export const slotsOn = (day: string, meds: NumberedMedication[]): (DayMark | nul
   })
 }
 
-/** How a mark is said in the name of a day: "inicio de 1 Amoxicilina", "fin de …", "inicio y fin de …" or just "1 …". */
-export const markLabel = (mark: DayMark, name: string): string => {
-  const prefix = { start: 'inicio de ', end: 'fin de ', both: 'inicio y fin de ', mid: '' }[mark.role]
-  return `${prefix}${doseLabel(mark, name)}`
-}
-
 /** «1 Amoxicilina (dada)»: a mark without its role, the state of its dot in words. */
 const doseLabel = (mark: DayMark, name: string) => `${mark.number} ${name} (${mark.taken ? 'dada' : 'sin dar'})`
 

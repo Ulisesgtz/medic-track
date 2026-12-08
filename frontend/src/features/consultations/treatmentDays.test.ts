@@ -10,7 +10,6 @@ import {
   MAX_EXTENSION_DOSES,
   parseDoses,
   initialDay,
-  markLabel,
   marksOn,
   medBg,
   medBorder,
@@ -181,13 +180,6 @@ describe('marks, colors and numbering', () => {
     expect(marksOn('2026-09-29', every)).toEqual([])
     // A treatment of one day starts and ends that day.
     expect(marksOn('2026-10-01', numbered([med('Zinc', [['2026-10-01', '08:00']])]))).toEqual([{ number: 1, role: 'both', taken: false }])
-  })
-
-  it('names the marks for the day: start, end, both or nothing', () => {
-    expect(markLabel({ number: 1, role: 'start', taken: false }, 'Amoxicilina')).toBe('inicio de 1 Amoxicilina (sin dar)')
-    expect(markLabel({ number: 2, role: 'end', taken: true }, 'Paracetamol')).toBe('fin de 2 Paracetamol (dada)')
-    expect(markLabel({ number: 3, role: 'both', taken: false }, 'Zinc')).toBe('inicio y fin de 3 Zinc (sin dar)')
-    expect(markLabel({ number: 4, role: 'mid', taken: true }, 'Loratadina')).toBe('4 Loratadina (dada)')
   })
 
   it('colors repeat from the 7th medication on', () => {
