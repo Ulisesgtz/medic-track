@@ -229,6 +229,19 @@ describe('subjects', () => {
     expect((await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()).toEqual(['["consultation","k1"]', '["overview","c1","x"]'])
     expect(client.getQueryData(['overview', 'gone', 'x'])).toBeUndefined()
   })
+
+  it('forgets, in memory and on the phone, the documents of a child or person the account no longer sees (spec 103)', async () => {
+    await startPersistence(client, 'user:u1')
+    const kept = [['documents', 'c1', 'list'], ['documents', 'person:a1', 'one', 'd1']]
+    const gone = [['documents', 'c2', 'list'], ['documents', 'c2', 'one', 'd2'], ['documents', 'person:a2', 'list'], ['documents', 'person:a2', 'one', 'd3']]
+    for (const key of [...kept, ...gone]) client.setQueryData(key, { id: 'x', links: [] })
+    await flush()
+    // accounts/me after the access was revoked: child c2 is gone and a2 stopped sharing.
+    await pruneSubjects(client, allowedSubjects({ id: 'a1', children: [{ id: 'c1' }], sharedProfiles: [] }))
+    expect((await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()).toEqual(kept.map((k) => JSON.stringify(k)).sort())
+    for (const key of gone) expect(client.getQueryData(key)).toBeUndefined()
+    for (const key of kept) expect(client.getQueryData(key)).toBeDefined()
+  })
 })
 
 describe('forget and wipe', () => {
