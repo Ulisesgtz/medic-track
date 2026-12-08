@@ -57,6 +57,27 @@ describe('OfflinePersistence', () => {
     unmount()
   })
 
+  it('forgets the documents of a child or person the account no longer sees when only accounts/me changes (spec 103)', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'u1' } as unknown as ReturnType<typeof useAuth>)
+    const client = new QueryClient()
+    const { unmount } = mount(client)
+    await flush()
+    client.setQueryData(['accounts', 'me'], { id: 'a1', children: [{ id: 'c1' }, { id: 'c2' }], sharedProfiles: [{ accountId: 'a2' }] })
+    const kept = [['documents', 'c1', 'list'], ['documents', 'person:a1', 'one', 'd1']]
+    const gone = [['documents', 'c2', 'list'], ['documents', 'c2', 'one', 'd2'], ['documents', 'person:a2', 'list'], ['documents', 'person:a2', 'one', 'd3']]
+    for (const key of [...kept, ...gone]) client.setQueryData(key, { id: 'x', links: [] })
+    await flush()
+    expect((await readAll()).length).toBe(1 + kept.length + gone.length)
+    // Only accounts/me changes: child c2 left the account and a2 stopped sharing.
+    client.setQueryData(['accounts', 'me'], { id: 'a1', children: [{ id: 'c1' }], sharedProfiles: [] })
+    await flush()
+    const onPhone = (await readAll()).map((e) => JSON.stringify(e.queryKey)).sort()
+    expect(onPhone).toEqual(['["accounts","me"]', ...kept.map((k) => JSON.stringify(k))].sort())
+    for (const key of gone) expect(client.getQueryData(key)).toBeUndefined()
+    for (const key of kept) expect(client.getQueryData(key)).toBeDefined()
+    unmount()
+  })
+
   it('drops the answers older than 7 days every hour', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, userId: 'u1' } as unknown as ReturnType<typeof useAuth>)
