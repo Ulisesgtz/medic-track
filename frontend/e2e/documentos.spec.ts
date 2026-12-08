@@ -164,6 +164,9 @@ for (const design of designs) {
       await expect(page.getByText('biometria.pdf', { exact: true })).toBeVisible()
 
       await tutor.page.getByLabel('Título').fill('Versión de Luis')
+      await tutor.page.getByTestId('pdf-input').setInputFiles({ name: 'de-luis.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(tutor.page.getByText('de-luis.pdf', { exact: true })).toBeVisible()
+      await expect(tutor.page.getByText(/Subiendo/)).toHaveCount(0)
       await save(tutor.page)
       await expect(tutor.page).toHaveURL(new RegExp(`/documentos/${doc.id}$`))
 
@@ -172,11 +175,22 @@ for (const design of designs) {
       await expect(page.getByText('Alguien cambió este documento mientras lo editabas')).toBeVisible()
       await expect(page.getByLabel('Título')).toHaveValue('Versión de Ana')
       await page.getByRole('button', { name: 'Ver la versión nueva' }).click()
+      // The saved revision is read-only in a window of its own (with the file the other person added); the form keeps the typed title.
+      const saved = page.getByRole('dialog', { name: 'Ver la versión nueva' })
+      await expect(saved.getByText('Versión de Luis')).toBeVisible()
+      await expect(saved.getByText('de-luis.pdf', { exact: true })).toBeVisible()
+      await saved.getByRole('button', { name: 'Cerrar' }).click()
+      await expect(saved).toHaveCount(0)
       await expect(page.getByLabel('Título')).toHaveValue('Versión de Ana')
+      // The attachments follow the saved revision: the other person's file is in the form before saving again.
+      await expect(page.getByText('de-luis.pdf', { exact: true })).toBeVisible()
+      await expect(page.getByText('biometria.pdf', { exact: true })).toBeVisible()
       await save(page)
       await expect(page).toHaveURL(new RegExp(`/documentos/${doc.id}$`))
       await expect(page.getByRole('heading', { name: 'Versión de Ana', level: 1 })).toBeVisible()
       await expect(page.getByText(/Corregido el \d{1,2} [a-z]{3} por /)).toBeVisible()
+      await expect(page.getByText('de-luis.pdf', { exact: true })).toBeVisible()
+      await expect(page.getByText('biometria.pdf', { exact: true })).toBeVisible()
       await tutor.context.close()
 
       // Delete: the confirmation starts on «Cancelar», nothing happens until «Eliminar», and then it is gone for good.
