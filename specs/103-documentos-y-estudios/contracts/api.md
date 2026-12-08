@@ -189,10 +189,15 @@ Cache-Control: no-store
 
 - **`PUT /children/{childId}`** (spec 064): el 409 `birth_date_conflict` también cuenta los documentos con fecha anterior a la
   nueva fecha de nacimiento.
-- **Unir hijos** (spec 074, `POST /family/merges`): la fecha de nacimiento resultante se revisa también contra las fechas de los
-  documentos que pasan al hijo de la familia (409 `birth_date_conflict`; una fecha igual a la de nacimiento es válida), y la unión
-  se rechaza si el hijo quedaría con más de 300 documentos (`documents_too_many` con `resulting` y `limit`; la vista previa lo
-  trae como `documentsTooMany`, sin títulos).
+- **Unir hijos** (spec 074, `POST /family/merges`): el resultado se informa **por pareja**, no como un 409 de toda la petición. La
+  respuesta es 200 con `results[]` (una entrada por pareja) y una pareja que no se une trae `status: "failed"` y su `error`
+  (solo una respuesta 500 `internal_error`, con `results`, si una falla fue inesperada).
+  - La fecha de nacimiento resultante se revisa también contra las fechas de los documentos que pasan al hijo de la familia: si
+    alguna es anterior, esa pareja trae `status: "failed"`, `error: "birth_date_conflict"` y nada se une (una fecha igual a la de
+    nacimiento es válida). **No es un 409**: un cliente debe leer `results[].status`.
+  - La unión de una pareja se rechaza si el hijo quedaría con más de 300 documentos: `status: "failed"`, `error:
+    "documents_too_many"`, con `resulting` y `limit`. La vista previa (`POST /family/merges/preview`) lo trae como
+    `documentsTooMany`, sin títulos.
 - **«Descargar todos mis datos»** (`POST /accounts/{id}/data-export`) y **`POST /family/children-export`** (spec 070):
   - Agregan `documentos.csv`, `documentos_archivos.csv`, `documentos_ligas.csv` y la carpeta `documentos/`.
   - Todas las celdas de todos los CSV se neutralizan contra fórmulas (D11).
