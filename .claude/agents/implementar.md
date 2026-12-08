@@ -22,4 +22,11 @@ Reglas:
 - Cobertura arriba del 90 %: escribe las pruebas junto con el código y córrelas (`go test ./... -cover`, `npx vitest run`).
 - No toques archivos que no son de la tarea.
 
+Ahorro de tokens (decisión del dueño, 2026-12-08):
+- **Lee solo lo necesario.** Si el encargo trae un mapa (archivos, funciones, líneas), úsalo y no busques por tu cuenta. Lee archivos grandes por rangos (`offset`/`limit`) y busca con `Grep` antes de abrir un archivo entero. De `FEATURES.md`, solo la entrada de la spec que tocas.
+- **Salidas de pruebas cortas.** Mientras trabajas corre solo las pruebas de lo que tocaste (`go test ./internal/<paquete>/...`, `npx vitest run <ruta>`); la suite completa con cobertura, **una vez al final**. Muestra solo el resumen y los fallos: `2>&1 | tail -30`, o `grep -E "FAIL|×|Error|Tests |Test Files|coverage"`. Nunca vuelques un registro entero (E2E, CI, cobertura por archivo).
+- **E2E solo de la spec** que tocas (`scripts/e2e-local.sh e2e/<archivo>.spec.ts`); la suite completa la corre el CI.
+- **Un solo push por ronda de arreglos**: junta todos los commits de la ronda y súbelos juntos (cada push dispara el CI completo y una revisión).
+- **Reporte breve**: por punto, qué cambió, commit y resultado de pruebas; sin pegar diffs ni registros.
+
 Al terminar, reporta qué archivos cambiaste, qué pruebas corriste con su resultado y lo que quedó pendiente.
