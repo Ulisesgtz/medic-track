@@ -5,7 +5,7 @@ import { useIsDesktop } from '../../shared/ui/useIsDesktop'
 import { useBodyScrollLock } from '../../shared/ui/useBodyScrollLock'
 import { EMPTY_VALUES, toInput, validate, type DoctorErrors } from './doctorForm'
 import { DOCTORS } from './doctorsText'
-import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
+import { card, errorStyle, fieldClass } from './doctorStyles'
 import { useSaveDoctor } from './hooks'
 import { saveFailure } from './saveFailure'
 import type { Doctor } from './types'
@@ -24,7 +24,7 @@ interface SaveToDirectoryDialogProps {
 }
 
 const labelText = 'text-[13px] font-bold text-ink'
-const control = (error: string | undefined) => `${fieldDoctor} ${error ? fieldInvalid : ''}`
+const control = (error: string | undefined) => fieldClass(Boolean(error))
 
 /** The next element to focus when Tab leaves the dialog's first or last control, or null when Tab goes on its way. */
 function tabTarget(focusable: HTMLElement[], active: Element | null, backwards: boolean): HTMLElement | null {

@@ -13,7 +13,7 @@ import { SCREEN_NEEDS_CONNECTION } from '../../shared/offline/offlineText'
 import { EMPTY_VALUES, MAX_PHONES, isDirty, mapsQuery, toInput, valuesOf, validate, type DoctorErrors, type DoctorField, type DoctorValues } from './doctorForm'
 import { DOCTORS, linkConsultations, linkLimit, phoneFieldLabel, searchInMaps } from './doctorsText'
 import { BackToListNotice, DoctorIcon, Plain } from './DoctorParts'
-import { card, errorStyle, fieldDoctor, fieldInvalid } from './doctorStyles'
+import { card, errorStyle, fieldClass } from './doctorStyles'
 import { doctorsAccess } from './doctorsAccess'
 import { isDoctorGone, useDoctor, useSaveDoctor } from './hooks'
 import { saveFailure } from './saveFailure'
@@ -40,7 +40,7 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
   )
 }
 
-const control = (error: string | undefined) => `${fieldDoctor} ${error ? fieldInvalid : ''}`
+const control = (error: string | undefined) => fieldClass(Boolean(error))
 const describedBy = (id: string, error: string | undefined) => ({ 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined })
 
 type TextField = 'name' | 'specialty' | 'place' | 'address' | 'mapsUrl'
