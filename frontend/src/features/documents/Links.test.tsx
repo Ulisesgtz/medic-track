@@ -51,6 +51,38 @@ describe('LinkFields', () => {
     expect(screen.getByText('2 de 5')).toBeInTheDocument()
   })
 
+  it('a saved link that arrives above the open draft does not take its place: Cancelar removes only the draft', async () => {
+    function Reconciling() {
+      const [links, setLinks] = useState<LinkValue[]>([{ id: 'l1', url: 'https://uno.example/a', name: 'Uno' }])
+      return (
+        <>
+          <LinkFields links={links} onChange={setLinks} />
+          <button
+            type="button"
+            onClick={() =>
+              setLinks((all) => [
+                all[0],
+                { id: 'l2', url: 'https://dos.example/b', name: 'Dos' },
+                ...all.slice(1),
+              ])
+            }
+          >
+            llega otra
+          </button>
+          <output aria-label="urls">{links.map((l) => l.url).join(',')}</output>
+        </>
+      )
+    }
+    render(<Reconciling />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Agregar liga' }))
+    await user.type(screen.getByLabelText('Liga 2'), 'https://borrador.example')
+    await user.click(screen.getByRole('button', { name: 'llega otra' }))
+    expect(screen.getByLabelText('Liga 3')).toHaveValue('https://borrador.example')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByLabelText('urls')).toHaveTextContent('https://uno.example/a,https://dos.example/b')
+  })
+
   it('shows the real domain under a valid link and nothing under an empty one', async () => {
     render(<Harness />)
     await userEvent.click(screen.getByRole('button', { name: 'Agregar liga' }))

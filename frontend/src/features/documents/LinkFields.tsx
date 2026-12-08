@@ -51,6 +51,17 @@ function Domain({ host, className }: { host: string; className: string }) {
   )
 }
 
+/** The position, in the whole list, of the n-th link that has no id (-1 → null: it is gone). */
+function unsavedIndex(links: LinkValue[], n: number): number | null {
+  let seen = 0
+  for (let i = 0; i < links.length; i++) {
+    if (links[i].id) continue
+    if (seen === n) return i
+    seen++
+  }
+  return null
+}
+
 /**
  * The links of a document in the form (specs/103 US2, state D2), as the mock draws them: «Ligas · N de 5»; the ones already added are
  * rows (name, «Se abre en: dominio» and «Quitar»); «Agregar liga» opens a card with «Dirección de la liga» (the real domain appears
@@ -58,30 +69,33 @@ function Domain({ host, className }: { host: string; className: string }) {
  * form is saved is checked like any other. Nothing is requested: a link is only checked for its shape (the server's `CheckLink`).
  */
 export function LinkFields({ links, onChange, errors = {}, onBlocked }: LinkFieldsProps) {
-  const [open, setOpen] = useState<number | null>(null)
+  // The open draft is told apart by its place among the links that are not saved yet (they have no id), not by its position in the
+  // whole list: a saved link that arrives above it (a reconciliation) or leaves must not change which one is the draft.
+  const [draft, setDraft] = useState<number | null>(null)
   const [draftError, setDraftError] = useState<string | null>(null)
+  const open = draft === null ? null : unsavedIndex(links, draft)
   const set = (i: number, patch: Partial<LinkValue>) =>
     onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const start = () => {
     if (onBlocked) return onBlocked()
     setDraftError(null)
-    setOpen(links.length)
+    setDraft(links.filter((l) => !l.id).length)
     onChange([...links, { url: '', name: '' }])
   }
-  // A link taken out above the open draft moves the draft one place up: it has to stay the open one.
+  // A link taken out above the open draft moves the draft one place up among the unsaved ones: it has to stay the open one.
   const remove = (i: number) => {
-    if (open !== null && i < open) setOpen(open - 1)
+    if (draft !== null && !links[i].id && links.slice(0, i).filter((l) => !l.id).length < draft) setDraft(draft - 1)
     onChange(links.filter((_, j) => j !== i))
   }
   const cancel = () => {
     onChange(links.filter((_, j) => j !== open))
-    setOpen(null)
+    setDraft(null)
     setDraftError(null)
   }
   const commit = () => {
     const url = open === null ? '' : links[open].url
     if (!parseLink(url).ok) return setDraftError(DOCS.linkInvalid)
-    setOpen(null)
+    setDraft(null)
     setDraftError(null)
   }
   return (
