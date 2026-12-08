@@ -273,6 +273,7 @@ func (r *PhotoRepository) InUse(ctx context.Context) ([]string, error) {
 		SELECT photo_object FROM consultations WHERE photo_object IS NOT NULL
 		UNION SELECT photo_object FROM vaccine_card_photos WHERE photo_object IS NOT NULL
 		UNION SELECT photo_object FROM medicine_cabinet_items WHERE photo_object IS NOT NULL
+		UNION SELECT photo_object FROM document_files
 		ORDER BY 1`)
 	if err != nil {
 		return nil, fmt.Errorf("reading the photos in use: %w", err)

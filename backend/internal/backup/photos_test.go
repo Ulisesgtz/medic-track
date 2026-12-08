@@ -352,7 +352,7 @@ func TestPhotoRepository_InUseListsTheObjectsTheDatabaseNames(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	f := newPhotoFixture(t, pool)
-	names := []string{"p/test-use-" + t.Name() + "-1", "p/test-use-" + t.Name() + "-2", "p/test-use-" + t.Name() + "-3"}
+	names := []string{"p/test-use-" + t.Name() + "-1", "p/test-use-" + t.Name() + "-2", "p/test-use-" + t.Name() + "-3", "p/test-use-" + t.Name() + "-4"}
 	_, err := pool.Exec(ctx, `INSERT INTO consultations (child_id, account_id, doctor_name, consult_date, photo, photo_object, photo_size, photo_type)
 		VALUES ($1, $2, 'Dra.', CURRENT_DATE, ''::bytea, $3, 1, 'jpeg')`, f.child, f.account, names[0])
 	require.NoError(t, err)
@@ -361,6 +361,11 @@ func TestPhotoRepository_InUseListsTheObjectsTheDatabaseNames(t *testing.T) {
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO medicine_cabinet_items (account_id, name, quantity, unit, expires_year, expires_month, photo_object, photo_size, photo_type)
 		VALUES ($1, 'Paracetamol', 1, 'box', 2027, 3, $2, 1, 'jpeg')`, f.account, names[2])
+	require.NoError(t, err)
+
+	// a file of a document (specs/103), here one still waiting for its document: its object is in the bucket too
+	_, err = pool.Exec(ctx, `INSERT INTO document_files (account_id, child_id, uploaded_by_account_id, file_kind, original_name, photo_object, photo_size)
+		VALUES ($1, $2, $1, 'pdf', 'a.pdf', $3, 1)`, f.account, f.child, names[3])
 	require.NoError(t, err)
 
 	inUse, err := NewPhotoRepository(pool).InUse(ctx)
@@ -382,7 +387,7 @@ func newPhotoFixture(t *testing.T, pool *pgxpool.Pool) photoFixture {
 	require.NoError(t, account.NewRepository(pool).Create(context.Background(), acc))
 	t.Cleanup(func() {
 		for _, q := range []string{
-			`DELETE FROM consultations WHERE account_id = $1`, `DELETE FROM vaccine_card_photos WHERE account_id = $1`,
+			`DELETE FROM document_files WHERE account_id = $1`, `DELETE FROM consultations WHERE account_id = $1`, `DELETE FROM vaccine_card_photos WHERE account_id = $1`,
 			`DELETE FROM medicine_cabinet_items WHERE account_id = $1`, `DELETE FROM children WHERE account_id = $1`, `DELETE FROM accounts WHERE id = $1`,
 		} {
 			_, _ = pool.Exec(context.Background(), q, acc.ID)
