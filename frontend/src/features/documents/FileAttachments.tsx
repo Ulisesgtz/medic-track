@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { useAuth } from '@clerk/react'
+import { useRef } from 'react'
 import type { SubjectRef } from '../../shared/subject'
 import { shrinkPhoto } from '../consultations/shrinkPhoto'
 import { CameraIcon, DocTypeIcon } from './DocTypeIcon'
@@ -7,9 +6,9 @@ import { FileTile } from './FileTile'
 import { MAX_FILES, fileKey, type AttachedFile } from './documentForm'
 import { DOCS, countOf, fileKindLine } from './documentText'
 import { useDeleteUpload } from './hooks'
-import { uploadFile } from './upload'
-import { pdfProblem, uploadMessage } from './uploadProblems'
+import { pdfProblem } from './uploadProblems'
 import type { UploadIntent } from './types'
+import type { FileUploads } from './useFileUploads'
 
 interface FileAttachmentsProps {
   subject: SubjectRef
@@ -21,16 +20,8 @@ interface FileAttachmentsProps {
   errorId?: string
   /** When set, adding is not allowed (the plan): the buttons call this instead of choosing a file. */
   onBlocked?: () => void
-  /** How many chosen files are still being scaled down or uploaded: the form must not be saved until it is 0. */
-  onPendingChange?: (count: number) => void
-}
-
-let nextKey = 0
-
-interface Sending {
-  key: number
-  name: string
-  progress: number
+  /** The uploads, owned by the page (see `useFileUploads`): the form must not be saved while any is still going up. */
+  uploads: FileUploads
 }
 
 export const button =
@@ -53,40 +44,13 @@ export function FileAttachments({
   error,
   errorId,
   onBlocked,
-  onPendingChange,
+  uploads,
 }: FileAttachmentsProps) {
-  const { getToken } = useAuth()
+  const { sending, problem, setProblem, send } = uploads
   const remove = useDeleteUpload(subject)
   const photoInput = useRef<HTMLInputElement>(null)
   const pdfInput = useRef<HTMLInputElement>(null)
-  const [sending, setSending] = useState<Sending[]>([])
-  const [problem, setProblem] = useState<string | null>(null)
   const full = files.length + sending.length >= MAX_FILES
-
-  const pending = sending.length
-  useEffect(() => {
-    onPendingChange?.(pending)
-  }, [pending, onPendingChange])
-
-  // `prepare` (scaling a photo down) runs inside the pending state: a file is pending from the moment it is chosen.
-  const send = async (prepare: () => Promise<Blob>, name: string, intent: UploadIntent) => {
-    const key = nextKey++
-    const patch = (progress: number) =>
-      setSending((all) => all.map((s) => (s.key === key ? { ...s, progress } : s)))
-    setSending((all) => [...all, { key, name, progress: 0 }])
-    try {
-      const blob = await prepare()
-      const done = await uploadFile(subject, blob, name, intent, await getToken(), patch).promise
-      onChange((all) => [
-        ...all,
-        { uploadId: done.uploadId, kind: done.kind, name: done.name, size: done.size },
-      ])
-    } catch (e) {
-      setProblem(uploadMessage(e))
-    } finally {
-      setSending((all) => all.filter((s) => s.key !== key))
-    }
-  }
 
   const pick = (intent: UploadIntent) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

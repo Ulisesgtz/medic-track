@@ -26,6 +26,57 @@ function attachLink() {
   return userEvent.setup().click(screen.getByRole('button', { name: 'Agregar liga' }))
 }
 
+describe('DocumentEditorPage when the window crosses 900 px', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    uploadFile.mockReset()
+  })
+
+  it('a file still going up when the layout changes keeps the form from saving without it', async () => {
+    let wide = false
+    const listeners = new Set<() => void>()
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation(() => ({
+        get matches() {
+          return wide
+        },
+        addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+        removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+      })),
+    )
+    const mock = api()
+    let finish: (v: unknown) => void = () => undefined
+    uploadFile.mockReturnValueOnce({
+      promise: new Promise((resolve) => {
+        finish = resolve
+      }),
+      abort: vi.fn(),
+    })
+    renderAt(PATH, <DocumentEditorPage />, ROUTE)
+    const user = userEvent.setup()
+    await fillBasics(user)
+    fireEvent.change(screen.getByTestId('photo-input'), {
+      target: { files: [new File(['x'], 'estudio.jpg', { type: 'image/jpeg' })] },
+    })
+    await screen.findByRole('progressbar')
+    await act(async () => {
+      wide = true
+      listeners.forEach((cb) => cb())
+    })
+    // the other layout still shows the upload and does not let the form be saved without it
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    expect(await screen.findByText(DOCS.uploadsPending)).toBeInTheDocument()
+    expect(callsOf(mock)).not.toContain(POST)
+    await act(async () => finish({ uploadId: 'u1', kind: 'jpeg', size: 2048, name: 'estudio.jpg' }))
+    await screen.findByText('Foto · 2 KB')
+    await user.click(screen.getByRole('button', { name: DOCS.save }))
+    await screen.findByText('DETALLE')
+    expect(bodyOf(mock, POST).uploads).toEqual(['u1'])
+  })
+})
+
 describe.each([false, true])('DocumentEditorPage (web: %s)', (web) => {
   afterEach(() => {
     vi.unstubAllGlobals()

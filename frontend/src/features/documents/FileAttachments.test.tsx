@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { FileAttachments } from './FileAttachments'
+import { useFileUploads } from './useFileUploads'
 import { pdfProblem, uploadMessage } from './uploadProblems'
 import { DocumentApiError } from './api'
 import { DOCS } from './documentText'
@@ -24,6 +25,7 @@ function Harness({
   error?: string
 }) {
   const [files, setFiles] = useState<AttachedFile[]>(initial)
+  const uploads = useFileUploads('child-1', (update) => setFiles(update))
   return (
     <QueryClientProvider client={new QueryClient()}>
       <FileAttachments
@@ -32,6 +34,7 @@ function Harness({
         onChange={setFiles}
         error={error}
         errorId="err"
+        uploads={uploads}
       />
     </QueryClientProvider>
   )

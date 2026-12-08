@@ -30,6 +30,7 @@ import { DOCS, typeDateLine } from './documentText'
 import { useCreateDocument, useDocument, useDocuments, useUpdateDocument } from './hooks'
 import type { DocumentDetail } from './types'
 import { useDocumentScope } from './useDocumentScope'
+import { useFileUploads } from './useFileUploads'
 
 /** The first error of the page is brought into view once the form has drawn it. */
 function revealFirstError() {
@@ -100,10 +101,12 @@ export function DocumentEditorPage() {
   const update = useUpdateDocument(subject, documentId ?? '')
   const saving = create.isPending || update.isPending
   const blocked = list.data !== undefined && !list.data.planAllowsAdd
-  const [pendingFiles, setPendingFiles] = useState(0)
   const [savedView, setSavedView] = useState<DocumentDetail | null>(null)
   // «Ver la versión nueva» is gone (with the banner) by the time its window opens, so focus returns to Guardar, which stays.
   const saveRef = useRef<HTMLButtonElement>(null)
+  // The uploads live here, above the phone and web layouts: a window that crosses 900 px remounts the form, never the upload.
+  const uploads = useFileUploads(subject, (update) => setValues((v) => ({ ...v, files: update(v.files) })))
+  const pendingFiles = uploads.sending.length
   const offline = useConnectivity() === 'offline'
   // A file that was chosen and has not finished going up is work too: leaving then asks first.
   const dirty = (isDirty(values, initial) || pendingFiles > 0) && !done
@@ -202,7 +205,7 @@ export function DocumentEditorPage() {
       errors={errors}
       onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
       onFiles={(update) => setValues((v) => ({ ...v, files: update(v.files) }))}
-      onPendingFiles={setPendingFiles}
+      uploads={uploads}
       today={today}
       birthDate={scope.birthDate}
     />

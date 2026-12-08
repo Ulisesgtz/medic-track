@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { SubjectRef } from '../../shared/subject'
 import { DocTypeChips } from './DocTypeChips'
 import { FileAttachments } from './FileAttachments'
+import type { FileUploads } from './useFileUploads'
 import { LinkFields } from './LinkFields'
 import type { FormErrors, FormValues } from './documentForm'
 import { DOCS } from './documentText'
@@ -17,8 +18,8 @@ interface DocumentFormFieldsProps {
   birthDate?: string
   /** The plan does not allow adding a file or a link: the add buttons open the notice instead. */
   onBlocked?: () => void
-  /** How many chosen files are still being prepared or uploaded. */
-  onPendingFiles?: (count: number) => void
+  /** The uploads of the form, owned by the page. */
+  uploads: FileUploads
 }
 
 const label = 'text-[13px] leading-[normal] font-bold text-ink'
@@ -84,7 +85,7 @@ export function DocumentFormFields({
   today,
   birthDate,
   onBlocked,
-  onPendingFiles,
+  uploads,
 }: DocumentFormFieldsProps) {
   return (
     <>
@@ -158,7 +159,7 @@ export function DocumentFormFields({
         error={errors.attachments}
         errorId="doc-attachments-error"
         onBlocked={onBlocked}
-        onPendingChange={onPendingFiles}
+        uploads={uploads}
       />
       <div className={rule} />
       <LinkFields
