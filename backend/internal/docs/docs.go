@@ -4186,7 +4186,7 @@ const docTemplate = `{
                         "ClerkSession": []
                     }
                 ],
-                "description": "Same fields as saving, plus ` + "`" + `expectedVersion` + "`" + ` and ` + "`" + `files` + "`" + ` (` + "`" + `{id}` + "`" + ` keeps a file, ` + "`" + `{uploadId}` + "`" + ` attaches a waiting one; the order is the final order).\nLinks with ` + "`" + `id` + "`" + ` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.\nSaving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 ` + "`" + `reason: \"documents\"` + "`" + `); removing and changing texts never do.",
+                "description": "Same fields as saving, plus ` + "`" + `expectedVersion` + "`" + ` and ` + "`" + `files` + "`" + ` (` + "`" + `{id}` + "`" + ` keeps a file, ` + "`" + `{uploadId}` + "`" + ` attaches a waiting one; the order is the final order).\n` + "`" + `uploads` + "`" + ` is only for saving (a new document): sending it here is 400 ` + "`" + `uploads` + "`" + ` ` + "`" + `not_allowed` + "`" + `, before anything changes.\nLinks with ` + "`" + `id` + "`" + ` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.\nSaving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 ` + "`" + `reason: \"documents\"` + "`" + `); removing and changing texts never do.",
                 "consumes": [
                     "application/json"
                 ],
@@ -10148,6 +10148,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "documentsTooMany": {
+                    "description": "DocumentsTooMany is set when the merged child would keep more documents than the cap (the union is refused).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ChildMergeTooMany"
+                        }
+                    ]
+                },
                 "familyChildId": {
                     "type": "string"
                 },
@@ -10177,6 +10185,7 @@ const docTemplate = `{
                         "merge_not_allowed",
                         "not_found",
                         "record_too_long",
+                        "documents_too_many",
                         "birth_date_conflict",
                         "choices_missing",
                         "internal_error"
@@ -10311,6 +10320,17 @@ const docTemplate = `{
                         "allergies",
                         "conditions"
                     ]
+                },
+                "resulting": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ChildMergeTooMany": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer"
                 },
                 "resulting": {
                     "type": "integer"

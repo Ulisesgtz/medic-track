@@ -93,4 +93,5 @@ func (e env) upload(t *testing.T, intent string, data []byte, name string) docum
 	return u
 }
 
-func today() string { return time.Now().UTC().Format("2006-01-02") }
+// today is the calendar day the validator sees (Mexico City), so the tests do not fail between 00:00 and 05:59 UTC.
+func today() string { return time.Now().In(documents.MexicoCity).Format("2006-01-02") }

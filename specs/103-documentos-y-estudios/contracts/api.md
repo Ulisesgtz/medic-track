@@ -149,11 +149,13 @@ Respuesta `201` con el **detalle**.
 }
 ```
 
+- **Formas distintas**: `uploads` (una lista de ids) es **solo de crear**. Al editar, los archivos nuevos van en `files` como
+  `{ "uploadId" }`; mandar `uploads` en un `PUT` es 400 (`details`: campo `uploads`, código `not_allowed`) y no cambia nada.
 - El orden de las listas es el orden final.
 - Lo que no viene se quita y sus objetos van a la cola en la misma transacción.
 - Guardar sin cambios no sube la versión ni pone el sello.
 - Errores:
-  - Los de crear.
+  - Los de crear (más 400 `uploads` `not_allowed`, arriba).
   - 409 `document_conflict` con `{currentVersion}`.
   - 422 `reason: "documents"`, **solo** si agrega un archivo (`uploadId`) o una liga sin `id` y no tiene el plan. Quitar y
     cambiar textos no lo piden.
@@ -187,6 +189,10 @@ Cache-Control: no-store
 
 - **`PUT /children/{childId}`** (spec 064): el 409 `birth_date_conflict` también cuenta los documentos con fecha anterior a la
   nueva fecha de nacimiento.
+- **Unir hijos** (spec 074, `POST /family/merges`): la fecha de nacimiento resultante se revisa también contra las fechas de los
+  documentos que pasan al hijo de la familia (409 `birth_date_conflict`; una fecha igual a la de nacimiento es válida), y la unión
+  se rechaza si el hijo quedaría con más de 300 documentos (`documents_too_many` con `resulting` y `limit`; la vista previa lo
+  trae como `documentsTooMany`, sin títulos).
 - **«Descargar todos mis datos»** (`POST /accounts/{id}/data-export`) y **`POST /family/children-export`** (spec 070):
   - Agregan `documentos.csv`, `documentos_archivos.csv`, `documentos_ligas.csv` y la carpeta `documentos/`.
   - Todas las celdas de todos los CSV se neutralizan contra fórmulas (D11).

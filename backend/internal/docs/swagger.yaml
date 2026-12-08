@@ -861,6 +861,11 @@ definitions:
         items:
           type: string
         type: array
+      documentsTooMany:
+        allOf:
+        - $ref: '#/definitions/ChildMergeTooMany'
+        description: DocumentsTooMany is set when the merged child would keep more
+          documents than the cap (the union is refused).
       familyChildId:
         type: string
       moves:
@@ -881,6 +886,7 @@ definitions:
         - merge_not_allowed
         - not_found
         - record_too_long
+        - documents_too_many
         - birth_date_conflict
         - choices_missing
         - internal_error
@@ -970,6 +976,13 @@ definitions:
         - allergies
         - conditions
         type: string
+      resulting:
+        type: integer
+    type: object
+  ChildMergeTooMany:
+    properties:
+      limit:
+        type: integer
       resulting:
         type: integer
     type: object
@@ -7692,6 +7705,7 @@ paths:
       - application/json
       description: |-
         Same fields as saving, plus `expectedVersion` and `files` (`{id}` keeps a file, `{uploadId}` attaches a waiting one; the order is the final order).
+        `uploads` is only for saving (a new document): sending it here is 400 `uploads` `not_allowed`, before anything changes.
         Links with `id` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.
         Saving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 `reason: "documents"`); removing and changing texts never do.
       parameters:

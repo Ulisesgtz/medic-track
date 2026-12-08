@@ -375,6 +375,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 //
 //	@Summary		Correct a document: the final lists of files and links, with the version the writer saw
 //	@Description	Same fields as saving, plus `expectedVersion` and `files` (`{id}` keeps a file, `{uploadId}` attaches a waiting one; the order is the final order).
+//	@Description	`uploads` is only for saving (a new document): sending it here is 400 `uploads` `not_allowed`, before anything changes.
 //	@Description	Links with `id` are kept (their address and name may change); without it they are new. What is not sent is removed and its objects queued.
 //	@Description	Saving the same thing leaves no mark and no new version. Adding a file or a link needs the paid plan (422 `reason: "documents"`); removing and changing texts never do.
 //	@Tags			documents
@@ -442,7 +443,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		h.writeError(ctx, w, err, actor.AccountID, "Could not delete the document")
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	h.responder.WriteNoContent(w)
 }
 
 // Upload handles POST /children/{childId}/document-uploads.
@@ -513,7 +514,7 @@ func (h *Handler) DeleteUpload(w http.ResponseWriter, r *http.Request) {
 		h.writeError(ctx, w, err, actor.AccountID, "Could not remove the file")
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	h.responder.WriteNoContent(w)
 }
 
 // contentTypes is the closed list of types a file is sent with (D8): never what the client said, never anything else.

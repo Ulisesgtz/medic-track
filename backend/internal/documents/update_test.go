@@ -328,3 +328,22 @@ func TestPersonSubject_PlanIsThePersonsOwnAndDeletingNeedsNone(t *testing.T) {
 	require.False(t, got.PlanAllowsAdd)
 	require.NoError(t, e.svc.Delete(ctx, person, e.actor(), d.ID))
 }
+
+func TestUpdate_RefusesUploadsBeforeChangingAnything(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	d, in := e.full(t)
+	extra := e.upload(t, documents.IntentPDF, pdfBytes, "c.pdf")
+	in.Title = "Otro título"
+	in.Uploads = []string{extra.ID.String()} // create-only: a replacement goes through files: [{uploadId}]
+	_, err := e.update(t, d.ID, in)
+	var verrs documents.ValidationErrors
+	require.ErrorAs(t, err, &verrs)
+	require.Equal(t, "uploads", verrs[0].Field)
+	require.Equal(t, documents.CodeNotAllowed, verrs[0].Message)
+
+	got, err := e.svc.Get(context.Background(), e.subject(), e.actor(), d.ID)
+	require.NoError(t, err)
+	require.Equal(t, "Estudio", got.Title, "nothing changed")
+	require.Equal(t, d.Version, got.Version)
+	require.Len(t, got.Files, 2, "the waiting file was not attached")
+}
