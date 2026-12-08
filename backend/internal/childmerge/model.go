@@ -2,6 +2,7 @@ package childmerge
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -12,6 +13,7 @@ const (
 	LimitCardPhotos       = 10  // vaccination.MaxPhotosPerChild
 	LimitMeasurements     = 500 // growth.MaxPerChild
 	LimitConsultationPics = 100 // consultation.MaxPhotosPerAccount
+	LimitDocuments        = 300 // documents.MaxPerSubject
 )
 
 // MaxPairs is how many pairs one request can carry.
@@ -32,8 +34,15 @@ var (
 	// ErrNotFound: one of the children does not exist (or is not in the place the request says).
 	ErrNotFound = errors.New("child not found")
 	// ErrBirthDateConflict: the birth date the merged child would have is after a measurement or a vaccine it would hold.
-	ErrBirthDateConflict = errors.New("birth date after a measurement or a vaccine")
+	ErrBirthDateConflict = errors.New("birth date after a measurement, a vaccine or a document")
 )
+
+// DocumentsTooManyError: the merged child would keep more documents than documents.MaxPerSubject. It never carries a title.
+type DocumentsTooManyError struct{ Resulting int }
+
+func (e *DocumentsTooManyError) Error() string {
+	return fmt.Sprintf("the merged child would keep %d documents", e.Resulting)
+}
 
 // ChoicesMissingError names the field that differs and has no choice. It never carries a value.
 type ChoicesMissingError struct{ Field string }
@@ -135,6 +144,12 @@ type TooLong struct {
 	Limit     int    `json:"limit"`
 } // @name ChildMergeTooLong
 
+// TooMany is a count of documents that would pass its cap.
+type TooMany struct {
+	Resulting int `json:"resulting"`
+	Limit     int `json:"limit"`
+} // @name ChildMergeTooMany
+
 // PairPreview is what one union would do (nothing is written).
 type PairPreview struct {
 	OwnChildID    string      `json:"ownChildId"`
@@ -143,4 +158,6 @@ type PairPreview struct {
 	Moves         MoveCounts  `json:"moves"`
 	OverLimits    []OverLimit `json:"overLimits"`
 	RecordTooLong *TooLong    `json:"recordTooLong"`
+	// DocumentsTooMany is set when the merged child would keep more documents than the cap (the union is refused).
+	DocumentsTooMany *TooMany `json:"documentsTooMany"`
 } // @name ChildMergePairPreview

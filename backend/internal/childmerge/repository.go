@@ -242,6 +242,14 @@ func (r *Repository) Preview(ctx context.Context, actor uuid.UUID, pairs []PairI
 		accountPhotos += src.Photos
 		add("consultationPhotos", accountPhotos, LimitConsultationPics)
 
+		var documents int
+		if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = ANY($1::uuid[])`, []uuid.UUID{src.ID, dst.ID}).Scan(&documents); err != nil {
+			return nil, fmt.Errorf("counting the documents: %w", err)
+		}
+		if documents > LimitDocuments {
+			pv.DocumentsTooMany = &TooMany{Resulting: documents, Limit: LimitDocuments}
+		}
+
 		if src.Record != nil && dst.Record != nil {
 			sr, err := recs.Get(ctx, src.ID)
 			if err != nil {
@@ -464,11 +472,20 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 	var conflict bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM growth_measurements WHERE child_id = $1 AND measured_on < $2)
-		    OR EXISTS (SELECT 1 FROM vaccine_records WHERE child_id = $1 AND applied_on < $2)`, dst.ID, final.BirthDate).Scan(&conflict); err != nil {
+		    OR EXISTS (SELECT 1 FROM vaccine_records WHERE child_id = $1 AND applied_on < $2)
+		    OR EXISTS (SELECT 1 FROM documents WHERE child_id = $1 AND study_date < $2)`, dst.ID, final.BirthDate).Scan(&conflict); err != nil {
 		return nil, fmt.Errorf("checking the birth date: %w", err)
 	}
 	if conflict {
 		return nil, ErrBirthDateConflict
+	}
+
+	var documents int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM documents WHERE child_id = $1`, dst.ID).Scan(&documents); err != nil {
+		return nil, fmt.Errorf("counting the documents: %w", err)
+	}
+	if documents > LimitDocuments {
+		return nil, &DocumentsTooManyError{Resulting: documents}
 	}
 
 	if _, err := tx.Exec(ctx, `DELETE FROM children WHERE id = $1`, src.ID); err != nil {

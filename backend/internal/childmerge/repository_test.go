@@ -612,3 +612,52 @@ func TestMerge_ADoctorOfAnotherDirectoryBecomesPlainText(t *testing.T) {
 	require.NotNil(t, doctor, "the family's own doctor stays linked")
 	require.Equal(t, shared, *doctor)
 }
+
+func TestMerge_BirthDateAfterAMovedDocumentRollsEverythingBack(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	// Laura's document is dated 2026-10-02; nothing else of hers conflicts
+	exec(t, w.pool, `DELETE FROM vaccine_records WHERE id = $1`, w.vaccine)
+	exec(t, w.pool, `DELETE FROM growth_measurements WHERE id = $1`, w.msr)
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-10-03' WHERE id = $1`, w.anaChild)
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-08-01' WHERE id = $1`, w.lauraChild)
+	_, err := childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(map[string]string{"birthDate": "family"}))
+	require.ErrorIs(t, err, childmerge.ErrBirthDateConflict)
+	require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild))
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.lauraChild), "the document did not move")
+
+	// a document dated ON the birth date is valid
+	exec(t, w.pool, `UPDATE children SET birth_date = '2026-10-02' WHERE id = $1`, w.anaChild)
+	_, err = childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(map[string]string{"birthDate": "family"}))
+	require.NoError(t, err)
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.anaChild))
+}
+
+func TestMergeAndPreview_RefuseMoreThanTheCapOfDocuments(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	// Ana's Mateo keeps 300 documents already; Laura's one more would be 301
+	exec(t, w.pool, `INSERT INTO documents (account_id, child_id, title, doc_type, study_date, created_by_account_id)
+		SELECT $1, $2, 'D' || g, 'other', '2026-10-01', $1 FROM generate_series(1, 300) g`, w.ana, w.anaChild)
+	repo := childmerge.NewRepository(w.pool)
+
+	got, err := repo.Preview(ctx, w.laura, []childmerge.PairInput{w.pair(nil)})
+	require.NoError(t, err)
+	require.NotNil(t, got[0].DocumentsTooMany)
+	require.Equal(t, childmerge.TooMany{Resulting: 301, Limit: 300}, *got[0].DocumentsTooMany)
+
+	_, err = repo.Merge(ctx, w.laura, w.pair(nil))
+	var tooMany *childmerge.DocumentsTooManyError
+	require.True(t, errors.As(err, &tooMany))
+	require.Equal(t, 301, tooMany.Resulting)
+	require.Equal(t, 1, w.count(t, "children", "id", w.lauraChild), "nothing moved")
+	require.Equal(t, 1, w.count(t, "documents", "child_id", w.lauraChild))
+
+	// exactly the cap is fine
+	exec(t, w.pool, `DELETE FROM documents WHERE id = (SELECT id FROM documents WHERE child_id = $1 LIMIT 1)`, w.anaChild)
+	got, err = repo.Preview(ctx, w.laura, []childmerge.PairInput{w.pair(nil)})
+	require.NoError(t, err)
+	require.Nil(t, got[0].DocumentsTooMany)
+	_, err = repo.Merge(ctx, w.laura, w.pair(nil))
+	require.NoError(t, err)
+}
