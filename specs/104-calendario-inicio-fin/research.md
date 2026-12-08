@@ -44,7 +44,7 @@ Fecha: 2026-12-08. Fuentes: `referencia/` (mock del Turno 2, medido sobre su HTM
   «inicio y fin de …», unidos con comas e «y»), **y después** el estado de los puntos como hoy, sin prefijo:
   «… · 1 Amoxicilina (sin dar), 2 Paracetamol (dada)». Se conservan `aria-pressed` y `aria-current`.
 - **Justificación**: quitar «(dada)/(sin dar)» dejaría el relleno de los puntos solo en lo visual (regresión de
-  accesibilidad). **Desviación 1** (a aprobar).
+  accesibilidad). **Desviación 1** (aprobada el 2026-12-08).
 - **Alternativas**: solo el texto del mock (pierde el estado de las tomas).
 
 ## R4. La tarjeta del día elegido (Historia 4, decidida: siempre)
@@ -55,7 +55,7 @@ Fecha: 2026-12-08. Fuentes: `referencia/` (mock del Turno 2, medido sobre su HTM
   («1 Amoxicilina, 2 Paracetamol y 3 Ambroxol»). En la web, `max-width: 420px`.
 - **Título**: el mock dice «Lunes 19 oct» y hoy dice «Tomas del 20 de octubre» / «Tomas de hoy». Se sigue el mock
   («Lunes 19 oct»: día de la semana con mayúscula + `shortDay`) y, si es hoy, «Hoy · lunes 19 oct» (el mock no lo dibuja;
-  supuesto de la spec). **Desviación 2** (a aprobar): se pierde la palabra «Tomas» del título; las tarjetas de los
+  supuesto de la spec). **Desviación 2** (aprobada el 2026-12-08): se pierde la palabra «Tomas» del título; las tarjetas de los
   medicamentos siguen diciendo sus tomas.
 - Helper nuevo `weekdayShortDay(day)` en `treatmentDays.ts` («Lunes 19 oct»); no hay uno en `shared/date.ts`.
 

@@ -108,7 +108,7 @@ componentes nuevos son pequeños y separados para mantener CRAP < 10 y pruebas e
 5. **E2E y comparación con el mock** a 390, 360 y 1280 px; lista de desviaciones restantes.
 6. **Documentación**: `design-tokens.md`, `FEATURES.md`, `frontend/CLAUDE.md`, `BACKLOG.md`; `mutator` sobre los archivos nuevos.
 
-## Desviaciones a aprobar por el dueño
+## Desviaciones — aprobadas por el dueño el 2026-12-08
 
 1. **Nombre accesible** (R3): además del texto del mock, se conserva al final el estado de las tomas del día
    («· 1 Amoxicilina (sin dar)…»), para no dejar el relleno de los puntos solo en lo visual.
