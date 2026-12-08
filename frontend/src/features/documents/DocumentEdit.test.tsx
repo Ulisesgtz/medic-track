@@ -176,6 +176,26 @@ describe.each([false, true])('editing a document (web: %s)', (web) => {
     expect(JSON.parse(String((put[1] as RequestInit).body)).links[0].url).toBe('https://lab.example.com/r')
   })
 
+  it('a failed read after a copy kept on the phone does not seed the form: the answer that comes later does', async () => {
+    stubWeb(web)
+    let reads = 0
+    const mock = stubApi({
+      'GET /accounts/me': { body: owner },
+      'GET /children/child-1/documents': { body: list() },
+      [GET]: () => (reads++ === 0 ? { status: 500, body: { error: 'x' } } : { body: detail() }),
+      [PUT]: { body: detail({ version: 2 }) },
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(['documents', 'child-1', 'one', 'd1'], detail({ links: [{ id: 'l1', url: '', host: 'lab.example.com', name: null }] }))
+    renderAt(EDIT_PATH, <DocumentEditorPage />, EDIT_ROUTE, client)
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Resultados en línea')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: DOCS.save }))
+    await screen.findByText('DETALLE')
+    const put = mock.mock.calls.find((c) => (c[1] as RequestInit | undefined)?.method === 'PUT')!
+    expect(JSON.parse(String((put[1] as RequestInit).body)).links[0].url).toBe('https://lab.example.com/r')
+  })
+
   it('without the plan, adding a link opens the notice and changes nothing', async () => {
     stubWeb(web)
     editApi(undefined, freeOwner)

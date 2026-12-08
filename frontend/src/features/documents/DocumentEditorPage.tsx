@@ -122,9 +122,9 @@ export function DocumentEditorPage() {
   }, [refusals])
 
   // The saved document is the base of an edit: it fills the form once (a later read never overwrites what was typed). A copy kept on
-  // the phone has its links' addresses emptied (D10): the form never starts from one, it waits for the server's answer.
+  // the phone has its links' addresses emptied (D10): the form never starts from one, it waits for a server answer whose links have their addresses (a failed read does not count).
   const [seeded, setSeeded] = useState(false)
-  const usable = !!saved.data && (saved.isFetchedAfterMount || !saved.data.links.some((l) => l.url === ''))
+  const usable = !!saved.data && !saved.data.links.some((l) => l.url === '')
   if (editing && !seeded && saved.data && usable) {
     const base = valuesOfDetail(saved.data)
     setSeeded(true)
