@@ -28,7 +28,9 @@ type Repository struct {
 }
 
 // NewRepository creates a Repository over the pool; plan decides who may make a link.
-func NewRepository(pool *pgxpool.Pool, plan PlanGate) *Repository { return &Repository{pool: pool, plan: plan} }
+func NewRepository(pool *pgxpool.Pool, plan PlanGate) *Repository {
+	return &Repository{pool: pool, plan: plan}
+}
 
 // linkColumns reads a link and the first name of whoever made it (alias l for the link, NULL if that account is gone).
 const linkColumns = `l.id, l.child_id, l.sections, l.note, l.created_at, l.expires_at, l.last_opened_at, l.revoked_at,
@@ -77,24 +79,9 @@ func (r *Repository) Create(ctx context.Context, childID, actor uuid.UUID, secti
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var accountID uuid.UUID
-	err = tx.QueryRow(ctx, `SELECT account_id FROM children WHERE id = $1 FOR UPDATE`, childID).Scan(&accountID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, "", ErrNotFound
-	}
+	accountID, err := r.lockChildAndCheckRoom(ctx, tx, childID)
 	if err != nil {
-		return nil, "", fmt.Errorf("locking the child: %w", err)
-	}
-	if err := r.plan.RequirePaid(ctx, childID, consultation.PlanLimitDoctorLink); err != nil {
 		return nil, "", err
-	}
-
-	var inForceNow int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM doctor_links l WHERE l.child_id = $1 AND `+inForce, childID).Scan(&inForceNow); err != nil {
-		return nil, "", fmt.Errorf("counting the links in force: %w", err)
-	}
-	if inForceNow >= MaxActivePerChild {
-		return nil, "", ErrLimit
 	}
 
 	link, err := scanLink(tx.QueryRow(ctx, `
@@ -110,6 +97,30 @@ func (r *Repository) Create(ctx context.Context, childID, actor uuid.UUID, secti
 		return nil, "", fmt.Errorf("committing the link: %w", err)
 	}
 	return link, token, nil
+}
+
+// lockChildAndCheckRoom locks the child's row, checks the family's plan and that the child has a place left for another link in
+// force. It returns the account that owns the child.
+func (r *Repository) lockChildAndCheckRoom(ctx context.Context, tx pgx.Tx, childID uuid.UUID) (uuid.UUID, error) {
+	var accountID uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT account_id FROM children WHERE id = $1 FOR UPDATE`, childID).Scan(&accountID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("locking the child: %w", err)
+	}
+	if err := r.plan.RequirePaid(ctx, childID, consultation.PlanLimitDoctorLink); err != nil {
+		return uuid.Nil, err
+	}
+	var inForceNow int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM doctor_links l WHERE l.child_id = $1 AND `+inForce, childID).Scan(&inForceNow); err != nil {
+		return uuid.Nil, fmt.Errorf("counting the links in force: %w", err)
+	}
+	if inForceNow >= MaxActivePerChild {
+		return uuid.Nil, ErrLimit
+	}
+	return accountID, nil
 }
 
 // previousWindow is how far back the list shows links that ended.
@@ -210,4 +221,3 @@ func (r *Repository) Open(ctx context.Context, tokenHash []byte) (*Opened, error
 	o.Sections = toSections(sections)
 	return &o, nil
 }
-

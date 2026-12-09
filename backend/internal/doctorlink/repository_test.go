@@ -145,7 +145,7 @@ func TestCreate_EndedLinksDoNotCount(t *testing.T) {
 	pool := testPool(t)
 	f := paidFamily(t, pool)
 	for i := 0; i < 3; i++ {
-		seed(t, pool, f, 3*24*time.Hour, -time.Hour, nil)          // expired
+		seed(t, pool, f, 3*24*time.Hour, -time.Hour, nil)           // expired
 		seed(t, pool, f, 3*24*time.Hour, time.Hour, ago(time.Hour)) // cut
 	}
 	r := newRepo(pool)
