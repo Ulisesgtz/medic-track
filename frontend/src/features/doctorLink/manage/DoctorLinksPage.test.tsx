@@ -3,10 +3,16 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { account, bodyOf, caregiver, stubApi, stubWeb } from '../../medicineCabinet/cabinet.test-utils'
+import { account, bodyOf, stubApi, stubWeb } from '../../medicineCabinet/cabinet.test-utils'
 import { DL } from '../doctorLinkText'
 import { DoctorLinksPage } from './DoctorLinksPage'
 
+/** An invited Caregiver: the child is shown to them with their role, as /accounts/me lists it (specs/032). */
+const caregiverAccount = account({
+  plan: 'free',
+  children: [{ id: 'child-1', firstName: 'Mateo', lastName: 'Morales', birthDate: '2021-03-14', height: null, weight: null, role: 'caregiver', plan: 'paid', readOnly: false, accountId: 'owner' }],
+})
+const noLinks = { 'GET /children/child-1/doctor-links': { body: { active: [], previous: [] } } }
 const TOKEN = 'TOKEN-SECRETO-' + 'x'.repeat(29)
 const created = {
   link: { id: 'l1', sections: ['record'], note: null, createdAt: '2026-12-09T12:00:00Z', expiresAt: '2026-12-16T12:00:00Z', createdBy: { firstName: 'Ana' }, lastOpenedAt: null, revokedAt: null },
@@ -42,6 +48,7 @@ for (const web of [false, true]) {
       stubWeb(web)
       const mock = stubApi({
         'GET /accounts/me': { body: account() },
+        ...noLinks,
         'POST /children/child-1/doctor-links': { status: 201, body: created },
       })
       show()
@@ -82,9 +89,23 @@ for (const web of [false, true]) {
       expect(screen.queryByLabelText(DL.created.linkLabel)).not.toBeInTheDocument()
     })
 
+    it('sends only the sections left checked (specs/105, US3)', async () => {
+      stubWeb(web)
+      const mock = stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks, 'POST /children/child-1/doctor-links': { status: 201, body: created } })
+      show()
+      const user = userEvent.setup()
+      if (!web) await user.click(await screen.findByRole('button', { name: DL.create }))
+      await user.click(await screen.findByRole('checkbox', { name: DL.sectionNames.vaccinations }))
+      await user.click(screen.getByRole('checkbox', { name: DL.sectionNames.growth }))
+      await user.click(screen.getByRole('radio', { name: DL.validityNames['24h'] }))
+      await user.click(submit())
+      await screen.findByLabelText(DL.created.linkLabel)
+      expect(bodyOf(mock, 'POST /children/child-1/doctor-links')).toEqual({ sections: ['record', 'consultations'], validity: '24h', note: null })
+    })
+
     it('asks for at least one section and sends nothing', async () => {
       stubWeb(web)
-      const mock = stubApi({ 'GET /accounts/me': { body: account() } })
+      const mock = stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks })
       show()
       const user = userEvent.setup()
       if (!web) await user.click(await screen.findByRole('button', { name: DL.create }))
@@ -97,7 +118,8 @@ for (const web of [false, true]) {
     it('says the cap in words and opens the plan notice on the 422', async () => {
       stubWeb(web)
       let reply: { status: number; body: unknown } = { status: 409, body: { error: 'doctor_link_limit' } }
-      stubApi({ 'GET /accounts/me': { body: account() }, 'POST /children/child-1/doctor-links': () => reply })
+      stubApi({ 'GET /accounts/me': { body: account() },
+        ...noLinks, 'POST /children/child-1/doctor-links': () => reply })
       show()
       const user = userEvent.setup()
       if (!web) await user.click(await screen.findByRole('button', { name: DL.create }))
@@ -114,7 +136,8 @@ for (const web of [false, true]) {
     it('says a generic failure and a refusal', async () => {
       stubWeb(web)
       let reply: { status: number; body: unknown } = { status: 500, body: {} }
-      stubApi({ 'GET /accounts/me': { body: account() }, 'POST /children/child-1/doctor-links': () => reply })
+      stubApi({ 'GET /accounts/me': { body: account() },
+        ...noLinks, 'POST /children/child-1/doctor-links': () => reply })
       show()
       const user = userEvent.setup()
       if (!web) await user.click(await screen.findByRole('button', { name: DL.create }))
@@ -128,7 +151,7 @@ for (const web of [false, true]) {
 
     it('shows the plan notice instead of the button on the free plan', async () => {
       stubWeb(web)
-      stubApi({ 'GET /accounts/me': { body: account({ plan: 'free' }) } })
+      stubApi({ 'GET /accounts/me': { body: account({ plan: 'free' }) }, ...noLinks })
       show()
       expect(await screen.findByText(DL.planTitle)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: DL.create })).not.toBeInTheDocument()
@@ -136,7 +159,7 @@ for (const web of [false, true]) {
 
     it('shows no form to a caregiver', async () => {
       stubWeb(web)
-      stubApi({ 'GET /accounts/me': { body: caregiver } })
+      stubApi({ 'GET /accounts/me': { body: caregiverAccount }, ...noLinks })
       show()
       expect(await screen.findByRole('heading', { level: 1, name: DL.title })).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('button', { name: DL.create })).not.toBeInTheDocument())

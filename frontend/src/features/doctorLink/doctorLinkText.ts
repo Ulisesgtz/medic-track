@@ -14,6 +14,8 @@ export const DL = {
   planText: 'Con el plan completo compartes, sin cuenta y solo para leer, lo que elijas del hijo. Puedes cortarla cuando quieras.',
   empty: 'Aún no hay ligas para el médico.',
   loadFailed: 'No pudimos cargar las ligas.',
+  listFailed: 'No pudimos cargar las ligas. Intenta de nuevo.',
+  retry: 'Reintentar',
   form: {
     title: 'Crear liga',
     sections: 'Qué verá el médico',
@@ -61,6 +63,7 @@ export const DL = {
     cutConfirm: 'Cortar',
     cutDone: (when: string) => `Cortada el ${when}`,
     expired: (when: string) => `Venció el ${when}`,
+    noEdit: 'Para cambiarla, córtala y crea otra.',
     cutFailed: 'No pudimos cortar la liga. Intenta de nuevo.',
     cutEnded: 'Esta liga ya había vencido.',
   },

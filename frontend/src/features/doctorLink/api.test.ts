@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DoctorLinkError, createDoctorLink, errorFor, viewDoctorLink } from './api'
+import { DoctorLinkError, createDoctorLink, errorFor, listDoctorLinks, revokeDoctorLink, viewDoctorLink } from './api'
 
 const TOKEN = 'A'.repeat(43)
 
@@ -34,6 +34,7 @@ describe('createDoctorLink', () => {
   it('names every refusal', () => {
     expect(errorFor(400, {}).kind).toBe('invalid')
     expect(errorFor(409, { error: 'doctor_link_limit' }).kind).toBe('limit')
+    expect(errorFor(409, { error: 'doctor_link_ended' }).kind).toBe('ended')
     expect(errorFor(422, { error: 'freemium_consultation_limit_exceeded', reason: 'doctor_link' }).kind).toBe('plan_required')
     expect(errorFor(422, { error: 'freemium_consultation_limit_exceeded', reason: 'family' }).kind).toBe('unknown')
     expect(errorFor(403, {}).kind).toBe('forbidden')
@@ -68,5 +69,31 @@ describe('viewDoctorLink', () => {
     expect(await viewDoctorLink(TOKEN)).toEqual({ kind: 'offline' })
     stubFetch(new Response('no es json', { status: 200 }))
     expect(await viewDoctorLink(TOKEN)).toEqual({ kind: 'offline' })
+  })
+})
+
+describe('listDoctorLinks and revokeDoctorLink', () => {
+  it('lists with the session and nothing in the address but the child', async () => {
+    const listing = { active: [], previous: [] }
+    const fetchMock = stubFetch(json(200, listing))
+    expect(await listDoctorLinks('c1', 'jwt')).toEqual(listing)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toMatch(/\/children\/c1\/doctor-links$/)
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer jwt')
+  })
+
+  it('cuts a link and answers the link', async () => {
+    const fetchMock = stubFetch(json(200, { link: { id: 'l1', revokedAt: '2026-12-10T00:00:00Z' } }))
+    expect(await revokeDoctorLink('c1', 'l1', 'jwt')).toMatchObject({ id: 'l1' })
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toMatch(/\/children\/c1\/doctor-links\/l1\/revoke$/)
+    expect(init.method).toBe('POST')
+  })
+
+  it('throws typed errors', async () => {
+    stubFetch(json(403, {}))
+    await expect(listDoctorLinks('c1', 'jwt')).rejects.toMatchObject({ kind: 'forbidden' })
+    stubFetch(json(409, { error: 'doctor_link_ended' }))
+    await expect(revokeDoctorLink('c1', 'l1', 'jwt')).rejects.toMatchObject({ kind: 'ended' })
   })
 })

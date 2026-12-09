@@ -23,6 +23,17 @@ export interface DoctorLink {
   revokedAt: string | null
 }
 
+/** A link that ended: when and why (cut by the family, or expired). */
+export interface PreviousDoctorLink extends DoctorLink {
+  endedAt: string
+  endReason: 'revoked' | 'expired'
+}
+
+export interface DoctorLinkListing {
+  active: DoctorLink[]
+  previous: PreviousDoctorLink[]
+}
+
 export interface CreatedDoctorLink {
   link: DoctorLink
   /** The link's identifier: only in this answer. */

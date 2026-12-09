@@ -9,6 +9,7 @@ import { DL } from '../doctorLinkText'
 import type { CreatedDoctorLink } from '../types'
 import { CreateLinkForm } from './CreateLinkForm'
 import { LinkCreated } from './LinkCreated'
+import { LinkList } from './LinkList'
 
 const card = 'flex flex-col gap-4 rounded-[22px] bg-surface px-[22px] py-5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
 
@@ -22,15 +23,14 @@ function Sheet({ children }: { children: ReactNode }) {
 }
 
 /** What makes a link: the form, or the link just made (shown once). Phone: in a sheet behind a button; web: a panel always there. */
-function MakeALink({ childId, desktop }: { childId: string; desktop: boolean }) {
+function MakeALink({ childId, desktop, created, onCreated }: { childId: string; desktop: boolean; created: CreatedDoctorLink | null; onCreated: (c: CreatedDoctorLink | null) => void }) {
   const [open, setOpen] = useState(false)
-  const [created, setCreated] = useState<CreatedDoctorLink | null>(null)
   const done = () => {
-    setCreated(null)
+    onCreated(null)
     setOpen(false)
   }
-  const form = created ? <LinkCreated token={created.token} onDone={done} /> : <CreateLinkForm childId={childId} onCreated={setCreated} onCancel={desktop ? undefined : () => setOpen(false)} />
-  if (desktop) return <div className={`${card} max-w-[480px]`}>{form}</div>
+  const form = created ? <LinkCreated token={created.token} onDone={done} /> : <CreateLinkForm childId={childId} onCreated={onCreated} onCancel={desktop ? undefined : () => setOpen(false)} />
+  if (desktop) return <div className={card}>{form}</div>
   return (
     <>
       <button
@@ -46,9 +46,33 @@ function MakeALink({ childId, desktop }: { childId: string; desktop: boolean }) 
 }
 
 /**
+ * Only who has full access sees the list and can cut (the server enforces it). On the free plan the notice stands where the button
+ * would be: the list and «Cortar liga» stay, for the plan only decides who MAKES a link. Web: list left, form right; phone: stacked.
+ */
+function ManageBody({ childId, desktop, free }: { childId: string; desktop: boolean; free: boolean }) {
+  const [created, setCreated] = useState<CreatedDoctorLink | null>(null)
+  const list = <LinkList childId={childId} justCreated={created !== null} />
+  const make = free ? <PlanAvisoCompacto title={DL.planTitle} text={DL.planText} /> : <MakeALink childId={childId} desktop={desktop} created={created} onCreated={setCreated} />
+  if (!desktop) {
+    return (
+      <>
+        {make}
+        {list}
+      </>
+    )
+  }
+  return (
+    <div className="grid grid-cols-[1fr_380px] items-start gap-6">
+      <div>{list}</div>
+      <div>{make}</div>
+    </div>
+  )
+}
+
+/**
  * `/children/:childId/liga-medico` (specs/105, contracts/ui.md §2–4): who has full access makes a read-only link for the doctor.
  * On the free plan the plan notice stands where the button would be; who can only see (a Caregiver) gets no form. The list of
- * links (the left column of the web) arrives with the next story.
+ * links is the left column on the web and sits under the button on the phone.
  */
 export function DoctorLinksPage() {
   const { childId = '' } = useParams<{ childId: string }>()
@@ -57,9 +81,6 @@ export function DoctorLinksPage() {
   const account = accountQuery.data
   const access = useChildAccess(account, childId)
   const child = account?.children.find((c) => c.id === childId)
-
-  let body: ReactNode = null
-  if (access.canAdd) body = access.isFree ? <PlanAvisoCompacto title={DL.planTitle} text={DL.planText} /> : <MakeALink childId={childId} desktop={desktop} />
 
   return (
     <RoutinePageFrame
@@ -75,7 +96,7 @@ export function DoctorLinksPage() {
       errorWhat={DL.loadFailed}
       onRetry={() => void accountQuery.refetch()}
     >
-      {body}
+      {account && access.canAdd && <ManageBody childId={childId} desktop={desktop} free={access.isFree} />}
     </RoutinePageFrame>
   )
 }

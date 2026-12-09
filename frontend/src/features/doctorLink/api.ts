@@ -1,10 +1,10 @@
 import { ApiError } from '../../shared/apiError'
 import { withAuthHeader } from '../../shared/auth/withAuthHeader'
-import type { CreatedDoctorLink, DoctorLinkInput, DoctorView } from './types'
+import type { CreatedDoctorLink, DoctorLink, DoctorLinkInput, DoctorLinkListing, DoctorView } from './types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
-export type DoctorLinkErrorKind = 'invalid' | 'limit' | 'plan_required' | 'forbidden' | 'not_found' | 'unknown'
+export type DoctorLinkErrorKind = 'invalid' | 'limit' | 'ended' | 'plan_required' | 'forbidden' | 'not_found' | 'unknown'
 
 export class DoctorLinkError extends ApiError<DoctorLinkErrorKind> {}
 
@@ -18,6 +18,7 @@ const KIND_BY_STATUS: Record<number, DoctorLinkErrorKind> = { 400: 'invalid', 40
 
 function kindOf(status: number, body: ErrorBody): DoctorLinkErrorKind {
   if (status === 409 && body.error === 'doctor_link_limit') return 'limit'
+  if (status === 409 && body.error === 'doctor_link_ended') return 'ended'
   const plan = body.error === 'freemium_consultation_limit_exceeded' && body.reason === 'doctor_link'
   if (status === 422 && plan) return 'plan_required'
   return KIND_BY_STATUS[status] ?? 'unknown'
@@ -38,6 +39,22 @@ export async function createDoctorLink(childId: string, body: DoctorLinkInput, t
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw errorFor(res.status, json as ErrorBody)
   return json as CreatedDoctorLink
+}
+
+/** GET /children/{childId}/doctor-links: the links in force and those that ended recently. Any plan. */
+export async function listDoctorLinks(childId: string, token: string | null): Promise<DoctorLinkListing> {
+  const res = await fetch(`${API_BASE_URL}/children/${childId}/doctor-links`, { headers: withAuthHeader(token) })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw errorFor(res.status, json as ErrorBody)
+  return json as DoctorLinkListing
+}
+
+/** POST /children/{childId}/doctor-links/{linkId}/revoke: cuts it at once; cutting twice is cutting once. Any plan. */
+export async function revokeDoctorLink(childId: string, linkId: string, token: string | null): Promise<DoctorLink> {
+  const res = await fetch(`${API_BASE_URL}/children/${childId}/doctor-links/${linkId}/revoke`, { method: 'POST', headers: withAuthHeader(token) })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw errorFor(res.status, json as ErrorBody)
+  return (json as { link: DoctorLink }).link
 }
 
 /** What opening a link gives: the record, «ya no está disponible» (the one 404, whatever the reason) or no connection. */

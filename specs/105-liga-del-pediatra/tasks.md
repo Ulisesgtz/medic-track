@@ -97,10 +97,10 @@ implementan.
 
 **Prueba independiente**: crear una liga, abrirla, ver «Abierta por última vez»; cortarla y comprobar que la vista del médico ya no muestra datos al recargar.
 
-- [ ] T022 [US2] Handlers `List` y `Revoke` en `backend/internal/doctorlink/handler.go` con pruebas en `handler_test.go`: `GET /children/{childId}/doctor-links` → `{active, previous}` (cualquier plan); `POST /children/{childId}/doctor-links/{linkId}/revoke` → 200 `{link}`, idempotente, 409 `doctor_link_ended` si venció, 404 si la liga es de otro hijo. Prueba D4: cortar y la siguiente `View` con ese token da 404.
-- [ ] T023 [US2] Rutas de `List` y `Revoke` en `backend/internal/server/router.go` con `fullChild` y prueba de permisos en `router_test.go` (Tutor 200, Cuidador 403, sin sesión 401; un segundo Tutor de la familia ve y corta las ligas que creó el primero).
-- [ ] T024 [P] [US2] `listDoctorLinks` y `revokeDoctorLink` en `frontend/src/features/doctorLink/api.ts` con pruebas; claves de TanStack Query `['doctor-links', childId]` (fuera de `PERSISTED_ROOTS`), invalidadas al crear y al cortar.
-- [ ] T025 [US2] Tarjeta `frontend/src/features/doctorLink/manage/LinkCard.tsx` y lista en `DoctorLinksPage.tsx` con pruebas: nota o «Sin nota», secciones, «Vence el …», «Creada por Ana el …» o «Creada por alguien de la familia», «Abierta por última vez: …» o «Aún no se abre»; [Cortar liga] con confirmación «¿Cortar esta liga? El médico ya no podrá abrirla.» [Cancelar] [Cortar] (desactivado sin conexión); «Anteriores» plegable con «Cortada el …» / «Venció el …»; vacío «Aún no hay ligas para el médico.». Teléfono una columna; web lista a la izquierda y formulario a la derecha.
+- [X] T022 [US2] Handlers `List` y `Revoke` en `backend/internal/doctorlink/handler.go` con pruebas en `handler_test.go`: `GET /children/{childId}/doctor-links` → `{active, previous}` (cualquier plan); `POST /children/{childId}/doctor-links/{linkId}/revoke` → 200 `{link}`, idempotente, 409 `doctor_link_ended` si venció, 404 si la liga es de otro hijo. Prueba D4: cortar y la siguiente `View` con ese token da 404.
+- [X] T023 [US2] Rutas de `List` y `Revoke` en `backend/internal/server/router.go` con `fullChild` y prueba de permisos en `router_test.go` (Tutor 200, Cuidador 403, sin sesión 401; un segundo Tutor de la familia ve y corta las ligas que creó el primero).
+- [X] T024 [P] [US2] `listDoctorLinks` y `revokeDoctorLink` en `frontend/src/features/doctorLink/api.ts` con pruebas; claves de TanStack Query `['doctor-links', childId]` (fuera de `PERSISTED_ROOTS`), invalidadas al crear y al cortar.
+- [X] T025 [US2] Tarjeta `frontend/src/features/doctorLink/manage/LinkCard.tsx` y lista en `DoctorLinksPage.tsx` con pruebas: nota o «Sin nota», secciones, «Vence el …», «Creada por Ana el …» o «Creada por alguien de la familia», «Abierta por última vez: …» o «Aún no se abre»; [Cortar liga] con confirmación «¿Cortar esta liga? El médico ya no podrá abrirla.» [Cancelar] [Cortar] (desactivado sin conexión); «Anteriores» plegable con «Cortada el …» / «Venció el …»; vacío «Aún no hay ligas para el médico.». Teléfono una columna; web lista a la izquierda y formulario a la derecha.
 
 **Punto de control**: US1 + US2 = MVP completo; `crapper` y `dryer`.
 
@@ -112,8 +112,8 @@ implementan.
 
 **Prueba independiente**: crear una liga con solo dos secciones y comprobar que la respuesta y la página solo traen esas dos.
 
-- [ ] T026 [US3] Pruebas de punta a punta del backend en `backend/internal/doctorlink/handler_test.go`: crear con `["record","consultations"]` y `validity: "24h"` → `view` sin las claves `vaccinations` ni `growth`; `expiresAt` = creación + 24 h; crear con secciones repetidas o desconocidas → 400; una liga no se edita (no hay ruta `PATCH`/`PUT`: prueba de router que responde 405/404).
-- [ ] T027 [US3] Pruebas del frontend en `CreateLinkForm.test.tsx` y `DoctorViewPage.test.tsx`: desmarcar dos secciones manda solo las otras dos; el viewer no dibuja títulos de las secciones ausentes; la pantalla de ligas explica «Para cambiarla, córtala y crea otra.» (texto en `doctorLinkText.ts`).
+- [X] T026 [US3] Pruebas de punta a punta del backend en `backend/internal/doctorlink/handler_test.go`: crear con `["record","consultations"]` y `validity: "24h"` → `view` sin las claves `vaccinations` ni `growth`; `expiresAt` = creación + 24 h; crear con secciones repetidas o desconocidas → 400; una liga no se edita (no hay ruta `PATCH`/`PUT`: prueba de router que responde 405/404).
+- [X] T027 [US3] Pruebas del frontend en `CreateLinkForm.test.tsx` y `DoctorViewPage.test.tsx`: desmarcar dos secciones manda solo las otras dos; el viewer no dibuja títulos de las secciones ausentes; la pantalla de ligas explica «Para cambiarla, córtala y crea otra.» (texto en `doctorLinkText.ts`).
 
 ---
 
@@ -123,8 +123,8 @@ implementan.
 
 **Prueba independiente**: liga creada en pago; la cuenta pasa a gratis → no abre y crear da el aviso de planes; vuelve a pago → abre otra vez hasta su vencimiento original.
 
-- [ ] T028 [US4] Pruebas de backend en `backend/internal/doctorlink/handler_test.go`: familia en gratis → `Create` 422 `reason: "doctor_link"`, `List` 200 y `Revoke` 200; `View` de una liga vigente → 404; volver a pago → `View` 200 con el mismo `expiresAt` (FR-024, FR-025). Incluir el caso del invitado cuya familia baja a gratis (spec 032/045).
-- [ ] T029 [US4] Frontend en `DoctorLinksPage.tsx` con prueba: en gratis, en lugar de «Crear liga» se muestra `PlanAvisoCompacto` (como Suplementos y Familia, spec 034); la lista y «Cortar liga» siguen visibles.
+- [X] T028 [US4] Pruebas de backend en `backend/internal/doctorlink/handler_test.go`: familia en gratis → `Create` 422 `reason: "doctor_link"`, `List` 200 y `Revoke` 200; `View` de una liga vigente → 404; volver a pago → `View` 200 con el mismo `expiresAt` (FR-024, FR-025). Incluir el caso del invitado cuya familia baja a gratis (spec 032/045).
+- [X] T029 [US4] Frontend en `DoctorLinksPage.tsx` con prueba: en gratis, en lugar de «Crear liga» se muestra `PlanAvisoCompacto` (como Suplementos y Familia, spec 034); la lista y «Cortar liga» siguen visibles.
 
 ---
 
