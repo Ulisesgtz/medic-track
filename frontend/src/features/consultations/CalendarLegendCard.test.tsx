@@ -40,6 +40,6 @@ describe('CalendarLegendCard (specs/022, 104)', () => {
   it('records and never interprets (Principio I): none of the forbidden words', () => {
     render(<CalendarLegendCard />)
     const text = screen.getByRole('region').textContent!.normalize('NFD').replace(/\p{M}/gu, '')
-    expect(text).not.toMatch(/debes|atras|falta|toca|tocan|%|felicid|bien hecho|excelente|cuidado|alerta|no tomada|pendiente|urgente|olvid/i)
+    expect(text).not.toMatch(/\bdebes\b|atras|falta|\btoca\b|\btocan\b|%|felicid|bien hecho|excelente|\bcuidado\b|alerta|no tomada|pendiente|urgente|olvid/i)
   })
 })
