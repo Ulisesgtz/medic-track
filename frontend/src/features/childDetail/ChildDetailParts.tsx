@@ -260,14 +260,15 @@ export function DaySummaryView({ rows }: { rows: { t: string; v: string }[] }) {
 
 /**
  * «Lo demás» (design A): «Acceso del hijo» (the row opens the block of specs/047 right under it — there is no page for it),
- * «Familia que lo ve» (to /familia) and, for who can, «Liga para el médico» (to /children/:childId/liga-medico, specs/105: only with full
- * access) and «Editar datos» (to /children/:childId/editar, specs/064) with «Corregido el
+ * «Familia que lo ve» (to /familia) and, for who can, «Liga para el médico» (to /children/:childId/liga-medico, specs/105: only for the owner and a Tutor,
+ * whatever the plan) and «Editar datos» (to /children/:childId/editar, specs/064) with «Corregido el
  * … por …» when the child's data was corrected. Rows of 52 px on the phone, a strip on the web.
  */
 export function MoreRows({
   childId,
   childName,
   canAdd,
+  canLink,
   free,
   variant,
   corrected,
@@ -275,6 +276,8 @@ export function MoreRows({
   childId: string
   childName: string
   canAdd: boolean
+  /** Sees and cuts the doctor's links: the owner and any Tutor, whatever the plan (specs/105 FR-024). */
+  canLink: boolean
   free: boolean
   variant: Variant
   /** The last correction of the child's data (specs/064), if any. */
@@ -303,7 +306,7 @@ export function MoreRows({
           <span className="text-[15px] font-bold text-ink">{CHILD.familyWhoSees}</span>
           {members !== null && <span className="text-[14px] text-body">{familyMembers(members)}</span>}
         </Link>
-        {canAdd && (
+        {canLink && (
           <Link to={`/children/${childId}/liga-medico`} className={row}>
             <span className="text-[15px] font-bold text-ink">{DL.rowLabel}</span>
           </Link>

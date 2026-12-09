@@ -337,7 +337,7 @@ No mock: built from the visual system, two designs by `useIsDesktop`. The app on
 | File | Role |
 |---|---|
 | `api.ts`, `hooks.ts`, `types.ts` | `DoctorLinkError` kinds (`limit`, `plan_required`, `forbidden`, …); `doctorLinkUrl` (the token goes in the `#`); the view call sends **no** authorization header and the token in the body. Queries `doctor-links` and `doctor-link-view` (`gcTime: 0`), **both outside `PERSISTED_ROOTS`** |
-| `manage/DoctorLinksPage.tsx`, `CreateLinkForm.tsx`, `LinkCreated.tsx`, `LinkList.tsx`, `LinkCard.tsx` | `/children/:childId/liga-medico` (inside `RequireSession` + `RequireConnection`, only with full access): phone = sheet, web = list left and form right; «Liga lista» shows the link once; the list shows the last opening; «Cortar» with confirmation |
+| `manage/DoctorLinksPage.tsx`, `CreateLinkForm.tsx`, `LinkCreated.tsx`, `LinkList.tsx`, `LinkCard.tsx` | `/children/:childId/liga-medico` (inside `RequireSession` + `RequireConnection`, for the owner and any Tutor — `access.canManageLinks` — whatever the plan; the plan notice replaces «Crear liga»): phone = sheet, web = list left and form right; «Liga lista» shows the link once; the list shows the last opening; «Cortar» with confirmation |
 | `viewer/DoctorViewPage.tsx`, `format.ts`, `sections/*` | **Public** `/medico#<token>`: no app bar, no menus, no photos; the token is read from the `#` and left there; every reason it doesn't open reads «Esta liga ya no está disponible.» |
 | `frontend/public/_headers` | The `/medico` rule (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag`); `! Referrer-Policy` detaches the global one — to confirm in DEV |
 

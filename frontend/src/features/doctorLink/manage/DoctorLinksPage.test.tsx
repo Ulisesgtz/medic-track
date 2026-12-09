@@ -157,6 +157,20 @@ for (const web of [false, true]) {
       expect(screen.queryByRole('button', { name: DL.create })).not.toBeInTheDocument()
     })
 
+    it('shows a Tutor of a family that stopped paying the list, to cut, and the plan notice instead of the button (FR-024)', async () => {
+      stubWeb(web)
+      const lapsed = account({
+        plan: 'free',
+        children: [{ id: 'child-1', firstName: 'Mateo', lastName: 'Morales', birthDate: '2021-03-14', height: null, weight: null, role: 'tutor', plan: 'free', readOnly: true, accountId: 'owner' }],
+      })
+      const active = { id: 'l9', sections: ['record'], note: null, createdAt: '2026-12-09T12:00:00Z', expiresAt: '2026-12-16T12:00:00Z', createdBy: { firstName: 'Ana' }, lastOpenedAt: null, revokedAt: null }
+      stubApi({ 'GET /accounts/me': { body: lapsed }, 'GET /children/child-1/doctor-links': { body: { active: [active], previous: [] } } })
+      show()
+      expect(await screen.findByText(DL.planTitle)).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: DL.list.cut })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: DL.create })).not.toBeInTheDocument()
+    })
+
     it('shows no form to a caregiver', async () => {
       stubWeb(web)
       stubApi({ 'GET /accounts/me': { body: caregiverAccount }, ...noLinks })

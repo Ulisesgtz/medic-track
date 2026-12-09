@@ -349,7 +349,6 @@ describe('ChildDetailPage — phone (design A)', () => {
   it.each([
     ['a Caregiver', { role: 'caregiver', plan: 'paid', readOnly: false }],
     ['a child-role member', { role: 'child', plan: 'paid', readOnly: false }],
-    ['a Tutor of a family that stopped paying', { role: 'tutor', plan: 'free', readOnly: true }],
   ])('offers %s no «Nueva consulta» nor «Acceso del hijo», but the day and the list are there', async (_who, extra) => {
     share(extra)
     stubApi()
@@ -361,6 +360,17 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(screen.queryByRole('button', { name: /Acceso del hijo/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Editar datos/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Liga para el médico' })).not.toBeInTheDocument()
+  })
+
+  it('offers a Tutor of a family that stopped paying «Liga para el médico» (to cut a link, FR-024) and none of the rest', async () => {
+    share({ role: 'tutor', plan: 'free', readOnly: true })
+    stubApi()
+    renderPage()
+    expect(await screen.findByText(/Dra\. Laura Cázares/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Liga para el médico' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva consulta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Acceso del hijo/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Editar datos/ })).not.toBeInTheDocument()
   })
 
   it('locks somebody else’s mark for a Caregiver', async () => {

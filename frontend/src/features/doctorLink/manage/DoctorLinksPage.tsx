@@ -96,7 +96,7 @@ export function DoctorLinksPage() {
       errorWhat={DL.loadFailed}
       onRetry={() => void accountQuery.refetch()}
     >
-      {account && access.canAdd && <ManageBody childId={childId} desktop={desktop} free={access.isFree} />}
+      {account && access.canManageLinks && <ManageBody childId={childId} desktop={desktop} free={access.isFree} />}
     </RoutinePageFrame>
   )
 }
