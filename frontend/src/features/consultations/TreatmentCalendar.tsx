@@ -273,7 +273,7 @@ function DayGrid({ rows, meds, selected, today, desktop, onSelect }: DayGridProp
         </div>
       ))}
       {rows.map((row) => {
-        const height = pillHeight(rowLabelCount(row.filter((d) => d.inMonth).map((d) => d.key), meds), desktop)
+        const height = pillHeight(rowLabelCount(row.filter((d) => d.inMonth).map((d) => d.key), meds), desktop, meds.length)
         return row.map((day) =>
           day.inMonth ? (
             <DayPill

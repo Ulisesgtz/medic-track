@@ -335,6 +335,14 @@ describe('TreatmentCalendar (specs/019)', () => {
       expect(cell(/^29 de septiembre/)).toHaveStyle({ height: '76px' }) // same row, plain day
     })
 
+    it('seven medications need a third row of dots: the row grows 12 px and the label is the word alone', () => {
+      const many = Array.from({ length: 7 }, (_, i) => med(`m${i}`, `Medicina ${i + 1}`, [[10, 1]]))
+      renderCalendar({ medications: many, today: '2026-10-01' })
+
+      expect(cell(/^1 de octubre/)).toHaveStyle({ height: '88px' }) // 76 with one label + 12
+      expect(within(cell(/^1 de octubre/)).getByText('Un día')).toBeInTheDocument()
+    })
+
     it('draws «Inicio 1·2» on the web and «Inicio» on the phone, hidden from the screen reader', () => {
       const web = renderCalendar()
       expect(within(cell(/^30 de septiembre/)).getByText('Inicio 1·2')).toBeInTheDocument()

@@ -491,3 +491,34 @@ describe('boundaries the mutator checks (spec 104)', () => {
     expect(monthGrid({ year: 2026, month: 2 })).toHaveLength(6)
   })
 })
+
+describe('comments of the review of PR 131 (spec 104)', () => {
+  it('the web writes the numbers of a label only up to three; with more it is the word alone', () => {
+    expect(labelText('start', [1, 2, 3], true)).toBe('Inicio 1·2·3')
+    expect(labelText('start', [1, 2, 3, 4], true)).toBe('Inicio')
+    expect(labelText('end', [1, 2, 3, 4, 5, 6, 7], true)).toBe('Fin')
+    expect(labelText('start', [1, 2, 3, 4], false)).toBe('Inicio')
+  })
+
+  it('a pill grows 12 px for each row of dots past the two of the design (three dots per row)', () => {
+    expect(pillHeight(0, false, 6)).toBe(56)
+    expect(pillHeight(0, true, 6)).toBe(60)
+    expect(pillHeight(0, false, 7)).toBe(68)
+    expect(pillHeight(0, true, 10)).toBe(84)
+    expect(pillHeight(2, false, 6)).toBe(91)
+    expect(pillHeight(2, false, 7)).toBe(103)
+    expect(pillHeight(3, true, 10)).toBe(142)
+    expect(pillHeight(1, false)).toBe(73)
+  })
+
+  it('«(finalizado)» is also said for a treatment that starts and is ended the same day', () => {
+    const ended = med('Ibuprofeno', [['2026-10-21', '08:00']], at('2026-10-21', '12:00'))
+    const meds = numbered([ended])
+    expect(dayName('2026-10-21', meds, { isToday: false, selected: false })).toBe(
+      '21 de octubre, inicio y fin de Ibuprofeno (finalizado) · 1 Ibuprofeno (sin dar)',
+    )
+    expect(selectedDayRows('2026-10-21', meds)).toEqual([{ kind: 'one', text: '1 Ibuprofeno (finalizado)' }])
+    const plain = numbered([med('Zinc', [['2026-10-21', '08:00']])])
+    expect(selectedDayRows('2026-10-21', plain)).toEqual([{ kind: 'one', text: '1 Zinc' }])
+  })
+})

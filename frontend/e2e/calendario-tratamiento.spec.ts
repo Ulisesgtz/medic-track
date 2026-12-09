@@ -177,7 +177,7 @@ for (const design of designs) {
       await expect(page.getByRole('dialog')).toBeHidden()
 
       // The day it ended keeps its mark…
-      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(0))}, hoy, elegido, inicio de Paracetamol, inicio y fin de Amoxicilina · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toBeVisible()
+      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(0))}, hoy, elegido, inicio de Paracetamol, inicio y fin de Amoxicilina (finalizado) · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toBeVisible()
       // Spec 104: Amoxicilina starts and ends today: «Un día», and Paracetamol «Inicio» (the web adds the numbers).
       const todayPill = cal.getByRole('button', { name: new RegExp(`^${longDay(daysFromToday(0))}`) }).locator('xpath=..')
       await expect(todayPill.getByText(design.isWeb ? 'Un día 1' : 'Un día', { exact: true })).toBeVisible()

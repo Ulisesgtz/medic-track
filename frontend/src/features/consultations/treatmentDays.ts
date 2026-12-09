@@ -281,14 +281,32 @@ export const labelsOn = (day: string, meds: NumberedMedication[]): DayLabel[] =>
 export const rowLabelCount = (days: string[], meds: NumberedMedication[]): number =>
   Math.max(0, ...days.map((day) => labelsOn(day, meds).length))
 
-/** Height in px of a pill whose row has `k` labels (the design: 56/73/91/109 on the phone, 60/76/97/118 on the web). */
-export const pillHeight = (k: number, desktop: boolean): number => (k === 0 ? (desktop ? 60 : 56) : 55 + (desktop ? 21 : 18) * k)
+/** Rows of dots the design has room for (three dots per row): the mock draws up to six medications. */
+const DOT_ROWS_IN_DESIGN = 2
+const DOTS_PER_ROW = 3
+/** A dot is 9 px and the gap 3 px. */
+const DOT_ROW_PX = 12
+
+/**
+ * Height in px of a pill whose row has `k` labels (the design: 56/73/91/109 on the phone, 60/76/97/118 on the web). From
+ * the seventh medication a third row of dots would fall under the labels, so each row past the two of the design adds 12 px.
+ */
+export const pillHeight = (k: number, desktop: boolean, dots = 0): number => {
+  const base = k === 0 ? (desktop ? 60 : 56) : 55 + (desktop ? 21 : 18) * k
+  return base + DOT_ROW_PX * Math.max(0, Math.ceil(dots / DOTS_PER_ROW) - DOT_ROWS_IN_DESIGN)
+}
 
 const LABEL_WORD: Record<LabelKind, string> = { start: 'Inicio', end: 'Fin', one: 'Un día' }
 
-/** «Inicio» on the phone; the web adds the numbers: «Inicio 1·2·3». */
+/**
+ * The most numbers a web label writes. The mock draws up to three and that is what fits in a 1280 px cell; with more, the
+ * label is the word alone (the strips keep one color per medication, and the name of the day and the card say which).
+ */
+const MAX_NUMBERS_IN_LABEL = 3
+
+/** «Inicio» on the phone; the web adds the numbers, up to three: «Inicio 1·2·3». */
 export const labelText = (kind: LabelKind, numbers: number[], desktop: boolean): string =>
-  desktop ? `${LABEL_WORD[kind]} ${numbers.join('·')}` : LABEL_WORD[kind]
+  desktop && numbers.length <= MAX_NUMBERS_IN_LABEL ? `${LABEL_WORD[kind]} ${numbers.join('·')}` : LABEL_WORD[kind]
 
 const medColorVar = (number: number) => `var(--color-med-${((number - 1) % MED_COLOR_COUNT) + 1})`
 
@@ -302,8 +320,8 @@ export const labelBackground = (numbers: number[]): string => {
 /** «A, B y C». */
 const joinNames = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`)
 
-/** The medication's name, with «(finalizado)» when it has `endedAt` and the mark is its end. */
-const nameAtEnd = (m: NumberedMedication, role: MarkRole) => m.medication.name + (role === 'end' && m.medication.endedAt ? ' (finalizado)' : '')
+/** The medication's name, with «(finalizado)» when it has `endedAt` and the mark is its end (or its only day). */
+const nameAtEnd = (m: NumberedMedication, role: MarkRole) => m.medication.name + ((role === 'end' || role === 'both') && m.medication.endedAt ? ' (finalizado)' : '')
 
 const medOf = (meds: NumberedMedication[], mark: DayMark) => meds.find((m) => m.number === mark.number) as NumberedMedication
 
