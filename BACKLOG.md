@@ -238,6 +238,8 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
       guardar consultas previas «solo registro».
     - **Pago:** varias consultas activas a la vez, consultas previas «solo registro» (spec 024), búsqueda y filtros, compartir,
       hasta 10 hijos y los extras de abajo.
+      (Actualizado 2026-12-09: la **liga de solo lectura para el pediatra** ya existe y **crearla** es del plan completo; ver
+      `specs/105-liga-del-pediatra/`. Listar y cortar ligas siguen en cualquier plan.)
     - **Regla técnica:** la revisa el **servidor** al crear la consulta, nunca solo el cliente. En gratis, con un tratamiento
       activo (o con `recordOnly`) responde 422 con un mensaje neutro («Tu plan incluye un tratamiento activo a la vez. Puedes
       finalizar el actual o ver los planes») y el aviso de planes. **Nunca** impide ver ni marcar tomas, y una cuenta que
@@ -283,7 +285,7 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
     y «con tratamiento / solo registro». Es solo lectura sobre datos que ya existen: un endpoint con filtros (índice por
     `child_id, consult_date`) y una pantalla. **Nunca** sugiere ni compara («esto parece…»): solo encuentra (Principio I).
   - **Otras ideas del plan de pago (aprobadas para ir priorizando, no todas a la vez):** ~~**exportar el historial a PDF** para
-    el pediatra (con los filtros)~~ **hecho (`specs/050-exportar-historial-pdf/`, 2026-10-31)**, **liga de solo lectura para el pediatra** (temporal, revocable, sin cuenta; se solapa con
+    el pediatra (con los filtros)~~ **hecho (`specs/050-exportar-historial-pdf/`, 2026-10-31)**, ~~**liga de solo lectura para el pediatra**~~ **hecho (`specs/105-liga-del-pediatra/`, 2026-12-09)** (temporal, revocable, sin cuenta; se solapa con
     el Plan Consultorio), ~~**curvas de crecimiento OMS**~~ **hecho (`specs/063-curvas-crecimiento/`, 2026-11-08; falta el permiso escrito de la OMS para prender sus curvas en producción —`WHO_GROWTH_REFERENCE_ENABLED`—; quedan para después: la gráfica en el PDF, el perímetro cefálico y la gráfica del titular)**,
     **cartilla de vacunas** y **recordatorio de citas** (fecha de la próxima consulta), **varios dispositivos por persona**
     y **resumen semanal** de tomas por correo (cuando haya proveedor).
@@ -303,7 +305,7 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
   - **Orden sugerido:** 1) ~~**reglas del plan gratis**~~ **hecho (`specs/030-reglas-plan-gratis/`)**: una consulta activa a la vez y sin «solo registro»,
     con el historial siempre visible; se prueba en DEV dando `paid`/`free` a los probadores;
     2) ~~**búsqueda y filtros** del historial (pago)~~ **hecho (`specs/031-historial-busqueda-filtros/`)**: un Historial por hijo; el de todos los hijos queda como futuro; 3) ~~**compartir**~~ **Entrega 1 hecha (`specs/032-compartir-con-familia/`): Tutores** — invitar por liga, aceptar con el correo verificado, «por Ana» en cada toma, recordatorios por persona, salir/quitar, solo lectura sin plan. **Quedan: Cuidador (Entrega 2, `tasks.md` fase 9), Hijo (Entrega 3, antes hay que confirmar lo legal de menores y si Clerk admite menores de 13), el correo saliente al invitar (hoy se copia la liga a mano; falta proveedor de correo) y el PDF/exportar al salir de la familia (hoy solo el aviso)**; 4) **cobro con Mercado
-    Pago + `/planes`** (necesario antes de abrirlo al público); 5) los extras (~~PDF~~ hecho en la spec 050, liga del pediatra, curvas OMS,
+    Pago + `/planes`** (necesario antes de abrirlo al público); 5) los extras (~~PDF~~ hecho en la spec 050, ~~liga del pediatra~~ hecha en la spec 105, curvas OMS,
     vacunas/citas, resumen semanal).
 - **Patrocinios contextuales (publicidad sin perfilar al usuario)** — decidido en conversación 2026-09-22, no construir aún.
   Matiza (no revoca) la regla "sin anuncios" de `peditrack-monetization.md`: se permite mostrar patrocinios genéricos,
@@ -632,3 +634,14 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 - **Endurecer `httpsurl.Valid` de las citas y de los doctores con `CheckLink`** de `internal/documents` (https sin usuario ni contraseña, sin `javascript:`): hoy solo las ligas de documentos lo exigen.
 - ~~**Desviación 1 de la spec 099 (errores sin rojo): se cierra en rojo**~~ — **hecho** el 2026-12-08 en `feature/103-documentos-y-estudios` (`doctorStyles.ts`: borde y texto con el token `error`).
 - **`cmd/photos rekey` puede devolver al bucket un objeto que se estaba borrando** (anotado 2026-12-07, de la revisión del PR 129; ya existía con las fotos y ahora alcanza también a los archivos de los documentos). `rekey` lee la lista de objetos vivos, descifra uno con la llave vieja y lo reescribe con el mismo nombre (`reseal`/`rewrite` en `internal/photos/rekey.go`). Si entre la lectura de la lista y la escritura la familia borra el documento o la foto, la cola `photo_object_deletions` ya pudo borrar el objeto y `rekey` lo vuelve a subir: queda un objeto huérfano, sin fila que lo nombre. **Lo limpia el barrido diario** (`photos.Sweeper`: encola los objetos sin referencia de más de 24 h, y el borrador los quita), así que el huérfano dura a lo más un par de días en el bucket; la única secuela es que la copia de respaldo pudo copiarlo y la conserva 183 días, como a cualquier foto borrada. No se arregló con una revisión «¿sigue referenciado?» después de escribir porque seguiría siendo una carrera (el borrado puede ocurrir justo después de la revisión); lo correcto sería que `rekey` tome el candado de la fila y no escriba si ya no existe, o correrlo con el API en mantenimiento. Mientras tanto, correr `rekey` en una hora de poco uso y no repetir la corrida si fue interrumpida.
+
+## Spec 105 — liga del pediatra (ideas para después)
+
+- **Cambiar la vigencia o las secciones de una liga ya creada**: hoy se corta y se crea otra (decisión de la spec).
+- **Más de una persona por liga / aviso a la familia cuando el médico la abre**: hoy solo se ve la fecha de la última apertura.
+- **Imprimir o guardar la vista del médico como PDF desde la propia liga** más allá del «Imprimir» del navegador.
+- **Sección de documentos y estudios (spec 103) en la liga**: se dejó fuera a propósito (archivos cifrados, más superficie).
+- **Servir la fuente Figtree desde el propio dominio**: la página `/medico` carga hoy Google Fonts como el resto de la app (la fuente pide la dirección a un tercero, aunque sin el token en la URL: va en el `#`). Servirla local cierra ese rastro.
+- **Confirmar en DEV que Cloudflare Pages respeta el `! Referrer-Policy`** de `frontend/public/_headers` para `/medico`; si no, mover la regla a una función o a la configuración de Pages.
+- **Un Tutor de una familia con el plan vencido recibe 403** al listar y cortar sus ligas (queda en acceso `Mark`); valorar si cortar debería seguir permitido.
+- **Pruebas de `internal/accountdeletion` intermitentes** (`TestRunOnce_APurgeThatFailsIsReported` falla a veces si los paquetes corren en paralelo contra la misma base): correr con `go test -p 1` y arreglar el aislamiento.
