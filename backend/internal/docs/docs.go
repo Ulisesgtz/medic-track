@@ -3863,6 +3863,56 @@ const docTemplate = `{
             }
         },
         "/children/{childId}/doctor-links": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The links in force (newest first) and those that ended in the last 90 days (latest end first, with when and why).\nWorks on every plan: the family always sees what it made. Never a token or a hash.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "A child's links for the doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Tutor can see the links",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No child exists for this id",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -3937,6 +3987,71 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "The plan",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/children/{childId}/doctor-links/{linkId}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "At once and for good: the doctor's next opening gets \"link_unavailable\". Cutting a link already cut returns the same\nlink; one that already expired is 409 \"doctor_link_ended\". Works on every plan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "Cut a link for the doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Link UUID",
+                        "name": "linkId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkRevokedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Tutor can cut links",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "The link is not of this child",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "doctor_link_ended",
                         "schema": {
                             "$ref": "#/definitions/DoctorLinkErrorResponse"
                         }
@@ -11315,6 +11430,69 @@ const docTemplate = `{
                 }
             }
         },
+        "DoctorLinkListResponse": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkResponse"
+                    }
+                },
+                "previous": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkPreviousResponse"
+                    }
+                }
+            }
+        },
+        "DoctorLinkPreviousResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "createdBy": {
+                    "$ref": "#/definitions/DoctorLinkCreatedBy"
+                },
+                "endReason": {
+                    "enum": [
+                        "revoked",
+                        "expired"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_doctorlink.LinkState"
+                        }
+                    ]
+                },
+                "endedAt": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastOpenedAt": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "revokedAt": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.Section"
+                    }
+                }
+            }
+        },
         "DoctorLinkResponse": {
             "type": "object",
             "properties": {
@@ -11344,6 +11522,14 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/internal_doctorlink.Section"
                     }
+                }
+            }
+        },
+        "DoctorLinkRevokedResponse": {
+            "type": "object",
+            "properties": {
+                "link": {
+                    "$ref": "#/definitions/DoctorLinkResponse"
                 }
             }
         },
@@ -15623,6 +15809,19 @@ const docTemplate = `{
                     "example": true
                 }
             }
+        },
+        "internal_doctorlink.LinkState": {
+            "type": "string",
+            "enum": [
+                "active",
+                "revoked",
+                "expired"
+            ],
+            "x-enum-varnames": [
+                "StateActive",
+                "StateRevoked",
+                "StateExpired"
+            ]
         },
         "internal_doctorlink.Section": {
             "type": "string",

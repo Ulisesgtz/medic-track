@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
@@ -45,7 +46,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
-
 )
 
 type noopRecorder struct{}
@@ -178,10 +178,10 @@ func newWorld(t *testing.T) *world {
 				}
 				return "", family.ErrEmailNotVerified
 			})), responder),
-		Payments:     paymentsHandler(t, pool, responder),
-		Supplement:   supplement.NewHandler(supplement.NewService(supplement.NewRepository(pool)), responder),
-		Appointment:  appointment.NewHandler(appointment.NewService(appointment.NewRepository(pool)), responder),
-		ChildDevice:  childdevice.NewHandler(childdevice.NewService(childdevice.NewRepository(pool)), responder),
+		Payments:    paymentsHandler(t, pool, responder),
+		Supplement:  supplement.NewHandler(supplement.NewService(supplement.NewRepository(pool)), responder),
+		Appointment: appointment.NewHandler(appointment.NewService(appointment.NewRepository(pool)), responder),
+		ChildDevice: childdevice.NewHandler(childdevice.NewService(childdevice.NewRepository(pool)), responder),
 		DoctorLink: doctorlink.NewHandler(doctorlink.NewRepository(pool, consultation.NewRepository(pool)),
 			doctorlink.NewViewer(pool, consultation.NewRepository(pool), childrecord.NewRepository(pool), vaccination.NewRepository(pool), growth.NewRepository(pool)), responder),
 		Vaccination:  vaccination.NewHandler(vaccination.NewService(vaccination.NewRepository(pool)), responder),
@@ -345,6 +345,8 @@ func (w *world) routes() []struct {
 		{"create device link", http.MethodPost, "/children/" + w.childA.String() + "/device-links", `{}`, http.StatusBadRequest},
 		// Specs/105: the doctor's link is a Full route; an empty form is a 400 before the plan is asked. (The doctor's own route is public.)
 		{"create doctor link", http.MethodPost, "/children/" + w.childA.String() + "/doctor-links", `{}`, http.StatusBadRequest},
+		{"list doctor links", http.MethodGet, "/children/" + w.childA.String() + "/doctor-links", "", http.StatusOK},
+		{"cut doctor link", http.MethodPost, "/children/" + w.childA.String() + "/doctor-links/" + uuid.NewString() + "/revoke", "", http.StatusNotFound},
 		{"child appointments", http.MethodGet, "/children/" + w.childA.String() + "/appointments", "", http.StatusOK},
 		{"consultation appointment", http.MethodGet, "/consultations/" + w.consultationA.String() + "/appointment", "", http.StatusOK},
 		{"create appointment of a child", http.MethodPost, "/children/" + w.childA.String() + "/appointments", `{}`, http.StatusBadRequest},
@@ -511,11 +513,11 @@ func TestRouter_TheCatalogStaysPublic(t *testing.T) {
 // ownRoutes are the person's own account (their notice, reminder settings and devices): never a family's.
 // fullRoutes need the full level (the owner or a Tutor); every other protected route needs only Mark (see and mark).
 var (
-	ownRoutes = map[string]bool{"own documents": true, "own document": true, "own document file": true, "save own document": true, "correct own document": true, "delete own document": true, "upload own document file": true, "remove own document upload": true, "get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own as-needed": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true,"reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
+	ownRoutes = map[string]bool{"own documents": true, "own document": true, "own document file": true, "save own document": true, "correct own document": true, "delete own document": true, "upload own document file": true, "remove own document upload": true, "get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own as-needed": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true, "reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	// The family's directory of doctors (specs/099) is the adults' too.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}
-	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "create doctor link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "create doctor link": true, "list doctor links": true, "cut doctor link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
 )
 
 func (w *world) setOwnerPlan(t *testing.T, plan string) {
@@ -732,4 +734,35 @@ func TestRouter_TheDoctorLinkOpensWithoutASession(t *testing.T) {
 	// An authorization header is not needed, and one that is not valid changes nothing.
 	rec := w.do(t, http.MethodPost, "/doctor-links/view", "not-a-real-jwt", `{"token":"`+unknown+`"}`)
 	require.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+// specs/105: a second Tutor of the family sees and cuts the links the first one made; nobody can edit a link (there is no such route).
+func TestRouter_ATutorSeesAndCutsTheLinksOfAnotherTutorAndNoLinkIsEdited(t *testing.T) {
+	w := newWorld(t)
+	w.setOwnerPlan(t, "paid")
+	owner := w.verifier.Token(t, w.clerkA)
+	tutor := w.verifier.Token(t, w.clerkTutor)
+	path := "/children/" + w.childA.String() + "/doctor-links"
+
+	made := w.do(t, http.MethodPost, path, owner, `{"sections":["record"],"validity":"7d"}`)
+	require.Equal(t, http.StatusCreated, made.Code, made.Body.String())
+	var body struct {
+		Link struct {
+			ID string `json:"id"`
+		} `json:"link"`
+	}
+	require.NoError(t, json.Unmarshal(made.Body.Bytes(), &body))
+
+	list := w.do(t, http.MethodGet, path, tutor, "")
+	require.Equal(t, http.StatusOK, list.Code)
+	require.Contains(t, list.Body.String(), body.Link.ID)
+	require.Equal(t, http.StatusOK, w.do(t, http.MethodPost, path+"/"+body.Link.ID+"/revoke", tutor, "").Code)
+
+	one := path + "/" + body.Link.ID
+	for _, method := range []string{http.MethodPatch, http.MethodPut, http.MethodDelete} {
+		for _, target := range []string{one, path, one + "/revoke"} {
+			code := w.do(t, method, target, owner, `{}`).Code
+			require.Contains(t, []int{http.StatusNotFound, http.StatusMethodNotAllowed}, code, method+" "+target)
+		}
+	}
 }

@@ -342,6 +342,8 @@ func NewRouter(d Deps) *chi.Mux {
 		// The doctor's link (specs/105): only a Tutor (or the owner) makes one; the doctor's own route is the public one above.
 		if d.DoctorLink != nil {
 			r.With(fullChild).Post("/children/{childId}/doctor-links", d.DoctorLink.Create)
+			r.With(fullChild).Get("/children/{childId}/doctor-links", d.DoctorLink.List)
+			r.With(fullChild).Post("/children/{childId}/doctor-links/{linkId}/revoke", d.DoctorLink.Revoke)
 		}
 
 		r.With(seesChild).Get("/children/{childId}/consultations", d.Consultation.ListConsultations)
