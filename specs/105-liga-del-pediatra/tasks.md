@@ -135,8 +135,8 @@ implementan.
 - [X] T032 [P] `FEATURES.md`: entrada de `specs/105-liga-del-pediatra/` (qué hace, dónde vive, rutas, migración `0047`, pendientes del dueño: revisión legal del aviso y prueba en DEV).
 - [X] T033 [P] `backend/CLAUDE.md` y `frontend/CLAUDE.md`: paquetes `internal/doctorlink` e `internal/securetoken`, la ruta pública `POST /doctor-links/view` con limitador estricto, y la ruta pública `/medico` del frontend fuera de `PERSISTED_ROOTS`.
 - [X] T034 [P] `BACKLOG.md`: sección «Spec 105 — liga del pediatra (ideas para después)» con gráfica de crecimiento en la vista, filtro por fechas, código/PIN, QR, aviso a la familia al abrir, bitácora de temperatura (082), fotos y documentos (084/103), purga de ligas viejas (> 90 días) y Plan Consultorio; y marcar como hecha la «liga de solo lectura para el pediatra» en «Qué incluye el plan de pago», corrigiendo esa entrada para que diga lo que ya se construyó.
-- [ ] T035 Cobertura y calidad: `cd backend && go test ./... -cover` (> 90 %), `cd frontend && npx vitest run --coverage` (> 90 %); `crapper` (CRAP < 10) y `dryer` (duplicados ≥ 0.8) sobre los archivos nuevos; **`mutator` una vez**, sobre `backend/internal/doctorlink/`, `backend/internal/securetoken/` y `frontend/src/features/doctorLink/`; anotar resultados en el registro de ub-mode.
-- [ ] T036 Recorrer `quickstart.md` (escenarios 1–10) en local; dejar anotado qué queda para que el dueño lo pruebe en DEV.
+- [X] T035 Cobertura y calidad: `cd backend && go test ./... -cover` (> 90 %), `cd frontend && npx vitest run --coverage` (> 90 %); `crapper` (CRAP < 10) y `dryer` (duplicados ≥ 0.8) sobre los archivos nuevos; **`mutator` una vez**, sobre `backend/internal/doctorlink/`, `backend/internal/securetoken/` y `frontend/src/features/doctorLink/`; anotar resultados en el registro de ub-mode.
+- [X] T036 Recorrer `quickstart.md` (escenarios 1–10) en local; dejar anotado qué queda para que el dueño lo pruebe en DEV.
 
 ---
 

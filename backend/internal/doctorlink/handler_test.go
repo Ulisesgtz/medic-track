@@ -349,7 +349,9 @@ func TestHandler_RevokeRefusals(t *testing.T) {
 	otherID, _ := other.makeLink(t, validCreate())
 	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath(otherID), nil).Code, "a link of another child")
 	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath(uuid.NewString()), nil).Code)
-	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath("not-a-uuid"), nil).Code)
+	badID := e.send(t, http.MethodPost, e.revokePath("not-a-uuid"), nil)
+	require.Equal(t, http.StatusNotFound, badID.Code)
+	require.Equal(t, "link_not_found", decodeBody(t, badID)["error"], "a malformed id is refused before the database is asked")
 	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodGet, "/children/not-a-uuid/doctor-links", nil).Code)
 }
 
