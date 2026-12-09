@@ -35,6 +35,7 @@
   --color-calendar-muted: #64748b; /* días de la semana y días fuera del tratamiento (4.76:1) */
   --color-calendar-text: #334155; /* texto de la tarjeta «Cómo leer el calendario» */
   --color-calendar-name: #1e293b; /* nombres de medicamento en la leyenda del calendario */
+  --color-calendar-note: #475569; /* spec 104: «finalizado el …» de la leyenda del teléfono (7.58:1 sobre blanco) */
   /* Inicio (spec 055). */
   --color-muted: #475569; /* títulos de fila y textos secundarios del inicio (7.58:1) */
   --color-skel: #e2eef0; /* esqueletos de carga */

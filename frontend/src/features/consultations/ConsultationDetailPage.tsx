@@ -25,10 +25,12 @@ import { PhotoViewer } from './PhotoViewer'
 import { SymptomChips } from './SymptomChips'
 import { CalendarLegendCard } from './CalendarLegendCard'
 import { TreatmentCalendar } from './TreatmentCalendar'
-import { dayKey, dosesOfDay, firstDoseDay, initialDay, longDay, numbered, shortDay, treatmentSpan } from './treatmentDays'
+import { PhoneMedLegend } from './PhoneMedLegend'
+import { SelectedDayCard } from './SelectedDayCard'
+import { dayKey, dosesOfDay, firstDoseDay, initialDay, numbered, selectedDayRows, shortDay, treatmentSpan, weekdayShortDay } from './treatmentDays'
 import { DOSE_REFETCH_MS } from './doseStatus'
 import { EDIT_TEXT, editedLine } from './editText'
-import { DETAIL, dataSummary, dayTitle, finished, inProgress, toMarkChip, unregisteredChip } from './consultationDetailText'
+import { DETAIL, dataSummary, finished, inProgress, toMarkChip, unregisteredChip } from './consultationDetailText'
 import type { ConsultationDetail } from './types'
 import { OfflineMissing } from '../../shared/offline/OfflineMissing'
 import { needsConnection } from '../../shared/offline/queryView'
@@ -193,12 +195,12 @@ export function ConsultationDetailPage() {
   )
 
   if (needsConnection(query)) return <OfflineMissing />
-  if (query.isPending) return shell(<PageHeader variant={variant} back={back} state="loading" />)
+  if (query.isPending) return shell(<PageHeader variant={variant} back={back} state="loading" gutter="narrow" />)
   // specs/067: with the data on screen a failed refresh doesn't hide them.
   if (query.isError && query.data === undefined) {
     const notFound = query.error instanceof ConsultationApiError && query.error.kind === 'consultation_not_found'
-    if (notFound) return shell(<PageHeader variant={variant} back={back} title={DETAIL.notFound} />)
-    return shell(<PageHeader variant={variant} back={back} state="error" errorWhat={DETAIL.loadFailed} onRetry={() => void query.refetch()} />)
+    if (notFound) return shell(<PageHeader variant={variant} back={back} title={DETAIL.notFound} gutter="narrow" />)
+    return shell(<PageHeader variant={variant} back={back} state="error" errorWhat={DETAIL.loadFailed} onRetry={() => void query.refetch()} gutter="narrow" />)
   }
 
   const consultation = query.data!
@@ -269,6 +271,7 @@ export function ConsultationDetailPage() {
   const header = (
     <PageHeader
       variant={variant}
+      gutter="narrow"
       back={back}
       eyebrow={formatDateShort(consultation.consultDate)}
       title={consultation.doctorName}
@@ -280,7 +283,7 @@ export function ConsultationDetailPage() {
   )
 
   const treatmentSection = (
-    <section aria-label={DETAIL.treatment} className={`flex min-w-0 flex-col ${isDesktop ? 'gap-3.5' : 'gap-3'}`}>
+    <section aria-label={DETAIL.treatment} className="flex min-w-0 flex-col gap-3.5">
       <div className={isDesktop ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'flex flex-col gap-1.5'}>
         <h2 className={`font-extrabold text-ink ${isDesktop ? 'text-[21px]' : 'text-[20px]'}`}>{DETAIL.treatment}</h2>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -289,8 +292,10 @@ export function ConsultationDetailPage() {
         </div>
       </div>
       {hasCalendar && <TreatmentCalendar key={consultation.id} meds={meds} selected={selectedDay} onSelect={chooseDay} today={todayKey} variant={variant} />}
+      {/* The key of the medications sits right under the calendar (the web has it in the heading). */}
+      {hasCalendar && !isDesktop && <PhoneMedLegend meds={meds} />}
       {!recordOnly && selectedDay && (
-        <h3 className={`mt-1 font-black text-ink ${isDesktop ? 'text-[19px]' : 'text-[18px]'}`}>{dayTitle(isToday, longDay(selectedDay))}</h3>
+        <SelectedDayCard title={weekdayShortDay(selectedDay, isToday)} rows={selectedDayRows(selectedDay, meds)} desktop={isDesktop} />
       )}
       {consultation.medications.map((medication) => (
         <MedicationCard
@@ -347,7 +352,7 @@ export function ConsultationDetailPage() {
   return shell(
     <>
       {header}
-      <div className="flex flex-col gap-5 px-5">
+      <div className="flex flex-col gap-5 px-3">
         {failed}
         {treatmentSection}
         {appointment}

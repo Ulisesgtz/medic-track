@@ -67,6 +67,8 @@ function renderCalendar(props: Props = {}) {
 }
 
 const day = (name: string | RegExp) => screen.getByRole('button', { name })
+/** The cell of a day: the button and, beside it, its labels (spec 104). */
+const cell = (name: string | RegExp) => day(name).parentElement as HTMLElement
 
 describe('TreatmentCalendar (specs/019)', () => {
   it('is one calendar for the consultation, with a legend of its medications in order', () => {
@@ -74,14 +76,14 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     expect(screen.getAllByRole('region', { name: 'Calendario del tratamiento' })).toHaveLength(1)
     const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
-    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Amoxicilina', '2Paracetamol'])
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1 Amoxicilina', '2 Paracetamol'])
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
   })
 
   it('marks every day of each range with its number — both on a shared day — and no day outside it', () => {
     renderCalendar()
 
-    expect(day('30 de septiembre · inicio de 1 Amoxicilina (sin dar), inicio de 2 Paracetamol (sin dar)')).toBeInTheDocument()
+    expect(day('30 de septiembre, hoy, elegido, inicio de Amoxicilina y Paracetamol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)')).toBeInTheDocument()
     // The day before the treatment is plain.
     expect(day('29 de septiembre')).toBeInTheDocument()
     // Another month, only the longer medication.
@@ -97,15 +99,15 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     await user.click(next)
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(next).toBeDisabled()
     expect(day('1 de octubre · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)')).toBeInTheDocument() // in the middle of both
-    expect(day('2 de octubre · 1 Amoxicilina (sin dar), fin de 2 Paracetamol (sin dar)')).toBeInTheDocument()
+    expect(day('2 de octubre, fin de Paracetamol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)')).toBeInTheDocument()
     expect(day('3 de octubre · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
-    expect(day('6 de octubre · fin de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('6 de octubre, fin de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
     expect(day('7 de octubre')).toBeInTheDocument() // past the end: no mark
     await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
   })
 
   it('has no arrows on the web when the treatment is inside one month (the design draws none)', () => {
@@ -113,13 +115,13 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     expect(screen.queryByRole('button', { name: 'Mes anterior' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mes siguiente' })).not.toBeInTheDocument()
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
   })
 
   it('starts on today when it is inside the treatment, with today marked', () => {
     renderCalendar({ today: '2026-10-01' })
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     const today = day(/^1 de octubre/)
     expect(today).toHaveAttribute('aria-current', 'date')
     expect(today).toHaveAttribute('aria-pressed', 'true')
@@ -148,7 +150,7 @@ describe('TreatmentCalendar (specs/019)', () => {
   it('starts on the first day when today is outside the treatment', () => {
     renderCalendar({ today: '2026-12-25' })
 
-    expect(screen.getByText('septiembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Septiembre 2026')).toBeInTheDocument()
     expect(day(/^30 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -159,7 +161,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     await user.click(day('15 de septiembre'))
 
     expect(onSelect).toHaveBeenCalledWith('2026-09-15')
-    expect(day('15 de septiembre')).toHaveAttribute('aria-pressed', 'true')
+    expect(day(/^15 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
     expect(day(/^30 de septiembre/)).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -178,7 +180,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     await user.click(day('29 de septiembre'))
 
     expect(onSelect).toHaveBeenCalledWith('2026-09-29')
-    expect(day('29 de septiembre')).toHaveAttribute('aria-pressed', 'true')
+    expect(day(/^29 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('paging through months does not choose another day', async () => {
@@ -187,7 +189,7 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
 
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(onSelect).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
     expect(day(/^30 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
@@ -198,7 +200,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     renderCalendar({ medications: [ended], today: '2026-10-01' })
 
     // Its last day with a dose that was not canceled, and nothing after it.
-    expect(day('1 de octubre · fin de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('1 de octubre, hoy, elegido, fin de Amoxicilina (finalizado) · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
     expect(day('2 de octubre')).toBeInTheDocument()
     expect(day('6 de octubre')).toBeInTheDocument()
   })
@@ -211,7 +213,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     renderCalendar({ medications: [given, med('m2', 'Paracetamol', range([10, 1], [10, 3]))], today: '2026-10-03' })
 
     // Day 1: Amoxicilina's only dose was given (filled), Paracetamol's was not (empty).
-    const [a, b] = dots('1 de octubre · inicio de 1 Amoxicilina (dada), inicio de 2 Paracetamol (sin dar)')
+    const [a, b] = dots('1 de octubre, inicio de Amoxicilina y Paracetamol · 1 Amoxicilina (dada), 2 Paracetamol (sin dar)')
     expect(a).toHaveClass('border-med-1', 'bg-med-1')
     expect(b).toHaveClass('border-med-2', 'bg-transparent')
     // Day 2: neither was given.
@@ -225,7 +227,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     twice.doses[0] = { ...twice.doses[0], taken: true, status: 'taken' }
     renderCalendar({ medications: [twice], today: '2026-10-02' })
 
-    expect(dots('1 de octubre · inicio de 1 Amoxicilina (sin dar)')[0]).toHaveClass('bg-transparent')
+    expect(dots('1 de octubre, inicio de Amoxicilina · 1 Amoxicilina (sin dar)')[0]).toHaveClass('bg-transparent')
   })
 
   it('keeps each dot in its own place: a medication with no dose that day leaves its slot empty', () => {
@@ -235,7 +237,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     renderCalendar({ medications: [first, second, third], today: '2026-10-02' })
 
     // Day 1: 1 and 3 have doses, 2 doesn't: three slots, the middle one without a dot.
-    const slots = [...day('1 de octubre · inicio y fin de 1 Amoxicilina (sin dar), inicio y fin de 3 Ibuprofeno (sin dar)').querySelector('span[aria-hidden="true"]')!.children]
+    const slots = [...day('1 de octubre, inicio y fin de Amoxicilina y Ibuprofeno · 1 Amoxicilina (sin dar), 3 Ibuprofeno (sin dar)').querySelector('span[aria-hidden="true"]')!.children]
     expect(slots).toHaveLength(3)
     expect(slots[0]).toHaveClass('border-med-1')
     expect(slots[1]).not.toHaveClass('border-2')
@@ -245,13 +247,13 @@ describe('TreatmentCalendar (specs/019)', () => {
   it('the chosen day is dark with cyan dots; the days outside the treatment are plain numbers', () => {
     renderCalendar({ medications: [med('m1', 'Amoxicilina', range([10, 1], [10, 3]))], today: '2026-10-02' })
 
-    const chosen = day('2 de octubre · 1 Amoxicilina (sin dar)')
+    const chosen = day('2 de octubre, hoy, elegido · 1 Amoxicilina (sin dar)')
     expect(chosen).toHaveClass('bg-ink', 'ring-bright')
-    expect(dots('2 de octubre · 1 Amoxicilina (sin dar)')[0]).toHaveClass('border-hint-border')
+    expect(dots('2 de octubre, hoy, elegido · 1 Amoxicilina (sin dar)')[0]).toHaveClass('border-hint-border')
     const outside = day('5 de octubre')
     expect(outside).not.toHaveClass('bg-hint')
     expect(outside.querySelector('span[aria-hidden="true"]')).toBeNull()
-    expect(day('1 de octubre · inicio de 1 Amoxicilina (sin dar)')).toHaveClass('bg-hint', 'border-hint-edge')
+    expect(day('1 de octubre, inicio de Amoxicilina · 1 Amoxicilina (sin dar)')).toHaveClass('bg-hint', 'border-hint-edge')
   })
 
   it('puts four to six medications on two rows of dots', () => {
@@ -267,9 +269,9 @@ describe('TreatmentCalendar (specs/019)', () => {
     const everyOtherDay = med('m1', 'Amoxicilina', [[10, 1], [10, 3]])
     renderCalendar({ medications: [everyOtherDay], today: '2026-10-01' })
 
-    expect(day('1 de octubre · inicio de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('1 de octubre, hoy, elegido, inicio de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
     expect(day('2 de octubre')).toBeInTheDocument()
-    expect(day('3 de octubre · fin de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('3 de octubre, fin de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
   })
 
   it('an extension (doses added at the end) moves the last day', () => {
@@ -279,12 +281,12 @@ describe('TreatmentCalendar (specs/019)', () => {
       doses: [...base.doses, { id: 'added', scheduledAt: at(10, 4, 8), taken: false, status: 'pending' }],
     }
     const { rerenderWith } = renderCalendar({ medications: [base], today: '2026-10-01' })
-    expect(day('2 de octubre · fin de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('2 de octubre, fin de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
 
     rerenderWith({ medications: [extended] })
 
     expect(day('2 de octubre · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
-    expect(day('4 de octubre · fin de 1 Amoxicilina (sin dar)')).toBeInTheDocument()
+    expect(day('4 de octubre, fin de Amoxicilina · 1 Amoxicilina (sin dar)')).toBeInTheDocument()
   })
 
   it('draws nothing when no medication has a day to show', () => {
@@ -298,11 +300,11 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
     const numbers = within(legend).getAllByRole('listitem').map((li) => li.firstElementChild!)
-    expect(numbers.map((n) => n.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+    expect(numbers.map((n) => n.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7'])
     expect(numbers[0]).toHaveClass('bg-med-1')
     expect(numbers[5]).toHaveClass('bg-med-6')
     expect(numbers[6]).toHaveClass('bg-med-1')
-    expect(day(/^1 de octubre · inicio y fin de 1 Medicina 1 \(sin dar\), inicio y fin de 2 Medicina 2 \(sin dar\)/)).toBeInTheDocument()
+    expect(day(/^1 de octubre, hoy, elegido, inicio y fin de Medicina 1, Medicina 2, Medicina 3/)).toBeInTheDocument()
   })
 
   it('keeps the chosen day when the detail is refreshed', async () => {
@@ -312,16 +314,90 @@ describe('TreatmentCalendar (specs/019)', () => {
 
     rerenderWith({ medications: [{ ...amoxicilina }, { ...paracetamol }] })
 
-    expect(day('29 de septiembre')).toHaveAttribute('aria-pressed', 'true')
+    expect(day(/^29 de septiembre/)).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('has its own sizes on the web (a taller day) than on the phone', () => {
+  it('has its own sizes on the web (a taller day) than on the phone: a row with one label is 73 / 76 px (spec 104)', () => {
     const phone = renderCalendar({ variant: 'phone' })
-    expect(day(/^30 de septiembre/).className).toContain('h-14')
+    expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '73px' })
     phone.unmount()
 
     renderCalendar()
-    expect(day(/^30 de septiembre/).className).toContain('h-[60px]')
+    expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '76px' })
+  })
+
+  describe('start and end labels (spec 104)', () => {
+    it('gives every pill of a row the height of its busiest day, row by row', () => {
+      renderCalendar({ today: '2026-09-30' })
+
+      expect(cell(/^1 de septiembre/)).toHaveStyle({ height: '60px' }) // first row: no labels
+      expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '76px' }) // its row has the start label
+      expect(cell(/^29 de septiembre/)).toHaveStyle({ height: '76px' }) // same row, plain day
+    })
+
+    it('seven medications need a third row of dots: the row grows 12 px and the label is the word alone', () => {
+      const many = Array.from({ length: 7 }, (_, i) => med(`m${i}`, `Medicina ${i + 1}`, [[10, 1]]))
+      renderCalendar({ medications: many, today: '2026-10-01' })
+
+      expect(cell(/^1 de octubre/)).toHaveStyle({ height: '88px' }) // 76 with one label + 12
+      expect(within(cell(/^1 de octubre/)).getByText('Un día')).toBeInTheDocument()
+    })
+
+    it('draws «Inicio 1·2» on the web and «Inicio» on the phone, hidden from the screen reader', () => {
+      const web = renderCalendar()
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio 1·2')).toBeInTheDocument()
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio 1·2').parentElement).toHaveAttribute('aria-hidden', 'true')
+      web.unmount()
+
+      renderCalendar({ variant: 'phone' })
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio')).toBeInTheDocument()
+    })
+
+    it('stacks two labels the same day and makes the row 97 px on the web', () => {
+      const a = med('a', 'Amoxicilina', range([10, 1], [10, 2]))
+      const b = med('b', 'Paracetamol', range([10, 2], [10, 4]))
+      renderCalendar({ medications: [a, b], today: '2026-10-02' })
+
+      const pill = cell(/^2 de octubre/)
+      expect(within(pill).getByText('Fin 1')).toBeInTheDocument()
+      expect(within(pill).getByText('Inicio 2')).toBeInTheDocument()
+      expect(pill).toHaveStyle({ height: '97px' })
+      expect(cell(/^1 de octubre/)).toHaveStyle({ height: '97px' })
+    })
+
+    it('the end of an ended treatment on a day without doses is a pill with its label and no dot', () => {
+      const ended = med('m1', 'Loratadina', range([10, 19], [10, 21]), [8], at(10, 20, 7))
+      renderCalendar({ medications: [ended], today: '2026-10-19' })
+
+      const end = day('20 de octubre, fin de Loratadina (finalizado)')
+      expect(within(end.parentElement!).getByText('Fin 1')).toBeInTheDocument()
+      expect(end.querySelectorAll('span[class*="rounded-full"]')).toHaveLength(0)
+      expect(end).toHaveClass('bg-hint')
+      expect(day('21 de octubre')).not.toHaveClass('bg-hint')
+    })
+
+    it('puts the ring on the labels of the chosen day only', () => {
+      const a = med('a', 'Amoxicilina', range([10, 1], [10, 3]))
+      renderCalendar({ medications: [a], today: '2026-10-01' })
+
+      expect(within(cell(/^1 de octubre/)).getByText('Inicio 1').className).toContain('hint-border')
+      expect(within(cell(/^3 de octubre/)).getByText('Fin 1').className).not.toContain('hint-border')
+    })
+
+    it('a day stays one button: the labels are not buttons and say nothing apart', () => {
+      const a = med('a', 'Amoxicilina', range([10, 1], [10, 3]))
+      renderCalendar({ medications: [a], today: '2026-10-01' })
+
+      const pill = day(/^1 de octubre/)
+      expect(within(pill.parentElement!).getAllByRole('button')).toEqual([pill])
+      expect(pill).toHaveAttribute('aria-pressed', 'true')
+      expect(pill).toHaveAttribute('aria-current', 'date')
+      // axe compares the visible text of a button with its name: the labels are outside it, hidden and let taps through.
+      expect(pill.textContent).toBe('1')
+      const labels = within(pill.parentElement!).getByText('Inicio 1').parentElement!
+      expect(labels).toHaveAttribute('aria-hidden', 'true')
+      expect(labels).toHaveClass('pointer-events-none')
+    })
   })
 
   it('keeps a 44 px touch area on the arrows in both designs', () => {
@@ -359,7 +435,7 @@ describe('TreatmentCalendar on the phone: a week that opens to the month (specs/
     const toggle = screen.getByRole('button', { name: 'Ver mes' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await user.click(toggle)
-    expect(screen.getByText('octubre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Octubre 2026')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver semana' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Ver semana' }))

@@ -11,7 +11,14 @@ const daysFromToday = (n: number) => {
   return d
 }
 const longDay = (d: Date) => `${d.getDate()} de ${MONTHS[d.getMonth()]}`
-const monthTitle = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+// Spec 104: the title of the chosen day, «Lunes 19 oct» (or «Hoy · lunes 19 oct»).
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const dayTitle = (d: Date, today = false) => {
+  const weekday = WEEKDAYS[d.getDay()]
+  const short = `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`
+  return today ? `Hoy · ${weekday} ${short}` : `${weekday[0].toUpperCase()}${weekday.slice(1)} ${short}`
+}
+const monthTitle = (d: Date) => `${MONTHS[d.getMonth()][0].toUpperCase()}${MONTHS[d.getMonth()].slice(1)} ${d.getFullYear()}`
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 async function seedTwoMedications(page: Page) {
@@ -63,17 +70,21 @@ for (const design of designs) {
       await expect(cal).toHaveCount(1)
       // The legend is the web's (in the calendar's heading row); on the phone each card carries its number and color.
       const legend = cal.getByRole('list', { name: 'Medicamentos del calendario' })
-      if (design.isWeb) await expect(legend.getByRole('listitem')).toHaveText(['1Amoxicilina', '2Paracetamol'])
+      if (design.isWeb) await expect(legend.getByRole('listitem')).toHaveText(['1 Amoxicilina', '2 Paracetamol'])
       else await expect(legend).toHaveCount(0)
 
       const today = daysFromToday(0)
-      await expect(cal.getByRole('button', { name: `${longDay(today)} · inicio de 1 Amoxicilina (sin dar), inicio de 2 Paracetamol (sin dar)` })).toHaveAttribute('aria-current', 'date')
+      await expect(cal.getByRole('button', { name: `${longDay(today)}, hoy, elegido, inicio de Amoxicilina y Paracetamol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toHaveAttribute('aria-current', 'date')
+
+      // Spec 104: the labels say where each one starts (the web adds the numbers); nothing but the day button announces them.
+      const first = cal.getByRole('button', { name: new RegExp(`^${longDay(today)}`) }).locator('xpath=..') // the cell: the day button and, beside it, its labels
+      await expect(first.getByText(design.isWeb ? 'Inicio 1·2' : 'Inicio', { exact: true })).toBeVisible()
 
       // Day 4 of the treatment: only the longer one; day 7 is its last; day 8 has nothing.
       await showMonthOf(page, daysFromToday(3))
       await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(3))} · 1 Amoxicilina` })).toBeVisible()
       await showMonthOf(page, daysFromToday(6))
-      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(6))} · fin de 1 Amoxicilina` })).toBeVisible()
+      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(6))}, fin de Amoxicilina` })).toBeVisible()
       const after = daysFromToday(7)
       if (after.getMonth() === daysFromToday(6).getMonth()) {
         await expect(cal.getByRole('button', { name: longDay(after), exact: true })).toBeVisible()
@@ -88,14 +99,14 @@ for (const design of designs) {
       const paracetamol = page.getByRole('article').filter({ hasText: 'Paracetamol' })
 
       // Opens on today, with no list of its own under the calendar: «Tomas de hoy» titles the cards.
-      await expect(page.getByRole('heading', { name: 'Tomas de hoy' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 3, name: dayTitle(daysFromToday(0), true) })).toBeVisible()
       await expect(cal.getByRole('list', { name: 'Tomas del día' })).toHaveCount(0)
 
       const day = daysFromToday(2)
       await showMonthOf(page, day)
-      await cal.getByRole('button', { name: new RegExp(`^${longDay(day)} · 1 Amoxicilina \\(sin dar\\), fin de 2 Paracetamol`) }).click()
+      await cal.getByRole('button', { name: new RegExp(`^${longDay(day)}, fin de Paracetamol · 1 Amoxicilina \\(sin dar\\)`) }).click()
 
-      await expect(page.getByRole('heading', { name: `Tomas del ${longDay(day)}` })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 3, name: dayTitle(day) })).toBeVisible()
       await expect(amoxicilina.getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(3)
       await expect(paracetamol.getByRole('button', { name: /toma de \d\d:\d\d$/i })).toHaveCount(3)
       await expect(page.getByText('0 de 21 tomas')).toBeVisible()
@@ -105,7 +116,7 @@ for (const design of designs) {
 
       await expect(dose).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText('1 de 21 tomas')).toBeVisible()
-      await expect(page.getByRole('heading', { name: `Tomas del ${longDay(day)}` })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 3, name: dayTitle(day) })).toBeVisible()
     })
 
     test('un medicamento sin tomas el día elegido lo dice', async ({ page }) => {
@@ -166,7 +177,11 @@ for (const design of designs) {
       await expect(page.getByRole('dialog')).toBeHidden()
 
       // The day it ended keeps its mark…
-      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(0))} · inicio y fin de 1 Amoxicilina (sin dar), inicio de 2 Paracetamol (sin dar)` })).toBeVisible()
+      await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(0))}, hoy, elegido, inicio de Paracetamol, inicio y fin de Amoxicilina (finalizado) · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toBeVisible()
+      // Spec 104: Amoxicilina starts and ends today: «Un día», and Paracetamol «Inicio» (the web adds the numbers).
+      const todayPill = cal.getByRole('button', { name: new RegExp(`^${longDay(daysFromToday(0))}`) }).locator('xpath=..')
+      await expect(todayPill.getByText(design.isWeb ? 'Un día 1' : 'Un día', { exact: true })).toBeVisible()
+      await expect(todayPill.getByText(design.isWeb ? 'Inicio 2' : 'Inicio', { exact: true })).toBeVisible()
       // …and tomorrow still has Paracetamol, but no longer Amoxicilina.
       const tomorrow = daysFromToday(1)
       await showMonthOf(page, tomorrow)

@@ -378,6 +378,20 @@ describe('ConsultationDetailPage', () => {
         expect(screen.getByText('Terminado el 15 ene')).toBeInTheDocument()
       })
 
+      it('spec 104 (R2): ended on a day whose doses were all canceled, it finished that day, not the one before', async () => {
+        stubApi(
+          ended(at(7, 16), [
+            { id: 'd1', scheduledAt: at(8, 14), taken: true, status: 'taken' },
+            { id: 'd2', scheduledAt: at(8, 16), taken: false, status: 'canceled' },
+            { id: 'd3', scheduledAt: at(8, 17), taken: false, status: 'canceled' },
+          ]),
+        )
+        renderPage()
+
+        expect(await screen.findByText('Terminado el 16 ene')).toBeInTheDocument()
+        expect(screen.getByText('finalizado el 16 ene')).toBeInTheDocument()
+      })
+
       it('offers nothing when no dose is left ahead', async () => {
         stubApi(ended(null, [{ id: 'd1', scheduledAt: at(8), taken: false, status: 'unregistered' }]))
         renderPage()
@@ -503,14 +517,14 @@ describe('ConsultationDetailPage', () => {
       renderPage()
 
       // Jan 15 is inside the treatment but this medication has no doses that day.
-      expect(await screen.findByText('Tomas de hoy')).toBeInTheDocument()
+      expect(await screen.findByText('Hoy · jueves 15 ene')).toBeInTheDocument()
       expect(screen.getByText('Este día no tiene tomas.')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /toma de \d\d:\d\d$/i })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Día (anterior|siguiente)/ })).not.toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: /^17 de enero/ }))
 
-      expect(screen.getByText('Tomas del 17 de enero')).toBeInTheDocument()
+      expect(screen.getByText('Sábado 17 ene')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /toma de 08:00$/i })).toHaveAttribute('aria-pressed', 'false')
       expect(screen.getByRole('button', { name: /toma de 20:00$/i })).toBeInTheDocument()
     })
@@ -963,6 +977,40 @@ describe('ConsultationDetailPage', () => {
   })
 
   describe('treatment calendar (specs/019)', () => {
+    it('spec 104: on the phone the order is calendar, key of medications, chosen day, then the medication cards', async () => {
+      stubApi(consultation())
+      renderPage()
+
+      const calendar = await screen.findByRole('region', { name: 'Calendario del tratamiento' })
+      const legend = screen.getByRole('list', { name: 'Medicamentos del calendario' })
+      const day = screen.getByRole('region', { name: 'Hoy · jueves 15 ene' })
+      const card = screen.getByRole('article', { name: 'Amoxicilina 250 mg' })
+      const before = (a: Element, b: Element) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // SC-004 (owner's decision): the whole detail column of the phone leaves 12 px at the sides, as the mock.
+      const column = calendar.closest('.px-3') as HTMLElement
+      expect(column).not.toBeNull()
+      for (const part of [calendar, legend, day, card]) expect(column.contains(part)).toBe(true)
+      expect(column.className).not.toContain('px-5')
+      // …and so does its header (the page passes the narrow gutter to the shared PageHeader).
+      expect(screen.getByRole('heading', { level: 1 }).closest('header')).toHaveClass('px-3')
+      before(calendar, legend)
+      before(legend, day)
+      before(day, card)
+      expect(screen.getAllByRole('list', { name: 'Medicamentos del calendario' })).toHaveLength(1)
+    })
+
+    it('spec 104: on the web the key is in the calendar heading (no second list) and the chosen day sits under the calendar', async () => {
+      stubDesktop()
+      stubApi(consultation())
+      renderPage()
+
+      const calendar = await screen.findByRole('region', { name: 'Calendario del tratamiento' })
+      expect(screen.getAllByRole('list', { name: 'Medicamentos del calendario' })).toHaveLength(1)
+      expect(within(calendar).getByRole('list', { name: 'Medicamentos del calendario' })).toBeInTheDocument()
+      const day = screen.getByRole('region', { name: 'Hoy · jueves 15 ene' })
+      expect(calendar.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('sits before the medications on the phone, with no list of its own: today is chosen and marking is on the card', async () => {
       const fetchMock = stubApi(consultation())
       const user = userEvent.setup()
@@ -972,7 +1020,7 @@ describe('ConsultationDetailPage', () => {
       const medicationsHeading = screen.getByRole('article', { name: 'Amoxicilina 250 mg' })
       expect(heading.compareDocumentPosition(medicationsHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.queryByRole('list', { name: 'Tomas del día' })).not.toBeInTheDocument()
-      expect(screen.getByText('Tomas de hoy')).toBeInTheDocument()
+      expect(screen.getByText('Hoy · jueves 15 ene')).toBeInTheDocument()
       // Each dose is on screen once: only the card of its medication shows it (specs/023).
       expect(screen.getAllByRole('button', { name: /toma de 16:00$/i })).toHaveLength(1)
 
@@ -1007,7 +1055,7 @@ describe('ConsultationDetailPage', () => {
         renderPage()
 
         await screen.findByRole('heading', { level: 3, name: 'Amoxicilina' })
-        expect(screen.getAllByText('Tomas de hoy')).toHaveLength(1)
+        expect(screen.getAllByText('Hoy · jueves 15 ene')).toHaveLength(1)
         expect(card('Amoxicilina').getByRole('button', { name: /toma de 08:00$/i })).toBeInTheDocument()
         expect(card('Paracetamol').getByRole('button', { name: /toma de 12:00$/i })).toBeInTheDocument()
       })
@@ -1020,7 +1068,7 @@ describe('ConsultationDetailPage', () => {
 
         await user.click(screen.getByRole('button', { name: /^16 de enero/ }))
 
-        expect(screen.getAllByText('Tomas del 16 de enero')).toHaveLength(1)
+        expect(screen.getAllByText('Viernes 16 ene')).toHaveLength(1)
         expect(card('Amoxicilina').getByRole('button', { name: /toma de 08:00$/i })).toBeInTheDocument()
         expect(card('Paracetamol').queryByRole('button')).not.toBeInTheDocument()
         expect(card('Paracetamol').getByText('Este día no tiene tomas.')).toBeInTheDocument()
@@ -1039,7 +1087,7 @@ describe('ConsultationDetailPage', () => {
         const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
         expect(String(patch?.[0])).toContain('/consultations/c1/doses/a16')
         expect(screen.getByRole('button', { name: /^16 de enero/ })).toHaveAttribute('aria-pressed', 'true')
-        expect(screen.getAllByText('Tomas del 16 de enero')).toHaveLength(1)
+        expect(screen.getAllByText('Viernes 16 ene')).toHaveLength(1)
       })
 
       it('progress and the end button count the whole medication, whatever day is chosen', async () => {
@@ -1091,11 +1139,11 @@ describe('ConsultationDetailPage', () => {
         )
         await screen.findByRole('heading', { level: 3, name: 'Amoxicilina' })
         await user.click(screen.getByRole('button', { name: /^16 de enero/ }))
-        expect(screen.getAllByText('Tomas del 16 de enero')).toHaveLength(1)
+        expect(screen.getAllByText('Viernes 16 ene')).toHaveLength(1)
 
         await user.click(screen.getByRole('link', { name: 'otra consulta' }))
 
-        await waitFor(() => expect(screen.getAllByText('Tomas de hoy')).toHaveLength(1))
+        await waitFor(() => expect(screen.getAllByText('Hoy · jueves 15 ene')).toHaveLength(1))
         expect(screen.getByRole('button', { name: /^15 de enero/ })).toHaveAttribute('aria-pressed', 'true')
       })
 
@@ -1114,7 +1162,7 @@ describe('ConsultationDetailPage', () => {
         renderPage()
 
         // No calendar (it has no day to mark), but the card shows the first day's canceled dose, disabled.
-        expect(await screen.findByText('Tomas de hoy')).toBeInTheDocument()
+        expect(await screen.findByText('Hoy · jueves 15 ene')).toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Calendario del tratamiento' })).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /toma de 16:00$/i })).not.toBeInTheDocument()
         expect(screen.getByText('cancelada')).toBeInTheDocument()
@@ -1127,7 +1175,7 @@ describe('ConsultationDetailPage', () => {
 
         await screen.findByRole('heading', { level: 3, name: 'Amoxicilina' })
 
-        expect(screen.getAllByText('Tomas del 15 de enero')).toHaveLength(1)
+        expect(screen.getAllByText('Jueves 15 ene')).toHaveLength(1)
         expect(screen.getByRole('button', { name: /^15 de enero/ })).toHaveAttribute('aria-pressed', 'true')
       })
     })

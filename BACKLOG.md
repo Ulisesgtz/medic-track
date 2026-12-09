@@ -19,7 +19,7 @@ dueño; es solo el armado del API y no se le escribe prueba de wiring).
 
 ### Diseño
 
-- **Calendario: inicio y fin visibles** (anotado 2026-09-30, a pedido del usuario: la fecha de inicio y la de fin marcadas con el color de cada medicamento) — la spec 022 (rebranding con el diseño de Claude Design) los quitó de la vista porque el «Turno 1» del diseño no los trae; siguen en el nombre accesible del día. **Decidido el 2026-12-08: sí se hace.** Falta un segundo turno del diseño en Claude Design (móvil y web) que los dibuje (p. ej. pastilla del día con el color del medicamento y la etiqueta «Inicio»/«Fin»); con el mock, su propia spec.
+- **Calendario: inicio y fin visibles** — **hecho en `specs/104-calendario-inicio-fin/`** con el Turno 2 del diseño (2026-12-08). Texto original: (anotado 2026-09-30, a pedido del usuario: la fecha de inicio y la de fin marcadas con el color de cada medicamento) — la spec 022 (rebranding con el diseño de Claude Design) los quitó de la vista porque el «Turno 1» del diseño no los trae; siguen en el nombre accesible del día. **Decidido el 2026-12-08: sí se hace.** Falta un segundo turno del diseño en Claude Design (móvil y web) que los dibuje (p. ej. pastilla del día con el color del medicamento y la etiqueta «Inicio»/«Fin»); con el mock, su propia spec.
 
 ### Aprobar desviaciones de los mocks — aprobadas el 2026-12-08
 

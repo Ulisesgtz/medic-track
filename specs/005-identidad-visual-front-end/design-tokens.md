@@ -46,6 +46,13 @@ cada punto tiene su **lugar fijo** por medicamento (su posición dice cuál es),
 nombre, y el nombre accesible de cada día lista los medicamentos y si su dosis se dio. En el día elegido (fondo `ink`) los
 puntos son cian: relleno `#22d3ee`, vacío `#a5f3fc`.
 
+**Etiqueta de inicio y fin (spec 104).** Al pie de la píldora del día va una etiqueta «Inicio» / «Fin» / «Un día» (la web agrega los
+números: «Inicio 1·2») con el color del medicamento (tiras iguales si son varios) y texto blanco 11/15 800 (web 12/18). Contraste del
+blanco sobre cada color: 5.36 · 5.70 · 4.60 · 5.17 · 7.58 · 9.07 (todos ≥ 4.5); la etiqueta sobre la píldora `#ecfeff` ≥ 4.42 (≥ 3). En
+el día elegido (fondo `#04252b`) el color solo no llega a 3:1 en tres casos, así que la etiqueta lleva un aro de 1.5 px `--color-hint-border`
+(`#a5f3fc`, 12.9:1 sobre `#04252b`). La etiqueta no se anuncia: el nombre del día dice el inicio y el fin. El texto «finalizado el …» de la
+leyenda del teléfono usa `--color-calendar-note` (`#475569`, 7.58:1 sobre blanco).
+
 Reglas:
 
 - Un solo botón sólido por pantalla (`--color-confirmed`); las acciones secundarias van con contorno `--color-action` de 2 px.
@@ -113,6 +120,7 @@ Eran literales (`text-[#…]`) repartidos por las pantallas; desde el refactor 0
 | `--color-calendar-muted` | `#64748b` | días de la semana y días fuera del tratamiento | 4.76:1 sobre blanco |
 | `--color-calendar-text` | `#334155` | texto de la tarjeta «Cómo leer el calendario» | — |
 | `--color-calendar-name` | `#1e293b` | nombres de medicamento en la leyenda del calendario | — |
+| `--color-calendar-note` | `#475569` | «finalizado el …» de la leyenda del teléfono (spec 104) | 7.58:1 sobre blanco |
 | `--color-muted` | `#475569` | títulos de fila, «Próxima» y vacíos del inicio (spec 055) | 7.58:1 sobre blanco |
 | `--color-skel` | `#e2eef0` | esqueletos de carga del inicio (spec 055) | — |
 | `--color-on-pending-chip` | `#78350f` | texto del chip «por marcar» del inicio (spec 055) | 8.9:1 sobre `--color-pending-soft` |

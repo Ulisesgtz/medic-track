@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DETAIL,
   dataSummary,
-  dayTitle,
   finished,
   inProgress,
   scheduleLine,
@@ -22,8 +21,6 @@ describe('the words of the consultation detail (Principio I)', () => {
       finished('21 oct'),
       toMarkChip(2),
       unregisteredChip(1),
-      dayTitle(true, ''),
-      dayTitle(false, '20 de octubre'),
       dataSummary(true, 3, true),
       scheduleLine(8, 7, '07:00'),
     ]
@@ -40,11 +37,6 @@ describe('the lines', () => {
   it('folds the data into one line', () => {
     expect(dataSummary(true, 3, true)).toBe('Foto · 3 síntomas · notas')
     expect(dataSummary(false, 1, false)).toBe('Sin foto · 1 síntoma')
-  })
-
-  it('titles the chosen day', () => {
-    expect(dayTitle(true, '22 de octubre')).toBe('Tomas de hoy')
-    expect(dayTitle(false, '20 de octubre')).toBe('Tomas del 20 de octubre')
   })
 
   it('says when and who marked a dose', () => {

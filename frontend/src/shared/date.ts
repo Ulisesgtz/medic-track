@@ -48,7 +48,7 @@ export const LONG_MONTHS = [
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ]
 
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+export const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
 /** A local day as "jueves 1 de noviembre" (the home's greeting, specs/055). */
 export function formatWeekdayLong(date: Date): string {

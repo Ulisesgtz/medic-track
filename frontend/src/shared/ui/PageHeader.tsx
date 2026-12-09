@@ -28,6 +28,8 @@ export interface PageHeaderProps {
   /** The History's search field: on the phone it sticks to the top while scrolling. */
   search?: ReactNode
   state?: 'ready' | 'loading' | 'error'
+  /** Side margin of the phone: 20 px (`default`) or the 12 px of the consultation detail (`narrow`, spec 104). The web has none. */
+  gutter?: 'default' | 'narrow'
   /** «la cartilla», for «No pudimos cargar la cartilla». */
   errorWhat?: string
   onRetry?: () => void
@@ -65,6 +67,7 @@ export function PageHeader({
   readOnly = false,
   search,
   state = 'ready',
+  gutter = 'default',
   errorWhat = 'esta pantalla',
   onRetry,
 }: PageHeaderProps) {
@@ -135,15 +138,16 @@ export function PageHeader({
       </>
     )
 
+  const px = gutter === 'narrow' ? 'px-3' : 'px-5'
   return (
     <>
-      <header className="flex flex-col gap-1 px-5 pb-4 leading-[normal]" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
+      <header className={`flex flex-col gap-1 ${px} pb-4 leading-[normal]`} style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
         {backLink}
         {titleBlock}
         {readOnly && <ReadOnlyNote variant="phone" />}
       </header>
-      {search && <div className="sticky top-0 z-10 border-b border-hint-edge bg-canvas px-5 pb-3 leading-[normal]">{search}</div>}
-      {error && <div className="px-5">{error}</div>}
+      {search && <div className={`sticky top-0 z-10 border-b border-hint-edge bg-canvas ${px} pb-3 leading-[normal]`}>{search}</div>}
+      {error && <div className={px}>{error}</div>}
     </>
   )
 }

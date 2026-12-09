@@ -26,7 +26,9 @@ test.describe('Detalle de consulta — diseño móvil (specs/056)', () => {
     const treatment = main.getByRole('region', { name: 'Tratamiento', exact: true })
     const calendar = main.getByRole('region', { name: 'Calendario del tratamiento' })
     await expect(calendar.getByRole('button', { name: 'Ver mes' })).toHaveAttribute('aria-expanded', 'false')
-    await expect(main.getByRole('heading', { level: 3, name: 'Tomas de hoy' })).toBeVisible()
+    // Spec 104: the key of the medications sits under the calendar, then the card of the chosen day (today).
+    await expect(main.getByRole('list', { name: 'Medicamentos del calendario' })).toContainText('Amoxicilina')
+    await expect(main.getByRole('heading', { level: 3, name: /^Hoy · / })).toBeVisible()
     await expect(main.getByRole('heading', { level: 3, name: 'Amoxicilina' })).toBeVisible()
     await expect(main.getByText('c/8 h · 1 día · primera toma 00:00')).toBeVisible()
     for (const time of ['00:00', '08:00', '16:00']) await expect(main.getByRole('button', { name: new RegExp(`toma de ${time}$`, 'i') })).toBeVisible()
