@@ -142,3 +142,24 @@ func State(l Link, now time.Time) LinkState {
 		return StateActive
 	}
 }
+
+// EndedAt is when a link that is no longer in force stopped working: when it was cut, or when it expired.
+func (l Link) EndedAt() time.Time {
+	if l.RevokedAt != nil {
+		return *l.RevokedAt
+	}
+	return l.ExpiresAt
+}
+
+// Opened is what a valid link gives the viewer: the child it names, the sections it shows and when it stops working.
+type Opened struct {
+	ChildID   uuid.UUID
+	Sections  []Section
+	ExpiresAt time.Time
+}
+
+// Listing is the family's list for a child: the links in force (newest first) and those that ended recently (latest end first).
+type Listing struct {
+	Active   []Link
+	Previous []Link
+}

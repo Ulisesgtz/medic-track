@@ -81,3 +81,10 @@ func TestState(t *testing.T) {
 	require.Equal(t, doctorlink.StateRevoked, doctorlink.State(doctorlink.Link{ExpiresAt: future, RevokedAt: &past}, now))
 	require.Equal(t, doctorlink.StateRevoked, doctorlink.State(doctorlink.Link{ExpiresAt: past, RevokedAt: &past}, now), "revoked wins over expired")
 }
+
+func TestEndedAt(t *testing.T) {
+	cut := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	expires := cut.Add(48 * time.Hour)
+	require.Equal(t, cut, doctorlink.Link{ExpiresAt: expires, RevokedAt: &cut}.EndedAt())
+	require.Equal(t, expires, doctorlink.Link{ExpiresAt: expires}.EndedAt())
+}
