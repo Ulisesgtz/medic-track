@@ -73,7 +73,7 @@ una sección no elegida en la respuesta; corte con efecto en la siguiente petici
 | D8 | Solo las secciones elegidas | FR-011, SC-004 | DTO propio del médico; claves ausentes, no vacías | Prueba de handler por combinación de secciones; prueba de que no hay claves de fotos/tomas/familia |
 | D9 | Sin indexar ni filtrar el origen | FR-019 | `X-Robots-Tag`, `Referrer-Policy: no-referrer` en la respuesta y en `_headers` de `/medico`; `<meta>` en el viewer | Prueba de componente y de cabeceras |
 | D10 | Fuera del almacenamiento sin conexión | FR-019 | Clave `doctor-link-view` fuera de `PERSISTED_ROOTS` | Prueba de `persistPolicy` |
-| D11 | Solo Tutores administran | FR-001, R10 | `fullChild` en las 3 rutas | Prueba de permisos: Cuidador 403, sin sesión 401 |
+| D11 | Solo Tutores administran | FR-001, R10 | Crear: `fullChild`; listar y cortar: guarda «dueño o Tutor activo, sin importar el plan» (`OnChildAsTutor`, FR-024) | Prueba de permisos: Cuidador e Hijo 403, sin sesión 401; un Tutor de una familia que dejó de pagar lista y corta, pero no crea |
 
 ## Estructura del Proyecto
 

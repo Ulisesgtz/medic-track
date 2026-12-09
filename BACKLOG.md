@@ -642,5 +642,4 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 - **Imprimir o guardar la vista del médico como PDF desde la propia liga** más allá del «Imprimir» del navegador.
 - **Sección de documentos y estudios (spec 103) en la liga**: se dejó fuera a propósito (archivos cifrados, más superficie).
 - **Servir la fuente Figtree desde el propio dominio**: la página `/medico` carga hoy Google Fonts como el resto de la app (la fuente pide la dirección a un tercero, aunque sin el token en la URL: va en el `#`). Servirla local cierra ese rastro.
-- **Un Tutor de una familia con el plan vencido recibe 403** al listar y cortar sus ligas (queda en acceso `Mark`); valorar si cortar debería seguir permitido.
 - **Pruebas de `internal/accountdeletion` intermitentes** (`TestRunOnce_APurgeThatFailsIsReported` falla a veces si los paquetes corren en paralelo contra la misma base): correr con `go test -p 1` y arreglar el aislamiento.

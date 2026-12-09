@@ -241,6 +241,8 @@ func NewRouter(d Deps) *chi.Mux {
 	// everything (the owner and a Tutor). The server asks on every request, so quitting someone or a plan change is at once.
 	seesChild := authmw.RequireAccess(d.Responder, "childId", access.Mark, d.Access.OnChild)
 	fullChild := authmw.RequireAccess(d.Responder, "childId", access.Full, d.Access.OnChild)
+	// The doctor's links (specs/105 FR-024): the owner and any active Tutor see and cut them whatever the plan; making one is fullChild.
+	tutorChild := authmw.RequireAccess(d.Responder, "childId", access.Full, d.Access.OnChildAsTutor)
 	seesConsultation := authmw.RequireAccess(d.Responder, "consultationId", access.Mark, d.Access.OnConsultation)
 	fullConsultation := authmw.RequireAccess(d.Responder, "consultationId", access.Full, d.Access.OnConsultation)
 	// A supplement routine is reached through its child (specs/033): Mark = see and mark its doses, Full = create, edit, pause, finish.
@@ -342,8 +344,8 @@ func NewRouter(d Deps) *chi.Mux {
 		// The doctor's link (specs/105): only a Tutor (or the owner) makes one; the doctor's own route is the public one above.
 		if d.DoctorLink != nil {
 			r.With(fullChild).Post("/children/{childId}/doctor-links", d.DoctorLink.Create)
-			r.With(fullChild).Get("/children/{childId}/doctor-links", d.DoctorLink.List)
-			r.With(fullChild).Post("/children/{childId}/doctor-links/{linkId}/revoke", d.DoctorLink.Revoke)
+			r.With(tutorChild).Get("/children/{childId}/doctor-links", d.DoctorLink.List)
+			r.With(tutorChild).Post("/children/{childId}/doctor-links/{linkId}/revoke", d.DoctorLink.Revoke)
 		}
 
 		r.With(seesChild).Get("/children/{childId}/consultations", d.Consultation.ListConsultations)

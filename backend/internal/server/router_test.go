@@ -517,7 +517,9 @@ var (
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	// The family's directory of doctors (specs/099) is the adults' too.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}
-	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "create doctor link": true, "list doctor links": true, "cut doctor link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "create doctor link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	// tutorRoutes need the owner or an active Tutor whatever the plan (specs/105 FR-024): a Caregiver gets 403, a lapsed family's Tutor does not.
+	tutorRoutes   = map[string]bool{"list doctor links": true, "cut doctor link": true}
 )
 
 func (w *world) setOwnerPlan(t *testing.T, plan string) {
@@ -537,7 +539,7 @@ func TestRouter_ACaregiverSeesAndMarksButNothingMore(t *testing.T) {
 	for _, rt := range w.routes() {
 		t.Run(rt.name, func(t *testing.T) {
 			rec := w.do(t, rt.method, rt.path, token, rt.body)
-			if ownRoutes[rt.name] || fullRoutes[rt.name] {
+			if ownRoutes[rt.name] || fullRoutes[rt.name] || tutorRoutes[rt.name] {
 				require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 				return
 			}
@@ -586,7 +588,7 @@ func TestRouter_AChildRoleMemberSeesAndMarksTheirChildAndNothingElse(t *testing.
 		t.Run(rt.name, func(t *testing.T) {
 			rec := w.do(t, rt.method, rt.path, token, rt.body)
 			// The family's medicine cabinet (specs/062) is the adults': a Child-role member doesn't see it either.
-			if ownRoutes[rt.name] || fullRoutes[rt.name] || cabinetRoutes[rt.name] {
+			if ownRoutes[rt.name] || fullRoutes[rt.name] || tutorRoutes[rt.name] || cabinetRoutes[rt.name] {
 				require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 				return
 			}
@@ -765,4 +767,32 @@ func TestRouter_ATutorSeesAndCutsTheLinksOfAnotherTutorAndNoLinkIsEdited(t *test
 			require.Contains(t, []int{http.StatusNotFound, http.StatusMethodNotAllowed}, code, method+" "+target)
 		}
 	}
+}
+
+// specs/105 FR-024: a Tutor of a family that stopped paying still sees the list and cuts a link (creating one needs the plan and
+// the full access); a Caregiver and a Child-role member get a 403 on all three.
+func TestRouter_ATutorOfALapsedFamilyStillListsAndCutsLinks(t *testing.T) {
+	w := newWorld(t)
+	w.setOwnerPlan(t, "paid")
+	owner := w.verifier.Token(t, w.clerkA)
+	tutor := w.verifier.Token(t, w.clerkTutor)
+	path := "/children/" + w.childA.String() + "/doctor-links"
+	made := w.do(t, http.MethodPost, path, owner, `{"sections":["record"],"validity":"7d"}`)
+	require.Equal(t, http.StatusCreated, made.Code, made.Body.String())
+	var body struct {
+		Link struct {
+			ID string `json:"id"`
+		} `json:"link"`
+	}
+	require.NoError(t, json.Unmarshal(made.Body.Bytes(), &body))
+
+	w.setOwnerPlan(t, "free")
+	require.Equal(t, http.StatusOK, w.do(t, http.MethodGet, path, tutor, "").Code)
+	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodPost, path, tutor, `{"sections":["record"],"validity":"7d"}`).Code, "creating needs the full access")
+	for who, clerkID := range map[string]string{"caregiver": w.clerkCaregiver, "child member": w.clerkKid} {
+		token := w.verifier.Token(t, clerkID)
+		require.Equal(t, http.StatusForbidden, w.do(t, http.MethodGet, path, token, "").Code, who+" lists")
+		require.Equal(t, http.StatusForbidden, w.do(t, http.MethodPost, path+"/"+body.Link.ID+"/revoke", token, "").Code, who+" cuts")
+	}
+	require.Equal(t, http.StatusOK, w.do(t, http.MethodPost, path+"/"+body.Link.ID+"/revoke", tutor, "").Code)
 }

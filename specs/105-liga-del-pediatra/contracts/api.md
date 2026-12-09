@@ -3,7 +3,7 @@
 Todas las respuestas salen por `*httpx.Responder`. Ningún texto de salud ni el identificador de la liga viajan en la
 dirección. Paquete nuevo `backend/internal/doctorlink`; rutas registradas en `backend/internal/server/router.go`.
 
-## Administración (sesión de Clerk, solo Tutores: `fullChild`)
+## Administración (sesión de Clerk, solo Tutores; crear con `fullChild`, listar y cortar con «dueño o Tutor activo, sin importar el plan», FR-024)
 
 ### `POST /children/{childId}/doctor-links`
 

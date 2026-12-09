@@ -549,3 +549,42 @@ func TestLevelOnAccountIn_IsTheRuleOfOnAccountReadByAccount(t *testing.T) {
 	_, err = access.LevelOnAccountIn(ctx, pool, owner.accountID, owner.accountID)
 	require.Error(t, err)
 }
+
+// specs/105 FR-024: cutting a doctor's link and seeing the list belong to the owner and to any active Tutor, whatever the plan:
+// a Tutor of a family that stopped paying still can take a link down. Caregiver and Child-role member stay at Mark.
+func TestOnChildAsTutor_IgnoresThePlan(t *testing.T) {
+	pool := testPool(t)
+	repo := access.NewRepository(pool)
+	ctx := context.Background()
+	owner, acc := newAccount(t, pool, account.PlanPaid, 1)
+	child := acc.Children[0].ID
+	tutor, _ := newAccount(t, pool, account.PlanFree, 0)
+	join(t, pool, owner, tutor, "tutor", nil)
+	caregiver, _ := newAccount(t, pool, account.PlanFree, 0)
+	join(t, pool, owner, caregiver, "caregiver", nil)
+	kid, _ := newAccount(t, pool, account.PlanFree, 0)
+	join(t, pool, owner, kid, "child", &child)
+	left, _ := newAccount(t, pool, account.PlanFree, 0)
+	end(t, pool, join(t, pool, owner, left, "tutor", nil), "left")
+	stranger, _ := newAccount(t, pool, account.PlanPaid, 0)
+
+	level := func(p person) access.Level {
+		got, err := repo.OnChildAsTutor(ctx, p.clerkID, child)
+		require.NoError(t, err)
+		return got.Level
+	}
+	check := func() {
+		require.Equal(t, access.Full, level(owner))
+		require.Equal(t, access.Full, level(tutor))
+		require.Equal(t, access.Mark, level(caregiver))
+		require.Equal(t, access.Mark, level(kid))
+		require.Equal(t, access.None, level(left))
+		require.Equal(t, access.None, level(stranger))
+	}
+	check()
+	setPlan(t, pool, owner, "free")
+	check()
+	none, err := repo.OnChildAsTutor(ctx, "", child)
+	require.NoError(t, err)
+	require.Equal(t, access.None, none.Level)
+}
