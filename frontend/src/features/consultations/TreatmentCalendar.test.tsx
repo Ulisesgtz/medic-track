@@ -67,6 +67,8 @@ function renderCalendar(props: Props = {}) {
 }
 
 const day = (name: string | RegExp) => screen.getByRole('button', { name })
+/** The cell of a day: the button and, beside it, its labels (spec 104). */
+const cell = (name: string | RegExp) => day(name).parentElement as HTMLElement
 
 describe('TreatmentCalendar (specs/019)', () => {
   it('is one calendar for the consultation, with a legend of its medications in order', () => {
@@ -317,30 +319,30 @@ describe('TreatmentCalendar (specs/019)', () => {
 
   it('has its own sizes on the web (a taller day) than on the phone: a row with one label is 73 / 76 px (spec 104)', () => {
     const phone = renderCalendar({ variant: 'phone' })
-    expect(day(/^30 de septiembre/)).toHaveStyle({ height: '73px' })
+    expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '73px' })
     phone.unmount()
 
     renderCalendar()
-    expect(day(/^30 de septiembre/)).toHaveStyle({ height: '76px' })
+    expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '76px' })
   })
 
   describe('start and end labels (spec 104)', () => {
     it('gives every pill of a row the height of its busiest day, row by row', () => {
       renderCalendar({ today: '2026-09-30' })
 
-      expect(day(/^1 de septiembre/)).toHaveStyle({ height: '60px' }) // first row: no labels
-      expect(day(/^30 de septiembre/)).toHaveStyle({ height: '76px' }) // its row has the start label
-      expect(day(/^29 de septiembre/)).toHaveStyle({ height: '76px' }) // same row, plain day
+      expect(cell(/^1 de septiembre/)).toHaveStyle({ height: '60px' }) // first row: no labels
+      expect(cell(/^30 de septiembre/)).toHaveStyle({ height: '76px' }) // its row has the start label
+      expect(cell(/^29 de septiembre/)).toHaveStyle({ height: '76px' }) // same row, plain day
     })
 
     it('draws «Inicio 1·2» on the web and «Inicio» on the phone, hidden from the screen reader', () => {
       const web = renderCalendar()
-      expect(within(day(/^30 de septiembre/)).getByText('Inicio 1·2')).toBeInTheDocument()
-      expect(within(day(/^30 de septiembre/)).getByText('Inicio 1·2').parentElement).toHaveAttribute('aria-hidden', 'true')
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio 1·2')).toBeInTheDocument()
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio 1·2').parentElement).toHaveAttribute('aria-hidden', 'true')
       web.unmount()
 
       renderCalendar({ variant: 'phone' })
-      expect(within(day(/^30 de septiembre/)).getByText('Inicio')).toBeInTheDocument()
+      expect(within(cell(/^30 de septiembre/)).getByText('Inicio')).toBeInTheDocument()
     })
 
     it('stacks two labels the same day and makes the row 97 px on the web', () => {
@@ -348,11 +350,11 @@ describe('TreatmentCalendar (specs/019)', () => {
       const b = med('b', 'Paracetamol', range([10, 2], [10, 4]))
       renderCalendar({ medications: [a, b], today: '2026-10-02' })
 
-      const pill = day(/^2 de octubre/)
+      const pill = cell(/^2 de octubre/)
       expect(within(pill).getByText('Fin 1')).toBeInTheDocument()
       expect(within(pill).getByText('Inicio 2')).toBeInTheDocument()
       expect(pill).toHaveStyle({ height: '97px' })
-      expect(day(/^1 de octubre/)).toHaveStyle({ height: '97px' })
+      expect(cell(/^1 de octubre/)).toHaveStyle({ height: '97px' })
     })
 
     it('the end of an ended treatment on a day without doses is a pill with its label and no dot', () => {
@@ -360,7 +362,7 @@ describe('TreatmentCalendar (specs/019)', () => {
       renderCalendar({ medications: [ended], today: '2026-10-19' })
 
       const end = day('20 de octubre, fin de Loratadina (finalizado)')
-      expect(within(end).getByText('Fin 1')).toBeInTheDocument()
+      expect(within(end.parentElement!).getByText('Fin 1')).toBeInTheDocument()
       expect(end.querySelectorAll('span[class*="rounded-full"]')).toHaveLength(0)
       expect(end).toHaveClass('bg-hint')
       expect(day('21 de octubre')).not.toHaveClass('bg-hint')
@@ -370,8 +372,8 @@ describe('TreatmentCalendar (specs/019)', () => {
       const a = med('a', 'Amoxicilina', range([10, 1], [10, 3]))
       renderCalendar({ medications: [a], today: '2026-10-01' })
 
-      expect(within(day(/^1 de octubre/)).getByText('Inicio 1').className).toContain('hint-border')
-      expect(within(day(/^3 de octubre/)).getByText('Fin 1').className).not.toContain('hint-border')
+      expect(within(cell(/^1 de octubre/)).getByText('Inicio 1').className).toContain('hint-border')
+      expect(within(cell(/^3 de octubre/)).getByText('Fin 1').className).not.toContain('hint-border')
     })
 
     it('a day stays one button: the labels are not buttons and say nothing apart', () => {
@@ -379,10 +381,14 @@ describe('TreatmentCalendar (specs/019)', () => {
       renderCalendar({ medications: [a], today: '2026-10-01' })
 
       const pill = day(/^1 de octubre/)
-      expect(within(pill).queryAllByRole('button')).toHaveLength(0)
+      expect(within(pill.parentElement!).getAllByRole('button')).toEqual([pill])
       expect(pill).toHaveAttribute('aria-pressed', 'true')
       expect(pill).toHaveAttribute('aria-current', 'date')
-      expect(pill.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0)
+      // axe compares the visible text of a button with its name: the labels are outside it, hidden and let taps through.
+      expect(pill.textContent).toBe('1')
+      const labels = within(pill.parentElement!).getByText('Inicio 1').parentElement!
+      expect(labels).toHaveAttribute('aria-hidden', 'true')
+      expect(labels).toHaveClass('pointer-events-none')
     })
   })
 

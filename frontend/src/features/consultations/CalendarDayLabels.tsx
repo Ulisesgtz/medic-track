@@ -15,7 +15,7 @@ export function CalendarDayLabels({ labels, desktop, selected }: CalendarDayLabe
   const size = desktop ? 'h-[18px] rounded-[9px] text-[12px] leading-[18px]' : 'h-[15px] rounded-[8px] text-[11px] leading-[15px]'
   const ring = selected ? 'shadow-[0_0_0_1.5px_var(--color-hint-border)]' : ''
   return (
-    <span aria-hidden="true" className="absolute inset-x-[3px] bottom-[3px] flex flex-col gap-[3px]">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-[3px] bottom-[3px] flex flex-col gap-[3px]">
       {labels.map(({ kind, numbers }) => (
         <span
           key={kind}

@@ -65,28 +65,31 @@ function DayPill({ day, meds, selected, isToday, desktop, height, onSelect }: Da
   // Today keeps a thin ink ring while another day is chosen: seen without relying on color (specs/027).
   const todayRing = isToday && !selected ? 'ring-[1.5px] ring-inset ring-ink' : ''
   const look = dayLook(selected, inTreatment)
+  // The labels are a sibling of the button, not inside it: axe compares the visible text of a button with its name, and the
+  // name («19 de octubre, inicio de …») would not hold the words of the labels. They are drawn over it and let taps through.
   return (
-    <button
-      type="button"
-      aria-label={dayName(day.key, meds, { isToday, selected })}
-      aria-pressed={selected}
-      aria-current={isToday ? 'date' : undefined}
-      onClick={() => onSelect(day.key)}
-      style={{ height }}
-      className={`relative box-border flex cursor-pointer flex-col items-center gap-[5px] rounded-xl pt-[7px] focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${todayRing} ${look.box}`}
-    >
-      <span className={`${desktop ? 'text-[16px]' : 'text-[15px]'} leading-[18px] ${look.number}`}>{day.day}</span>
-      {inTreatment && (
-        <span
-          aria-hidden="true"
-          className="grid justify-center gap-[3px]"
-          style={{ gridTemplateColumns: `repeat(${Math.min(3, slots.length)}, max-content)` }}
-        >
-          {slots.map((slot, i) => (slot ? <Dot key={i} mark={slot} selected={selected} /> : <span key={i} className="h-[9px] w-[9px]" />))}
-        </span>
-      )}
+    <div className="relative" style={{ height }}>
+      <button
+        type="button"
+        aria-label={dayName(day.key, meds, { isToday, selected })}
+        aria-pressed={selected}
+        aria-current={isToday ? 'date' : undefined}
+        onClick={() => onSelect(day.key)}
+        className={`box-border flex h-full w-full cursor-pointer flex-col items-center gap-[5px] rounded-xl pt-[7px] focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${todayRing} ${look.box}`}
+      >
+        <span className={`${desktop ? 'text-[16px]' : 'text-[15px]'} leading-[18px] ${look.number}`}>{day.day}</span>
+        {inTreatment && (
+          <span
+            aria-hidden="true"
+            className="grid justify-center gap-[3px]"
+            style={{ gridTemplateColumns: `repeat(${Math.min(3, slots.length)}, max-content)` }}
+          >
+            {slots.map((slot, i) => (slot ? <Dot key={i} mark={slot} selected={selected} /> : <span key={i} className="h-[9px] w-[9px]" />))}
+          </span>
+        )}
+      </button>
       {labels.length > 0 && <CalendarDayLabels labels={labels} desktop={desktop} selected={selected} />}
-    </button>
+    </div>
   )
 }
 
