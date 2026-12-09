@@ -77,7 +77,7 @@ for (const design of designs) {
       await expect(cal.getByRole('button', { name: `${longDay(today)}, hoy, elegido, inicio de Amoxicilina y Paracetamol · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toHaveAttribute('aria-current', 'date')
 
       // Spec 104: the labels say where each one starts (the web adds the numbers); nothing but the day button announces them.
-      const first = cal.getByRole('button', { name: new RegExp(`^${longDay(today)}`) })
+      const first = cal.getByRole('button', { name: new RegExp(`^${longDay(today)}`) }).locator('xpath=..') // the cell: the day button and, beside it, its labels
       await expect(first.getByText(design.isWeb ? 'Inicio 1·2' : 'Inicio', { exact: true })).toBeVisible()
 
       // Day 4 of the treatment: only the longer one; day 7 is its last; day 8 has nothing.
@@ -179,7 +179,7 @@ for (const design of designs) {
       // The day it ended keeps its mark…
       await expect(cal.getByRole('button', { name: `${longDay(daysFromToday(0))}, hoy, elegido, inicio de Paracetamol, inicio y fin de Amoxicilina · 1 Amoxicilina (sin dar), 2 Paracetamol (sin dar)` })).toBeVisible()
       // Spec 104: Amoxicilina starts and ends today: «Un día», and Paracetamol «Inicio» (the web adds the numbers).
-      const todayPill = cal.getByRole('button', { name: new RegExp(`^${longDay(daysFromToday(0))}`) })
+      const todayPill = cal.getByRole('button', { name: new RegExp(`^${longDay(daysFromToday(0))}`) }).locator('xpath=..')
       await expect(todayPill.getByText(design.isWeb ? 'Un día 1' : 'Un día', { exact: true })).toBeVisible()
       await expect(todayPill.getByText(design.isWeb ? 'Inicio 2' : 'Inicio', { exact: true })).toBeVisible()
       // …and tomorrow still has Paracetamol, but no longer Amoxicilina.
