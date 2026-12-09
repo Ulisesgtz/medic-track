@@ -6,6 +6,14 @@ export type DoctorValidity = '24h' | '7d' | '30d'
 /** The order the doctor reads them in, and the order of the form's checkboxes. */
 export const SECTION_ORDER: readonly DoctorSection[] = ['record', 'consultations', 'vaccinations', 'growth']
 
+/** What the «Crear liga» form holds, kept by the page so it survives the form being replaced (the designs swap at 900 px). */
+export interface LinkDraft {
+  sections: DoctorSection[]
+  validity: DoctorValidity
+  note: string
+}
+export const EMPTY_DRAFT: LinkDraft = { sections: [...SECTION_ORDER], validity: '7d', note: '' }
+
 export interface DoctorLinkInput {
   sections: DoctorSection[]
   validity: DoctorValidity

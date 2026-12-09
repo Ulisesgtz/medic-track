@@ -5,7 +5,7 @@ import { FreemiumLimitModal } from '../../account-signup/FreemiumLimitModal'
 import { DoctorLinkError, type DoctorLinkErrorKind } from '../api'
 import { DL } from '../doctorLinkText'
 import { useCreateDoctorLink } from '../hooks'
-import { SECTION_ORDER, type CreatedDoctorLink, type DoctorSection, type DoctorValidity } from '../types'
+import { EMPTY_DRAFT, SECTION_ORDER, type CreatedDoctorLink, type DoctorSection, type DoctorValidity, type LinkDraft } from '../types'
 
 const VALIDITIES: readonly DoctorValidity[] = ['24h', '7d', '30d']
 const NOTE_MAX = 60
@@ -97,7 +97,7 @@ function Actions({ pending, offline, onCancel, submitRef }: { pending: boolean; 
         {pending ? DL.creating : DL.create}
       </button>
       {onCancel && (
-        <button type="button" onClick={onCancel} className={outlined}>
+        <button type="button" onClick={onCancel} disabled={pending} className={outlined}>
           {DL.form.cancel}
         </button>
       )}
@@ -110,20 +110,38 @@ function Actions({ pending, offline, onCancel, submitRef }: { pending: boolean; 
  * and the cap (the plan notice opens on 422, a message on 409); without a connection the button is off and what was typed stays.
  * The same form serves the phone's bottom sheet and the web's panel: the caller frames it.
  */
-export function CreateLinkForm({ childId, onCreated, onCancel }: { childId: string; onCreated: (made: CreatedDoctorLink) => void; onCancel?: () => void }) {
+export function CreateLinkForm({
+  childId,
+  onCreated,
+  onCancel,
+  draft,
+  onDraft,
+  onPendingChange,
+}: {
+  childId: string
+  onCreated: (made: CreatedDoctorLink) => void
+  onCancel?: () => void
+  /** What was chosen and written, kept by the caller so it survives the form being replaced (the phone and web designs swap at 900 px). */
+  draft?: LinkDraft
+  onDraft?: (next: LinkDraft) => void
+  /** Told when the request starts and ends, so the sheet around the form can refuse to close while it works. */
+  onPendingChange?: (pending: boolean) => void
+}) {
   const navigate = useNavigate()
   const offline = useConnectivity() === 'offline'
   const create = useCreateDoctorLink(childId)
-  const [sections, setSections] = useState<DoctorSection[]>([...SECTION_ORDER])
-  const [validity, setValidity] = useState<DoctorValidity>('7d')
-  const [note, setNote] = useState('')
+  const [ownDraft, setOwnDraft] = useState<LinkDraft>(EMPTY_DRAFT)
+  const { sections, validity, note } = draft ?? ownDraft
+  const update = (patch: Partial<LinkDraft>) => (onDraft ?? setOwnDraft)({ sections, validity, note, ...patch })
+  const setValidity = (v: DoctorValidity) => update({ validity: v })
+  const setNote = (n: string) => update({ note: n })
   const [error, setError] = useState<string | null>(null)
   const [planOpen, setPlanOpen] = useState(false)
   const submitRef = useRef<HTMLButtonElement>(null)
 
   const toggle = (section: DoctorSection) => {
     setError(null)
-    setSections((current) => (current.includes(section) ? current.filter((s) => s !== section) : [...current, section]))
+    update({ sections: sections.includes(section) ? sections.filter((s) => s !== section) : [...sections, section] })
   }
 
   function onSubmit(event: FormEvent) {
@@ -131,10 +149,12 @@ export function CreateLinkForm({ childId, onCreated, onCancel }: { childId: stri
     if (sections.length === 0) return setError(DL.form.needSection)
     setError(null)
     const input = { sections: SECTION_ORDER.filter((s) => sections.includes(s)), validity, note: note.trim() === '' ? null : note.trim() }
-    create.mutate(input, {
-      onSuccess: onCreated,
-      onError: (e) => (isPlanRefusal(e) ? setPlanOpen(true) : setError(messageFor(e))),
-    })
+    // `mutateAsync`, not `mutate(…, callbacks)`: those callbacks are dropped if the form is replaced while the request runs.
+    onPendingChange?.(true)
+    create
+      .mutateAsync(input)
+      .then(onCreated, (e: unknown) => (isPlanRefusal(e) ? setPlanOpen(true) : setError(messageFor(e))))
+      .finally(() => onPendingChange?.(false))
   }
 
   return (

@@ -214,14 +214,13 @@ function App() {
                   </RequireSession>
                 }
               />
-              {/* specs/105: the Tutors make and cut the read-only links for the doctor. */}
+              {/* specs/105: the Tutors make and cut the read-only links for the doctor. No RequireConnection: losing the connection must not
+                  unmount the page (the form, or the link just made, which is shown once); the buttons that need the network turn themselves off. */}
               <Route
                 path="/children/:childId/liga-medico"
                 element={
                   <RequireSession>
-                    <RequireConnection>
-                      <DoctorLinksPage />
-                    </RequireConnection>
+                    <DoctorLinksPage />
                   </RequireSession>
                 }
               />

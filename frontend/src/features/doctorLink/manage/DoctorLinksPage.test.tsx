@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -181,3 +181,108 @@ for (const web of [false, true]) {
     })
   })
 }
+
+/** A window whose width can cross 900 px while the page is open: the phone and the web designs swap. */
+function resizableWindow(startWide: boolean) {
+  let wide = startWide
+  const listeners = new Set<() => void>()
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation(() => ({
+      get matches() {
+        return wide
+      },
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    })),
+  )
+  return (next: boolean) => act(() => {
+    wide = next
+    listeners.forEach((fn) => fn())
+  })
+}
+
+describe('DoctorLinksPage — the sheet, the draft and the connection (CodeRabbit round, specs/105)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('is a real dialog on the phone: in <body>, focus inside, Tab stays in, Escape closes and focus goes back to «Crear liga»', async () => {
+    stubWeb(false)
+    stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks })
+    show()
+    const user = userEvent.setup()
+    const opener = await screen.findByRole('button', { name: DL.create })
+    await user.click(opener)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.parentElement?.parentElement).toBe(document.body)
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    const inside = within(dialog).getAllByRole('checkbox')
+    const last = within(dialog).getByRole('button', { name: DL.form.cancel })
+    last.focus()
+    await user.tab()
+    expect(document.activeElement).toBe(inside[0])
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(last)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('refuses to cancel or close while the link is being made', async () => {
+    stubWeb(false)
+    const mock = stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks })
+    const answer = mock.getMockImplementation() as (input: string, init?: RequestInit) => Promise<unknown>
+    mock.mockImplementation((input: string, init?: RequestInit) => (init?.method === 'POST' ? new Promise(() => undefined) : answer(input, init)))
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: DL.create }))
+    await user.click(submit())
+    const dialog = screen.getByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: DL.form.cancel })).toBeDisabled())
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('does not close on Escape over the link just made (it is shown once)', async () => {
+    stubWeb(false)
+    stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks, 'POST /children/child-1/doctor-links': { status: 201, body: created } })
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: DL.create }))
+    await user.click(submit())
+    await screen.findByLabelText(DL.created.linkLabel)
+    await user.keyboard('{Escape}')
+    expect(screen.getByLabelText(DL.created.linkLabel)).toBeInTheDocument()
+  })
+
+  it('keeps the draft and the link just made when the window crosses 900 px', async () => {
+    const resize = resizableWindow(false)
+    stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks, 'POST /children/child-1/doctor-links': { status: 201, body: created } })
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: DL.create }))
+    await user.type(screen.getByLabelText(DL.form.note), 'Dra. López')
+    await user.click(screen.getByRole('checkbox', { name: DL.sectionNames.growth }))
+    resize(true)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(DL.form.note)).toHaveValue('Dra. López')
+    expect(screen.getByRole('checkbox', { name: DL.sectionNames.growth })).not.toBeChecked()
+
+    await user.click(submit())
+    await screen.findByLabelText(DL.created.linkLabel)
+    resize(false)
+    expect((screen.getByLabelText(DL.created.linkLabel) as HTMLInputElement).value).toContain(TOKEN)
+    resize(true)
+    expect((screen.getByLabelText(DL.created.linkLabel) as HTMLInputElement).value).toContain(TOKEN)
+  })
+
+  it('still shows the page, the form and the link just made when the connection drops (no connection screen over them)', async () => {
+    stubWeb(true)
+    stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks })
+    show()
+    expect(await screen.findByRole('form', { name: DL.form.title })).toBeInTheDocument()
+    expect(screen.queryByText(/necesita conexión|Sin conexión/i)).not.toBeInTheDocument()
+  })
+})
