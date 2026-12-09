@@ -5,6 +5,7 @@ import { formatDateShort, formatTime } from '../../shared/date'
 import { DayIcon } from '../../shared/ui/DayRow'
 import { ChildAccessBlock } from '../childDevice/parent/ChildAccessBlock'
 import { useDeviceLinks } from '../childDevice/parent/parentHooks'
+import { DL } from '../doctorLink/doctorLinkText'
 import { consultationLine } from '../consultations/consultationLine'
 import { HistoryEntry } from '../consultations/HistoryEntry'
 import { RecordOnlyBadge } from '../consultations/RecordOnlyBadge'
@@ -259,7 +260,8 @@ export function DaySummaryView({ rows }: { rows: { t: string; v: string }[] }) {
 
 /**
  * «Lo demás» (design A): «Acceso del hijo» (the row opens the block of specs/047 right under it — there is no page for it),
- * «Familia que lo ve» (to /familia) and, for who can, «Editar datos» (to /children/:childId/editar, specs/064) with «Corregido el
+ * «Familia que lo ve» (to /familia) and, for who can, «Liga para el médico» (to /children/:childId/liga-medico, specs/105: only with full
+ * access) and «Editar datos» (to /children/:childId/editar, specs/064) with «Corregido el
  * … por …» when the child's data was corrected. Rows of 52 px on the phone, a strip on the web.
  */
 export function MoreRows({
@@ -289,7 +291,7 @@ export function MoreRows({
     <>
       <nav
         aria-label={CHILD.more}
-        className={desktop ? `grid ${canAdd ? 'grid-cols-3' : 'grid-cols-2'} border-y border-hint-edge` : 'mt-2 flex flex-col border-t border-hint-edge'}
+        className={desktop ? `grid ${canAdd ? 'grid-cols-4' : 'grid-cols-2'} border-y border-hint-edge` : 'mt-2 flex flex-col border-t border-hint-edge'}
       >
         {canAdd && (
           <button type="button" aria-expanded={accessOpen} onClick={() => setAccessOpen((o) => !o)} className={`${row} w-full cursor-pointer text-left`}>
@@ -301,6 +303,11 @@ export function MoreRows({
           <span className="text-[15px] font-bold text-ink">{CHILD.familyWhoSees}</span>
           {members !== null && <span className="text-[14px] text-body">{familyMembers(members)}</span>}
         </Link>
+        {canAdd && (
+          <Link to={`/children/${childId}/liga-medico`} className={row}>
+            <span className="text-[15px] font-bold text-ink">{DL.rowLabel}</span>
+          </Link>
+        )}
         {canAdd && (
           <Link to={`/children/${childId}/editar`} className={row}>
             <span className="text-[15px] font-bold text-ink">{CHILD_PROFILE.rowLabel}</span>

@@ -30,6 +30,8 @@ import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { RequireSession } from './features/auth/RequireSession'
 import { DoseNoticePage } from './features/doseNotice/DoseNoticePage'
+import { DoctorLinksPage } from './features/doctorLink/manage/DoctorLinksPage'
+import { DoctorViewPage } from './features/doctorLink/viewer/DoctorViewPage'
 import { useClearCacheOnUserChange } from './features/auth/useClearCacheOnUserChange'
 import { SsoCallbackPage } from './features/auth/SsoCallbackPage'
 import { MessagePage } from './shared/ui/MessagePage'
@@ -209,6 +211,17 @@ function App() {
                 element={
                   <RequireSession>
                     <EditChildRecordPage />
+                  </RequireSession>
+                }
+              />
+              {/* specs/105: the Tutors make and cut the read-only links for the doctor. */}
+              <Route
+                path="/children/:childId/liga-medico"
+                element={
+                  <RequireSession>
+                    <RequireConnection>
+                      <DoctorLinksPage />
+                    </RequireConnection>
                   </RequireSession>
                 }
               />
@@ -605,6 +618,8 @@ function App() {
               <Route path="/hijo/hoy" element={<ChildTodayPage />} />
               {/* specs/085: the screen of a tapped dose reminder; public: the reminder's own token is its permission. */}
               <Route path="/toma" element={<DoseNoticePage />} />
+              {/* specs/105: what a family's link shows a doctor; public (the doctor has no account): the token in the # is its permission. */}
+              <Route path="/medico" element={<DoctorViewPage />} />
               <Route path="/" element={<Navigate to="/signup" replace />} />
               {/* The plans (specs/034): every "Ver el plan completo" lands here. */}
               <Route

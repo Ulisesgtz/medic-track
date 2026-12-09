@@ -320,6 +320,8 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(await within(more).findByText('Crear liga')).toBeInTheDocument()
     await userEvent.click(accessRow)
     expect(accessRow).toHaveAttribute('aria-expanded', 'true')
+    // specs/105: the doctor's link, for who has full access.
+    expect(within(more).getByRole('link', { name: 'Liga para el médico' })).toHaveAttribute('href', '/children/child-1/liga-medico')
     // specs/064: «Editar datos», without a trace while the child was never corrected.
     expect(within(more).getByRole('link', { name: 'Editar datos' })).toHaveAttribute('href', '/children/child-1/editar')
   })
@@ -358,6 +360,7 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(screen.queryByRole('button', { name: 'Nueva consulta' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Acceso del hijo/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Editar datos/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Liga para el médico' })).not.toBeInTheDocument()
   })
 
   it('locks somebody else’s mark for a Caregiver', async () => {
