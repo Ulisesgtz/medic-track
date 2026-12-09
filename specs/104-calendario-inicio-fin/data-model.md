@@ -8,7 +8,7 @@ No hay cambios en el servidor ni en la base. Todo se **deriva** en el frontend d
 | Campo | Regla |
 |---|---|
 | `start` | primer día con una toma no cancelada (sin cambio) |
-| `end` | sin `endedAt`: último día con toma no cancelada (sin cambio). Con `endedAt`: el día local de `endedAt`, acotado a `[start, último día con cualquier toma]` |
+| `end` | sin `endedAt`: último día con toma no cancelada (sin cambio). Con `endedAt`: el día local de `endedAt`, acotado a `[último día con toma no cancelada, último día con cualquier toma]` (ajuste de T002, ver R2: una toma marcada después del fin sigue dentro) |
 | nulo | sin tomas no canceladas (finalizado antes de su primera toma) — sin cambio |
 
 Los medicamentos «en caso de» (`kind = 'as_needed'`, spec 095) siguen fuera del calendario y de la numeración.

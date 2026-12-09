@@ -27,6 +27,6 @@
 ## Comandos
 
 ```bash
-cd frontend && npx vitest run src/features/consultations --coverage
+(cd frontend && npx vitest run src/features/consultations --coverage)
 scripts/e2e-local.sh e2e/calendario-tratamiento.spec.ts e2e/detalle-consulta-web.spec.ts e2e/detalle-consulta-movil.spec.ts
 ```
