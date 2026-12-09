@@ -13740,7 +13740,7 @@ const docTemplate = `{
                     "example": "The free plan includes one active treatment at a time"
                 },
                 "reason": {
-                    "description": "Reason is \"active_treatment\" (another treatment is still running), \"record_only\" (saving only as a record) or\n\"history_search\" (searching and filtering the history, specs/031), \"pdf_export\" (the history's PDF, specs/050) or\n\"own_consultations\" (a person's own consultations, specs/058).",
+                    "description": "Reason is \"active_treatment\" (another treatment is still running), \"record_only\" (saving only as a record) or\n\"history_search\" (searching and filtering the history, specs/031), \"pdf_export\" (the history's PDF, specs/050) or\n\"own_consultations\" (a person's own consultations, specs/058) or\n\"doctor_link\" (the read-only link for the doctor, specs/105).",
                     "type": "string",
                     "example": "active_treatment"
                 }

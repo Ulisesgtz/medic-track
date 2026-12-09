@@ -622,7 +622,8 @@ type planLimitResponseDoc struct {
 	Message string `json:"message" example:"The free plan includes one active treatment at a time"`
 	// Reason is "active_treatment" (another treatment is still running), "record_only" (saving only as a record) or
 	// "history_search" (searching and filtering the history, specs/031), "pdf_export" (the history's PDF, specs/050) or
-	// "own_consultations" (a person's own consultations, specs/058).
+	// "own_consultations" (a person's own consultations, specs/058) or
+	// "doctor_link" (the read-only link for the doctor, specs/105).
 	Reason string `json:"reason" example:"active_treatment"`
 } // @name PlanLimitResponse
 
@@ -637,6 +638,8 @@ func planLimitBody(reason string) map[string]string {
 		message = "Searching and filtering the history is part of the paid plan"
 	case PlanLimitPDFExport:
 		message = "Exporting the history to PDF is part of the paid plan"
+	case PlanLimitDoctorLink:
+		message = "Sharing a read-only link with the doctor is part of the paid plan"
 	case PlanLimitOwnConsultations:
 		message = "Your own consultations are part of the paid plan"
 	}

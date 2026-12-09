@@ -3420,7 +3420,8 @@ definitions:
         description: |-
           Reason is "active_treatment" (another treatment is still running), "record_only" (saving only as a record) or
           "history_search" (searching and filtering the history, specs/031), "pdf_export" (the history's PDF, specs/050) or
-          "own_consultations" (a person's own consultations, specs/058).
+          "own_consultations" (a person's own consultations, specs/058) or
+          "doctor_link" (the read-only link for the doctor, specs/105).
         example: active_treatment
         type: string
     type: object

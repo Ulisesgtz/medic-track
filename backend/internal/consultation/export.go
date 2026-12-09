@@ -21,6 +21,9 @@ import (
 // PlanLimitPDFExport is the reason the API sends when a free family asks for the history's PDF (specs/050).
 const PlanLimitPDFExport = "pdf_export"
 
+// PlanLimitDoctorLink is the reason the API sends when a free family asks for a read-only link for the doctor (specs/105).
+const PlanLimitDoctorLink = "doctor_link"
+
 // RequirePaid refuses with a *PlanLimitError{reason} unless the account that owns the child is on the paid plan.
 // ErrChildNotFound if there is no such child.
 func (r *Repository) RequirePaid(ctx context.Context, childID uuid.UUID, reason string) error {
