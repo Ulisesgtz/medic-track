@@ -290,15 +290,12 @@ export function ConsultationDetailPage() {
           {chips}
         </div>
       </div>
-      {/* Spec 104 (SC-004): the mock leaves 12 px at the sides on the phone, so the calendar, its key and the chosen day go out 8 px past the page margin; the web keeps its own columns. */}
-      <div className={isDesktop ? 'contents' : '-mx-2 flex flex-col gap-3.5'}>
-        {hasCalendar && <TreatmentCalendar key={consultation.id} meds={meds} selected={selectedDay} onSelect={chooseDay} today={todayKey} variant={variant} />}
-        {/* The key of the medications sits right under the calendar (the web has it in the heading). */}
-        {hasCalendar && !isDesktop && <PhoneMedLegend meds={meds} />}
-        {!recordOnly && selectedDay && (
-          <SelectedDayCard title={weekdayShortDay(selectedDay, isToday)} rows={selectedDayRows(selectedDay, meds)} desktop={isDesktop} />
-        )}
-      </div>
+      {hasCalendar && <TreatmentCalendar key={consultation.id} meds={meds} selected={selectedDay} onSelect={chooseDay} today={todayKey} variant={variant} />}
+      {/* The key of the medications sits right under the calendar (the web has it in the heading). */}
+      {hasCalendar && !isDesktop && <PhoneMedLegend meds={meds} />}
+      {!recordOnly && selectedDay && (
+        <SelectedDayCard title={weekdayShortDay(selectedDay, isToday)} rows={selectedDayRows(selectedDay, meds)} desktop={isDesktop} />
+      )}
       {consultation.medications.map((medication) => (
         <MedicationCard
           key={medication.id}
@@ -354,7 +351,7 @@ export function ConsultationDetailPage() {
   return shell(
     <>
       {header}
-      <div className="flex flex-col gap-5 px-5">
+      <div className="flex flex-col gap-5 px-3">
         {failed}
         {treatmentSection}
         {appointment}

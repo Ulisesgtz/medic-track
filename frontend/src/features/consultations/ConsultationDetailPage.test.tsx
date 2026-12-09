@@ -986,11 +986,11 @@ describe('ConsultationDetailPage', () => {
       const day = screen.getByRole('region', { name: 'Hoy · jueves 15 ene' })
       const card = screen.getByRole('article', { name: 'Amoxicilina 250 mg' })
       const before = (a: Element, b: Element) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      // SC-004: the calendar, its key and the chosen day go out to 12 px from the edge (the page margin is 20).
-      expect(calendar.parentElement).toHaveClass('-mx-2')
-      expect(legend.closest('.-mx-2')).toBe(calendar.parentElement)
-      expect(day.parentElement).toBe(calendar.parentElement)
-      expect(card.parentElement).not.toHaveClass('-mx-2')
+      // SC-004 (owner's decision): the whole detail column of the phone leaves 12 px at the sides, as the mock.
+      const column = calendar.closest('.px-3') as HTMLElement
+      expect(column).not.toBeNull()
+      for (const part of [calendar, legend, day, card]) expect(column.contains(part)).toBe(true)
+      expect(column.className).not.toContain('px-5')
       before(calendar, legend)
       before(legend, day)
       before(day, card)
@@ -1005,7 +1005,6 @@ describe('ConsultationDetailPage', () => {
       const calendar = await screen.findByRole('region', { name: 'Calendario del tratamiento' })
       expect(screen.getAllByRole('list', { name: 'Medicamentos del calendario' })).toHaveLength(1)
       expect(within(calendar).getByRole('list', { name: 'Medicamentos del calendario' })).toBeInTheDocument()
-      expect(calendar.parentElement).toHaveClass('contents')
       const day = screen.getByRole('region', { name: 'Hoy · jueves 15 ene' })
       expect(calendar.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
