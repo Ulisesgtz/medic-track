@@ -247,3 +247,18 @@ func TestHandler_ViewEveryFailureIsTheSame404AndNeverLogged(t *testing.T) {
 		require.Empty(t, e.log.all(), name+": what anyone can provoke is not written to error_logs")
 	}
 }
+
+// A failing database is a logged 500, not the doctor's «unavailable» and not a created link: the family and the team can tell.
+func TestHandler_DatabaseFailuresAreLoggedServerErrors(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	created := e.do(t, e.createPath(), validCreate())
+	token := decodeBody(t, created)["token"].(string)
+	e.pool.Close()
+
+	rec := e.do(t, e.createPath(), validCreate())
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	rec = e.do(t, "/doctor-links/view", map[string]string{"token": token})
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	require.NotContains(t, rec.Body.String(), "link_unavailable")
+	require.Eventually(t, func() bool { return len(e.log.all()) >= 2 }, 3*time.Second, 20*time.Millisecond)
+}

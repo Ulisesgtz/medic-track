@@ -3,6 +3,7 @@ package doctorlink_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"sort"
 	"strings"
 	"testing"
@@ -34,11 +35,13 @@ func seedRecord(t *testing.T, pool *pgxpool.Pool, f family) {
 	svc := consultation.NewService(consultation.NewRepository(pool))
 	c, err := svc.CreateConsultation(ctx, f.childID, consultation.CreateConsultationInput{
 		DoctorName: "Dra. López", ConsultDate: time.Now().UTC().AddDate(0, 0, -3), Photo: jpeg, Notes: "Fiebre por las noches.", SymptomCodes: []string{"fever"},
-		Medications: []consultation.CreateMedicationInput{{Name: "Paracetamol", FrequencyHours: 6, DurationDays: 2, StartTime: strPtr("08:00")}},
+		Medications: []consultation.CreateMedicationInput{{Name: "Paracetamol", FrequencyHours: 6, DurationDays: 30, StartTime: strPtr("08:00")}},
 	})
 	require.NoError(t, err)
 	// a dose marked by someone: who marked it must never leave
 	_, err = svc.MarkDose(ctx, c.ID, c.Medications[0].Doses[0].ID, true, consultation.Actor{AccountID: f.accountID, Full: true})
+	require.NoError(t, err)
+	_, err = svc.EndTreatment(ctx, c.ID, c.Medications[0].ID)
 	require.NoError(t, err)
 	_, err = svc.CreateOwnConsultation(ctx, f.accountID, consultation.CreateConsultationInput{DoctorName: "Dr. Propio", Photo: jpeg, ConsultDate: time.Now().UTC().AddDate(0, 0, -1),
 		Medications: []consultation.CreateMedicationInput{{Name: "Propio", FrequencyHours: 8, DurationDays: 1, StartTime: strPtr("08:00")}}})
@@ -113,6 +116,7 @@ func TestBuildView_ShowsWhatWasRecordedAndNothingElse(t *testing.T) {
 	require.Equal(t, "Dra. López", visit.DoctorName)
 	require.Equal(t, []string{"Fiebre"}, visit.Symptoms)
 	require.Equal(t, "Paracetamol", visit.Medications[0].Name)
+	require.NotNil(t, visit.Medications[0].EndedOn, "an ended treatment says so")
 	require.Equal(t, "O+", *view.Record.BloodType)
 	require.Equal(t, "Polen", view.Record.Allergies[0].Name)
 	require.Equal(t, "Dr. Ruiz", *view.Record.Pediatrician.Name)
@@ -151,4 +155,19 @@ func TestBuildView_UnknownChild(t *testing.T) {
 	pool := testPool(t)
 	_, err := newViewer(pool).BuildView(context.Background(), [16]byte{1}, []doctorlink.Section{"record"}, time.Now(), time.Now())
 	require.ErrorIs(t, err, doctorlink.ErrUnavailable)
+}
+
+// A reader that fails is an error, never an empty section: the doctor must not read «Sin registros» because of an outage.
+func TestBuildView_AFailingReaderIsAnErrorNotAnEmptySection(t *testing.T) {
+	pool := testPool(t)
+	f := paidFamily(t, pool)
+	dead, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	require.NoError(t, err)
+	dead.Close()
+	viewer := doctorlink.NewViewer(pool, consultation.NewRepository(dead), childrecord.NewRepository(dead), vaccination.NewRepository(dead), growth.NewRepository(dead))
+	for _, section := range []doctorlink.Section{"consultations", "record", "vaccinations", "growth"} {
+		_, err := viewer.BuildView(context.Background(), f.childID, []doctorlink.Section{section}, time.Now(), time.Now())
+		require.Error(t, err, section)
+		require.NotErrorIs(t, err, doctorlink.ErrUnavailable, section)
+	}
 }
