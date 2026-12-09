@@ -27,7 +27,11 @@ export function useDialogKeyboard(dialog: RefObject<HTMLElement | null>, first: 
       }
       if (event.key !== 'Tab') return
       const focusable = Array.from(dialog.current?.querySelectorAll<HTMLElement>('input, textarea, select, a[href], button:not([disabled])') ?? [])
-      const target = tabTarget(focusable, document.activeElement, event.shiftKey)
+      const active = document.activeElement
+      // Focus that fell outside the dialog (the focused button went away, or the page was clicked): Tab comes back to its first
+      // control, Shift+Tab to its last, instead of walking the page behind.
+      const outside = !dialog.current?.contains(active) && focusable.length > 0
+      const target = outside ? focusable[event.shiftKey ? focusable.length - 1 : 0] : tabTarget(focusable, active, event.shiftKey)
       if (!target) return
       event.preventDefault()
       target.focus()

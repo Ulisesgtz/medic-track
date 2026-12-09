@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { doctorLinkUrl } from '../api'
 import { DL } from '../doctorLinkText'
 
@@ -8,6 +8,9 @@ import { DL } from '../doctorLinkText'
  */
 export function LinkCreated({ token, onDone }: { token: string; onDone: () => void }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  // The form (and the button that was focused) is gone: focus lands on the link, so it never falls to the page behind.
+  useEffect(() => field.current?.focus(), [])
   const url = doctorLinkUrl(window.location.origin, token)
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
@@ -29,6 +32,7 @@ export function LinkCreated({ token, onDone }: { token: string; onDone: () => vo
         </label>
         <input
           id="doctor-link-url"
+          ref={field}
           readOnly
           value={url}
           onFocus={(e) => e.currentTarget.select()}

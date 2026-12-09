@@ -245,6 +245,26 @@ describe('DoctorLinksPage — the sheet, the draft and the connection (CodeRabbi
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
+  it('moves focus to the link just made (the form and its focused button are gone) and Tab stays inside the sheet', async () => {
+    stubWeb(false)
+    stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks, 'POST /children/child-1/doctor-links': { status: 201, body: created } })
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: DL.create }))
+    await user.click(submit())
+    const field = await screen.findByLabelText(DL.created.linkLabel)
+    const dialog = screen.getByRole('dialog')
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    await user.tab({ shift: true })
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    await user.tab()
+    await user.tab()
+    await user.tab()
+    await user.tab()
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  })
+
   it('does not close on Escape over the link just made (it is shown once)', async () => {
     stubWeb(false)
     stubApi({ 'GET /accounts/me': { body: account() }, ...noLinks, 'POST /children/child-1/doctor-links': { status: 201, body: created } })
