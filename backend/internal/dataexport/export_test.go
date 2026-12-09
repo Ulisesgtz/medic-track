@@ -177,7 +177,7 @@ func TestCollect_EverythingOfTheAccountAndNothingElse(t *testing.T) {
 	}
 	require.Equal(t, map[string]int{
 		"hijos": 1, "consultas": 2, "medicamentos": 1, "tomas_en_caso_de": 0, "tomas": 3, "citas": 1, "vacunas": 1, "fotos_de_la_cartilla": 1,
-		"crecimiento": 1, "bitacora": 2, "bitacora_sintomas": 2, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
+		"crecimiento": 1, "bitacora": 2, "bitacora_sintomas": 2, "ligas_del_medico": 0, "suplementos_y_actividades": 2, "tomas_de_rutinas": 2, "botiquin": 1,
 		"ficha": 1, "ficha_alergias": 2, "ficha_padecimientos": 1, "uniones": 1, "doctores": 1,
 		"documentos": 0, "documentos_archivos": 0, "documentos_ligas": 0,
 	}, counts, "every kind, and nothing of the other account")
