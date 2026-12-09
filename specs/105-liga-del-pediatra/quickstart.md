@@ -2,15 +2,16 @@
 
 ## Prerrequisitos
 
-- Postgres local con `DATABASE_URL` en `backend/.env.local`; el API aplica la migración `0047` al arrancar.
+- Postgres local con `DATABASE_URL` exportada en la terminal (`export DATABASE_URL=…`, el mismo valor de `backend/.env.local`; las pruebas con base se saltan sin ella); el API aplica la migración `0047` al arrancar.
 - Una cuenta de prueba con el plan completo (`plan_source = manual`, `plan = paid`) y un hijo con datos en las cuatro
   secciones (consulta con medicamentos, ficha, una vacuna y una medida).
 
 ## Pruebas automáticas
 
 ```bash
-cd backend && go test ./internal/doctorlink/... ./internal/securetoken/... ./internal/childdevice/... ./internal/server/... -cover
-cd frontend && npx vitest run src/features/doctorLink --coverage
+# Desde la raíz del repo; cada comando en su subshell para no quedarse en otra carpeta.
+(cd backend && go test -p 1 ./internal/doctorlink/... ./internal/securetoken/... ./internal/childdevice/... ./internal/server/... -cover)
+(cd frontend && npx vitest run src/features/doctorLink --coverage)
 scripts/e2e-local.sh e2e/liga-medico.spec.ts
 ```
 
@@ -31,5 +32,5 @@ scripts/e2e-local.sh e2e/liga-medico.spec.ts
 8. **Privacidad**: la petición de `view` no lleva el identificador en la dirección; la respuesta trae
    `Cache-Control: no-store`; la página tiene `<meta name="robots" content="noindex, nofollow">`; `error_logs` no tiene
    filas tras abrir ligas inválidas.
-9. **Límite**: 25 intentos con identificadores inventados en un minuto → los últimos devuelven 429.
+9. **Límite**: 25 intentos con identificadores inventados en un minuto → los últimos devuelven 429. El limitador cuenta por la dirección que le da el proxy: con el API local sin proxy (`curl` desde `localhost`) no cuenta; arráncalo con `TRUSTED_PROXY_HOPS=1` y manda `-H 'X-Forwarded-For: 203.0.113.9'` en cada intento (un cliente que no sea loopback).
 10. **Diseños**: repetir 1 y 4 a 390 px y a 1280 px; imprimir la vista del médico desde el navegador.

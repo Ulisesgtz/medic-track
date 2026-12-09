@@ -408,3 +408,34 @@ func TestCreate_ReadsThePlanInsideTheTransactionThatHoldsTheLock(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, link)
 }
+
+// SC-006: 10 000 random identifiers open no link. The real link is in the database the whole time. All 10 000 hashes are compared
+// with what is stored in ONE statement (a call to Open for each would be 10 000 round trips for the same comparison), and a
+// sample goes through Open itself so the whole path, not only the comparison, answers «unavailable».
+func TestOpen_TenThousandRandomIdentifiersOpenNothing(t *testing.T) {
+	pool := testPool(t)
+	f := paidFamily(t, pool)
+	r := newRepo(pool)
+	link, token := create(t, r, f)
+	hashes := make([][]byte, 0, 10_000)
+	for len(hashes) < 10_000 {
+		_, hash, err := securetoken.NewToken()
+		require.NoError(t, err)
+		hashes = append(hashes, hash)
+	}
+	var hits int
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT count(*) FROM doctor_links WHERE token_hash = ANY($1)`, hashes).Scan(&hits))
+	require.Zero(t, hits)
+	for _, hash := range hashes[:300] {
+		_, err := r.Open(context.Background(), hash)
+		require.ErrorIs(t, err, doctorlink.ErrUnavailable)
+	}
+
+	// The control: the one real identifier does open, so the search above could have found a link.
+	real, ok := securetoken.ParseToken(token)
+	require.True(t, ok)
+	opened, err := r.Open(context.Background(), real)
+	require.NoError(t, err)
+	require.Equal(t, f.childID, opened.ChildID)
+	require.Equal(t, link.ExpiresAt.Unix(), opened.ExpiresAt.Unix())
+}

@@ -60,24 +60,29 @@ Cabeceras de respuesta: `Cache-Control: no-store`, `Referrer-Policy: no-referrer
 ```json
 {
   "child": { "firstName": "Mateo", "lastName": "Pérez", "birthDate": "2021-03-14" },
-  "viewedAt": "2026-12-09T17:40:00-06:00",
-  "expiresAt": "2026-12-16T11:00:00-06:00",
+  "viewedAt": "2026-12-09T23:40:00Z",
+  "expiresAt": "2026-12-16T17:00:00Z",
   "sections": ["consultations", "record"],
   "consultations": [
-    { "date": "2026-11-28", "doctorName": "Dra. López", "symptoms": ["Fiebre"], "notes": "…",
-      "finished": true,
-      "medications": [ { "name": "…", "dose": "…", "frequency": "…", "duration": "…", "instructions": "…" } ] }
+    { "date": "2026-11-28", "doctorName": "Dra. López", "symptoms": ["Fiebre"], "notes": "Fiebre por las noches.",
+      "recordOnly": false,
+      "medications": [
+        { "name": "Paracetamol", "kind": "scheduled", "indication": null, "frequencyHours": 8, "durationDays": 3,
+          "startTime": "08:00", "endedOn": "2026-12-01" } ] }
   ],
-  "record": { "allergies": [ { "name": "…", "kind": "…", "note": "…" } ], "bloodType": "O+",
-              "conditions": [ { "name": "…", "note": "…" } ], "primaryDoctor": { "name": "…", "phone": "…" } },
-  "vaccinations": [ { "vaccine": "…", "dose": "…", "date": "…", "lot": "…", "place": "…", "note": "…" } ],
-  "growth": [ { "date": "…", "weightKg": 15.2, "heightCm": 98.5, "headCm": null } ]
+  "record": {
+    "bloodType": "O+",
+    "allergies": [ { "name": "Penicilina", "kind": "medication", "note": "ronchas" } ],
+    "conditions": [ { "name": "Asma", "note": null } ],
+    "pediatrician": { "name": "Dr. Ruiz", "phone": "3312345678", "office": null } }
 }
 ```
 
-Los nombres exactos de los campos de medicamentos, ficha, cartilla y medidas siguen los DTO que ya existen en cada
-paquete (el plan de tareas los fija); la regla es: **ningún** campo de fotos, tomas, quién marcó, familia, plan ni nota de
-la liga.
+Este ejemplo es de una liga con solo «consultas» y «ficha»: `vaccinations` y `growth` **no existen** en el JSON. Si se
+eligen, son `"vaccinations": [ { "name", "doseNumber", "appliedOn", "lot", "place", "notes" } ]` y
+`"growth": [ { "measuredOn", "weightKg", "heightCm", "note" } ]`. Una sección elegida y sin datos va como `[]`. Los campos
+son los de `ViewConsultation`, `ViewMedication`, `ViewRecord`, `ViewVaccination` y `ViewMeasurement` en
+`backend/internal/doctorlink/view.go`. **Ningún** campo de fotos, tomas, quién marcó, familia, plan ni nota de la liga.
 
 Errores: **toda** falla → `404 {"error":"link_unavailable"}` sin escribir en `error_logs` (forma inválida, no existe,
 cortada, vencida, hijo oculto, cuenta en eliminación, familia sin plan). `429` del limitador estricto.

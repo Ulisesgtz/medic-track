@@ -13,8 +13,9 @@ guardarías: solo la usamos para que la app funcione, nunca la vendemos y siempr
   tu familia.
 - **La receta se lee en tu teléfono.** Cuando tomas la foto de una receta, de la cartilla o de una caja de medicina, el
   texto se lee en tu propio teléfono. La foto solo se guarda en tu cuenta para que la vuelvas a ver.
-- **Tú decides quién ve qué.** Solo las personas que tú invitas a tu familia ven la información de tus hijos, y con el
-  permiso que les das (Tutor o Cuidador). Tus propias consultas son privadas hasta que tú decidas compartirlas.
+- **Tú decides quién ve qué.** Ven la información de tus hijos las personas que tú invitas a tu familia, con el permiso que
+  les das (Tutor o Cuidador), y quien reciba una liga para el médico que tú crees, solo lo que elegiste y hasta que venza o la
+  cortes. Tus propias consultas son privadas hasta que tú decidas compartirlas.
 - **Puedes darle al médico una liga de solo lectura.** Eliges qué secciones ve y por cuánto tiempo (24 horas, 7 o 30 días), y la
   cortas cuando quieras. La liga no se guarda en nuestros servidores, solo una huella de ella, y no se publica en buscadores.
 - **Puedes llevarte todo.** En «Mi cuenta» descargas todos tus datos en un archivo, cuando quieras y en cualquier plan.

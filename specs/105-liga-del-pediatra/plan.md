@@ -12,7 +12,7 @@ su SHA-256 (helpers de la spec 047 movidos a `internal/securetoken`). El médico
 lee el fragmento y llama `POST /doctor-links/view` con el identificador **en el cuerpo**, detrás del limitador estricto; el
 servidor revisa en cada petición que la liga esté vigente, que el hijo no esté oculto, que la cuenta no esté en eliminación
 y que la familia tenga plan de pago, y devuelve **solo** las secciones elegidas con los datos al día (lectores existentes del
-PDF de la spec 050, sin fotos ni tomas). Toda falla es el mismo 404 sin registro. Los Tutores ven sus ligas con la última
+PDF de la spec 050, sin fotos ni tomas). Una liga que no está disponible (inventada, cortada, vencida, hijo oculto, cuenta en eliminación o familia sin plan) es siempre el mismo 404 `link_unavailable` **sin registro**; el limitador estricto responde 429, y una falla del propio servidor (la base caída) es un 500 que **sí** se registra en `error_logs`. Los Tutores ven sus ligas con la última
 apertura y las cortan al momento. Paquete nuevo `internal/doctorlink`, migración `0047`, frontend
 `features/doctorLink/` (`manage/` y `viewer/`). Detalle en [research.md](research.md), [data-model.md](data-model.md) y
 [contracts/](contracts/).
@@ -63,7 +63,7 @@ una sección no elegida en la respuesta; corte con efecto en la siguiente petici
 
 | # | Defensa | Requisito | Dónde | Prueba |
 |---|---|---|---|---|
-| D1 | Identificador imposible de adivinar | FR-004, SC-006 | `securetoken.NewToken` (32 bytes `crypto/rand`) | Prueba de longitud/alfabeto; 10 000 identificadores al azar → 0 aciertos |
+| D1 | Identificador imposible de adivinar | FR-004, SC-006 | `securetoken.NewToken` (32 bytes `crypto/rand`) | Prueba de longitud/alfabeto; `TestOpen_TenThousandRandomIdentifiersOpenNothing`: 10 000 huellas al azar contra la base en **una** sola consulta (`token_hash = ANY(…)`: 10 000 llamadas a `Open` serían lo mismo en 10 000 viajes), más 300 pasadas por `Open` mismo → 0 aciertos, y la liga real sí abre como control |
 | D2 | Solo la huella en la base | FR-004 | `token_hash BYTEA` (SHA-256); el token sale una vez en el 201 | Prueba de repositorio: la fila no contiene el token |
 | D3 | Nada en direcciones | FR-004, FR-022 | Fragmento `#token` + `POST` con cuerpo | E2E: ninguna petición lleva el token en la URL (`page.on('request')`) |
 | D4 | Corte inmediato | FR-008, SC-003 | Sin caché: cada `view` consulta la base; `Cache-Control: no-store` | Prueba de handler: cortar y la siguiente `view` da 404 |
