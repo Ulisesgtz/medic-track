@@ -111,7 +111,7 @@ export function DoctorViewPage() {
     )
   }
   if (query.data?.kind === 'ok') return <Reading view={query.data.view} />
-  if (query.data?.kind === 'offline' || query.isError) {
+  if (query.data?.kind === 'offline' || query.isError || query.fetchStatus === 'paused') {
     return (
       <main className={plain}>
         <Brand />

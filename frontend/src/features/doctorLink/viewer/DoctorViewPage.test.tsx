@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { stubWeb } from '../../medicineCabinet/cabinet.test-utils'
 import { DL } from '../doctorLinkText'
 import type { DoctorView } from '../types'
@@ -153,6 +153,22 @@ for (const web of [false, true]) {
       expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
       fail = false
       await user.click(screen.getByRole('button', { name: DL.viewer.retry }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+    })
+
+    it('says there is no connection, not «Cargando…», when the request is paused for being offline at mount (CodeRabbit)', async () => {
+      stubWeb(web)
+      const fetchMock = stubView({ body: fullView })
+      onlineManager.setOnline(false)
+      try {
+        show()
+        expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: DL.viewer.retry })).toBeInTheDocument()
+        expect(screen.queryByText(DL.viewer.loading)).not.toBeInTheDocument()
+        expect(fetchMock).not.toHaveBeenCalled()
+      } finally {
+        onlineManager.setOnline(true)
+      }
       expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
     })
 
