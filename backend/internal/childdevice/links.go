@@ -11,6 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 // cleanName is the name a parent gave a phone: control characters and line breaks become spaces, the spaces are collapsed and the
@@ -41,7 +43,7 @@ func (r *Repository) Create(ctx context.Context, childID, actor uuid.UUID, name 
 	if err != nil {
 		return nil, "", err
 	}
-	token, hash, err := NewToken()
+	token, hash, err := securetoken.NewToken()
 	if err != nil {
 		return nil, "", err
 	}
@@ -110,11 +112,11 @@ type Redeemed struct {
 // becomes active in the same instant, so two phones opening it at once can't both get a credential. A token that is unknown,
 // already used, expired or canceled is the same ErrNotFound.
 func (r *Repository) Redeem(ctx context.Context, token string, now time.Time) (*Redeemed, error) {
-	tokenHash, ok := ParseToken(token)
+	tokenHash, ok := securetoken.ParseToken(token)
 	if !ok {
 		return nil, ErrNotFound
 	}
-	credential, credentialHash, err := NewToken()
+	credential, credentialHash, err := securetoken.NewToken()
 	if err != nil {
 		return nil, err
 	}

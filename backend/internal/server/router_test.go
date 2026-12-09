@@ -7,7 +7,34 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/Ulisesgtz/medic-track/backend/internal/access"
+	"github.com/Ulisesgtz/medic-track/backend/internal/account"
+	"github.com/Ulisesgtz/medic-track/backend/internal/accountdeletion"
+	"github.com/Ulisesgtz/medic-track/backend/internal/appointment"
+	"github.com/Ulisesgtz/medic-track/backend/internal/authmw/authmwtest"
+	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
+	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
+	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
+	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
+	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
+	"github.com/Ulisesgtz/medic-track/backend/internal/dataexport"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
+	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
+	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/family"
+	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
+	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
+	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
+	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
+	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
+	"github.com/Ulisesgtz/medic-track/backend/internal/server"
+	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
+	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,32 +45,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/Ulisesgtz/medic-track/backend/internal/access"
-	"github.com/Ulisesgtz/medic-track/backend/internal/account"
-	"github.com/Ulisesgtz/medic-track/backend/internal/accountdeletion"
-	"github.com/Ulisesgtz/medic-track/backend/internal/appointment"
-	"github.com/Ulisesgtz/medic-track/backend/internal/authmw/authmwtest"
-	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
-	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
-	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
-	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
-	"github.com/Ulisesgtz/medic-track/backend/internal/childprofile"
-	"github.com/Ulisesgtz/medic-track/backend/internal/childmerge"
-	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
-	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
-	"github.com/Ulisesgtz/medic-track/backend/internal/dataexport"
-	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
-	"github.com/Ulisesgtz/medic-track/backend/internal/family"
-	"github.com/Ulisesgtz/medic-track/backend/internal/growth"
-	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
-	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
-	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
-	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
-	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
-	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
-	"github.com/Ulisesgtz/medic-track/backend/internal/server"
-	"github.com/Ulisesgtz/medic-track/backend/internal/supplement"
-	"github.com/Ulisesgtz/medic-track/backend/internal/vaccination"
 )
 
 type noopRecorder struct{}
@@ -153,7 +154,7 @@ func newWorld(t *testing.T) *world {
 	require.NoError(t, pool.QueryRow(context.Background(), `
 		INSERT INTO family_doctors (account_id, name, created_by_account_id) VALUES ($1, 'Dra. Prueba', $1) RETURNING id`, w.accountA).Scan(&w.doctorA))
 
-	credential, credentialHash, err := childdevice.NewToken()
+	credential, credentialHash, err := securetoken.NewToken()
 	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(context.Background(), `
 		INSERT INTO child_device_links (child_id, account_id, name, created_by_account_id, status, expires_at, redeemed_at, credential_hash, rotated_at)
@@ -657,7 +658,7 @@ func TestRouter_TheChildDeviceLinkIsRedeemedWithoutASession(t *testing.T) {
 	w := newWorld(t)
 	rec := w.do(t, http.MethodPost, "/child-device/redeem", "", `{"token":"esto-no-es-una-ficha"}`)
 	require.Equal(t, http.StatusNotFound, rec.Code)
-	unknown, _, err := childdevice.NewToken()
+	unknown, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 	require.Equal(t, rec.Body.String(), w.do(t, http.MethodPost, "/child-device/redeem", "", `{"token":"`+unknown+`"}`).Body.String())
 }

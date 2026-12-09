@@ -1,4 +1,4 @@
-package childdevice_test
+package securetoken_test
 
 import (
 	"bytes"
@@ -6,13 +6,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 func TestNewToken_IsRandomUrlSafeAnd32Bytes(t *testing.T) {
 	seen := map[string]bool{}
 	for i := 0; i < 1000; i++ {
-		token, hash, err := childdevice.NewToken()
+		token, hash, err := securetoken.NewToken()
 		require.NoError(t, err)
 		require.Len(t, token, 43, "32 bytes in unpadded base64url")
 		require.NotContains(t, token, "=")
@@ -25,21 +25,21 @@ func TestNewToken_IsRandomUrlSafeAnd32Bytes(t *testing.T) {
 }
 
 func TestHash_IsDeterministicAndParseTokenAgrees(t *testing.T) {
-	token, hash, err := childdevice.NewToken()
+	token, hash, err := securetoken.NewToken()
 	require.NoError(t, err)
-	require.True(t, bytes.Equal(hash, childdevice.Hash(token)))
-	parsed, ok := childdevice.ParseToken(token)
+	require.True(t, bytes.Equal(hash, securetoken.Hash(token)))
+	parsed, ok := securetoken.ParseToken(token)
 	require.True(t, ok)
 	require.True(t, bytes.Equal(hash, parsed))
 }
 
 func TestParseToken_RejectsAnythingThatIsNotOneWeMade(t *testing.T) {
 	for _, bad := range []string{"", "abc", "not base64 !!", "AAAA", string(make([]byte, 43)), "x/y+z=="} {
-		_, ok := childdevice.ParseToken(bad)
+		_, ok := securetoken.ParseToken(bad)
 		require.False(t, ok, bad)
 	}
-	long, _, err := childdevice.NewToken()
+	long, _, err := securetoken.NewToken()
 	require.NoError(t, err)
-	_, ok := childdevice.ParseToken(long + "A")
+	_, ok := securetoken.ParseToken(long + "A")
 	require.False(t, ok, "a longer secret is not ours")
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 func count(t *testing.T, pool *pgxpool.Pool, childID uuid.UUID, where string) int {
@@ -38,7 +39,7 @@ func TestCreate_MakesAPendingLinkThatStoresOnlyTheHash(t *testing.T) {
 	var status string
 	var credential []byte
 	require.NoError(t, pool.QueryRow(context.Background(), `SELECT token_hash, status, credential_hash FROM child_device_links WHERE id = $1`, link.ID).Scan(&hash, &status, &credential))
-	require.Equal(t, childdevice.Hash(token), hash)
+	require.Equal(t, securetoken.Hash(token), hash)
 	require.Equal(t, "pending", status)
 	require.Nil(t, credential)
 }
@@ -187,7 +188,7 @@ func TestRedeem_EveryFailureIsTheSameError(t *testing.T) {
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `UPDATE child_device_links SET status = 'revoked', token_hash = NULL, revoked_at = $1 WHERE name = 'cancelada' AND child_id = $2`, now, f.childID)
 	require.NoError(t, err)
-	unknown, _, err := childdevice.NewToken()
+	unknown, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 
 	for name, token := range map[string]string{"expired": expired, "canceled": canceled, "unknown": unknown, "empty": "", "garbage": "no es una ficha"} {
@@ -230,7 +231,7 @@ func TestRedeem_TwoPhonesOpeningItAtOnceLeaveOneWinner(t *testing.T) {
 func TestCreateAndRedeem_ReportDatabaseFailures(t *testing.T) {
 	pool := testPool(t)
 	repo := childdevice.NewRepository(pool)
-	token, _, err := childdevice.NewToken()
+	token, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 	pool.Close()
 	_, _, err = repo.Create(context.Background(), uuid.New(), uuid.New(), "Teléfono", time.Now())

@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 // Listed statuses: the stored ones plus «expired» (a link nobody opened in time, or a phone idle for longer than its credential lasts).
@@ -121,7 +123,7 @@ func (r *Repository) SetReminderDetail(ctx context.Context, childID, linkID uuid
 // Rotate gives the phone a new credential. The previous one keeps working for RotateGrace (two tabs, a retry after a lost answer) and
 // then stops. Only the holder of a working credential gets here (the middleware). The new credential is returned once.
 func (r *Repository) Rotate(ctx context.Context, linkID uuid.UUID, now time.Time) (credential string, rotateAfter time.Time, err error) {
-	credential, hash, err := NewToken()
+	credential, hash, err := securetoken.NewToken()
 	if err != nil {
 		return "", time.Time{}, err
 	}

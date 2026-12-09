@@ -18,6 +18,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 type handlerEnv struct {
@@ -93,7 +94,7 @@ func TestHandler_CreateAndRedeemTheWholeWay(t *testing.T) {
 
 func TestHandler_RedeemFailuresAreAllTheSame404AndNeverLogged(t *testing.T) {
 	e := newHandlerEnv(t, account.PlanPaid)
-	unknown, _, err := childdevice.NewToken()
+	unknown, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 
 	var first string

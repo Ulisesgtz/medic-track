@@ -15,6 +15,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 type rig struct {
@@ -149,7 +150,7 @@ func TestRequireChildDevice_ADatabaseFailureIsA500NotA401(t *testing.T) {
 	pool := testPool(t)
 	responder := httpx.NewResponder(&capture{})
 	repo := childdevice.NewRepository(pool)
-	token, _, err := childdevice.NewToken()
+	token, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 	pool.Close()
 	router := chi.NewRouter()
