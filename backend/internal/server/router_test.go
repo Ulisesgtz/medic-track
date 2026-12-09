@@ -20,6 +20,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/childrecord"
 	"github.com/Ulisesgtz/medic-track/backend/internal/consultation"
 	"github.com/Ulisesgtz/medic-track/backend/internal/dataexport"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctorlink"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
@@ -181,6 +182,8 @@ func newWorld(t *testing.T) *world {
 		Supplement:   supplement.NewHandler(supplement.NewService(supplement.NewRepository(pool)), responder),
 		Appointment:  appointment.NewHandler(appointment.NewService(appointment.NewRepository(pool)), responder),
 		ChildDevice:  childdevice.NewHandler(childdevice.NewService(childdevice.NewRepository(pool)), responder),
+		DoctorLink: doctorlink.NewHandler(doctorlink.NewRepository(pool, consultation.NewRepository(pool)),
+			doctorlink.NewViewer(pool, consultation.NewRepository(pool), childrecord.NewRepository(pool), vaccination.NewRepository(pool), growth.NewRepository(pool)), responder),
 		Vaccination:  vaccination.NewHandler(vaccination.NewService(vaccination.NewRepository(pool)), responder),
 		Cabinet:      cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool)), responder),
 		Doctors:      doctors.NewHandler(doctors.NewService(doctors.NewRepository(pool)), responder),
@@ -340,6 +343,8 @@ func (w *world) routes() []struct {
 		{"remove device link", http.MethodPost, "/children/" + w.childA.String() + "/device-links/" + uuid.NewString() + "/revoke", "", http.StatusNotFound},
 		{"choose device reminders", http.MethodPatch, "/children/" + w.childA.String() + "/device-links/" + uuid.NewString(), `{"reminderDetail":"generic"}`, http.StatusNotFound},
 		{"create device link", http.MethodPost, "/children/" + w.childA.String() + "/device-links", `{}`, http.StatusBadRequest},
+		// Specs/105: the doctor's link is a Full route; an empty form is a 400 before the plan is asked. (The doctor's own route is public.)
+		{"create doctor link", http.MethodPost, "/children/" + w.childA.String() + "/doctor-links", `{}`, http.StatusBadRequest},
 		{"child appointments", http.MethodGet, "/children/" + w.childA.String() + "/appointments", "", http.StatusOK},
 		{"consultation appointment", http.MethodGet, "/consultations/" + w.consultationA.String() + "/appointment", "", http.StatusOK},
 		{"create appointment of a child", http.MethodPost, "/children/" + w.childA.String() + "/appointments", `{}`, http.StatusBadRequest},
@@ -510,7 +515,7 @@ var (
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	// The family's directory of doctors (specs/099) is the adults' too.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}
-	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
+	fullRoutes    = map[string]bool{"correct document": true, "delete document": true, "save document": true, "upload document file": true, "remove document upload": true, "correct child": true, "save child record": true, "add growth": true, "correct growth": true, "remove growth": true, "choose growth table": true, "add to cabinet": true, "edit cabinet item": true, "add doctor": true, "edit doctor": true, "delete doctor": true, "doctor names": true, "remove cabinet item": true, "delete routine": true, "add child": true, "create consultation": true, "edit consultation": true, "end treatment": true, "extend treatment": true, "create routine": true, "edit routine": true, "routine activity type": true, "pause routine": true, "resume routine": true, "finish routine": true, "create appointment": true, "create appointment of a child": true, "record vaccination": true, "correct vaccination": true, "delete vaccination": true, "save card photo": true, "delete card photo": true, "edit appointment": true, "create device link": true, "create doctor link": true, "remove device link": true, "choose device reminders": true, "mark appointment": true}
 )
 
 func (w *world) setOwnerPlan(t *testing.T, plan string) {
@@ -711,4 +716,20 @@ func TestRouter_APersonsOwnConsultationsOnceShared(t *testing.T) {
 			require.Equal(t, http.StatusForbidden, rec.Code, "%s %s: %s", who, rt.name, rec.Body.String())
 		}
 	}
+}
+
+// specs/105: the doctor opens the link without a session and without any authorization header; a Tutor's session does not matter to it.
+func TestRouter_TheDoctorLinkOpensWithoutASession(t *testing.T) {
+	w := newWorld(t)
+	unknown, _, err := securetoken.NewToken()
+	require.NoError(t, err)
+	for _, body := range []string{`{"token":"esto-no-es-una-ficha"}`, `{"token":"` + unknown + `"}`, ``} {
+		rec := w.do(t, http.MethodPost, "/doctor-links/view", "", body)
+		require.Equal(t, http.StatusNotFound, rec.Code, body)
+		require.Contains(t, rec.Body.String(), `"link_unavailable"`)
+		require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	}
+	// An authorization header is not needed, and one that is not valid changes nothing.
+	rec := w.do(t, http.MethodPost, "/doctor-links/view", "not-a-real-jwt", `{"token":"`+unknown+`"}`)
+	require.Equal(t, http.StatusNotFound, rec.Code)
 }

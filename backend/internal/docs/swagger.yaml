@@ -1337,6 +1337,26 @@ definitions:
         example: Teléfono de Mateo
         type: string
     type: object
+  CreateDoctorLinkRequest:
+    properties:
+      note:
+        description: Note is private to the family, up to 60 characters. The doctor
+          never sees it.
+        type: string
+      sections:
+        description: 'Sections: one to four different of consultations, record, vaccinations,
+          growth.'
+        example:
+        - consultations
+        - record
+        items:
+          type: string
+        type: array
+      validity:
+        description: 'Validity is how long the link works: 24h, 7d or 30d.'
+        example: 7d
+        type: string
+    type: object
   CreatedFamilyInvitationResponse:
     properties:
       email:
@@ -1555,6 +1575,55 @@ definitions:
         type: string
       specialty:
         example: Pediatra
+        type: string
+    type: object
+  DoctorLinkCreatedBy:
+    properties:
+      firstName:
+        example: Ana
+        type: string
+    type: object
+  DoctorLinkCreatedResponse:
+    properties:
+      link:
+        $ref: '#/definitions/DoctorLinkResponse'
+      token:
+        description: Token is the link's identifier. It exists in the clear only in
+          this answer; the app puts it in the `#` of the address.
+        type: string
+    type: object
+  DoctorLinkErrorResponse:
+    properties:
+      error:
+        example: invalid_sections
+        type: string
+      message:
+        type: string
+    type: object
+  DoctorLinkResponse:
+    properties:
+      createdAt:
+        type: string
+      createdBy:
+        $ref: '#/definitions/DoctorLinkCreatedBy'
+      expiresAt:
+        type: string
+      id:
+        type: string
+      lastOpenedAt:
+        type: string
+      note:
+        type: string
+      revokedAt:
+        type: string
+      sections:
+        items:
+          $ref: '#/definitions/internal_doctorlink.Section'
+        type: array
+    type: object
+  DoctorLinkViewRequest:
+    properties:
+      token:
         type: string
     type: object
   DoctorLinked:
@@ -4672,6 +4741,156 @@ definitions:
         example: true
         type: boolean
     type: object
+  internal_doctorlink.Section:
+    enum:
+    - consultations
+    - record
+    - vaccinations
+    - growth
+    type: string
+    x-enum-varnames:
+    - SectionConsultations
+    - SectionRecord
+    - SectionVaccinations
+    - SectionGrowth
+  internal_doctorlink.View:
+    properties:
+      child:
+        $ref: '#/definitions/internal_doctorlink.ViewChild'
+      consultations:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewConsultation'
+        type: array
+      expiresAt:
+        type: string
+      growth:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewMeasurement'
+        type: array
+      record:
+        $ref: '#/definitions/internal_doctorlink.ViewRecord'
+      sections:
+        items:
+          $ref: '#/definitions/internal_doctorlink.Section'
+        type: array
+      vaccinations:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewVaccination'
+        type: array
+      viewedAt:
+        type: string
+    type: object
+  internal_doctorlink.ViewAllergy:
+    properties:
+      kind:
+        type: string
+      name:
+        type: string
+      note:
+        type: string
+    type: object
+  internal_doctorlink.ViewChild:
+    properties:
+      birthDate:
+        type: string
+      firstName:
+        type: string
+      lastName:
+        type: string
+    type: object
+  internal_doctorlink.ViewCondition:
+    properties:
+      name:
+        type: string
+      note:
+        type: string
+    type: object
+  internal_doctorlink.ViewConsultation:
+    properties:
+      date:
+        type: string
+      doctorName:
+        type: string
+      medications:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewMedication'
+        type: array
+      notes:
+        type: string
+      recordOnly:
+        type: boolean
+      symptoms:
+        items:
+          type: string
+        type: array
+    type: object
+  internal_doctorlink.ViewMeasurement:
+    properties:
+      heightCm:
+        type: number
+      measuredOn:
+        type: string
+      note:
+        type: string
+      weightKg:
+        type: number
+    type: object
+  internal_doctorlink.ViewMedication:
+    properties:
+      durationDays:
+        type: integer
+      endedOn:
+        type: string
+      frequencyHours:
+        type: integer
+      indication:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      startTime:
+        type: string
+    type: object
+  internal_doctorlink.ViewPediatrician:
+    properties:
+      name:
+        type: string
+      office:
+        type: string
+      phone:
+        type: string
+    type: object
+  internal_doctorlink.ViewRecord:
+    properties:
+      allergies:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewAllergy'
+        type: array
+      bloodType:
+        type: string
+      conditions:
+        items:
+          $ref: '#/definitions/internal_doctorlink.ViewCondition'
+        type: array
+      pediatrician:
+        $ref: '#/definitions/internal_doctorlink.ViewPediatrician'
+    type: object
+  internal_doctorlink.ViewVaccination:
+    properties:
+      appliedOn:
+        type: string
+      doseNumber:
+        type: integer
+      lot:
+        type: string
+      name:
+        type: string
+      notes:
+        type: string
+      place:
+        type: string
+    type: object
   internal_documents.photoUnavailableDoc:
     properties:
       error:
@@ -7454,6 +7673,61 @@ paths:
       summary: Remove a phone
       tags:
       - child-device
+  /children/{childId}/doctor-links:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Part of the paid plan (422 "freemium_consultation_limit_exceeded" with reason "doctor_link"). A child keeps at most 5
+        links in force (409 "doctor_link_limit"). The token is returned once.
+      parameters:
+      - description: Child UUID
+        in: path
+        name: childId
+        required: true
+        type: string
+      - description: Sections, validity and an optional private note
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/CreateDoctorLinkRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/DoctorLinkCreatedResponse'
+        "400":
+          description: invalid_sections, invalid_validity or invalid_note
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "401":
+          description: No valid Clerk session
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "403":
+          description: Only a Tutor can make links
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "404":
+          description: No child exists for this id
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "409":
+          description: doctor_link_limit
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "422":
+          description: The plan
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+      security:
+      - ClerkSession: []
+      summary: Make a read-only link for the doctor
+      tags:
+      - doctor-links
   /children/{childId}/document-uploads:
     post:
       consumes:
@@ -9617,6 +9891,38 @@ paths:
       summary: The prescription photo of a consultation
       tags:
       - consultations
+  /doctor-links/view:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Only the sections the family chose, as of now. Every reason the link does not open (unknown, cut, expired, hidden
+        child, account being deleted, free plan) answers the same 404 "link_unavailable", and none is written to error_logs.
+      parameters:
+      - description: The link's token
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/DoctorLinkViewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_doctorlink.View'
+        "404":
+          description: link_unavailable
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+        "429":
+          description: Too many attempts
+          schema:
+            $ref: '#/definitions/DoctorLinkErrorResponse'
+      summary: What a doctor's link shows
+      tags:
+      - doctor-links
   /doctors/{doctorId}:
     delete:
       description: For good. Consultations and appointments that linked it keep the

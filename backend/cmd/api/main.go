@@ -41,6 +41,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/backup"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctorlink"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
@@ -180,6 +181,10 @@ func main() {
 	childMergeHandler := childmerge.NewHandler(childmerge.NewRepository(pool), responder)
 	// Correcting a child's own data (specs/064).
 	childProfileHandler := childprofile.NewHandler(childprofile.NewService(childprofile.NewRepository(pool)), responder)
+	// The doctor's read-only link (specs/105): the plan is asked of the consultation repository (the one rule of the paid plan); the
+	// view reads with the same readers the family's screens use, never the photos.
+	doctorLinkHandler := doctorlink.NewHandler(doctorlink.NewRepository(pool, consultationRepo),
+		doctorlink.NewViewer(pool, consultationRepo, childRecordRepo, vaccinationRepo, growth.NewRepository(pool)), responder)
 	// The history's PDF (specs/050): one read-only answer with everything the document shows; the PDF is made on the phone.
 	historyExportHandler := historyexport.NewHandler(historyexport.NewService(historyexport.NewRepository(pool), consultationRepo, vaccinationRepo).WithRecords(childRecordRepo).WithIllnessLog(illnesslog.NewRepository(pool)), responder)
 
@@ -353,6 +358,7 @@ func main() {
 		Family:            familyHandler,
 		Supplement:        supplementHandler,
 		ChildDevice:       childDeviceHandler,
+		DoctorLink:        doctorLinkHandler,
 		Appointment:       appointmentHandler,
 		Vaccination:       vaccinationHandler,
 		Cabinet:           cabinet.NewHandler(cabinet.NewService(cabinet.NewRepository(pool).WithPhotos(photoService)), responder),

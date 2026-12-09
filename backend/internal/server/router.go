@@ -18,6 +18,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/appointment"
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/cabinet"
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctorlink"
 	"github.com/Ulisesgtz/medic-track/backend/internal/doctors"
 	"github.com/Ulisesgtz/medic-track/backend/internal/documents"
 	"github.com/Ulisesgtz/medic-track/backend/internal/catalog"
@@ -57,6 +58,8 @@ type Deps struct {
 	Appointment *appointment.Handler
 	// ChildDevice: the access of a child's own phone (specs/047): the parents' routes to make it and the public one that opens it.
 	ChildDevice *childdevice.Handler
+	// DoctorLink: the read-only link a family gives a doctor (specs/105): the Tutors' route to make it and the public one that opens it.
+	DoctorLink *doctorlink.Handler
 	// Vaccination: the child's vaccination card, the doses a parent records by hand (specs/046).
 	Vaccination *vaccination.Handler
 	// Cabinet: the family's medicine cabinet (specs/062).
@@ -186,6 +189,12 @@ func NewRouter(d Deps) *chi.Mux {
 	// A child's phone opens its link here: public (it has no session yet), strictly limited, and the same 404 for every failure (specs/047).
 	if d.ChildDevice != nil {
 		r.With(strict).Post("/child-device/redeem", d.ChildDevice.Redeem)
+	}
+
+	// A doctor opens a read-only link here (specs/105): public (the doctor has no account), strictly limited like the phone's link, and
+	// the same 404 for every failure. It sits outside Clerk on purpose: the token in the body is the only thing it accepts.
+	if d.DoctorLink != nil {
+		r.With(strict).Post("/doctor-links/view", d.DoctorLink.View)
 	}
 
 	// The routes of a child's own phone (specs/047): a SHORT CLOSED LIST that reuses the parents' handlers behind the phone's own
@@ -328,6 +337,11 @@ func NewRouter(d Deps) *chi.Mux {
 			r.With(seesChild).Get("/children/{childId}/device-links", d.ChildDevice.List)
 			r.With(fullChild).Post("/children/{childId}/device-links/{linkId}/revoke", d.ChildDevice.Revoke)
 			r.With(fullChild).Patch("/children/{childId}/device-links/{linkId}", d.ChildDevice.Update)
+		}
+
+		// The doctor's link (specs/105): only a Tutor (or the owner) makes one; the doctor's own route is the public one above.
+		if d.DoctorLink != nil {
+			r.With(fullChild).Post("/children/{childId}/doctor-links", d.DoctorLink.Create)
 		}
 
 		r.With(seesChild).Get("/children/{childId}/consultations", d.Consultation.ListConsultations)
