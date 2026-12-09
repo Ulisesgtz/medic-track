@@ -37,6 +37,19 @@ func (r *Repository) RequirePaid(ctx context.Context, childID uuid.UUID, reason 
 	return nil
 }
 
+// RequirePaidIn is RequirePaid read through a transaction the caller already holds (specs/105: Create locks the child's row and
+// must read the plan on that same connection, not take a second one from the pool while it holds the first).
+func (r *Repository) RequirePaidIn(ctx context.Context, tx pgx.Tx, childID uuid.UUID, reason string) error {
+	_, plan, err := accountPlanOf(ctx, tx, childID, false)
+	if err != nil {
+		return err
+	}
+	if plan != planPaid {
+		return &PlanLimitError{Reason: reason}
+	}
+	return nil
+}
+
 // SearchAfterPlan is Search for a caller that already checked the plan under its own reason (the PDF: pdf_export), so the
 // plan is decided once and a plan that lapses in between can't answer with the history's reason.
 func (r *Repository) SearchAfterPlan(ctx context.Context, childID uuid.UUID, s HistorySearch) ([]Consultation, error) {

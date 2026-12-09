@@ -18,7 +18,7 @@ import (
 // PlanGate says whether the family that owns a child has the paid plan: it returns a *consultation.PlanLimitError{reason}
 // when it doesn't. consultation.Repository is the implementation, so the rule lives in one place.
 type PlanGate interface {
-	RequirePaid(ctx context.Context, childID uuid.UUID, reason string) error
+	RequirePaidIn(ctx context.Context, tx pgx.Tx, childID uuid.UUID, reason string) error
 }
 
 // Repository keeps the links in doctor_links.
@@ -110,7 +110,7 @@ func (r *Repository) lockChildAndCheckRoom(ctx context.Context, tx pgx.Tx, child
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("locking the child: %w", err)
 	}
-	if err := r.plan.RequirePaid(ctx, childID, consultation.PlanLimitDoctorLink); err != nil {
+	if err := r.plan.RequirePaidIn(ctx, tx, childID, consultation.PlanLimitDoctorLink); err != nil {
 		return uuid.Nil, err
 	}
 	var inForceNow int

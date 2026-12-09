@@ -154,17 +154,32 @@ func TestCreate_EndedLinksDoNotCount(t *testing.T) {
 	}
 }
 
+// smallPool is a pool of `max` connections: with more requests than connections, a Create that took a second connection while it
+// holds the first (the plan read, before it went through the transaction) waits forever for one that never frees up.
+func smallPool(t *testing.T, max int32) *pgxpool.Pool {
+	t.Helper()
+	cfg, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+	require.NoError(t, err)
+	cfg.MaxConns = max
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	return pool
+}
+
 func TestCreate_SimultaneousRequestsCannotPassTheLimit(t *testing.T) {
-	pool := testPool(t)
-	f := paidFamily(t, pool)
+	f := paidFamily(t, testPool(t))
+	pool := smallPool(t, 2)
 	r := newRepo(pool)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
 	var wg sync.WaitGroup
 	results := make(chan error, 10)
 	for i := 0; i < 10; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _, err := r.Create(context.Background(), f.childID, f.accountID, []doctorlink.Section{doctorlink.SectionRecord}, doctorlink.Validity24h, nil)
+			_, _, err := r.Create(ctx, f.childID, f.accountID, []doctorlink.Section{doctorlink.SectionRecord}, doctorlink.Validity24h, nil)
 			results <- err
 		}()
 	}
@@ -382,4 +397,14 @@ func TestDatabaseFailuresAreErrors(t *testing.T) {
 	_, err = r.Open(ctx, hash)
 	require.Error(t, err)
 	require.NotErrorIs(t, err, doctorlink.ErrUnavailable)
+}
+
+// Deterministic form of the same rule: with ONE connection, the plan read has to go through the transaction that holds it.
+func TestCreate_ReadsThePlanInsideTheTransactionThatHoldsTheLock(t *testing.T) {
+	f := paidFamily(t, testPool(t))
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	link, _, err := newRepo(smallPool(t, 1)).Create(ctx, f.childID, f.accountID, []doctorlink.Section{doctorlink.SectionRecord}, doctorlink.Validity7d, nil)
+	require.NoError(t, err)
+	require.NotNil(t, link)
 }
