@@ -13,14 +13,11 @@ function read(iso: string): { day: string; month: string; hour: string; minute: 
   return { day: found.day, month: MONTHS[Number(found.month) - 1], hour: found.hour, minute: found.minute }
 }
 
-/** «10 dic» of an instant, in Mexico City's time. */
-export function cityDay(iso: string): string {
-  const { day, month } = read(iso)
-  return `${day} ${month}`
+/** «10 dic» of an instant, in Mexico City's time; with `withTime`, «10 dic, 17:40». */
+export function cityDay(iso: string, withTime = false): string {
+  const { day, month, hour, minute } = read(iso)
+  return `${day} ${month}${withTime ? `, ${hour}:${minute}` : ''}`
 }
 
 /** «10 dic, 17:40» of an instant, in Mexico City's time. */
-export function cityDayTime(iso: string): string {
-  const { hour, minute } = read(iso)
-  return `${cityDay(iso)}, ${hour}:${minute}`
-}
+export const cityDayTime = (iso: string): string => cityDay(iso, true)

@@ -82,6 +82,9 @@ function Reading({ view }: { view: DoctorView }) {
   )
 }
 
+/** No answer to show and none coming: the network failed, the request failed, or it is paused for being offline when the page opened. */
+const cannotReach = (q: { data?: { kind: string }; isError: boolean; fetchStatus: string }) => q.data?.kind === 'offline' || q.isError || q.fetchStatus === 'paused'
+
 /**
  * `/medico#<token>` (specs/105, contracts/ui.md §5): what a family's link shows a doctor, public, with no session, no app bar and
  * no link to an account. The token is read from the `#` (and left there, so reloading works), sent in a request body, and the answer
@@ -111,7 +114,7 @@ export function DoctorViewPage() {
     )
   }
   if (query.data?.kind === 'ok') return <Reading view={query.data.view} />
-  if (query.data?.kind === 'offline' || query.isError || query.fetchStatus === 'paused') {
+  if (cannotReach(query)) {
     return (
       <main className={plain}>
         <Brand />

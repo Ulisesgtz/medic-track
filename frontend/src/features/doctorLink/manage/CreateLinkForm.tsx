@@ -14,6 +14,21 @@ const fieldset = 'flex flex-col gap-2 border-0 p-0'
 const legend = 'mb-1 text-[13px] font-bold text-ink'
 const option = 'flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-body'
 
+/** The draft kept by the caller, or the form's own when nobody keeps it. */
+function useLinkDraft(draft: LinkDraft | undefined, onDraft: ((next: LinkDraft) => void) | undefined) {
+  const [own, setOwn] = useState<LinkDraft>(EMPTY_DRAFT)
+  const current = draft ?? own
+  const update = (patch: Partial<LinkDraft>) => (onDraft ?? setOwn)({ ...current, ...patch })
+  return { ...current, update }
+}
+
+/** What the server is sent: the sections in reading order, a blank note as none. */
+const toInput = ({ sections, validity, note }: LinkDraft) => ({
+  sections: SECTION_ORDER.filter((s) => sections.includes(s)),
+  validity,
+  note: note.trim() === '' ? null : note.trim(),
+})
+
 /** What each refusal of the server says in words; the plan is not a message but the plan notice. */
 const MESSAGE_BY_KIND: Partial<Record<DoctorLinkErrorKind, string>> = { limit: DL.errors.limit, forbidden: DL.errors.forbidden }
 
@@ -130,9 +145,7 @@ export function CreateLinkForm({
   const navigate = useNavigate()
   const offline = useConnectivity() === 'offline'
   const create = useCreateDoctorLink(childId)
-  const [ownDraft, setOwnDraft] = useState<LinkDraft>(EMPTY_DRAFT)
-  const { sections, validity, note } = draft ?? ownDraft
-  const update = (patch: Partial<LinkDraft>) => (onDraft ?? setOwnDraft)({ sections, validity, note, ...patch })
+  const { sections, validity, note, update } = useLinkDraft(draft, onDraft)
   const setValidity = (v: DoctorValidity) => update({ validity: v })
   const setNote = (n: string) => update({ note: n })
   const [error, setError] = useState<string | null>(null)
@@ -148,7 +161,7 @@ export function CreateLinkForm({
     event.preventDefault()
     if (sections.length === 0) return setError(DL.form.needSection)
     setError(null)
-    const input = { sections: SECTION_ORDER.filter((s) => sections.includes(s)), validity, note: note.trim() === '' ? null : note.trim() }
+    const input = toInput({ sections, validity, note })
     // `mutateAsync`, not `mutate(…, callbacks)`: those callbacks are dropped if the form is replaced while the request runs.
     onPendingChange?.(true)
     create
