@@ -71,6 +71,22 @@ func toLinkResponse(l Link) linkResponse {
 	return out
 }
 
+// previousLinkResponse is a link that ended: when and why (cut by the family, or expired).
+type previousLinkResponse struct {
+	linkResponse
+	EndedAt   time.Time `json:"endedAt"`
+	EndReason LinkState `json:"endReason" enums:"revoked,expired"`
+} // @name DoctorLinkPreviousResponse
+
+type listResponse struct {
+	Active   []linkResponse         `json:"active"`
+	Previous []previousLinkResponse `json:"previous"`
+} // @name DoctorLinkListResponse
+
+type revokedResponse struct {
+	Link linkResponse `json:"link"`
+} // @name DoctorLinkRevokedResponse
+
 type createdResponse struct {
 	Link linkResponse `json:"link"`
 	// Token is the link's identifier. It exists in the clear only in this answer; the app puts it in the `#` of the address.
@@ -211,4 +227,81 @@ func (h *Handler) View(w http.ResponseWriter, r *http.Request) {
 // unavailable is the one answer for every reason a link does not open. Anyone can provoke it, so it is not logged.
 func (h *Handler) unavailable(w http.ResponseWriter) {
 	h.responder.WriteJSONErrorUnlogged(w, http.StatusNotFound, "link_unavailable", "This link is no longer available")
+}
+
+// List handles GET /children/{childId}/doctor-links.
+//
+//	@Summary		A child's links for the doctor
+//	@Description	The links in force (newest first) and those that ended in the last 90 days (latest end first, with when and why).
+//	@Description	Works on every plan: the family always sees what it made. Never a token or a hash.
+//	@Tags			doctor-links
+//	@Produce		json
+//	@Param			childId	path		string	true	"Child UUID"
+//	@Success		200		{object}	listResponse
+//	@Failure		404		{object}	errorDoc	"No child exists for this id"
+//	@Security		ClerkSession
+//	@Failure		401		{object}	errorDoc	"No valid Clerk session"
+//	@Failure		403		{object}	errorDoc	"Only a Tutor can see the links"
+//	@Router			/children/{childId}/doctor-links [get]
+func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	a, _ := access.FromContext(ctx)
+	actor := a.ActorAccountID
+	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
+	if err != nil {
+		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", &actor)
+		return
+	}
+	listing, err := h.repo.List(ctx, childID)
+	if err != nil {
+		h.responder.WriteJSONError(ctx, w, http.StatusInternalServerError, "internal_error", "Could not read the links", &actor)
+		return
+	}
+	out := listResponse{Active: make([]linkResponse, 0, len(listing.Active)), Previous: make([]previousLinkResponse, 0, len(listing.Previous))}
+	for _, l := range listing.Active {
+		out.Active = append(out.Active, toLinkResponse(l))
+	}
+	for _, l := range listing.Previous {
+		out.Previous = append(out.Previous, previousLinkResponse{linkResponse: toLinkResponse(l), EndedAt: l.EndedAt(), EndReason: State(l, time.Now())})
+	}
+	h.responder.WriteJSON(ctx, w, http.StatusOK, out, &actor)
+}
+
+// Revoke handles POST /children/{childId}/doctor-links/{linkId}/revoke.
+//
+//	@Summary		Cut a link for the doctor
+//	@Description	At once and for good: the doctor's next opening gets "link_unavailable". Cutting a link already cut returns the same
+//	@Description	link; one that already expired is 409 "doctor_link_ended". Works on every plan.
+//	@Tags			doctor-links
+//	@Produce		json
+//	@Param			childId	path		string	true	"Child UUID"
+//	@Param			linkId	path		string	true	"Link UUID"
+//	@Success		200		{object}	revokedResponse
+//	@Failure		404		{object}	errorDoc	"The link is not of this child"
+//	@Failure		409		{object}	errorDoc	"doctor_link_ended"
+//	@Security		ClerkSession
+//	@Failure		401		{object}	errorDoc	"No valid Clerk session"
+//	@Failure		403		{object}	errorDoc	"Only a Tutor can cut links"
+//	@Router			/children/{childId}/doctor-links/{linkId}/revoke [post]
+func (h *Handler) Revoke(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	a, _ := access.FromContext(ctx)
+	actor := a.ActorAccountID
+	childID, childErr := uuid.Parse(chi.URLParam(r, "childId"))
+	linkID, linkErr := uuid.Parse(chi.URLParam(r, "linkId"))
+	if childErr != nil || linkErr != nil {
+		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "link_not_found", "No link exists for this child", &actor)
+		return
+	}
+	link, err := h.repo.Revoke(ctx, childID, linkID, actor)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "link_not_found", "No link exists for this child", &actor)
+	case errors.Is(err, ErrEnded):
+		h.responder.WriteJSONError(ctx, w, http.StatusConflict, "doctor_link_ended", "The link already expired", &actor)
+	case err != nil:
+		h.responder.WriteJSONError(ctx, w, http.StatusInternalServerError, "internal_error", "Could not cut the link", &actor)
+	default:
+		h.responder.WriteJSON(ctx, w, http.StatusOK, revokedResponse{Link: toLinkResponse(*link)}, &actor)
+	}
 }

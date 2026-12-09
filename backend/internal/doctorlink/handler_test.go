@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -60,13 +61,22 @@ func newEnv(t *testing.T, plan account.Plan) *env {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			next.ServeHTTP(w, req.WithContext(access.WithAccess(req.Context(), access.Access{Level: access.Full, ActorAccountID: e.f.accountID})))
 		})
-	}).Post("/children/{childId}/doctor-links", h.Create)
+	}).Route("/children/{childId}/doctor-links", func(r chi.Router) {
+		r.Post("/", h.Create)
+		r.Get("/", h.List)
+		r.Post("/{linkId}/revoke", h.Revoke)
+	})
 	r.Post("/doctor-links/view", h.View)
 	e.router = r
 	return e
 }
 
 func (e *env) do(t *testing.T, path string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	return e.send(t, http.MethodPost, path, body)
+}
+
+func (e *env) send(t *testing.T, method, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	var buf bytes.Buffer
 	switch b := body.(type) {
@@ -77,11 +87,13 @@ func (e *env) do(t *testing.T, path string, body any) *httptest.ResponseRecorder
 		require.NoError(t, json.NewEncoder(&buf).Encode(b))
 	}
 	rec := httptest.NewRecorder()
-	e.router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, &buf))
+	e.router.ServeHTTP(rec, httptest.NewRequest(method, path, &buf))
 	return rec
 }
 
 func (e *env) createPath() string { return "/children/" + e.f.childID.String() + "/doctor-links" }
+
+func (e *env) revokePath(id any) string { return fmt.Sprintf("%s/%v/revoke", e.createPath(), id) }
 
 func decodeBody(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 	t.Helper()
@@ -261,4 +273,138 @@ func TestHandler_DatabaseFailuresAreLoggedServerErrors(t *testing.T) {
 	require.Equal(t, http.StatusInternalServerError, rec.Code)
 	require.NotContains(t, rec.Body.String(), "link_unavailable")
 	require.Eventually(t, func() bool { return len(e.log.all()) >= 2 }, 3*time.Second, 20*time.Millisecond)
+}
+
+// makeLink creates a link through the API and returns its id and token.
+func (e *env) makeLink(t *testing.T, body map[string]any) (id, token string) {
+	t.Helper()
+	rec := e.do(t, e.createPath(), body)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	made := decodeBody(t, rec)
+	return made["link"].(map[string]any)["id"].(string), made["token"].(string)
+}
+
+func (e *env) view(t *testing.T, token string) *httptest.ResponseRecorder {
+	t.Helper()
+	return e.do(t, "/doctor-links/view", map[string]string{"token": token})
+}
+
+func TestHandler_ListSplitsActiveFromPreviousAndShowsTheLastOpening(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	cutID, _ := e.makeLink(t, validCreate())
+	_, openedToken := e.makeLink(t, validCreate())
+	require.Equal(t, http.StatusOK, e.view(t, openedToken).Code)
+	require.Equal(t, http.StatusOK, e.send(t, http.MethodPost, e.revokePath(cutID), nil).Code)
+	expired := seed(t, e.pool, e.f, 3*24*time.Hour, -time.Hour, nil)
+
+	rec := e.send(t, http.MethodGet, e.createPath(), nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	body := decodeBody(t, rec)
+	active := body["active"].([]any)
+	previous := body["previous"].([]any)
+	require.Len(t, active, 1)
+	require.NotNil(t, active[0].(map[string]any)["lastOpenedAt"], "the family sees when it was last opened")
+	require.NotContains(t, active[0], "endedAt")
+	require.Len(t, previous, 2)
+	reasons := map[string]string{}
+	for _, p := range previous {
+		l := p.(map[string]any)
+		require.NotEmpty(t, l["endedAt"])
+		reasons[l["id"].(string)] = l["endReason"].(string)
+	}
+	require.Equal(t, map[string]string{cutID: "revoked", expired.String(): "expired"}, reasons)
+	require.NotContains(t, rec.Body.String(), "token")
+}
+
+func TestHandler_ListIsAnEmptyPairNotNull(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	rec := e.send(t, http.MethodGet, e.createPath(), nil)
+	require.JSONEq(t, `{"active":[],"previous":[]}`, rec.Body.String())
+}
+
+func TestHandler_RevokeCutsAtOnceAndIsIdempotent(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	id, token := e.makeLink(t, validCreate())
+	require.Equal(t, http.StatusOK, e.view(t, token).Code)
+
+	cut := e.send(t, http.MethodPost, e.revokePath(id), nil)
+	require.Equal(t, http.StatusOK, cut.Code, cut.Body.String())
+	link := decodeBody(t, cut)["link"].(map[string]any)
+	require.NotNil(t, link["revokedAt"])
+	require.Equal(t, http.StatusNotFound, e.view(t, token).Code, "D4: the next opening is refused")
+
+	again := e.send(t, http.MethodPost, e.revokePath(id), nil)
+	require.Equal(t, http.StatusOK, again.Code)
+	require.Equal(t, link["revokedAt"], decodeBody(t, again)["link"].(map[string]any)["revokedAt"])
+}
+
+func TestHandler_RevokeRefusals(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	expired := seed(t, e.pool, e.f, 3*24*time.Hour, -time.Hour, nil)
+	ended := e.send(t, http.MethodPost, e.revokePath(expired), nil)
+	require.Equal(t, http.StatusConflict, ended.Code)
+	require.Equal(t, "doctor_link_ended", decodeBody(t, ended)["error"])
+
+	other := newEnv(t, account.PlanPaid)
+	otherID, _ := other.makeLink(t, validCreate())
+	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath(otherID), nil).Code, "a link of another child")
+	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath(uuid.NewString()), nil).Code)
+	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodPost, e.revokePath("not-a-uuid"), nil).Code)
+	require.Equal(t, http.StatusNotFound, e.send(t, http.MethodGet, "/children/not-a-uuid/doctor-links", nil).Code)
+}
+
+func TestHandler_ListAndRevokeFailuresAreServerErrors(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	id, _ := e.makeLink(t, validCreate())
+	e.pool.Close()
+	require.Equal(t, http.StatusInternalServerError, e.send(t, http.MethodGet, e.createPath(), nil).Code)
+	require.Equal(t, http.StatusInternalServerError, e.send(t, http.MethodPost, e.revokePath(id), nil).Code)
+}
+
+// specs/105, US3: what the family chose is what the doctor gets, for as long as it chose.
+func TestHandler_TheChosenSectionsAndValidityAreWhatTheDoctorGets(t *testing.T) {
+	e := newEnv(t, account.PlanPaid)
+	seedRecord(t, e.pool, e.f)
+	rec := e.do(t, e.createPath(), map[string]any{"sections": []string{"record", "consultations"}, "validity": "24h"})
+	require.Equal(t, http.StatusCreated, rec.Code)
+	made := decodeBody(t, rec)
+	link := made["link"].(map[string]any)
+	require.WithinDuration(t, mustTime(t, link["createdAt"]).Add(24*time.Hour), mustTime(t, link["expiresAt"]), time.Second)
+
+	opened := decodeBody(t, e.view(t, made["token"].(string)))
+	require.Contains(t, opened, "record")
+	require.Contains(t, opened, "consultations")
+	require.NotContains(t, opened, "vaccinations")
+	require.NotContains(t, opened, "growth")
+	require.Equal(t, link["expiresAt"], opened["expiresAt"])
+	require.ElementsMatch(t, []any{"record", "consultations"}, opened["sections"])
+}
+
+// specs/105, US4: the plan is decided by the server each time; nothing is deleted when it ends.
+func TestHandler_WhenThePlanEndsNothingIsLostAndItComesBack(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t, account.PlanPaid)
+	id, token := e.makeLink(t, validCreate())
+	var expires string
+	first := decodeBody(t, e.view(t, token))
+	expires = first["expiresAt"].(string)
+
+	_, err := e.pool.Exec(ctx, `UPDATE accounts SET plan = 'free' WHERE id = $1`, e.f.accountID)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNotFound, e.view(t, token).Code, "it does not open on the free plan")
+	refused := e.do(t, e.createPath(), validCreate())
+	require.Equal(t, http.StatusUnprocessableEntity, refused.Code)
+	require.Equal(t, "doctor_link", decodeBody(t, refused)["reason"])
+	list := e.send(t, http.MethodGet, e.createPath(), nil)
+	require.Equal(t, http.StatusOK, list.Code)
+	require.Len(t, decodeBody(t, list)["active"], 1, "the free plan still sees what it made")
+	spare := seed(t, e.pool, e.f, time.Hour, time.Hour, nil)
+	require.Equal(t, http.StatusOK, e.send(t, http.MethodPost, e.revokePath(spare), nil).Code, "and can cut it")
+
+	_, err = e.pool.Exec(ctx, `UPDATE accounts SET plan = 'paid' WHERE id = $1`, e.f.accountID)
+	require.NoError(t, err)
+	back := e.view(t, token)
+	require.Equal(t, http.StatusOK, back.Code)
+	require.Equal(t, expires, decodeBody(t, back)["expiresAt"], "until its original expiry")
+	_ = id
 }
