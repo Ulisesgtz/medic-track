@@ -88,4 +88,17 @@ describe('PageHeader', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(loadFailedTitle('esta pantalla'))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
+
+  it('the phone side margin is 20 px, or 12 px with the narrow gutter (spec 104); the web has none', () => {
+    const margins = (props: Partial<PageHeaderProps>) => {
+      const { container, unmount } = show({ variant: 'phone', search: <input aria-label="Buscar" />, state: 'error', ...props })
+      const out = [container.querySelector('header'), container.querySelector('.sticky'), screen.getByRole('alert').parentElement].map((e) =>
+        e!.className.match(/px-\d/)?.[0],
+      )
+      unmount()
+      return out
+    }
+    expect(margins({})).toEqual(['px-5', 'px-5', 'px-5'])
+    expect(margins({ gutter: 'narrow' })).toEqual(['px-3', 'px-3', 'px-3'])
+  })
 })

@@ -195,12 +195,12 @@ export function ConsultationDetailPage() {
   )
 
   if (needsConnection(query)) return <OfflineMissing />
-  if (query.isPending) return shell(<PageHeader variant={variant} back={back} state="loading" />)
+  if (query.isPending) return shell(<PageHeader variant={variant} back={back} state="loading" gutter="narrow" />)
   // specs/067: with the data on screen a failed refresh doesn't hide them.
   if (query.isError && query.data === undefined) {
     const notFound = query.error instanceof ConsultationApiError && query.error.kind === 'consultation_not_found'
-    if (notFound) return shell(<PageHeader variant={variant} back={back} title={DETAIL.notFound} />)
-    return shell(<PageHeader variant={variant} back={back} state="error" errorWhat={DETAIL.loadFailed} onRetry={() => void query.refetch()} />)
+    if (notFound) return shell(<PageHeader variant={variant} back={back} title={DETAIL.notFound} gutter="narrow" />)
+    return shell(<PageHeader variant={variant} back={back} state="error" errorWhat={DETAIL.loadFailed} onRetry={() => void query.refetch()} gutter="narrow" />)
   }
 
   const consultation = query.data!
@@ -271,6 +271,7 @@ export function ConsultationDetailPage() {
   const header = (
     <PageHeader
       variant={variant}
+      gutter="narrow"
       back={back}
       eyebrow={formatDateShort(consultation.consultDate)}
       title={consultation.doctorName}

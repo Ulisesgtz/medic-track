@@ -991,6 +991,8 @@ describe('ConsultationDetailPage', () => {
       expect(column).not.toBeNull()
       for (const part of [calendar, legend, day, card]) expect(column.contains(part)).toBe(true)
       expect(column.className).not.toContain('px-5')
+      // …and so does its header (the page passes the narrow gutter to the shared PageHeader).
+      expect(screen.getByRole('heading', { level: 1 }).closest('header')).toHaveClass('px-3')
       before(calendar, legend)
       before(legend, day)
       before(day, card)
