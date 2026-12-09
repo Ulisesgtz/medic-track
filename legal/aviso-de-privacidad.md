@@ -51,6 +51,7 @@ responsable de ese acceso.
 2. Guardar y mostrarte el registro de salud de tu familia, armar los horarios de tomas y enviarte los recordatorios que
    actives.
 3. Compartir la información con las personas que tú invitas a tu familia, con el permiso que les das.
+   También, cuando tú lo pides, darle a un médico una **liga de solo lectura** a las secciones que elijas (ver el punto 5).
 4. Generar los PDF y las descargas de datos que pidas.
 5. Cobrar el plan completo y administrar tu suscripción.
 6. Atender tus solicitudes, dudas y derechos ARCO.
@@ -78,6 +79,12 @@ Para dar el servicio usamos **encargados** que tratan los datos por nuestra cuen
 | Resend | Envío de correos de invitación | [EE. UU.] |
 | Apple, Google, Mozilla | Entrega de notificaciones push | [Global] |
 | [Better Stack] | [Monitoreo de disponibilidad, sin datos de salud] | [—] |
+
+**Liga para el médico.** Si creas una liga para el médico, quien la tenga puede ver, sin cuenta y solo para leer, las secciones que
+elegiste de ese hijo (consultas, ficha, cartilla de vacunación, crecimiento) hasta que la liga venza o tú la cortes. Esa persona
+actúa por decisión tuya: no es un encargado nuestro ni una transferencia que hagamos para fines propios. Guardamos solo una huella
+de la liga (no la liga misma), la fecha de la última vez que se abrió y, si lo escribes, una nota para ti. Cualquiera que tenga la
+liga puede abrirla; compártela solo con quien quieras y córtala cuando ya no la necesites. Al cortarla o al vencer, deja de abrirse.
 
 **Mercado Pago** procesa el cobro en su propia página y como responsable de los datos de pago que tú le das; te aplica
 su propio aviso de privacidad.

@@ -50,6 +50,7 @@ export const APP_ROUTES = [
   '/familia/*',
   '/hijo',
   '/hijo/*',
+  '/medico',
   '/toma',
   '/botiquin',
   '/botiquin/*',
