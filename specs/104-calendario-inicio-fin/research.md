@@ -141,11 +141,11 @@ Lo que se corrigió al comparar:
 
 Lo que queda distinto, con su motivo:
 
-1. **Margen del teléfono solo en el bloque del calendario.** El mock dibuja la pantalla con 12 px de margen. La página del
-   detalle usa 20 px (`px-5`), que viene del diseño anterior de la página. Con 20 px, a 360 px «Un día» se cortaba (SC-004).
-   Por eso el calendario, la leyenda y la tarjeta del día salen 8 px más allá del margen (`-mx-2`) y miden lo mismo que en el
-   mock. Las tarjetas de medicamentos y el resto de la página siguen a 20 px: el mock no las dibuja. **Decisión del dueño**:
-   dejarlo así o pasar toda la página del teléfono a 12 px.
+1. **Margen del teléfono — resuelto.** El mock dibuja la pantalla con 12 px de margen y la página del detalle usaba 20 px
+   (`px-5`, del diseño anterior). Con 20 px, a 360 px «Un día» se cortaba (SC-004). **Decisión del dueño (2026-12-08)**: toda
+   la página del detalle de la consulta en el teléfono pasa a 12 px: el encabezado (`PageHeader gutter="narrow"`), las
+   tarjetas de medicamentos y el resto. Las demás páginas no cambian. A 360 px el chip «sin registrar» ya no se encima a la
+   hora de la toma.
 2. **Ancho del calendario en la web.** A 1280 px la tarjeta mide unos 575 px y la celda 71.4 px (mock: 672 y 85.1). La
    rejilla de la página web viene del diseño web del detalle y no es de esta spec: barra lateral, columna central y columna
    derecha con «Próxima cita», «Doctor» y «Datos de la consulta» sobre «Cómo leer el calendario». Las etiquetas con números
@@ -155,5 +155,8 @@ Lo que queda distinto, con su motivo:
 4. Desviaciones ya aprobadas por el dueño (plan.md): el nombre accesible con el estado de las tomas, el título
    «Hoy · lunes 19 oct» y el área táctil de 41.1 px a 360 px.
 
-Fuera de esta spec: a 360 px, en la tarjeta del medicamento, el chip «sin registrar» se encima a la hora («00:00»). No lo
-causó esta spec, porque la tarjeta no cambió. Se propone para un `bugfix/…`.
+El encimado de «sin registrar» con la hora a 360 px, que se había señalado fuera de esta spec, desapareció con el margen de 12 px.
+
+**Accesibilidad (CI del PR #131)**: axe (`label-content-name-mismatch`) pide que el texto visible de un botón esté dentro de su
+nombre accesible, y cuenta el texto de las etiquetas aunque tengan `aria-hidden`. Por eso las etiquetas son hermanas del
+botón del día, dentro de una celda `relative`, con `pointer-events-none`, y no hijas del botón.
