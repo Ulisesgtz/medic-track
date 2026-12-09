@@ -646,6 +646,10 @@ func planLimitBody(reason string) map[string]string {
 	return map[string]string{"error": "freemium_consultation_limit_exceeded", "message": message, "reason": reason}
 }
 
+// PlanLimitBody is the 422 body of a free-plan rule, for the packages whose own routes are part of the paid plan too (specs/105): the same
+// error code and wording as every other rule, with the `reason` that says which one.
+func PlanLimitBody(reason string) map[string]string { return planLimitBody(reason) }
+
 // SearchConsultations handles POST /children/{childId}/consultations/search (specs/031-historial-busqueda-filtros,
 // contracts/history-search.md).
 //

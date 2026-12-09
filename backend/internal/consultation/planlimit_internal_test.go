@@ -22,3 +22,7 @@ func TestPlanLimitBody_NamesEveryReason(t *testing.T) {
 	require.Equal(t, "doctor_link", PlanLimitDoctorLink)
 	require.Equal(t, "Sharing a read-only link with the doctor is part of the paid plan", planLimitBody(PlanLimitDoctorLink)["message"])
 }
+
+func TestPlanLimitBody_IsExported(t *testing.T) {
+	require.Equal(t, planLimitBody(PlanLimitDoctorLink), PlanLimitBody(PlanLimitDoctorLink))
+}
