@@ -73,6 +73,19 @@ for (const web of [false, true]) {
       expect(screen.queryByText(DL.empty)).not.toBeInTheDocument()
     })
 
+    it('writes every date of a card in Mexico City time, the evening before in UTC terms (CodeRabbit)', async () => {
+      stubWeb(web)
+      stubApi({
+        'GET /accounts/me': { body: account() },
+        [LIST]: { body: { active: [link({ createdAt: '2026-12-10T05:10:00Z', expiresAt: '2026-12-17T05:10:00Z', lastOpenedAt: '2026-12-10T05:30:00Z' })], previous: [] } },
+      })
+      show()
+      const card = within((await screen.findAllByRole('listitem'))[0])
+      expect(card.getByText('Vence el 16 dic, 23:10')).toBeInTheDocument()
+      expect(card.getByText('Abierta por última vez: 09 dic, 23:30')).toBeInTheDocument()
+      expect(card.getByText('Creada por Ana el 09 dic')).toBeInTheDocument()
+    })
+
     it('says there are none only when nothing is in force or ended', async () => {
       stubWeb(web)
       stubApi({ 'GET /accounts/me': { body: account() }, [LIST]: { body: { active: [], previous: [] } } })

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { formatDayMonth, formatTime } from '../../../shared/date'
 import { useConnectivity } from '../../../shared/offline/connectivity'
 import { DoctorLinkError } from '../api'
 import { DL } from '../doctorLinkText'
 import { useRevokeDoctorLink } from '../hooks'
 import type { DoctorLink, PreviousDoctorLink } from '../types'
+import { cityDay, cityDayTime } from './cityTime'
 
-const when = (iso: string) => `${formatDayMonth(iso)}, ${formatTime(iso)}`
+const when = cityDayTime
 const L = DL.list
 
 const outlined =
@@ -64,7 +64,7 @@ export function LinkCard({ childId, link, ended }: { childId: string; link: Doct
       <p className="text-[15px] font-extrabold text-ink">{link.note ?? L.noNote}</p>
       <p className="text-[15px] text-body">{link.sections.map((s) => DL.sectionNames[s]).join(' · ')}</p>
       <p className="text-[14px] text-body">{ended ? endedLine(ended) : L.expires(when(link.expiresAt))}</p>
-      <p className="text-[14px] text-body">{L.createdBy(link.createdBy?.firstName ?? null, formatDayMonth(link.createdAt))}</p>
+      <p className="text-[14px] text-body">{L.createdBy(link.createdBy?.firstName ?? null, cityDay(link.createdAt))}</p>
       <p className="text-[14px] text-body">{link.lastOpenedAt ? L.opened(when(link.lastOpenedAt)) : L.neverOpened}</p>
       {!ended && <CutControl childId={childId} linkId={link.id} />}
     </li>
