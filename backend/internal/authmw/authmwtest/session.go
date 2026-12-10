@@ -19,8 +19,8 @@ import (
 
 	clerk "github.com/clerk/clerk-sdk-go/v2"
 	clerkhttp "github.com/clerk/clerk-sdk-go/v2/http"
-	"github.com/go-jose/go-jose/v3"
-	josejwt "github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	josejwt "github.com/go-jose/go-jose/v4/jwt"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
@@ -97,7 +97,7 @@ func (v *Verifier) token(t *testing.T, clerkUserID, party string, now time.Time,
 	if fva != nil {
 		claims["fva"] = fva
 	}
-	token, err := josejwt.Signed(signer).Claims(claims).CompactSerialize()
+	token, err := josejwt.Signed(signer).Claims(claims).Serialize()
 	require.NoError(t, err)
 	return token
 }
