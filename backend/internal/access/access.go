@@ -81,20 +81,26 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 // the child `ch`; pass "TRUE" for `childOK` where no single child is involved). `m` is the actor's active membership in
 // the owner's family, if any. 2 = Full, 1 = Mark, 0 = None. While the owner's own deletion is pending (specs/070) her
 // Tutors are capped at Mark: until the date they see and mark the children, and create or edit nothing.
-func levelCase(childOK string) string {
+func levelCase(childOK string) string { return levelCaseFor(childOK, `owner.plan = 'paid'`) }
+
+// levelCaseFor is levelCase with the condition a Tutor needs to be Full: the family's plan for nearly everything; `TRUE` for the
+// few things a Tutor keeps doing after the plan lapses (specs/105: seeing and cutting the doctor's links).
+func levelCaseFor(childOK, tutorFullIf string) string {
 	return `CASE
 		WHEN owner.id = a.id THEN 2
 		WHEN m.id IS NULL THEN 0
 		WHEN m.role = 'child' AND NOT (` + childOK + `) THEN 0
-		WHEN m.role = 'tutor' AND owner.plan = 'paid' AND NOT ` + deletionstate.PendingAccountSQL("owner.id") + ` THEN 2
+		WHEN m.role = 'tutor' AND ` + tutorFullIf + ` AND NOT ` + deletionstate.PendingAccountSQL("owner.id") + ` THEN 2
 		ELSE 1
 	END`
 }
 
 // onChild: the actor is chosen by `actorWhere`; $1 is the actor key, $2 the child.
-func onChildQuery(actorWhere string) string {
+func onChildQuery(actorWhere string) string { return onChildQueryFor(actorWhere, levelCase("m.child_id = ch.id")) }
+
+func onChildQueryFor(actorWhere, level string) string {
 	return `
-		SELECT a.id, ` + levelCase("m.child_id = ch.id") + `
+		SELECT a.id, ` + level + `
 		FROM accounts a
 		JOIN children ch ON ch.id = $2
 		JOIN accounts owner ON owner.id = ch.account_id
@@ -205,6 +211,17 @@ func (r *Repository) OnChild(ctx context.Context, clerkUserID string, childID uu
 		return Access{Level: None}, nil
 	}
 	return r.run(ctx, onChildQuery(byClerkUser), clerkUserID, childID)
+}
+
+// OnChildAsTutor is OnChild for what a Tutor keeps doing after the family's plan lapses (specs/105 FR-024: seeing and cutting the
+// doctor's links): the owner and any active Tutor are Full whatever the plan; a Caregiver and a Child-role member stay at Mark.
+// Everything else about the level is OnChild's (an owner whose deletion is pending still caps her Tutors at Mark).
+func (r *Repository) OnChildAsTutor(ctx context.Context, clerkUserID string, childID uuid.UUID) (Access, error) {
+	if clerkUserID == "" {
+		return Access{Level: None}, nil
+	}
+	query := onChildQueryFor(byClerkUser, levelCaseFor("m.child_id = ch.id", "TRUE"))
+	return r.run(ctx, query, clerkUserID, childID)
 }
 
 // OnConsultation is what the Clerk session can do with the consultation (resolved through its child).

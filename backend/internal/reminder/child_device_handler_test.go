@@ -15,6 +15,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 // specs/047: the routes with which a child's phone turns its own reminders on and off, behind the phone's own credential.
@@ -29,7 +30,7 @@ func newPhoneRouter(t *testing.T, config reminder.Config) phoneRouter {
 	pool := testPool(t)
 	responder := httpx.NewResponder(&noRecorder{})
 	f := newFamily(t, pool, nil)
-	credential, hash, err := childdevice.NewToken()
+	credential, hash, err := securetoken.NewToken()
 	require.NoError(t, err)
 	_, err = pool.Exec(t.Context(), `
 		INSERT INTO child_device_links (child_id, account_id, name, created_by_account_id, status, expires_at, redeemed_at, credential_hash, rotated_at)

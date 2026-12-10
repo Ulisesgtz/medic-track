@@ -67,6 +67,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/consultations/:consultationId/cita/nueva',
   '/children/:childId/citas/nueva',
   '/children/:childId/citas',
+  '/children/:childId/liga-medico',
   '/familia',
   '/familia/invitacion',
   '/familia/como-seguir',
@@ -75,6 +76,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/hijo/hoy',
   // specs/085: the screen of a tapped dose reminder; the id is in the hash, never in the path.
   '/toma',
+  // specs/105: what a family's link shows a doctor; the token is in the hash, never in the path.
+  '/medico',
   '/',
   '/planes',
   '/cuenta',

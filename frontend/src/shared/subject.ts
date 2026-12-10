@@ -73,5 +73,6 @@ export function subjectAccessOf(account: Account | undefined, ref: SubjectRef | 
     canMark: true,
     canInvite: false,
     isFree: account !== undefined && !paid,
+    canManageLinks: false, // a person's own things have no doctor link: those are a child's
   }
 }

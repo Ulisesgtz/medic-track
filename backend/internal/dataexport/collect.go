@@ -172,6 +172,17 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 			FROM illness_log_symptoms l JOIN illness_log_entries e ON e.id = l.entry_id JOIN symptoms s ON s.code = l.symptom_code
 			WHERE ` + illnessOf + ` ORDER BY e.recorded_at, e.id, s.sort_order, s.code`,
 			[]string{"anotacion_id", "sintoma"}},
+		// Specs/105: the links given to a doctor, as the family made them. Never the token's hash (the app only keeps a SHA-256 and the
+		// export has no use for it); a link belongs to a child, so the children-only export has them too.
+		{"ligas_del_medico", `SELECT l.id::text, l.child_id::text,
+				(SELECT string_agg(CASE s WHEN 'consultations' THEN 'Consultas' WHEN 'record' THEN 'Ficha' WHEN 'vaccinations' THEN 'Cartilla de vacunación'
+					WHEN 'growth' THEN 'Crecimiento' END, ', ' ORDER BY array_position(ARRAY['consultations','record','vaccinations','growth'], s)) FROM unnest(l.sections) s),
+				l.note, cb.first_name, l.created_at::text, l.expires_at::text, l.last_opened_at::text, rb.first_name, l.revoked_at::text
+			FROM doctor_links l
+			LEFT JOIN accounts cb ON cb.id = l.created_by
+			LEFT JOIN accounts rb ON rb.id = l.revoked_by
+			WHERE l.account_id = $1 ORDER BY l.created_at, l.id`,
+			[]string{"id", "hijo_id", "secciones", "nota", "creada_por", "creada_el", "vence_el", "ultima_apertura", "cortada_por", "cortada_el"}},
 		// Specs/103: documents and studies as the family wrote them; the files are under documentos/ and the links go apart.
 		{"documentos", `SELECT d.id::text, d.child_id::text, CASE WHEN d.child_id IS NULL THEN 'titular' ELSE 'hijo' END, d.title,
 				CASE d.doc_type WHEN 'lab_test' THEN 'Análisis de laboratorio' WHEN 'imaging' THEN 'Estudio de imagen' WHEN 'insurance' THEN 'Póliza o seguro'

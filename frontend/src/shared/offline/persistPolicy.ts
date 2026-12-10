@@ -5,7 +5,7 @@ export const OFFLINE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
  * The first part of the query keys whose answers may be kept. Not kept, on purpose: the photos (`cabinet-photo`, one image of
- * `vaccine-photos`), the history's search, growth, the illness chart (the paid plan's: only the list is kept), the plan, the reminders' setup, the child's access links and invitations.
+ * `vaccine-photos`), the history's search, growth, the illness chart (the paid plan's: only the list is kept), the plan, the reminders' setup, the child's access links, the doctor's links (specs/105: `doctor-links`, `doctor-link-view`) and invitations.
  * **A new screen that must be seen offline adds its key here.**
  */
 export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([

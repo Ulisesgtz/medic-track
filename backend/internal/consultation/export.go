@@ -21,10 +21,26 @@ import (
 // PlanLimitPDFExport is the reason the API sends when a free family asks for the history's PDF (specs/050).
 const PlanLimitPDFExport = "pdf_export"
 
+// PlanLimitDoctorLink is the reason the API sends when a free family asks for a read-only link for the doctor (specs/105).
+const PlanLimitDoctorLink = "doctor_link"
+
 // RequirePaid refuses with a *PlanLimitError{reason} unless the account that owns the child is on the paid plan.
 // ErrChildNotFound if there is no such child.
 func (r *Repository) RequirePaid(ctx context.Context, childID uuid.UUID, reason string) error {
 	_, plan, err := accountPlanOf(ctx, r.pool, childID, false)
+	if err != nil {
+		return err
+	}
+	if plan != planPaid {
+		return &PlanLimitError{Reason: reason}
+	}
+	return nil
+}
+
+// RequirePaidIn is RequirePaid read through a transaction the caller already holds (specs/105: Create locks the child's row and
+// must read the plan on that same connection, not take a second one from the pool while it holds the first).
+func (r *Repository) RequirePaidIn(ctx context.Context, tx pgx.Tx, childID uuid.UUID, reason string) error {
+	_, plan, err := accountPlanOf(ctx, tx, childID, false)
 	if err != nil {
 		return err
 	}

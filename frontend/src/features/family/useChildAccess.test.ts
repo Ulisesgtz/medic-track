@@ -29,6 +29,12 @@ describe('childAccessOf', () => {
     expect(access).toMatchObject({ canAdd: false, canInvite: false, canMark: true, readOnly: true })
   })
 
+  it('keeps the doctor links for the owner and any Tutor, paid or not, and takes them from a Caregiver and a child-role member', () => {
+    expect(childAccessOf({ plan: 'free' }, child({ role: 'tutor', plan: 'free', readOnly: true })).canManageLinks).toBe(true)
+    expect(childAccessOf({ plan: 'free' }, child()).canManageLinks).toBe(true)
+    for (const role of ['caregiver', 'child'] as const) expect(childAccessOf({ plan: 'free' }, child({ role, plan: 'paid' })).canManageLinks).toBe(false)
+  })
+
   it('never reads as free while nothing has loaded (no pop-up before the plan is known)', () => {
     expect(childAccessOf(undefined, undefined)).toMatchObject({ role: 'owner', isFree: false })
   })

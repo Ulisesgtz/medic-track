@@ -153,6 +153,15 @@ export const LIMIT_MOTIVES: Record<PlanLimitReason, LimitMotive> = {
       row('Familia', 'Solo tú', 'Hasta 4 personas'),
     ],
   },
+  doctor_link: {
+    title: 'Liga para el médico',
+    line: 'Intentaste crear una liga para el médico. Compartir, sin cuenta y solo para leer, lo que elijas de tu hijo es del plan completo; las ligas ya creadas se pueden cortar siempre.',
+    rows: [
+      row('Liga para el médico', NO, 'Hasta 5 vigentes por hijo'),
+      row('Cortar una liga ya creada', 'Sí', 'Sí'),
+      row('Familia', 'Solo tú', 'Hasta 4 personas'),
+    ],
+  },
   own_consultations: {
     title: 'Tus propias consultas',
     line: 'Intentaste registrar una consulta tuya. Tus consultas, con sus tomas, avisos, historial y PDF, son del plan completo; lo de tus hijos sigue igual.',

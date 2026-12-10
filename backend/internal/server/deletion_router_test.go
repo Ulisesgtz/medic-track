@@ -15,7 +15,7 @@ import (
 )
 
 // The routes outside the session group: they never see a Clerk session, so the paused-account guard is not theirs.
-var publicRoute = regexp.MustCompile(`^/(catalog|child-device|payments|ops)/|^/reminders/actions/`)
+var publicRoute = regexp.MustCompile(`^/(catalog|child-device|doctor-links|payments|ops)/|^/reminders/actions/`)
 
 // TestRouter_APausedAccountCanOnlyReadItselfDownloadAndCancel walks EVERY registered route (chi.Walk, not a hand-made list):
 // an account scheduled for deletion gets 409 account_deletion_pending on all of them except the closed list

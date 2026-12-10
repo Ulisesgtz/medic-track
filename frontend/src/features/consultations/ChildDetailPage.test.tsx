@@ -320,6 +320,8 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(await within(more).findByText('Crear liga')).toBeInTheDocument()
     await userEvent.click(accessRow)
     expect(accessRow).toHaveAttribute('aria-expanded', 'true')
+    // specs/105: the doctor's link, for who has full access.
+    expect(within(more).getByRole('link', { name: 'Liga para el médico' })).toHaveAttribute('href', '/children/child-1/liga-medico')
     // specs/064: «Editar datos», without a trace while the child was never corrected.
     expect(within(more).getByRole('link', { name: 'Editar datos' })).toHaveAttribute('href', '/children/child-1/editar')
   })
@@ -347,7 +349,6 @@ describe('ChildDetailPage — phone (design A)', () => {
   it.each([
     ['a Caregiver', { role: 'caregiver', plan: 'paid', readOnly: false }],
     ['a child-role member', { role: 'child', plan: 'paid', readOnly: false }],
-    ['a Tutor of a family that stopped paying', { role: 'tutor', plan: 'free', readOnly: true }],
   ])('offers %s no «Nueva consulta» nor «Acceso del hijo», but the day and the list are there', async (_who, extra) => {
     share(extra)
     stubApi()
@@ -355,6 +356,18 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(await screen.findByText(/Dra\. Laura Cázares/)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Marcar Amoxicilina de las 11:00' })).toBeEnabled()
     expect(screen.queryByRole('link', { name: 'Nueva consulta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva consulta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Acceso del hijo/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Editar datos/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Liga para el médico' })).not.toBeInTheDocument()
+  })
+
+  it('offers a Tutor of a family that stopped paying «Liga para el médico» (to cut a link, FR-024) and none of the rest', async () => {
+    share({ role: 'tutor', plan: 'free', readOnly: true })
+    stubApi()
+    renderPage()
+    expect(await screen.findByText(/Dra\. Laura Cázares/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Liga para el médico' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Nueva consulta' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Acceso del hijo/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Editar datos/ })).not.toBeInTheDocument()

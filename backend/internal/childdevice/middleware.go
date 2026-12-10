@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 type principalKey struct{}
@@ -51,7 +52,7 @@ func RequireChildDevice(responder *httpx.Responder, repo *Repository, now func()
 				unauthorized()
 				return
 			}
-			hash, ok := ParseToken(raw)
+			hash, ok := securetoken.ParseToken(raw)
 			if !ok {
 				unauthorized()
 				return

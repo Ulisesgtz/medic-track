@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
-	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
@@ -71,7 +71,7 @@ func newFamily(t *testing.T, pool *pgxpool.Pool, plan account.Plan) family {
 // its credential.
 func activeDevice(t *testing.T, pool *pgxpool.Pool, f family, name string, redeemed time.Time) (credential string, linkID uuid.UUID) {
 	t.Helper()
-	credential, hash, err := childdevice.NewToken()
+	credential, hash, err := securetoken.NewToken()
 	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(context.Background(), `
 		INSERT INTO child_device_links (child_id, account_id, name, created_by_account_id, status, expires_at, redeemed_at, credential_hash, rotated_at)
@@ -82,7 +82,7 @@ func activeDevice(t *testing.T, pool *pgxpool.Pool, f family, name string, redee
 
 func hashOf(t *testing.T, credential string) []byte {
 	t.Helper()
-	h, ok := childdevice.ParseToken(credential)
+	h, ok := securetoken.ParseToken(credential)
 	require.True(t, ok)
 	return h
 }

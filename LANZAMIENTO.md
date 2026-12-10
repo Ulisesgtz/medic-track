@@ -203,7 +203,8 @@ Después de la Fase 3 (necesita el dominio del API).
 - [ ] **Términos y condiciones** (`legal/terminos-y-condiciones.md`): precio con IVA, reembolsos, facturación, titular y
   ciudad.
 - [ ] **Privacidad y seguridad** (`legal/privacidad-y-seguridad.md`): sus corchetes.
-- [ ] **Revisión del abogado**, incluidas la custodia (un Tutor no puede quitar a otro) y los menores (acceso del hijo).
+- [ ] **Revisión del abogado**, incluidas la custodia (un Tutor no puede quitar a otro), los menores (acceso del hijo) y la
+  liga para el médico (spec 105: párrafos nuevos del aviso, los términos y «Privacidad y seguridad»).
   Luego `legal/estado.json` con `"reviewedByLawyer": true` y `"date": "AAAA-MM-DD"` **(código)**.
 - [ ] **COFEPRIS**: verificación de que la app está exenta (`BACKLOG.md`, «Producto / Legal»).
 - [ ] **IMPI**: registro de la marca, clases 9 y 42 (puede seguir en trámite al lanzar).

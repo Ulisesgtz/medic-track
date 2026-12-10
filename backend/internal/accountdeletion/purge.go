@@ -120,6 +120,7 @@ var purgeSteps = []purgeStep{
 	{"child_record_allergies", `DELETE FROM child_record_allergies WHERE account_id = $1`},
 	{"child_record_conditions", `DELETE FROM child_record_conditions WHERE account_id = $1`},
 	{"child_records", `DELETE FROM child_records WHERE account_id = $1`},
+	{"doctor_links", `DELETE FROM doctor_links WHERE account_id = $1`},
 	{"child_device_links", `DELETE FROM child_device_links WHERE account_id = $1`},
 	{"medicine_cabinet_items", `DELETE FROM medicine_cabinet_items WHERE account_id = $1`},
 	{"family_doctors", `DELETE FROM family_doctors WHERE account_id = $1`},

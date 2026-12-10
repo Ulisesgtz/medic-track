@@ -3854,6 +3854,203 @@
                 }
             }
         },
+        "/children/{childId}/doctor-links": {
+            "get": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The links in force (newest first) and those that ended in the last 90 days (latest end first, with when and why).\nWorks on every plan: the family always sees what it made. Never a token or a hash.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "A child's links for the doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Tutor can see the links",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No child exists for this id",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Part of the paid plan (422 \"freemium_consultation_limit_exceeded\" with reason \"doctor_link\"). A child keeps at most 5\nlinks in force (409 \"doctor_link_limit\"). The token is returned once.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "Make a read-only link for the doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Sections, validity and an optional private note",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateDoctorLinkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkCreatedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_sections, invalid_validity or invalid_note",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Tutor can make links",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "No child exists for this id",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "doctor_link_limit",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "The plan",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/children/{childId}/doctor-links/{linkId}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "At once and for good: the doctor's next opening gets \"link_unavailable\". Cutting a link already cut returns the same\nlink; one that already expired is 409 \"doctor_link_ended\". Works on every plan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "Cut a link for the doctor",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Child UUID",
+                        "name": "childId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Link UUID",
+                        "name": "linkId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkRevokedResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Tutor can cut links",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "The link is not of this child",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "doctor_link_ended",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/children/{childId}/document-uploads": {
             "post": {
                 "security": [
@@ -7014,6 +7211,52 @@
                         "description": "The photo storage did not answer",
                         "schema": {
                             "$ref": "#/definitions/internal_consultation.photoUnavailableDoc"
+                        }
+                    }
+                }
+            }
+        },
+        "/doctor-links/view": {
+            "post": {
+                "description": "Only the sections the family chose, as of now. Every reason the link does not open (unknown, cut, expired, hidden\nchild, account being deleted, free plan) answers the same 404 \"link_unavailable\", and none is written to error_logs.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "doctor-links"
+                ],
+                "summary": "What a doctor's link shows",
+                "parameters": [
+                    {
+                        "description": "The link's token",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkViewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_doctorlink.View"
+                        }
+                    },
+                    "404": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts",
+                        "schema": {
+                            "$ref": "#/definitions/DoctorLinkErrorResponse"
                         }
                     }
                 }
@@ -10819,6 +11062,31 @@
                 }
             }
         },
+        "CreateDoctorLinkRequest": {
+            "type": "object",
+            "properties": {
+                "note": {
+                    "description": "Note is private to the family, up to 60 characters. The doctor never sees it.",
+                    "type": "string"
+                },
+                "sections": {
+                    "description": "Sections: one to four different of consultations, record, vaccinations, growth.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "consultations",
+                        "record"
+                    ]
+                },
+                "validity": {
+                    "description": "Validity is how long the link works: 24h, 7d or 30d.",
+                    "type": "string",
+                    "example": "7d"
+                }
+            }
+        },
         "CreatedFamilyInvitationResponse": {
             "type": "object",
             "properties": {
@@ -11118,6 +11386,150 @@
                 "specialty": {
                     "type": "string",
                     "example": "Pediatra"
+                }
+            }
+        },
+        "DoctorLinkCreatedBy": {
+            "type": "object",
+            "properties": {
+                "firstName": {
+                    "type": "string",
+                    "example": "Ana"
+                }
+            }
+        },
+        "DoctorLinkCreatedResponse": {
+            "type": "object",
+            "properties": {
+                "link": {
+                    "$ref": "#/definitions/DoctorLinkResponse"
+                },
+                "token": {
+                    "description": "Token is the link's identifier. It exists in the clear only in this answer; the app puts it in the `#` of the address.",
+                    "type": "string"
+                }
+            }
+        },
+        "DoctorLinkErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "invalid_sections"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "DoctorLinkListResponse": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkResponse"
+                    }
+                },
+                "previous": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DoctorLinkPreviousResponse"
+                    }
+                }
+            }
+        },
+        "DoctorLinkPreviousResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "createdBy": {
+                    "$ref": "#/definitions/DoctorLinkCreatedBy"
+                },
+                "endReason": {
+                    "enum": [
+                        "revoked",
+                        "expired"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_doctorlink.LinkState"
+                        }
+                    ]
+                },
+                "endedAt": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastOpenedAt": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "revokedAt": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.Section"
+                    }
+                }
+            }
+        },
+        "DoctorLinkResponse": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "createdBy": {
+                    "$ref": "#/definitions/DoctorLinkCreatedBy"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastOpenedAt": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "revokedAt": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.Section"
+                    }
+                }
+            }
+        },
+        "DoctorLinkRevokedResponse": {
+            "type": "object",
+            "properties": {
+                "link": {
+                    "$ref": "#/definitions/DoctorLinkResponse"
+                }
+            }
+        },
+        "DoctorLinkViewRequest": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "type": "string"
                 }
             }
         },
@@ -13732,7 +14144,7 @@
                     "example": "The free plan includes one active treatment at a time"
                 },
                 "reason": {
-                    "description": "Reason is \"active_treatment\" (another treatment is still running), \"record_only\" (saving only as a record) or\n\"history_search\" (searching and filtering the history, specs/031), \"pdf_export\" (the history's PDF, specs/050) or\n\"own_consultations\" (a person's own consultations, specs/058).",
+                    "description": "Reason is \"active_treatment\" (another treatment is still running), \"record_only\" (saving only as a record) or\n\"history_search\" (searching and filtering the history, specs/031), \"pdf_export\" (the history's PDF, specs/050) or\n\"own_consultations\" (a person's own consultations, specs/058) or\n\"doctor_link\" (the read-only link for the doctor, specs/105).",
                     "type": "string",
                     "example": "active_treatment"
                 }
@@ -15387,6 +15799,246 @@
                 "taken": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "internal_doctorlink.LinkState": {
+            "type": "string",
+            "enum": [
+                "active",
+                "revoked",
+                "expired"
+            ],
+            "x-enum-varnames": [
+                "StateActive",
+                "StateRevoked",
+                "StateExpired"
+            ]
+        },
+        "internal_doctorlink.Section": {
+            "type": "string",
+            "enum": [
+                "consultations",
+                "record",
+                "vaccinations",
+                "growth"
+            ],
+            "x-enum-varnames": [
+                "SectionConsultations",
+                "SectionRecord",
+                "SectionVaccinations",
+                "SectionGrowth"
+            ]
+        },
+        "internal_doctorlink.View": {
+            "type": "object",
+            "properties": {
+                "child": {
+                    "$ref": "#/definitions/internal_doctorlink.ViewChild"
+                },
+                "consultations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewConsultation"
+                    }
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "growth": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewMeasurement"
+                    }
+                },
+                "record": {
+                    "$ref": "#/definitions/internal_doctorlink.ViewRecord"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.Section"
+                    }
+                },
+                "vaccinations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewVaccination"
+                    }
+                },
+                "viewedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewAllergy": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewChild": {
+            "type": "object",
+            "properties": {
+                "birthDate": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "lastName": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewCondition": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewConsultation": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "doctorName": {
+                    "type": "string"
+                },
+                "medications": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewMedication"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "recordOnly": {
+                    "type": "boolean"
+                },
+                "symptoms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "internal_doctorlink.ViewMeasurement": {
+            "type": "object",
+            "properties": {
+                "heightCm": {
+                    "type": "number"
+                },
+                "measuredOn": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "weightKg": {
+                    "type": "number"
+                }
+            }
+        },
+        "internal_doctorlink.ViewMedication": {
+            "type": "object",
+            "properties": {
+                "durationDays": {
+                    "type": "integer"
+                },
+                "endedOn": {
+                    "type": "string"
+                },
+                "frequencyHours": {
+                    "type": "integer"
+                },
+                "indication": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "startTime": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewPediatrician": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "office": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_doctorlink.ViewRecord": {
+            "type": "object",
+            "properties": {
+                "allergies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewAllergy"
+                    }
+                },
+                "bloodType": {
+                    "type": "string"
+                },
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_doctorlink.ViewCondition"
+                    }
+                },
+                "pediatrician": {
+                    "$ref": "#/definitions/internal_doctorlink.ViewPediatrician"
+                }
+            }
+        },
+        "internal_doctorlink.ViewVaccination": {
+            "type": "object",
+            "properties": {
+                "appliedOn": {
+                    "type": "string"
+                },
+                "doseNumber": {
+                    "type": "integer"
+                },
+                "lot": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "place": {
+                    "type": "string"
                 }
             }
         },

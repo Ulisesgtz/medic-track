@@ -15,6 +15,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 func TestList_ShowsPendingActiveAndRecentlyRemovedWithoutSecrets(t *testing.T) {
@@ -310,7 +311,7 @@ func TestHandlers_AnUnavailableDatabaseIsA500AndNeverAnInvalidLink(t *testing.T)
 	r.With(parent).Post("/children/{childId}/device-links/{linkId}/revoke", h.Revoke)
 	r.With(parent).Patch("/children/{childId}/device-links/{linkId}", h.Update)
 	r.Post("/child-device/redeem", h.Redeem)
-	token, _, err := childdevice.NewToken()
+	token, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 
 	base := "/children/" + f.childID.String() + "/device-links"

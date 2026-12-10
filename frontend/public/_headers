@@ -13,3 +13,10 @@
 
 /version.json
   Cache-Control: no-store
+
+# La liga de solo lectura para el pediatra (specs/105): quien la abre no tiene cuenta y su identificador va en el # de la direccion.
+# Ningun buscador la indexa y el navegador no manda de donde vino. `!` quita lo que la regla de arriba puso, para no repetir la cabecera.
+/medico
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow

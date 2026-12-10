@@ -38,6 +38,10 @@ sobre la salud de tu familia son tuyas y de tu médico. En una emergencia llama 
   lo que su rol permite.
 - Al invitar a alguien, **le das acceso a información de salud de tus hijos**. Invita solo a personas de tu confianza.
 - Por ser una decisión de custodia, **un Tutor no puede ser quitado por otra persona**; solo puede salir él mismo.
+- **Liga para el médico:** con el plan completo, un Tutor puede crear una liga de solo lectura a las secciones que elija de un
+  hijo (hasta 5 vigentes). **Quien tenga la liga puede ver esa información sin cuenta** hasta que venza o se corte; tú decides
+  con quién la compartes y eres responsable de ello. Puedes cortarla cuando quieras. PediTrack solo muestra lo que la familia
+  registró y no interpreta ni aconseja.
 - **Acceso en el teléfono del hijo:** si lo das, decides tú que tu hijo use ese teléfono y eres responsable de ese acceso.
   Puedes quitarlo en cualquier momento.
 

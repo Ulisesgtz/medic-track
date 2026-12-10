@@ -1,0 +1,211 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { stubWeb } from '../../medicineCabinet/cabinet.test-utils'
+import { DL } from '../doctorLinkText'
+import type { DoctorView } from '../types'
+import { formatMexicoCity, tokenFromHash } from './format'
+import { DoctorViewPage } from './DoctorViewPage'
+
+const TOKEN = 'T'.repeat(43)
+
+export const fullView: DoctorView = {
+  child: { firstName: 'Mateo', lastName: 'Pérez', birthDate: '2021-03-14' },
+  viewedAt: '2026-12-09T23:40:00Z',
+  expiresAt: '2026-12-16T17:00:00Z',
+  sections: ['consultations', 'record', 'vaccinations', 'growth'],
+  consultations: [
+    {
+      date: '2026-11-28',
+      doctorName: 'Dra. López',
+      symptoms: ['Fiebre'],
+      notes: 'Fiebre por las noches.',
+      recordOnly: false,
+      medications: [
+        { name: 'Paracetamol', kind: 'scheduled', indication: null, frequencyHours: 8, durationDays: 3, startTime: '08:00', endedOn: '2026-12-01' },
+        { name: 'Ibuprofeno', kind: 'as_needed', indication: 'En caso de dolor', frequencyHours: 0, durationDays: 0, startTime: null, endedOn: null },
+      ],
+    },
+  ],
+  record: {
+    bloodType: 'O+',
+    allergies: [{ name: 'Penicilina', kind: 'medication', note: 'ronchas' }],
+    conditions: [{ name: 'Asma', note: null }],
+    pediatrician: { name: 'Dr. Ruiz', phone: '3312345678', office: null },
+  },
+  vaccinations: [{ name: 'BCG', doseNumber: 1, appliedOn: '2021-03-15', lot: 'L-1', place: null, notes: null }],
+  growth: [{ measuredOn: '2026-10-01', weightKg: 15.2, heightCm: null, note: null }],
+}
+
+function stubView(reply: { status?: number; body?: unknown } | Error) {
+  const mock = vi.fn().mockImplementation(async () => {
+    if (reply instanceof Error) throw reply
+    const status = reply.status ?? 200
+    return { ok: status < 300, status, json: async () => reply.body }
+  })
+  vi.stubGlobal('fetch', mock)
+  return mock
+}
+
+function show(hash = `#${TOKEN}`) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/medico${hash}`]}>
+        <Routes>
+          <Route path="/medico" element={<DoctorViewPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('format', () => {
+  it('writes an instant in Mexico City time, wherever the phone is', () => {
+    expect(formatMexicoCity('2026-12-09T23:40:00Z')).toBe('9 dic 2026, 17:40')
+    expect(formatMexicoCity('2026-12-16T17:00:00Z')).toBe('16 dic 2026, 11:00')
+    expect(formatMexicoCity('2026-01-01T05:30:00Z')).toBe('31 dic 2025, 23:30')
+  })
+
+  it('reads the token from the hash', () => {
+    expect(tokenFromHash('#abc')).toBe('abc')
+    expect(tokenFromHash('')).toBe('')
+  })
+})
+
+for (const web of [false, true]) {
+  describe(`DoctorViewPage (${web ? 'web' : 'phone'})`, () => {
+    it('shows what the link shares: the strip, the child and the four sections in order, with the token only in the body', async () => {
+      stubWeb(web)
+      const mock = stubView({ body: fullView })
+      show()
+      expect(screen.getByText(DL.viewer.loading)).toBeInTheDocument()
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.banner)).toBeInTheDocument()
+      expect(screen.getByText('Consultado el 9 dic 2026, 17:40')).toBeInTheDocument()
+      expect(screen.getByText('Liga válida hasta el 16 dic 2026, 11:00')).toBeInTheDocument()
+      expect(screen.getByText(/Nació el 14 marzo 2021 · \d+ años?/)).toBeInTheDocument()
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ficha', 'Consultas', 'Cartilla de vacunación', 'Crecimiento'])
+
+      expect(screen.getByText('O+')).toBeInTheDocument()
+      expect(screen.getByText(/Penicilina · Medicamento · ronchas/)).toBeInTheDocument()
+      expect(screen.getByText(/Dr. Ruiz · 3312345678/)).toBeInTheDocument()
+      expect(screen.getByText(/Dra. López/)).toBeInTheDocument()
+      expect(screen.getByText(/Paracetamol · cada 8 h, 3 días · Tratamiento finalizado/)).toBeInTheDocument()
+      expect(screen.getByText(/Ibuprofeno · En caso de dolor$/)).toBeInTheDocument()
+      expect(screen.queryByText(/btomas?b|tomada/i)).not.toBeInTheDocument()
+      expect(screen.getByText(/BCG · Dosis 1/)).toBeInTheDocument()
+      expect(screen.getByText(/15.2 kg/)).toBeInTheDocument()
+
+      // tables on the web, lists on the phone
+      expect(screen.queryAllByRole('table')).toHaveLength(web ? 2 : 0)
+
+      const [url, init] = mock.mock.calls[0] as [string, RequestInit]
+      expect(url).not.toContain(TOKEN)
+      expect(JSON.parse(String(init.body))).toEqual({ token: TOKEN })
+      expect(window.location.href).not.toContain(TOKEN)
+    })
+
+    it('shows only the sections the answer has, and «Sin registros» for a chosen one without data', async () => {
+      stubWeb(web)
+      stubView({ body: { ...fullView, sections: ['record', 'growth'], consultations: undefined, vaccinations: undefined, growth: [], record: { bloodType: null, allergies: [], conditions: [] } } })
+      show()
+      await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ficha', 'Crecimiento'])
+      expect(screen.getAllByText(DL.viewer.empty)).toHaveLength(2)
+    })
+
+    it('says the same thing when the link is not available, and when there is no token at all', async () => {
+      stubWeb(web)
+      const mock = stubView({ status: 404, body: { error: 'link_unavailable' } })
+      const { unmount } = show()
+      expect(await screen.findByText(DL.viewer.unavailableTitle)).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.unavailableText)).toBeInTheDocument()
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      unmount()
+
+      mock.mockClear()
+      show('')
+      expect(await screen.findByText(DL.viewer.unavailableTitle)).toBeInTheDocument()
+      expect(mock).not.toHaveBeenCalled()
+    })
+
+    it('says there is no connection and tries again on «Reintentar»', async () => {
+      stubWeb(web)
+      let fail = true
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => {
+          if (fail) throw new TypeError('network')
+          return { ok: true, status: 200, json: async () => fullView }
+        }),
+      )
+      show()
+      const user = userEvent.setup()
+      expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
+      fail = false
+      await user.click(screen.getByRole('button', { name: DL.viewer.retry }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+    })
+
+    it('says there is no connection, not «Cargando…», when the request is paused for being offline at mount (CodeRabbit)', async () => {
+      stubWeb(web)
+      const fetchMock = stubView({ body: fullView })
+      onlineManager.setOnline(false)
+      try {
+        show()
+        expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: DL.viewer.retry })).toBeInTheDocument()
+        expect(screen.queryByText(DL.viewer.loading)).not.toBeInTheDocument()
+        expect(fetchMock).not.toHaveBeenCalled()
+      } finally {
+        onlineManager.setOnline(true)
+      }
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+    })
+
+    it('hides the controls when printing, keeps the strip, and prints on the button', async () => {
+      stubWeb(web)
+      stubView({ body: fullView })
+      const print = vi.fn()
+      vi.stubGlobal('print', print)
+      show()
+      const button = await screen.findByRole('button', { name: DL.viewer.print })
+      expect(button.className).toContain('print:hidden')
+      expect(screen.getByText('Consultado el 9 dic 2026, 17:40').closest('header')?.className ?? '').not.toContain('print:hidden')
+      await userEvent.click(button)
+      expect(print).toHaveBeenCalled()
+    })
+
+    it('asks search engines and other sites to stay away while it is open, and cleans up after', async () => {
+      stubWeb(web)
+      stubView({ body: fullView })
+      const { unmount } = show()
+      await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+      expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')
+      unmount()
+      expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
+      expect(document.head.querySelector('meta[name="referrer"]')).toBeNull()
+    })
+
+    it('uses only ink and neutral colors, never a state color, and offers no way into the app', async () => {
+      stubWeb(web)
+      stubView({ body: fullView })
+      const { container } = show()
+      await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+      const classes = Array.from(container.querySelectorAll('[class]')).map((el) => el.getAttribute('class') ?? '')
+      expect(classes.join(' ')).not.toMatch(/(emerald|red-|amber|green|yellow|orange|bright|pending|confirmed|action)/)
+      expect(within(container).queryAllByRole('link')).toHaveLength(0)
+      expect(within(container).queryByRole('navigation')).toBeNull()
+    })
+  })
+}

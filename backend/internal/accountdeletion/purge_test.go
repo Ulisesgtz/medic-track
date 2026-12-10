@@ -168,6 +168,11 @@ INSERT INTO family_doctors (id, account_id, name, created_by_account_id, updated
   ('dddddddd-0000-0000-0000-:N2', ':X', 'Dr. de X', ':A', ':A', now());
 UPDATE consultations SET doctor_id = 'dddddddd-0000-0000-0000-:N1' WHERE id = ':XConsultation';
 UPDATE consultation_appointments SET doctor_id = 'dddddddd-0000-0000-0000-:N1' WHERE id = ':XAppointment';
+
+-- The doctor's links (specs/105): one of A's own child, and one A made (and then cut) on X's child.
+INSERT INTO doctor_links (child_id, account_id, token_hash, sections, expires_at, created_by, revoked_at, revoked_by)
+  VALUES (':C1', ':A', sha256('own-:A'::bytea), ARRAY['record'], now() + interval '1 day', ':A', NULL, NULL),
+         (':CX', ':X', sha256('theirs-:A'::bytea), ARRAY['growth', 'record'], now() + interval '1 day', ':A', now(), ':A');
 `
 
 func (w world) sql() string {
@@ -256,6 +261,23 @@ func TestPurge_LeavesNoTraceOfTheAccountNorItsChildren(t *testing.T) {
 
 	require.Empty(t, countRefs(t, pool, cols, w.A, w.C1, w.C2, w.Link),
 		"no uuid column of any table keeps the account, its children or its child's phone (SC-004)")
+}
+
+// specs/105 (research R9): the links of A's children go with them; the one A made on X's child stays X's, without A's name.
+func TestPurge_DeletesTheDoctorLinksOfItsChildrenAndKeepsWhatItMadeForAnotherFamily(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+	var own, theirs int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM doctor_links WHERE account_id = $1`, w.A).Scan(&own))
+	require.Equal(t, 1, own, "the seed has a link of A's child")
+
+	purge(t, pool, w.A)
+
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM doctor_links WHERE account_id = $1 OR child_id = $2`, w.A, w.C1).Scan(&own))
+	require.Zero(t, own)
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM doctor_links WHERE child_id = $1 AND created_by IS NULL AND revoked_by IS NULL AND revoked_at IS NOT NULL`, w.CX).Scan(&theirs))
+	require.Equal(t, 1, theirs)
 }
 
 func TestPurge_WhatItWroteOnAnotherFamilyStaysWithoutItsName(t *testing.T) {

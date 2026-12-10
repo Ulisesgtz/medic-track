@@ -24,6 +24,7 @@ var (
 		"family_members":     "the Child-role member of a family: a child that is somebody's role cannot be merged (the union refuses)",
 		"family_invitations": "same: an invitation of the Child role names its child (the union refuses)",
 		"child_merges":       "the record of the unions itself: points at the child that remains",
+		"doctor_links":       "a link for the doctor names the child that disappears: it is deleted with it (cascade), never moved to the other child (specs/105)",
 	}
 )
 

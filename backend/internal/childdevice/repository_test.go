@@ -10,6 +10,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/account"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
+	"github.com/Ulisesgtz/medic-track/backend/internal/securetoken"
 )
 
 func TestAuthenticate_AnActiveDeviceIsRecognisedWithItsChild(t *testing.T) {
@@ -35,7 +36,7 @@ func TestAuthenticate_EveryWayOfNotWorkingIsTheSameError(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	ctx := context.Background()
 
-	stranger, _, err := childdevice.NewToken()
+	stranger, _, err := securetoken.NewToken()
 	require.NoError(t, err)
 	_, err = repo.Authenticate(ctx, hashOf(t, stranger), now)
 	require.ErrorIs(t, err, childdevice.ErrNotFound)
@@ -101,7 +102,7 @@ func TestAuthenticate_ThePreviousCredentialWorksOnlyInsideItsGrace(t *testing.T)
 	f := newFamily(t, pool, account.PlanPaid)
 	now := time.Now().UTC().Truncate(time.Second)
 	oldCred, linkID := activeDevice(t, pool, f, "rotado", now.Add(-10*24*time.Hour))
-	newCred, newHash, err := childdevice.NewToken()
+	newCred, newHash, err := securetoken.NewToken()
 	require.NoError(t, err)
 	rotatedAt := now.Add(-2 * time.Hour)
 	_, err = pool.Exec(context.Background(), `

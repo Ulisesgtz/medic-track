@@ -32,6 +32,7 @@ var phoneRoutes = map[string]bool{
 // publicRoutes need no session at all, so the phone's credential means nothing to them.
 var publicRoutes = map[string]bool{
 	"POST /child-device/redeem":           true,
+	"POST /doctor-links/view":             true,
 	"POST /reminders/actions/taken":       true,
 	"POST /reminders/actions/status":      true,
 	"POST /payments/webhooks/mercadopago": true,

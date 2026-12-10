@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isExpired, isGoneError, OFFLINE_MAX_AGE_MS, shouldPersist, stripForStorage } from './persistPolicy'
+import { isExpired, isGoneError, OFFLINE_MAX_AGE_MS, PERSISTED_ROOTS, shouldPersist, stripForStorage } from './persistPolicy'
 
 describe('shouldPersist', () => {
   it.each([
@@ -98,6 +98,16 @@ describe('the documents (specs/103, D10)', () => {
 
   it('leaves other answers that have a url alone', () => {
     expect(stripForStorage({ url: 'https://x.example' })).toEqual({ url: 'https://x.example' })
+  })
+})
+
+// specs/105 (D9, D10): what a doctor's link shows and the family's list of links are never kept on a phone.
+describe('the doctor link', () => {
+  it('is never persisted', () => {
+    expect(shouldPersist(['doctor-link-view', 'any'], 'success')).toBe(false)
+    expect(shouldPersist(['doctor-links', 'c1'], 'success')).toBe(false)
+    expect(PERSISTED_ROOTS.has('doctor-link-view')).toBe(false)
+    expect(PERSISTED_ROOTS.has('doctor-links')).toBe(false)
   })
 })
 

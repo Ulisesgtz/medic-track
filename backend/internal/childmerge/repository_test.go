@@ -128,6 +128,28 @@ func (w *world) count(t *testing.T, table, col string, id uuid.UUID) int {
 	return n
 }
 
+// specs/105 (research R9): a link for the doctor names ONE child. Joining a child deletes the links of the one that disappears
+// (the doctor would otherwise see another child's record), and the one that remains gains none.
+func TestMerge_DeletesTheDoctorLinksOfTheChildThatDisappears(t *testing.T) {
+	w := newWorld(t, "tutor", account.PlanPaid)
+	ctx := context.Background()
+	for _, c := range []struct {
+		child, account uuid.UUID
+		label          string
+	}{{w.lauraChild, w.laura, "source"}, {w.anaChild, w.ana, "target"}} {
+		exec(t, w.pool, `INSERT INTO doctor_links (child_id, account_id, token_hash, sections, expires_at, created_by)
+			VALUES ($1, $2, sha256($3::bytea), ARRAY['record'], now() + interval '1 day', $2)`, c.child, c.account, []byte(c.label+w.ana.String()))
+	}
+	require.Equal(t, 1, w.count(t, "doctor_links", "child_id", w.lauraChild))
+	require.Equal(t, 1, w.count(t, "doctor_links", "child_id", w.anaChild))
+
+	_, err := childmerge.NewRepository(w.pool).Merge(ctx, w.laura, w.pair(nil))
+	require.NoError(t, err)
+
+	require.Equal(t, 0, w.count(t, "doctor_links", "account_id", w.laura), "the source child's link is gone")
+	require.Equal(t, 1, w.count(t, "doctor_links", "child_id", w.anaChild), "the target keeps its own and gains none")
+}
+
 func TestMerge_MovesEverythingKeepingIdsAndAuthors(t *testing.T) {
 	w := newWorld(t, "tutor", account.PlanPaid)
 	ctx := context.Background()

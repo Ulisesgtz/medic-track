@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/Ulisesgtz/medic-track/backend/internal/doctorlink"
 	"github.com/Ulisesgtz/medic-track/backend/internal/errorlog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ratelimit"
@@ -77,5 +78,29 @@ func TestRouter_TheReminderStatusHasTheStrictLimit(t *testing.T) {
 	}
 	require.NotEqual(t, http.StatusTooManyRequests, status())
 	require.NotEqual(t, http.StatusTooManyRequests, status())
+	require.Equal(t, http.StatusTooManyRequests, status())
+}
+
+// specs/105: what a doctor's link answers is limited as strictly as the child's phone link: nobody can try tokens in bulk.
+func TestRouter_TheDoctorLinkViewHasTheStrictLimit(t *testing.T) {
+	responder := httpx.NewResponder(limitRecorder{})
+	router := server.NewRouter(server.Deps{
+		Responder:       responder,
+		FrontendOrigin:  "http://localhost:5173",
+		RequireSession:  func(next http.Handler) http.Handler { return next },
+		RateLimit:       ratelimit.Middleware(ratelimit.New(50, time.Minute), responder, 1),
+		StrictRateLimit: ratelimit.Middleware(ratelimit.New(2, time.Minute), responder, 1),
+		DoctorLink:      doctorlink.NewHandler(nil, nil, responder),
+	})
+	status := func() int {
+		req := httptest.NewRequest(http.MethodPost, "/doctor-links/view", nil)
+		req.RemoteAddr = "10.0.0.1:1234"
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	require.Equal(t, http.StatusNotFound, status())
+	require.Equal(t, http.StatusNotFound, status())
 	require.Equal(t, http.StatusTooManyRequests, status())
 }

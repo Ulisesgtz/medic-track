@@ -19,6 +19,8 @@ export interface ChildAccess {
   canMark: boolean
   canInvite: boolean
   isFree: boolean
+  /** See and cut the doctor's links (specs/105 FR-024): the owner and any Tutor, whatever the plan. Making one needs `canAdd` and the plan. */
+  canManageLinks: boolean
 }
 
 export function childAccessOf(account: Pick<Account, 'plan'> | undefined, child: Child | undefined): ChildAccess {
@@ -34,6 +36,7 @@ export function childAccessOf(account: Pick<Account, 'plan'> | undefined, child:
     canMark: true,
     canInvite: full && !readOnly,
     isFree: account !== undefined && plan === 'free',
+    canManageLinks: full,
   }
 }
 

@@ -54,6 +54,7 @@ Each one has its own section in **`frontend/MAP.md`** (components, hooks, rules,
 - `src/features/reminders/` — dose reminders (spec 011)
 - `src/features/consultations/` — child detail, consultations, doses
 - `src/features/documents/` — documentos y estudios (spec 103)
+- `src/features/doctorLink/` — liga de solo lectura para el médico (spec 105); `/medico#<token>` es pública, fuera de `RequireSession` y de `PERSISTED_ROOTS`
 
 ## Web y móvil: dos diseños, nunca mezclados
 
