@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { stubWeb } from '../../medicineCabinet/cabinet.test-utils'
 import { DL } from '../doctorLinkText'
-import type { DoctorView } from '../types'
+import type { DoctorConsultation, DoctorView } from '../types'
 import { formatMexicoCity, hasText, tokenFromHash } from './format'
 import { printSheetCss } from './printSheet'
 import { useViewerDesktop } from './useViewerDesktop'
@@ -501,3 +501,134 @@ for (const web of [false, true]) {
     })
   })
 }
+
+const only = (sections: DoctorView['sections']): DoctorView => ({
+  ...fullView,
+  sections,
+  consultations: undefined,
+  record: undefined,
+  vaccinations: undefined,
+  growth: undefined,
+})
+
+async function showView(view: DoctorView, desktop = true) {
+  stubWeb(desktop)
+  stubView({ body: view })
+  const result = show()
+  await screen.findByText(DL.viewer.banner)
+  return result
+}
+
+describe('DoctorViewPage details', () => {
+  it('draws nothing for a chosen section that came without data, even when another one has data', async () => {
+    await showView({ ...only(['record']), growth: fullView.growth })
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+  })
+
+  it('opens for a child whose name has no initial to show', async () => {
+    await showView({ ...fullView, child: { ...fullView.child, firstName: ' ' } })
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+  })
+
+  it('stretches the print button across the phone and not across the web', async () => {
+    await showView(fullView, false)
+    expect(screen.getByRole('button', { name: DL.viewer.print })).toHaveClass('w-full')
+    expect(screen.getByText('M', { selector: '[aria-hidden]' })).toBeInTheDocument()
+  })
+
+  it('keeps the print button at its own width on the web', async () => {
+    await showView(fullView, true)
+    expect(screen.getByRole('button', { name: DL.viewer.print })).not.toHaveClass('w-full')
+  })
+
+  it('writes a plain value in the regular weight and the first column of a table in bold', async () => {
+    await showView(fullView, true)
+    expect(screen.getByText('Fiebre por las noches.')).not.toHaveClass('font-bold')
+    const row = screen.getByText('BCG').closest('tr')
+    const cells = within(row as HTMLElement).getAllByRole('cell')
+    expect(cells[0]).toHaveClass('font-bold')
+    expect(cells[1]).not.toHaveClass('font-bold')
+  })
+})
+
+describe('DoctorViewPage consultations details', () => {
+  const consultation = (over: Partial<DoctorConsultation> = {}): DoctorConsultation => ({
+    ...fullView.consultations![0],
+    ...over,
+  })
+  const med = (name: string, over = {}) => ({
+    ...fullView.consultations![0].medications[0],
+    name,
+    ...over,
+  })
+
+  it('says the schedule only for a scheduled medication with a frequency, down to every 1 h', async () => {
+    await showView({
+      ...only(['consultations']),
+      consultations: [
+        consultation({
+          medications: [
+            med('Uno', { frequencyHours: 1, durationDays: 2 }),
+            med('Cero', { frequencyHours: 0 }),
+            med('Libre', { kind: 'as_needed', frequencyHours: 8 }),
+          ],
+        }),
+      ],
+    })
+    expect(screen.getByText('cada 1 h, 2 días')).toBeInTheDocument()
+    expect(screen.getAllByText(/^cada /)).toHaveLength(1)
+    // a medication without a schedule has only its name in the row
+    expect(screen.getByText('Cero').parentElement?.children).toHaveLength(1)
+    expect(screen.getByText('Libre').parentElement?.children).toHaveLength(1)
+  })
+
+  it('lists a single medication instead of saying «Sin anotar»', async () => {
+    await showView({
+      ...only(['consultations']),
+      consultations: [consultation({ medications: [med('Solita')] })],
+    })
+    expect(screen.getByText('Solita')).toBeInTheDocument()
+    expect(screen.getByText('Medicamentos · 1')).toBeInTheDocument()
+  })
+
+  it('leaves out the doctor when there is no name', async () => {
+    await showView({
+      ...only(['consultations']),
+      consultations: [consultation({ doctorName: '' })],
+    })
+    expect(screen.getByText('28 nov 2026').parentElement?.children).toHaveLength(2)
+  })
+
+  it('lays the symptoms in two columns on the web, half of them in each, and one column on the phone', async () => {
+    const five = ['a', 'b', 'c', 'd', 'e']
+    const view = { ...only(['consultations']), consultations: [consultation({ symptoms: five })] }
+    const web = await showView(view, true)
+    expect(screen.getByText('a').closest('ul')).toHaveStyle({ gridTemplateRows: 'repeat(3, auto)' })
+    web.unmount()
+    await showView(view, false)
+    expect(screen.getByText('a').closest('ul')).toHaveStyle({ gridTemplateRows: 'repeat(5, auto)' })
+  })
+})
+
+describe('DoctorViewPage record details', () => {
+  const record = (pediatrician: Partial<NonNullable<DoctorView['record']>>) => ({
+    ...only(['record']),
+    record: { bloodType: null, allergies: [], conditions: [], ...pediatrician },
+  })
+
+  it('does not say «Sin registros» when only the pediatrician phone or office was written', async () => {
+    const phone = await showView(
+      record({ pediatrician: { name: '', phone: '3312345678', office: null } }),
+    )
+    expect(screen.queryByText(DL.viewer.empty)).not.toBeInTheDocument()
+    phone.unmount()
+    await showView(record({ pediatrician: { name: '', phone: null, office: 'Consultorio 2' } }))
+    expect(screen.queryByText(DL.viewer.empty)).not.toBeInTheDocument()
+  })
+
+  it('spaces the pediatrician closer to its fields than an allergy', async () => {
+    await showView(fullView)
+    expect(screen.getByText('Penicilina').parentElement).toHaveClass('gap-1.5')
+    expect(screen.getByText('Dr. Ruiz').parentElement).toHaveClass('gap-2')
+  })
+})
