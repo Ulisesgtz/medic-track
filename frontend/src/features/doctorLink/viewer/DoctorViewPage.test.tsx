@@ -122,13 +122,11 @@ describe('useViewerDesktop', () => {
   const stubMedia = (desktop: boolean, print: boolean) =>
     vi.stubGlobal(
       'matchMedia',
-      vi
-        .fn()
-        .mockImplementation((query: string) => ({
-          matches: query === 'print' ? print : desktop,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        })),
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === 'print' ? print : desktop,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
     )
 
   it('follows the screen', () => {
@@ -157,7 +155,16 @@ describe('DoctorViewPage tables', () => {
     stubView({
       body: {
         ...fullView,
-        vaccinations: [{ name: 'BCG', doseNumber: null, appliedOn: '2021-03-15', lot: null, place: null, notes: long }],
+        vaccinations: [
+          {
+            name: 'BCG',
+            doseNumber: null,
+            appliedOn: '2021-03-15',
+            lot: null,
+            place: null,
+            notes: long,
+          },
+        ],
         growth: [{ measuredOn: '2026-10-01', weightKg: 15.2, heightCm: 90, note: long }],
       },
     })
@@ -165,7 +172,26 @@ describe('DoctorViewPage tables', () => {
     await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
     const cells = screen.getAllByText(long)
     expect(cells).toHaveLength(2)
-    for (const cell of cells) expect(cell.tagName === 'TD' ? cell : cell.closest('td')).toHaveClass('wrap-anywhere')
+    for (const cell of cells)
+      expect(cell.tagName === 'TD' ? cell : cell.closest('td')).toHaveClass('wrap-anywhere')
+  })
+})
+
+describe('DoctorViewPage Ficha', () => {
+  it('says «Sin anotar» per field when something is recorded, and «Sin registros» only when nothing is', async () => {
+    stubWeb(false)
+    stubView({
+      body: {
+        ...fullView,
+        sections: ['record'],
+        record: { bloodType: 'A+', allergies: [], conditions: [] },
+      },
+    })
+    show()
+    await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+    expect(screen.getByText('A+')).toBeInTheDocument()
+    expect(screen.getAllByText(DL.viewer.unset)).toHaveLength(3)
+    expect(screen.queryByText(DL.viewer.empty)).not.toBeInTheDocument()
   })
 })
 
@@ -270,8 +296,8 @@ for (const web of [false, true]) {
         'Ficha',
         'Crecimiento',
       ])
-      expect(screen.getAllByText(DL.viewer.empty)).toHaveLength(1) // Crecimiento
-      expect(screen.getAllByText(DL.viewer.unset)).toHaveLength(4) // Ficha: blood, allergies, conditions, pediatrician
+      expect(screen.getAllByText(DL.viewer.empty)).toHaveLength(2) // Ficha with nothing recorded, and Crecimiento
+      expect(screen.queryByText(DL.viewer.unset)).not.toBeInTheDocument()
     })
 
     it('writes «Solo registro» as text, «Sin anotar» for what is empty and every medication whole, as the family wrote it', async () => {

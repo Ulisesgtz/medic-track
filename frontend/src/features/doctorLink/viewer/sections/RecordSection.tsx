@@ -47,6 +47,13 @@ function Entries({ children, count }: { children: ReactNode; count: number }) {
   return count === 0 ? <Value /> : <div className="flex flex-col gap-2 print:gap-1">{children}</div>
 }
 
+/** Nothing recorded at all: no blood type, no allergy, no condition and no pediatrician (then the card says «Sin registros»). */
+const isBlank = (r: DoctorRecord) =>
+  !r.bloodType &&
+  r.allergies.length === 0 &&
+  r.conditions.length === 0 &&
+  !(r.pediatrician?.name || r.pediatrician?.phone || r.pediatrician?.office)
+
 /** Ficha: what the family wrote of the child's permanent record, as it was written; a field with nothing says «Sin anotar». */
 export function RecordSection({ record }: { record: DoctorRecord }) {
   const desktop = useViewerDesktop()
@@ -56,7 +63,7 @@ export function RecordSection({ record }: { record: DoctorRecord }) {
     <SectionCard
       id="doctor-record"
       title={T.sectionTitles.record}
-      empty={false}
+      empty={isBlank(record)}
       className="print:grid print:grid-cols-2 print:gap-x-5 print:gap-y-2"
     >
       <div className={columns}>
