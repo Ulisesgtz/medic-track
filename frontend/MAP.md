@@ -332,13 +332,14 @@ Tests stub the browser with `pushEnv.test-utils.ts` (jsdom has no service worker
 Consultations, medications and their doses' schedule are immutable once created — no edit/delete UI, only the taken/not-taken toggle.
 ## `src/features/doctorLink/` — liga para el médico (spec 105)
 
-No mock: built from the visual system, two designs by `useIsDesktop`. The app only records (Principio I): `doctorLinkText.test.ts` guards the wording.
+The manager screens have no mock (visual system); **the doctor's view `/medico` follows the Claude Design mock** `specs/105-liga-del-pediatra/referencia/vista-del-medico.dc.html` (web, phone, print, states). Two designs by `useViewerDesktop`. The app only records (Principio I): `doctorLinkText.test.ts` guards the wording.
 
 | File | Role |
 |---|---|
 | `api.ts`, `hooks.ts`, `types.ts` | `DoctorLinkError` kinds (`limit`, `plan_required`, `forbidden`, …); `doctorLinkUrl` (the token goes in the `#`); the view call sends **no** authorization header and the token in the body. Queries `doctor-links` and `doctor-link-view` (`gcTime: 0`), **both outside `PERSISTED_ROOTS`** |
 | `manage/DoctorLinksPage.tsx`, `CreateLinkForm.tsx`, `LinkCreated.tsx`, `LinkList.tsx`, `LinkCard.tsx` | `/children/:childId/liga-medico` (inside `RequireSession` + `RequireConnection`, for the owner and any Tutor — `access.canManageLinks` — whatever the plan; the plan notice replaces «Crear liga»): phone = sheet, web = list left and form right; «Liga lista» shows the link once; the list shows the last opening; «Cortar» with confirmation |
-| `viewer/DoctorViewPage.tsx`, `format.ts`, `sections/*` | **Public** `/medico#<token>`: no app bar, no menus, no photos; the token is read from the `#` and left there; every reason it doesn't open reads «Esta liga ya no está disponible.» |
+| `viewer/DoctorViewPage.tsx`, `format.ts`, `sections/*` | **Public** `/medico#<token>`: no app bar, no menus, no photos; the token is read from the `#` and left there; every reason it doesn't open reads «Esta liga ya no está disponible.» One white card per section and per consultation (Ficha, Consultas, Cartilla, Crecimiento; «Sin registros» / «Sin anotar»); tables on the web, lists of pairs on the phone |
+| `viewer/ViewerHeader.tsx`, `StateCard.tsx`, `parts.tsx`, `useViewerDesktop.ts`, `printSheet.ts` | The ink strip with the mark (`Logo` dark variant; light on paper) and the one [Imprimir] button; the three states (unavailable, loading skeleton, offline + [Reintentar]); the shared pieces (`Card`, `SoftBox`, `DataTable`, `PairList`…); the design kept while printing (the sheet is narrower than 900 px); the letter `@page` with the foot of every sheet in margin boxes (mark, sentence, «Página n de m»; needs a recent Chromium, older browsers print without it) |
 | `frontend/public/_headers` | The `/medico` rule (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag`); `! Referrer-Policy` detaches the global one — to confirm in DEV |
 
 ## `src/features/documents/` — documentos y estudios (spec 103)
