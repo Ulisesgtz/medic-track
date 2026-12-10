@@ -121,7 +121,7 @@ export interface Column {
 const HEAD =
   'bg-hint px-3.5 py-2.5 text-left text-[13px] leading-[normal] font-bold text-ink-soft border-b border-hint-border print:bg-transparent print:px-2 print:py-[5px] print:text-print-muted print:border-black'
 const CELL =
-  'px-3.5 py-3 align-top text-base leading-[1.4] border-b border-hint-edge print:border-print-rule print:px-2 print:py-1.5 print:text-sm print:text-black'
+  'px-3.5 py-3 align-top text-base leading-[1.4] wrap-anywhere border-b border-hint-edge print:border-print-rule print:px-2 print:py-1.5 print:text-sm print:text-black'
 
 /** The web's table of a section (cartilla, crecimiento): the first cell of each row is the row's name. */
 export function DataTable({ columns, rows }: { columns: Column[]; rows: ReactNode[][] }) {

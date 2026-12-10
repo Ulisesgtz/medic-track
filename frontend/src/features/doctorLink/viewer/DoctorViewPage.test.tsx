@@ -150,6 +150,25 @@ describe('useViewerDesktop', () => {
   })
 })
 
+describe('DoctorViewPage tables', () => {
+  it('lets a long value without spaces wrap inside its cell instead of being cut', async () => {
+    stubWeb(true)
+    const long = 'A'.repeat(100)
+    stubView({
+      body: {
+        ...fullView,
+        vaccinations: [{ name: 'BCG', doseNumber: null, appliedOn: '2021-03-15', lot: null, place: null, notes: long }],
+        growth: [{ measuredOn: '2026-10-01', weightKg: 15.2, heightCm: 90, note: long }],
+      },
+    })
+    show()
+    await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+    const cells = screen.getAllByText(long)
+    expect(cells).toHaveLength(2)
+    for (const cell of cells) expect(cell.tagName === 'TD' ? cell : cell.closest('td')).toHaveClass('wrap-anywhere')
+  })
+})
+
 for (const web of [false, true]) {
   describe(`DoctorViewPage (${web ? 'web' : 'phone'})`, () => {
     it('shows what the link shares: the strip, the child and the four sections in order, with the token only in the body', async () => {
