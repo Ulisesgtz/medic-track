@@ -122,6 +122,8 @@ Eran literales (`text-[#…]`) repartidos por las pantallas; desde el refactor 0
 | `--color-calendar-name` | `#1e293b` | nombres de medicamento en la leyenda del calendario | — |
 | `--color-calendar-note` | `#475569` | «finalizado el …» de la leyenda del teléfono (spec 104) | 7.58:1 sobre blanco |
 | `--color-muted` | `#475569` | títulos de fila, «Próxima» y vacíos del inicio (spec 055) | 7.58:1 sobre blanco |
+| `--color-print-muted` | `#555555` | vista del médico impresa (spec 105): etiquetas, metadatos y pie sobre papel | 7.46:1 sobre blanco |
+| `--color-print-rule` | `#8a8a8a` | vista del médico impresa: filetes finos entre filas | — |
 | `--color-skel` | `#e2eef0` | esqueletos de carga del inicio (spec 055) | — |
 | `--color-on-pending-chip` | `#78350f` | texto del chip «por marcar» del inicio (spec 055) | 8.9:1 sobre `--color-pending-soft` |
 | `--color-pending-dot` | `#b45309` | anillo del chip «por marcar» (decorativo, el texto dice el estado) | — |
