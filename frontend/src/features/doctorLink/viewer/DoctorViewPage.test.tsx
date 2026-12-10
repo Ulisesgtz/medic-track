@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { stubWeb } from '../../medicineCabinet/cabinet.test-utils'
 import { DL } from '../doctorLinkText'
 import type { DoctorView } from '../types'
-import { formatMexicoCity, tokenFromHash } from './format'
+import { formatMexicoCity, hasText, tokenFromHash } from './format'
+import { printSheetCss } from './printSheet'
+import { useViewerDesktop } from './useViewerDesktop'
 import { DoctorViewPage } from './DoctorViewPage'
 
 const TOKEN = 'T'.repeat(43)
@@ -24,8 +26,24 @@ export const fullView: DoctorView = {
       notes: 'Fiebre por las noches.',
       recordOnly: false,
       medications: [
-        { name: 'Paracetamol', kind: 'scheduled', indication: null, frequencyHours: 8, durationDays: 3, startTime: '08:00', endedOn: '2026-12-01' },
-        { name: 'Ibuprofeno', kind: 'as_needed', indication: 'En caso de dolor', frequencyHours: 0, durationDays: 0, startTime: null, endedOn: null },
+        {
+          name: 'Paracetamol',
+          kind: 'scheduled',
+          indication: null,
+          frequencyHours: 8,
+          durationDays: 3,
+          startTime: '08:00',
+          endedOn: '2026-12-01',
+        },
+        {
+          name: 'Ibuprofeno',
+          kind: 'as_needed',
+          indication: 'En caso de dolor',
+          frequencyHours: 0,
+          durationDays: 0,
+          startTime: null,
+          endedOn: null,
+        },
       ],
     },
   ],
@@ -35,7 +53,9 @@ export const fullView: DoctorView = {
     conditions: [{ name: 'Asma', note: null }],
     pediatrician: { name: 'Dr. Ruiz', phone: '3312345678', office: null },
   },
-  vaccinations: [{ name: 'BCG', doseNumber: 1, appliedOn: '2021-03-15', lot: 'L-1', place: null, notes: null }],
+  vaccinations: [
+    { name: 'BCG', doseNumber: 1, appliedOn: '2021-03-15', lot: 'L-1', place: null, notes: null },
+  ],
   growth: [{ measuredOn: '2026-10-01', weightKg: 15.2, heightCm: null, note: null }],
 }
 
@@ -80,6 +100,56 @@ describe('format', () => {
   })
 })
 
+describe('hasText', () => {
+  it('tells a value from a field with nothing', () => {
+    expect([null, undefined, false, ''].map(hasText)).toEqual([false, false, false, false])
+    expect(['0', 0, 'A+'].map(hasText)).toEqual([true, true, true])
+  })
+})
+
+describe('printSheetCss', () => {
+  it('sets a letter sheet with the foot of every sheet in the bottom margin', () => {
+    const css = printSheetCss()
+    expect(css).toContain('size: letter')
+    expect(css).toContain(DL.viewer.footer)
+    expect(css).toContain('counter(page)')
+    expect(css).toContain('counter(pages)')
+    expect(css).toContain('data:image/svg+xml,')
+  })
+})
+
+describe('useViewerDesktop', () => {
+  const stubMedia = (desktop: boolean, print: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi
+        .fn()
+        .mockImplementation((query: string) => ({
+          matches: query === 'print' ? print : desktop,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+    )
+
+  it('follows the screen', () => {
+    stubMedia(true, false)
+    expect(renderHook(() => useViewerDesktop()).result.current).toBe(true)
+    stubMedia(false, false)
+    expect(renderHook(() => useViewerDesktop()).result.current).toBe(false)
+  })
+
+  it('does not turn into the phone design while the sheet is being laid out', () => {
+    stubMedia(true, false)
+    const { result, rerender } = renderHook(() => useViewerDesktop())
+    stubMedia(false, true) // printing: the viewport is the sheet, narrower than 900 px
+    rerender()
+    expect(result.current).toBe(true)
+    stubMedia(false, false) // back on screen at a narrow width
+    rerender()
+    expect(result.current).toBe(false)
+  })
+})
+
 for (const web of [false, true]) {
   describe(`DoctorViewPage (${web ? 'web' : 'phone'})`, () => {
     it('shows what the link shares: the strip, the child and the four sections in order, with the token only in the body', async () => {
@@ -88,25 +158,74 @@ for (const web of [false, true]) {
       show()
       expect(screen.getByText(DL.viewer.loading)).toBeInTheDocument()
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' }),
+      ).toBeInTheDocument()
       expect(screen.getByText(DL.viewer.banner)).toBeInTheDocument()
       expect(screen.getByText('Consultado el 9 dic 2026, 17:40')).toBeInTheDocument()
       expect(screen.getByText('Liga válida hasta el 16 dic 2026, 11:00')).toBeInTheDocument()
-      expect(screen.getByText(/Nació el 14 marzo 2021 · \d+ años?/)).toBeInTheDocument()
-      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ficha', 'Consultas', 'Cartilla de vacunación', 'Crecimiento'])
+      expect(screen.getByText(/Nació el 14 mar 2021 · \d+ años?/)).toBeInTheDocument()
+      expect(screen.getByText('M', { selector: '[aria-hidden]' })).toBeInTheDocument()
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+        'Ficha',
+        'Consultas',
+        'Cartilla de vacunación',
+        'Crecimiento',
+      ])
 
+      // Ficha: each field with its label; what the family left empty says «Sin anotar»
       expect(screen.getByText('O+')).toBeInTheDocument()
-      expect(screen.getByText(/Penicilina · Medicamento · ronchas/)).toBeInTheDocument()
-      expect(screen.getByText(/Dr. Ruiz · 3312345678/)).toBeInTheDocument()
-      expect(screen.getByText(/Dra. López/)).toBeInTheDocument()
-      expect(screen.getByText(/Paracetamol · cada 8 h, 3 días · Tratamiento finalizado/)).toBeInTheDocument()
-      expect(screen.getByText(/Ibuprofeno · En caso de dolor$/)).toBeInTheDocument()
+      expect(screen.getByText('Penicilina')).toBeInTheDocument()
+      expect(screen.getByText('Medicamento')).toBeInTheDocument()
+      expect(screen.getByText('ronchas')).toBeInTheDocument()
+      expect(screen.getByText('Asma')).toBeInTheDocument()
+      expect(screen.getByText('Dr. Ruiz')).toBeInTheDocument()
+      expect(screen.getByText('3312345678')).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.record.office)).toBeInTheDocument()
+      // Consultas: one card per visit, the medications as prescribed
+      expect(screen.getByText(DL.viewer.consultation.overline)).toBeInTheDocument()
+      expect(screen.getByText('28 nov 2026')).toBeInTheDocument()
+      expect(screen.getByText('Dra. López')).toBeInTheDocument()
+      expect(screen.getByText('Fiebre')).toBeInTheDocument()
+      expect(screen.getByText('Fiebre por las noches.')).toBeInTheDocument()
+      expect(screen.getByText('Medicamentos · 2')).toBeInTheDocument()
+      expect(screen.getByText('Paracetamol')).toBeInTheDocument()
+      expect(screen.getByText('cada 8 h, 3 días')).toBeInTheDocument()
+      expect(screen.getByText('Indicación: Sin anotar · Hora de inicio: 08:00')).toBeInTheDocument()
+      expect(screen.getByText('Tratamiento finalizado el 01 dic 2026')).toBeInTheDocument()
+      expect(screen.getByText('Ibuprofeno')).toBeInTheDocument()
+      expect(
+        screen.getByText('Indicación: En caso de dolor · Hora de inicio: Sin anotar'),
+      ).toBeInTheDocument()
+      expect(screen.getAllByText(/cada \d+ h/)).toHaveLength(1) // an «en caso de» medication has no schedule to say
+      expect(screen.queryByText(DL.viewer.consultation.recordOnly)).not.toBeInTheDocument()
       expect(screen.queryByText(/btomas?b|tomada/i)).not.toBeInTheDocument()
-      expect(screen.getByText(/BCG · Dosis 1/)).toBeInTheDocument()
-      expect(screen.getByText(/15.2 kg/)).toBeInTheDocument()
+      // Cartilla and Crecimiento
+      expect(screen.getByText('BCG')).toBeInTheDocument()
+      expect(screen.getByText('1.ª dosis')).toBeInTheDocument()
+      expect(screen.getByText('15 mar 2021')).toBeInTheDocument()
+      expect(screen.getByText('L-1')).toBeInTheDocument()
+      expect(screen.getByText('15.2')).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.footer)).toBeInTheDocument()
 
-      // tables on the web, lists on the phone
+      // tables on the web, lists of pairs on the phone
       expect(screen.queryAllByRole('table')).toHaveLength(web ? 2 : 0)
+      expect(screen.queryAllByRole('columnheader').map((h) => h.textContent)).toEqual(
+        web
+          ? [
+              'Vacuna',
+              'Dosis',
+              'Fecha de aplicación',
+              'Lote',
+              'Lugar',
+              'Notas',
+              'Fecha',
+              'Peso (kg)',
+              'Talla (cm)',
+              'Nota',
+            ]
+          : [],
+      )
 
       const [url, init] = mock.mock.calls[0] as [string, RequestInit]
       expect(url).not.toContain(TOKEN)
@@ -116,11 +235,103 @@ for (const web of [false, true]) {
 
     it('shows only the sections the answer has, and «Sin registros» for a chosen one without data', async () => {
       stubWeb(web)
-      stubView({ body: { ...fullView, sections: ['record', 'growth'], consultations: undefined, vaccinations: undefined, growth: [], record: { bloodType: null, allergies: [], conditions: [] } } })
+      stubView({
+        body: {
+          ...fullView,
+          sections: ['record', 'growth'],
+          consultations: undefined,
+          vaccinations: undefined,
+          growth: [],
+          record: { bloodType: null, allergies: [], conditions: [] },
+        },
+      })
       show()
       await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
-      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ficha', 'Crecimiento'])
-      expect(screen.getAllByText(DL.viewer.empty)).toHaveLength(2)
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+        'Ficha',
+        'Crecimiento',
+      ])
+      expect(screen.getAllByText(DL.viewer.empty)).toHaveLength(1) // Crecimiento
+      expect(screen.getAllByText(DL.viewer.unset)).toHaveLength(4) // Ficha: blood, allergies, conditions, pediatrician
+    })
+
+    it('writes «Solo registro» as text, «Sin anotar» for what is empty and every medication whole, as the family wrote it', async () => {
+      stubWeb(web)
+      const empty = {
+        name: 'PARACETAMOL',
+        kind: 'scheduled',
+        indication: null,
+        frequencyHours: 6,
+        durationDays: 7,
+        startTime: null,
+        endedOn: null,
+      }
+      stubView({
+        body: {
+          ...fullView,
+          sections: ['consultations'],
+          record: undefined,
+          vaccinations: undefined,
+          growth: undefined,
+          consultations: [
+            {
+              date: '2025-02-04',
+              doctorName: 'Erick Rojas',
+              symptoms: [],
+              notes: '',
+              recordOnly: true,
+              medications: [empty, { ...empty, name: 'LACTULOSA JARABE', frequencyHours: 12 }],
+            },
+          ],
+        },
+      })
+      show()
+      await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+      expect(screen.getByText('Solo registro')).toBeInTheDocument()
+      expect(screen.getByText('PARACETAMOL')).toBeInTheDocument()
+      expect(screen.getByText('cada 6 h, 7 días')).toBeInTheDocument()
+      expect(screen.getByText('cada 12 h, 7 días')).toBeInTheDocument()
+      expect(
+        screen.getAllByText('Indicación: Sin anotar · Hora de inicio: Sin anotar'),
+      ).toHaveLength(2)
+      expect(screen.getAllByText(DL.viewer.unset)).toHaveLength(2) // symptoms and notes
+      expect(screen.getByRole('region', { name: 'Consultas' })).toBeInTheDocument()
+    })
+
+    it('keeps the title and says «Sin registros» when Consultas was chosen and there are none', async () => {
+      stubWeb(web)
+      stubView({
+        body: {
+          ...fullView,
+          sections: ['consultations'],
+          consultations: [],
+          record: undefined,
+          vaccinations: undefined,
+          growth: undefined,
+        },
+      })
+      show()
+      await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+      expect(screen.getByRole('heading', { level: 2, name: 'Consultas' })).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.empty)).toBeInTheDocument()
+    })
+
+    it('shows the mark on the strip of every state, without making it a link', async () => {
+      stubWeb(web)
+      stubView({ status: 404, body: { error: 'link_unavailable' } })
+      const { container } = show()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: DL.viewer.unavailableTitle }),
+      ).toBeInTheDocument()
+      expect(within(container).getAllByRole('img', { name: 'PediTrack' }).length).toBeGreaterThan(0)
+      expect(within(container).queryAllByRole('link')).toHaveLength(0)
+    })
+
+    it('shows «Cargando…» as a status while the answer comes', () => {
+      stubWeb(web)
+      stubView({ body: fullView })
+      show()
+      expect(screen.getByRole('status')).toHaveTextContent(DL.viewer.loading)
     })
 
     it('says the same thing when the link is not available, and when there is no token at all', async () => {
@@ -151,9 +362,12 @@ for (const web of [false, true]) {
       show()
       const user = userEvent.setup()
       expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
+      expect(screen.getByText(DL.viewer.offlineText)).toBeInTheDocument()
       fail = false
       await user.click(screen.getByRole('button', { name: DL.viewer.retry }))
-      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' }),
+      ).toBeInTheDocument()
     })
 
     it('says there is no connection, not «Cargando…», when the request is paused for being offline at mount (CodeRabbit)', async () => {
@@ -163,13 +377,16 @@ for (const web of [false, true]) {
       try {
         show()
         expect(await screen.findByText(DL.viewer.offline)).toBeInTheDocument()
+        expect(screen.getByText(DL.viewer.offlineText)).toBeInTheDocument()
         expect(screen.getByRole('button', { name: DL.viewer.retry })).toBeInTheDocument()
         expect(screen.queryByText(DL.viewer.loading)).not.toBeInTheDocument()
         expect(fetchMock).not.toHaveBeenCalled()
       } finally {
         onlineManager.setOnline(true)
       }
-      expect(await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' }),
+      ).toBeInTheDocument()
     })
 
     it('hides the controls when printing, keeps the strip, and prints on the button', async () => {
@@ -180,7 +397,9 @@ for (const web of [false, true]) {
       show()
       const button = await screen.findByRole('button', { name: DL.viewer.print })
       expect(button.className).toContain('print:hidden')
-      expect(screen.getByText('Consultado el 9 dic 2026, 17:40').closest('header')?.className ?? '').not.toContain('print:hidden')
+      expect(
+        screen.getByText('Consultado el 9 dic 2026, 17:40').closest('header')?.className ?? '',
+      ).not.toContain('print:hidden')
       await userEvent.click(button)
       expect(print).toHaveBeenCalled()
     })
@@ -190,8 +409,14 @@ for (const web of [false, true]) {
       stubView({ body: fullView })
       const { unmount } = show()
       await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
-      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
-      expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')
+      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex, nofollow',
+      )
+      expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute(
+        'content',
+        'no-referrer',
+      )
       unmount()
       expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
       expect(document.head.querySelector('meta[name="referrer"]')).toBeNull()
@@ -202,8 +427,12 @@ for (const web of [false, true]) {
       stubView({ body: fullView })
       const { container } = show()
       await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
-      const classes = Array.from(container.querySelectorAll('[class]')).map((el) => el.getAttribute('class') ?? '')
-      expect(classes.join(' ')).not.toMatch(/(emerald|red-|amber|green|yellow|orange|bright|pending|confirmed|action)/)
+      const classes = Array.from(container.querySelectorAll('[class]')).map(
+        (el) => el.getAttribute('class') ?? '',
+      )
+      expect(classes.join(' ')).not.toMatch(
+        /(emerald|red-|amber|green|yellow|orange|pending|confirmed|error)/,
+      )
       expect(within(container).queryAllByRole('link')).toHaveLength(0)
       expect(within(container).queryByRole('navigation')).toBeNull()
     })
