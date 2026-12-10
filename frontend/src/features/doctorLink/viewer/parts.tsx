@@ -9,7 +9,7 @@ const T = DL.viewer
  * canvas, and on paper the same words with no fills, no shadows and thin rules. Colors are only brand and structure (Principio I). */
 
 const LABEL =
-  'text-[13px] leading-[1.3] font-bold text-ink-soft print:leading-[normal] print:text-print-muted'
+  'print:break-after-avoid text-[13px] leading-[1.3] font-bold text-ink-soft print:leading-[normal] print:text-print-muted'
 const LABEL_PLAIN = 'text-[13px] leading-[normal] font-bold text-ink-soft print:text-print-muted'
 const VALUE =
   'text-base leading-[1.45] font-medium text-body print:text-sm print:leading-[1.4] print:text-black'

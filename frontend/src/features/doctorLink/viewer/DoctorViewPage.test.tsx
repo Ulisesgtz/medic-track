@@ -195,6 +195,24 @@ describe('DoctorViewPage Ficha', () => {
   })
 })
 
+describe('DoctorViewPage on paper', () => {
+  it('keeps a consultation together and its header and «Medicamentos» label from ending a sheet alone', async () => {
+    stubWeb(true)
+    stubView({ body: fullView })
+    const { container } = show()
+    await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
+    const card = screen.getByText('28 nov 2026').closest('section')
+    expect(card).toHaveClass('print:break-inside-avoid')
+    expect(screen.getByText('28 nov 2026').parentElement?.parentElement).toHaveClass(
+      'print:break-after-avoid',
+    )
+    expect(screen.getByText('Medicamentos · 2')).toHaveClass('print:break-after-avoid')
+    expect(container.querySelectorAll('section.print\\:break-inside-avoid').length).toBeGreaterThan(
+      1,
+    )
+  })
+})
+
 for (const web of [false, true]) {
   describe(`DoctorViewPage (${web ? 'web' : 'phone'})`, () => {
     it('shows what the link shares: the strip, the child and the four sections in order, with the token only in the body', async () => {

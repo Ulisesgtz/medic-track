@@ -72,9 +72,9 @@ function Symptoms({ symptoms }: { symptoms: string[] }) {
 function ConsultationCard({ c }: { c: DoctorConsultation }) {
   const desktop = useViewerDesktop()
   return (
-    <Card>
+    <Card className="print:break-inside-avoid">
       <div
-        className={`flex gap-3 ${desktop ? 'items-start justify-between' : 'flex-col'} print:flex-row print:items-baseline print:justify-between`}
+        className={`flex gap-3 print:break-after-avoid ${desktop ? 'items-start justify-between' : 'flex-col'} print:flex-row print:items-baseline print:justify-between`}
       >
         <div className="flex flex-col gap-1 print:flex-row print:items-baseline print:gap-1">
           <span className="text-xs leading-[1.2] font-extrabold tracking-[0.1em] text-action uppercase print:hidden">
