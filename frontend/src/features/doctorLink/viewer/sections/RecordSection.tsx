@@ -12,10 +12,20 @@ const kindName = (kind: string | null) =>
   kind ? (RECORD.kinds[kind as keyof typeof RECORD.kinds] ?? kind) : null
 
 /** One recorded thing (an allergy, a condition, the pediatrician) as a soft grouping: its name, then its fields. */
-function Entry({ name, children }: { name: string | null; children: ReactNode }) {
+function Entry({
+  name,
+  children,
+  loose = false,
+}: {
+  name: string | null
+  children: ReactNode
+  loose?: boolean
+}) {
   return (
     <SoftBox className="print:py-0.5">
-      <div className="flex flex-col gap-1.5 px-3.5 py-2.5 print:gap-0 print:px-0 print:py-0">
+      <div
+        className={`flex flex-col px-3.5 py-2.5 print:gap-0 ${loose ? 'gap-2' : 'gap-1.5'} print:px-0 print:py-0`}
+      >
         {name ? (
           <span className="text-base leading-[1.3] font-extrabold text-ink print:text-sm print:text-black">
             {name}
@@ -23,7 +33,9 @@ function Entry({ name, children }: { name: string | null; children: ReactNode })
         ) : (
           <Value />
         )}
-        <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 print:gap-x-4 print:gap-y-0">
+        <div
+          className={`flex flex-wrap gap-x-[18px] print:gap-x-4 print:gap-y-0 ${loose ? 'gap-y-1.5' : 'gap-y-[18px]'}`}
+        >
           {children}
         </div>
       </div>
@@ -75,7 +87,7 @@ export function RecordSection({ record }: { record: DoctorRecord }) {
       </div>
       <Group label={R.pediatrician}>
         {p ? (
-          <Entry name={p.name}>
+          <Entry name={p.name} loose>
             <Pair label={R.phone}>{p.phone}</Pair>
             <Pair label={R.office}>{p.office}</Pair>
           </Entry>
