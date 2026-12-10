@@ -637,6 +637,7 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 
 ## Spec 105 — liga del pediatra (ideas para después)
 
+- **Consulta impresa más larga que una hoja** (anotado 2026-12-10, PR 133): una consulta que no cabe en una hoja se parte y la continuación no repite «fecha · médico». Con CSS no se puede repetir; haría falta rehacer los medicamentos como una tabla real con encabezado que se repite por hoja (`table-header-group`). Las que caben en una hoja ya no se parten.
 - **Cambiar la vigencia o las secciones de una liga ya creada**: hoy se corta y se crea otra (decisión de la spec).
 - **Más de una persona por liga / aviso a la familia cuando el médico la abre**: hoy solo se ve la fecha de la última apertura.
 - **Imprimir o guardar la vista del médico como PDF desde la propia liga** más allá del «Imprimir» del navegador.

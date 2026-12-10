@@ -1,54 +1,53 @@
 import { formatDateShort } from '../../../../shared/date'
-import { useIsDesktop } from '../../../../shared/ui/useIsDesktop'
 import { DL } from '../../doctorLinkText'
 import type { DoctorMeasurement } from '../../types'
-import { SectionFrame, cell, headCell, row } from './SectionFrame'
+import { DataTable, PairList, SectionCard } from '../parts'
+import { useViewerDesktop } from '../useViewerDesktop'
 
 const T = DL.viewer
 const G = T.growth
 
-const weight = (m: DoctorMeasurement) => (m.weightKg === null ? '—' : G.kg(m.weightKg))
-const height = (m: DoctorMeasurement) => (m.heightCm === null ? '—' : G.cm(m.heightCm))
+const COLUMNS = [
+  { label: G.date, width: '24%' },
+  { label: G.weight, width: '18%' },
+  { label: G.height, width: '18%' },
+  { label: G.note, width: '40%' },
+]
 
-/** Crecimiento: the measures as a list of values by date, a table on the web. No chart and no reading of any of them. */
+// The numbers as they were recorded: no unit in the value (the column says it), no reading of them.
+const num = (n: number | null) => (n === null ? null : String(n))
+
+/** Crecimiento: the measures as a table on the web and a list on the phone. No chart and no reading of any of them. */
 export function GrowthSection({ measurements }: { measurements: DoctorMeasurement[] }) {
-  const desktop = useIsDesktop()
+  const desktop = useViewerDesktop()
   return (
-    <SectionFrame id="doctor-growth" title={T.sectionTitles.growth} empty={measurements.length === 0}>
+    <SectionCard
+      id="doctor-growth"
+      title={T.sectionTitles.growth}
+      empty={measurements.length === 0}
+    >
       {desktop ? (
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className={headCell}>{G.date}</th>
-              <th className={headCell}>{G.weight}</th>
-              <th className={headCell}>{G.height}</th>
-              <th className={headCell}>{G.note}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {measurements.map((m, i) => (
-              <tr key={i}>
-                <td className={cell}>{formatDateShort(m.measuredOn)}</td>
-                <td className={cell}>{weight(m)}</td>
-                <td className={cell}>{height(m)}</td>
-                <td className={cell}>{m.note ?? ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          columns={COLUMNS}
+          rows={measurements.map((m) => [
+            formatDateShort(m.measuredOn),
+            num(m.weightKg),
+            num(m.heightCm),
+            m.note,
+          ])}
+        />
       ) : (
-        <ul className="flex flex-col">
-          {measurements.map((m, i) => (
-            <li key={i} className={row}>
-              <span className="text-[15px] font-extrabold text-ink">{formatDateShort(m.measuredOn)}</span>
-              <span className="text-[15px] text-body">
-                {G.weight}: {weight(m)} · {G.height}: {height(m)}
-              </span>
-              {m.note && <span className="text-[15px] text-body">{m.note}</span>}
-            </li>
-          ))}
-        </ul>
+        <PairList
+          items={measurements.map((m) => ({
+            title: formatDateShort(m.measuredOn),
+            pairs: [
+              { label: G.weight, value: num(m.weightKg) },
+              { label: G.height, value: num(m.heightCm) },
+              { label: G.note, value: m.note },
+            ],
+          }))}
+        />
       )}
-    </SectionFrame>
+    </SectionCard>
   )
 }

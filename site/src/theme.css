@@ -84,6 +84,8 @@
   --color-med-4: #2563eb;
   --color-med-5: #475569;
   --color-med-6: #78350f;
+  --color-print-muted: #555555; /* copia de la app: vista del médico impresa (spec 105) */
+  --color-print-rule: #8a8a8a; /* copia de la app: filetes de la vista impresa */
 }
 
 /* Solo del sitio (spec 080): las sombras del marco de teléfono, de la ventana de computadora y del aviso dibujados. */

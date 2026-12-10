@@ -27,7 +27,19 @@ describe('doctorLinkText', () => {
     expect(DL.form.needSection).toBe('Elige al menos una sección.')
     expect(DL.viewer.unavailableTitle).toBe('Esta liga ya no está disponible.')
     expect(DL.viewer.unavailableText).toBe('Pide a la familia una liga nueva.')
+    expect(DL.viewer.unset).toBe('Sin anotar')
+    expect(DL.viewer.empty).toBe('Sin registros')
+    expect(DL.viewer.offline).toBe('No hay conexión.')
+    expect(DL.viewer.footer).toBe('PediTrack · Bitácora médica infantil. Esta información la registró la familia; PediTrack no la interpreta.')
     expect(DL.list.cutTitle).toBe('¿Cortar esta liga? El médico ya no podrá abrirla.')
+  })
+
+  it('says a treatment ended as text, with its day, and a schedule without reading it', () => {
+    expect(DL.viewer.consultation.treatmentEnded('14 mar 2025')).toBe('Tratamiento finalizado el 14 mar 2025')
+    expect(`${DL.viewer.consultation.every(6)}, ${DL.viewer.consultation.days(7)}`).toBe('cada 6 h, 7 días')
+    expect(DL.viewer.consultation.medications(7)).toBe('Medicamentos · 7')
+    expect(DL.viewer.consultation.medications(0)).toBe('Medicamentos')
+    expect(DL.viewer.vaccination.doseNumber(2)).toBe('2.ª dosis')
   })
 
   it('words who made a link and when it ends', () => {

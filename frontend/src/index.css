@@ -52,6 +52,8 @@
   --color-doc-tile-from: #dbe9ee; /* recuadro de un archivo, inicio del degradado (spec 103) */
   --color-placeholder: #64748b; /* texto de ejemplo dentro de un campo (spec 103, 4.76:1 sobre blanco) */
   --color-doc-tile-to: #eef5f7; /* recuadro de un archivo, fin del degradado (spec 103) */
+  --color-print-muted: #555555; /* vista del médico impresa (spec 105): etiquetas y pie en gris sobre papel (7.46:1) */
+  --color-print-rule: #8a8a8a; /* vista del médico impresa: filetes finos entre filas */
   /* Un color por medicamento en el calendario del tratamiento (specs/019): sin rojo, verde, ámbar ni cian (esos ya
      significan algo). El número de la marca es el segundo indicador. Medidos en specs/019 (contraste y daltonismo). */
   --color-med-1: #0e7490;
