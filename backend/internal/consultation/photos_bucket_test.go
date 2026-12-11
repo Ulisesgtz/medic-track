@@ -44,7 +44,13 @@ func newBucketWorld(t *testing.T) *bucketWorld {
 	require.NoError(t, err)
 	repo := consultation.NewRepository(pool).WithPhotos(photos.NewService(store, pool, []*age.X25519Identity{key}))
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM photo_object_deletions WHERE object_key LIKE 'p/%' AND created_at > now() - interval '1 hour'`)
+		// Only the objects this test's own store holds: a global filter would erase what other packages just queued.
+		list, _ := store.List(context.Background(), "p/")
+		keys := make([]string, len(list))
+		for i, o := range list {
+			keys[i] = o.Key
+		}
+		_, _ = pool.Exec(context.Background(), `DELETE FROM photo_object_deletions WHERE object_key = ANY($1)`, keys)
 	})
 	return &bucketWorld{pool: pool, store: store, svc: consultation.NewService(repo), repo: repo, child: createTestChild(t, pool)}
 }

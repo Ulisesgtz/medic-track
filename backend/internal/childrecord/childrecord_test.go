@@ -350,8 +350,9 @@ func TestErrorLogsNeverCarryTheRecord(t *testing.T) {
 	require.Equal(t, http.StatusConflict, call(h, http.MethodPut, path, fmt.Sprintf(`{"expectedVersion":0,"allergies":[{"name":%q}]}`, secret+"2")).Code)
 	require.Equal(t, http.StatusNotFound, call(h, http.MethodPut, "/children/"+uuid.NewString()+"/record", fmt.Sprintf(`{"expectedVersion":0,"generalNote":%q}`, secret)).Code)
 
+	// The Responder writes in the background.
+	require.Eventually(t, func() bool { return len(log.all()) > 0 }, 3*time.Second, 20*time.Millisecond)
 	entries := log.all()
-	require.NotEmpty(t, entries)
 	for _, e := range entries {
 		require.NotContains(t, e.Message, secret)
 		require.NotContains(t, e.Endpoint, secret)

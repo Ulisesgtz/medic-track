@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -110,7 +111,8 @@ func TestHandler_NoPhotoContentReachesErrorLogs(t *testing.T) {
 	}
 	e.do(t, http.MethodPost, base, map[string]any{"photoBase64": content})
 
-	require.NotEmpty(t, e.log.all())
+	// The Responder writes in the background.
+	require.Eventually(t, func() bool { return len(e.log.all()) > 0 }, 3*time.Second, 20*time.Millisecond)
 	for _, entry := range e.log.all() {
 		require.NotContains(t, entry.Message+entry.Endpoint, "CONTENIDO-PRIVADO")
 		require.NotContains(t, entry.Message, content)
