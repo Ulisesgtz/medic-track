@@ -1,6 +1,7 @@
 // Package httpsurl is the one rule for a link a parent typed that the app later puts behind a tap (an appointment's place, a
-// doctor's map, a document's link): an https address with a host and no user. Anything else (javascript:, data:, http:) is
-// never stored.
+// doctor's map, a document's link): an https address with a host and no user, without spaces, control or invisible characters
+// or backslashes, with a valid port and host (CheckLink; Valid is its yes/no form). Anything else (javascript:, data:, http:)
+// is never stored.
 package httpsurl
 
 import (
@@ -19,10 +20,11 @@ const MaxLinkLength = 2000
 // ErrInvalidLink is what CheckLink answers for any link it refuses: the reason is never said, so it never repeats the text.
 var ErrInvalidLink = errors.New("invalid link")
 
-// Valid reports whether raw is an https address with a host and no user info.
+// Valid reports whether raw passes CheckLink: the one rule for every link the app stores (appointments, doctors, documents).
+// The callers keep their own, stricter, length limits.
 func Valid(raw string) bool {
-	u, err := url.Parse(raw)
-	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil
+	_, err := CheckLink(raw)
+	return err == nil
 }
 
 // CheckLink is the strict rule for the links a document stores (spec 103, D1-D3): 1-2000 characters, no space, control or

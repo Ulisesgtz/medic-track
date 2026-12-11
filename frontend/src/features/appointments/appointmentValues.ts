@@ -1,3 +1,4 @@
+import { parseLink } from '../../shared/links/safeLink'
 import { dayMonthYear } from '../supplements/scheduleText'
 import { defaultNotices, startsAtOf } from './appointmentText'
 import type { Appointment, AppointmentInput, NoticeInput } from './types'
@@ -46,8 +47,8 @@ export function valuesOfAppointment(a: Appointment): AppointmentValues {
   }
 }
 
-/** The only links kept: https ones (the app puts them behind a link, so no javascript: or http:). */
-export const isHttpsLink = (raw: string) => /^https:\/\/[^\s/]+/i.test(raw.trim())
+/** The only links kept: the ones the server's `CheckLink` accepts (https, no user, no space or hidden character: see `parseLink`). */
+export const isHttpsLink = (raw: string) => parseLink(raw).ok
 
 /** `consultDate` is the consultation's "YYYY-MM-DD" (the appointment can't be before it); `needsDoctor`: no consultation to take it from. */
 export function validateAppointment(v: AppointmentValues, consultDate: string | undefined, needsDoctor = false): AppointmentErrors {

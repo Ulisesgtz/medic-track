@@ -20,6 +20,14 @@ func TestValid(t *testing.T) {
 		"not a url":                       false,
 		"":                                false,
 		"https://a b.example/":            false,
+		"https://x.example/a b":           false, // an inner space
+		"https://x.example/a\tb":          false, // a control character
+		"https://x.example/\u200b":        false, // an invisible format character
+		`https://x.example\y`:             false, // a backslash
+		"https://x.example:0/":            false,
+		"https://x.example:99999/":        false,
+		"https:opaque":                    false,
+		"https://-.example/":              false, // a host that is not valid IDNA
 	}
 	for raw, want := range cases {
 		if got := httpsurl.Valid(raw); got != want {

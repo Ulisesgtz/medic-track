@@ -50,7 +50,7 @@ describe('doctor, place and link (specs/044)', () => {
   it('only accepts https links with a host', () => {
     expect(isHttpsLink('https://maps.app.goo.gl/abc')).toBe(true)
     expect(isHttpsLink('  https://www.google.com/maps/place/x  ')).toBe(true)
-    for (const bad of ['javascript:alert(1)', 'http://maps.google.com', 'maps.google.com', 'https://', 'ftp://x.com', '']) expect(isHttpsLink(bad)).toBe(false)
+    for (const bad of ['javascript:alert(1)', 'http://maps.google.com', 'maps.google.com', 'https://', 'ftp://x.com', '', 'https://x.com/a b', 'https://x.com/\u200b', 'https://x.com\\y', 'https://u:p@x.com']) expect(isHttpsLink(bad)).toBe(false)
   })
 
   it('refuses a link that is not https, lets it be empty, and asks for the doctor only when told to', () => {
