@@ -8,7 +8,7 @@ export const MAX_LINK_LENGTH = 2000
 export type ParsedLink = { ok: true; url: string; host: string } | { ok: false }
 
 const FORBIDDEN = /[\s\p{Cc}\p{Cf}\\]/u
-const HTTPS_PREFIX = /^https:\/\//i
+const HTTPS_PREFIX = /^https:\/\/[^/]/i
 
 /** `host` is the real domain the browser would visit, in lower case, without port and already in punycode (`URL.hostname`). */
 export function parseLink(raw: string): ParsedLink {

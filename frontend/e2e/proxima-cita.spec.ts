@@ -231,7 +231,7 @@ for (const design of designs) {
       await page.getByLabel(/^Liga de Google Maps/).fill('http://maps.google.com/x')
       await page.getByRole('button', { name: 'Guardar cita' }).click()
       await expect(page.getByText('Escribe con quién es la cita.')).toBeVisible()
-      await expect(page.getByText('La liga debe empezar con https://')).toBeVisible()
+      await expect(page.getByText('Revisa la liga: debe empezar con https:// y no llevar espacios.')).toBeVisible()
 
       // Typing the place sent nothing to Google: only the link, once tapped, does.
       expect(googleMaps).toEqual([])

@@ -295,7 +295,7 @@ describe('AppointmentFormPage — add to a child, with no consultation (specs/04
     await user.click(screen.getByRole('button', { name: 'Guardar cita' }))
 
     expect(await screen.findByText('Escribe con quién es la cita.')).toBeInTheDocument()
-    expect(screen.getByText('La liga debe empezar con https://')).toBeInTheDocument()
+    expect(screen.getByText('Revisa la liga: debe empezar con https:// y no llevar espacios.')).toBeInTheDocument()
     expect(mock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
   })
 

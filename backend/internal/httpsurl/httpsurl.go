@@ -6,6 +6,7 @@ package httpsurl
 
 import (
 	"errors"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -40,6 +41,9 @@ func CheckLink(raw string) (host string, err error) {
 	}
 	if !validPort(u.Port()) {
 		return "", ErrInvalidLink
+	}
+	if ip := net.ParseIP(u.Hostname()); ip != nil {
+		return u.Hostname(), nil // an IP literal is no domain name: IDNA would refuse the colons of an IPv6
 	}
 	ascii, err := idna.Lookup.ToASCII(strings.ToLower(u.Hostname()))
 	if err != nil || ascii == "" {

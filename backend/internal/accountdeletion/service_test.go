@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
@@ -110,7 +111,13 @@ func newHarness(t *testing.T) *harness {
 // runOnce is RunOnce while every open request of other accounts (other packages' tests running in parallel against the
 // same database, or leftovers of old runs) is locked, so nextDue skips them with its own FOR UPDATE SKIP LOCKED.
 func (h *harness) runOnce(ctx context.Context) (int, error) {
-	tx, err := h.pool.Begin(context.Background())
+	// Its own connection, outside the pool: with pool_max_conns=1 the lock would hold the only one and RunOnce would wait forever.
+	conn, err := pgx.ConnectConfig(context.Background(), h.pool.Config().ConnConfig.Copy())
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
+	tx, err := conn.Begin(context.Background())
 	if err != nil {
 		return 0, err
 	}

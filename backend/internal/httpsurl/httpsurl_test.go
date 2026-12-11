@@ -20,6 +20,8 @@ func TestValid(t *testing.T) {
 		"not a url":                       false,
 		"":                                false,
 		"https://a b.example/":            false,
+		"https://[2001:4860:4860::8888]/": true,  // an IPv6 literal is no domain name
+		"https://192.168.1.10:8080/x":     true,
 		"https://x.example/a b":           false, // an inner space
 		"https://x.example/a\tb":          false, // a control character
 		"https://x.example/\u200b":        false, // an invisible format character
@@ -45,6 +47,8 @@ func TestCheckLink(t *testing.T) {
 		"https://x.example:1/":                     "x.example",
 		"https://x.example:65535/":                 "x.example",
 		"https://x.example:/":                      "x.example", // an empty port is no port
+		"https://[2001:4860:4860::8888]/":           "2001:4860:4860::8888",
+		"https://192.168.1.10:8080/x":              "192.168.1.10",
 		"https://Imágenes.example":                 "xn--imgenes-iwa.example",
 		"https://аpple.example":                    "xn--pple-43d.example", // the first letter is Cyrillic
 		"https://example.com/" + strings.Repeat("a", 2000-len("https://example.com/")): "example.com",

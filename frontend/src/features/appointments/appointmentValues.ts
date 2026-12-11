@@ -59,7 +59,7 @@ export function validateAppointment(v: AppointmentValues, consultDate: string | 
     errors.date = `La próxima cita va después de la consulta (${dayMonthYear(consultDate)}).`
   }
   if (needsDoctor && v.doctor.trim() === '') errors.doctor = 'Escribe con quién es la cita.'
-  if (v.locationUrl.trim() !== '' && !isHttpsLink(v.locationUrl)) errors.locationUrl = 'La liga debe empezar con https://'
+  if (v.locationUrl.trim() !== '' && !isHttpsLink(v.locationUrl)) errors.locationUrl = 'Revisa la liga: debe empezar con https:// y no llevar espacios.'
   return errors
 }
 
