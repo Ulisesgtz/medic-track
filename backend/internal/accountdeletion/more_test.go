@@ -162,7 +162,7 @@ func TestRunOnce_APurgeThatFailsIsReported(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = h.pool.Exec(context.Background(), `DELETE FROM doses WHERE added_by_extension_id = ('33333333-0000-0000-0000-'||right($1::text, 12))::uuid`, h.w.A.String())
 	})
-	n, err := h.svc.RunOnce(ctx)
+	n, err := h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Zero(t, n)
 	require.Equal(t, []string{KindPurge + ": " + messagePurge}, h.reporter.kinds)
