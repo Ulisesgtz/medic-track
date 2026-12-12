@@ -36,6 +36,7 @@ describe('parseLink', () => {
     ['a line separator', 'https://x.example/a\u2028b'],
     ['an impossible port', 'https://x.example:99999999'],
     ['no host', 'https://'],
+    ['an extra slash before the host', 'https:///x.example'],
   ])('refuses %s', (_name, raw) => {
     expect(parseLink(raw)).toEqual({ ok: false })
   })

@@ -241,8 +241,9 @@ func TestErrorLogsNeverCarryChildData(t *testing.T) {
 	a.call(w.anaClerk, http.MethodGet, "/family/merge-options", "")                                                // no_family
 	a.call(w.lauraClerk, http.MethodPost, "/family/merges", pairsBody(w.lauraChild, w.anaChild, `{"weight":"x"}`)) // 400 choices
 
+	// The Responder writes in the background.
+	require.Eventually(t, func() bool { return len(a.log.all()) > 0 }, 3*time.Second, 20*time.Millisecond, "the 400s are logged")
 	entries := a.log.all()
-	require.NotEmpty(t, entries, "the 400s are logged")
 	secrets := []string{w.lauraChild.String(), w.anaChild.String(), "NOMBRE-RECONOCIBLE-7731"}
 	for _, e := range entries {
 		for _, secret := range secrets {

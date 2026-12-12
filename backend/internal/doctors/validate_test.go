@@ -69,7 +69,7 @@ func TestValidate_LengthLimitsAreInLetters(t *testing.T) {
 }
 
 func TestValidate_MapsURL(t *testing.T) {
-	for _, u := range []string{"http://x.com", "javascript:alert(1)", "https://u:p@x.com", "ftp://x.com"} {
+	for _, u := range []string{"http://x.com", "javascript:alert(1)", "https://u:p@x.com", "ftp://x.com", "https://x.com/a b", "https://x.com/\u200b", `https://x.com\y`, "https://x.com:0/", "https://x.com:99999/"} {
 		if got := fieldCodes(validateOnly(doctors.Input{Name: "a", MapsURL: u}))["mapsUrl"]; got != "invalid" {
 			t.Errorf("%q: %q", u, got)
 		}

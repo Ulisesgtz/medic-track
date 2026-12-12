@@ -146,7 +146,7 @@ func TestValidateInput_DoctorPlaceAndLinkRules(t *testing.T) {
 	}
 	require.True(t, ok(func(in *appointment.Input) { in.Doctor = long(201) }).HasErrors())
 	require.True(t, ok(func(in *appointment.Input) { in.Location = long(301) }).HasErrors())
-	for _, bad := range []string{"javascript:alert(1)", "http://maps.google.com/x", "data:text/html,hi", "https://", "https://user:pw@maps.google.com", "maps.google.com", "ftp://x.com/y", "https://" + long(500) + ".com"} {
+	for _, bad := range []string{"javascript:alert(1)", "http://maps.google.com/x", "data:text/html,hi", "https://", "https://user:pw@maps.google.com", "maps.google.com", "ftp://x.com/y", "https://" + long(500) + ".com", "https://x.com/a b", "https://x.com/\u200b", `https://x.com\y`, "https://x.com:99999/"} {
 		errs := ok(func(in *appointment.Input) { in.LocationURL = bad })
 		require.True(t, errs.HasErrors(), bad)
 		require.Equal(t, "locationUrl", errs[0].Field, bad)

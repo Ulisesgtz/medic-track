@@ -63,7 +63,7 @@ INSERT INTO medications (id, consultation_id, name, frequency_hours, duration_da
 INSERT INTO medication_extensions (id, medication_id, account_id, proposed_doses, added_doses)
   VALUES ('33333333-0000-0000-0000-:N1', '22222222-0000-0000-0000-:N1', ':A', 1, 1);
 INSERT INTO child_device_links (id, child_id, account_id, name, created_by_account_id, status, credential_hash, redeemed_at, expires_at)
-  VALUES (':Link', ':C1', ':A', 'Tel Mateo', ':A', 'active', '\x01', now(), now() + interval '1 day');
+  VALUES (':Link', ':C1', ':A', 'Tel Mateo', ':A', 'active', sha256('cred-:A'::bytea), now(), now() + interval '1 day');
 INSERT INTO doses (id, medication_id, scheduled_at, taken, taken_by_account_id, taken_at, added_by_extension_id) VALUES
   ('44444444-0000-0000-0000-:N1', '22222222-0000-0000-0000-:N1', now(), true, ':B', now(), '33333333-0000-0000-0000-:N1'),
   ('44444444-0000-0000-0000-:N2', '22222222-0000-0000-0000-:N1', now(), false, NULL, NULL, NULL),
@@ -476,9 +476,9 @@ func TestPurge_AsNeededDosesGoWithTheirMedicationOrStayAuthorless(t *testing.T) 
 	purge(t, pool, w.A)
 
 	var n int
-	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A'`).Scan(&n))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A' AND id = ('bbbbbbbb-0000-0000-0000-'||right($1::text, 12))::uuid`, w.A).Scan(&n))
 	require.Zero(t, n, "the dose of A's own medication is deleted with it")
-	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de X' AND recorded_by_account_id IS NULL`).Scan(&n))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de X' AND recorded_by_account_id IS NULL AND id = ('bbbbbbbb-0000-0000-0000-'||right($1::text, 12))::uuid`, w.X).Scan(&n))
 	require.Equal(t, 1, n, "what A registered on X's medication stays, without A")
 }
 
@@ -492,9 +492,9 @@ func TestPurge_TheDirectoryGoesAndWhatLinkedToItKeepsItsName(t *testing.T) {
 	purge(t, pool, w.A)
 
 	var n int
-	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dra. de A'`).Scan(&n))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dra. de A' AND id = ('dddddddd-0000-0000-0000-'||right($1::text, 12))::uuid`, w.A).Scan(&n))
 	require.Zero(t, n, "the doctor of A's own directory is deleted")
-	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dr. de X' AND created_by_account_id IS NULL AND updated_by_account_id IS NULL AND updated_at IS NOT NULL`).Scan(&n))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM family_doctors WHERE name = 'Dr. de X' AND created_by_account_id IS NULL AND updated_by_account_id IS NULL AND updated_at IS NOT NULL AND id = ('dddddddd-0000-0000-0000-'||right($1::text, 12))::uuid`, w.X).Scan(&n))
 	require.Equal(t, 1, n, "what A wrote in X's directory stays, without A")
 	require.NoError(t, pool.QueryRow(ctx, `
 		SELECT count(*) FROM consultations c, consultation_appointments ap
@@ -510,7 +510,7 @@ func TestPurge_AsNeededDosesRegisteredByAPurgedMemberStayAuthorless(t *testing.T
 	purge(t, pool, w.B) // B registered a dose on A's Motrin
 
 	var n int
-	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A' AND recorded_by_account_id IS NULL`).Scan(&n))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM as_needed_doses WHERE note = 'nota de A' AND recorded_by_account_id IS NULL AND id = ('bbbbbbbb-0000-0000-0000-'||right($1::text, 12))::uuid`, w.A).Scan(&n))
 	require.Equal(t, 1, n)
 }
 

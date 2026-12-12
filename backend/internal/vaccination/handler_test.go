@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -204,7 +205,8 @@ func TestHandler_NothingTheParentWroteReachesErrorLogsOrAMessage(t *testing.T) {
 			require.NotContains(t, rec.Body.String(), word)
 		}
 	}
-	require.NotEmpty(t, e.log.all(), "the errors were logged…")
+	// The Responder writes in the background: wait for the 409 and the 400.
+	require.Eventually(t, func() bool { return len(e.log.all()) >= 2 }, 3*time.Second, 20*time.Millisecond, "the errors were logged…")
 	for _, entry := range e.log.all() {
 		line := entry.Message + entry.Endpoint
 		for _, word := range []string{"VACUNA-PRIVADA", "LOTE-PRIVADO", "LUGAR-PRIVADO", "NOTA-PRIVADA"} {

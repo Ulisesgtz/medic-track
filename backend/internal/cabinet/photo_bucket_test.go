@@ -25,7 +25,13 @@ func bucketService(t *testing.T) (*cabinet.Service, *objectstore.MemoryStore, uu
 	require.NoError(t, err)
 	repo := cabinet.NewRepository(pool).WithPhotos(photos.NewService(store, pool, []*age.X25519Identity{key}))
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM photo_object_deletions WHERE created_at > now() - interval '1 hour' AND object_key LIKE 'p/%'`)
+		// Only the objects this test's own store holds: a global filter would erase what other packages just queued.
+		list, _ := store.List(context.Background(), "p/")
+		keys := make([]string, len(list))
+		for i, o := range list {
+			keys[i] = o.Key
+		}
+		_, _ = pool.Exec(context.Background(), `DELETE FROM photo_object_deletions WHERE object_key = ANY($1)`, keys)
 	})
 	return cabinet.NewService(repo), store, newAccount(t, pool, account.PlanPaid)
 }

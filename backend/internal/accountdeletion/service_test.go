@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
@@ -90,7 +91,7 @@ func newHarness(t *testing.T) *harness {
 	t.Helper()
 	pool := testPool(t)
 	h := &harness{pool: pool, w: seedWorld(t, pool), clerk: &fakeClerk{}, notify: &fakeNotifier{}, reporter: &fakeReporter{},
-		now: time.Now()}
+		now: time.Now().AddDate(-50, 0, 0)}
 	_, err := pool.Exec(context.Background(), `UPDATE accounts SET clerk_user_id = 'user_' || id::text WHERE id = ANY($1)`,
 		[]uuid.UUID{h.w.A, h.w.B, h.w.X})
 	require.NoError(t, err)
@@ -105,6 +106,28 @@ func newHarness(t *testing.T) *harness {
 	}, h.notify, h.reporter)
 	h.svc.async = func(f func()) { f() }
 	return h
+}
+
+// runOnce is RunOnce while every open request of other accounts (other packages' tests running in parallel against the
+// same database, or leftovers of old runs) is locked, so nextDue skips them with its own FOR UPDATE SKIP LOCKED.
+func (h *harness) runOnce(ctx context.Context) (int, error) {
+	// Its own connection, outside the pool: with pool_max_conns=1 the lock would hold the only one and RunOnce would wait forever.
+	conn, err := pgx.ConnectConfig(context.Background(), h.pool.Config().ConnConfig.Copy())
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
+	tx, err := conn.Begin(context.Background())
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(context.Background(), `SELECT d.id FROM account_deletions d
+		WHERE `+OpenSQL+` AND d.account_id <> ALL($1) FOR UPDATE SKIP LOCKED`,
+		[]uuid.UUID{h.w.A, h.w.B, h.w.X}); err != nil {
+		return 0, err
+	}
+	return h.svc.RunOnce(ctx)
 }
 
 func TestRequest_RefusesWithoutTheWordOrARecentSignIn(t *testing.T) {
@@ -127,7 +150,7 @@ func TestRequest_SchedulesInThirtyDaysAndClosesTheDoors(t *testing.T) {
 	ctx := context.Background()
 	// A pending link of a child's phone (the seed has an active one).
 	_, err := h.pool.Exec(ctx, `INSERT INTO child_device_links (child_id, account_id, name, created_by_account_id, token_hash, expires_at)
-		VALUES ($1, $2, 'Liga', $2, '\x02', now() + interval '1 day')`, h.w.C2, h.w.A)
+		VALUES ($1, $2, 'Liga', $2, sha256(('pending-' || $2::uuid::text)::bytea), now() + interval '1 day')`, h.w.C2, h.w.A)
 	require.NoError(t, err)
 
 	res, err := h.svc.Request(ctx, h.w.A, ConfirmWord, true)
@@ -177,7 +200,7 @@ func TestCancel_GivesEverythingBack(t *testing.T) {
 	require.Nil(t, d)
 
 	h.now = h.now.Add(GracePeriod + time.Hour)
-	n, err := h.svc.RunOnce(ctx)
+	n, err := h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Zero(t, n, "a canceled request is never completed")
 	var children int
@@ -195,12 +218,12 @@ func TestRunOnce_DeletesOnlyWhenTheDateComes(t *testing.T) {
 	require.NoError(t, err)
 
 	h.now = h.now.Add(GracePeriod - time.Minute)
-	n, err := h.svc.RunOnce(ctx)
+	n, err := h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Zero(t, n)
 
 	h.now = h.now.Add(2 * time.Minute)
-	n, err = h.svc.RunOnce(ctx)
+	n, err = h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
 	require.Equal(t, []string{"user_" + h.w.A.String()}, h.clerk.deleted, "the Clerk user goes too")
@@ -226,7 +249,7 @@ func TestRunOnce_AFailureIsReportedAndRetried(t *testing.T) {
 	h.now = h.now.Add(GracePeriod + time.Minute)
 
 	h.clerk.err = errors.New("clerk down")
-	n, err := h.svc.RunOnce(ctx)
+	n, err := h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Zero(t, n)
 	require.Equal(t, []string{KindClerk + ": " + messageClerk}, h.reporter.kinds)
@@ -237,7 +260,7 @@ func TestRunOnce_AFailureIsReportedAndRetried(t *testing.T) {
 	require.Equal(t, 1, accounts, "nothing was deleted")
 
 	h.clerk.err = nil
-	n, err = h.svc.RunOnce(ctx)
+	n, err = h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n, "the next run completes it")
 }
@@ -250,7 +273,7 @@ func TestRunOnce_AnEmailThatFailsIsReportedButDeletesAnyway(t *testing.T) {
 	require.Empty(t, h.reporter.kinds)
 	h.notify.err = errors.New("mail down")
 	h.now = h.now.Add(GracePeriod + time.Minute)
-	n, err := h.svc.RunOnce(ctx)
+	n, err := h.runOnce(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
 	require.Equal(t, []string{KindNotify + ": " + messageNotify}, h.reporter.kinds)
@@ -260,7 +283,7 @@ func TestRunOnce_StopsWithTheContext(t *testing.T) {
 	h := newHarness(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := h.svc.RunOnce(ctx)
+	_, err := h.runOnce(ctx)
 	require.Error(t, err)
 	done := make(chan struct{})
 	go func() { h.svc.RunEvery(ctx, time.Hour); close(done) }()

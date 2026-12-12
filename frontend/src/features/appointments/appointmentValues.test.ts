@@ -50,11 +50,11 @@ describe('doctor, place and link (specs/044)', () => {
   it('only accepts https links with a host', () => {
     expect(isHttpsLink('https://maps.app.goo.gl/abc')).toBe(true)
     expect(isHttpsLink('  https://www.google.com/maps/place/x  ')).toBe(true)
-    for (const bad of ['javascript:alert(1)', 'http://maps.google.com', 'maps.google.com', 'https://', 'ftp://x.com', '']) expect(isHttpsLink(bad)).toBe(false)
+    for (const bad of ['javascript:alert(1)', 'http://maps.google.com', 'maps.google.com', 'https://', 'ftp://x.com', '', 'https://x.com/a b', 'https://x.com/\u200b', 'https://x.com\\y', 'https://u:p@x.com']) expect(isHttpsLink(bad)).toBe(false)
   })
 
   it('refuses a link that is not https, lets it be empty, and asks for the doctor only when told to', () => {
-    expect(validateAppointment({ ...typed, locationUrl: 'http://x.com' }, undefined).locationUrl).toBe('La liga debe empezar con https://')
+    expect(validateAppointment({ ...typed, locationUrl: 'http://x.com' }, undefined).locationUrl).toBe('Revisa la liga: debe empezar con https:// y no llevar espacios.')
     expect(validateAppointment({ ...typed, locationUrl: '' }, undefined).locationUrl).toBeUndefined()
     expect(validateAppointment(typed, undefined).doctor).toBeUndefined()
     expect(validateAppointment({ ...typed, doctor: '  ' }, undefined, true).doctor).toBe('Escribe con quién es la cita.')

@@ -153,7 +153,7 @@ export function AppointmentFormPage() {
         const field = error.details?.find((d) => d.field === 'startsAt')
         const link = error.details?.find((d) => d.field === 'locationUrl')
         if (field) setErrors({ date: 'La próxima cita no puede ser antes de la consulta.' })
-        else if (link) setErrors({ locationUrl: 'La liga debe empezar con https://' })
+        else if (link) setErrors({ locationUrl: 'Revisa la liga: debe empezar con https:// y no llevar espacios.' })
         else setNotice('No se pudo guardar la cita. Revisa los datos e inténtalo de nuevo.')
       } else setNotice('No se pudo guardar la cita. Inténtalo de nuevo.')
     }

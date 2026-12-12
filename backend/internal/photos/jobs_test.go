@@ -9,6 +9,8 @@ import (
 
 	"filippo.io/age"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
@@ -49,6 +51,23 @@ func cleanQueue(t *testing.T, keys ...string) {
 	})
 }
 
+// holdOthers locks, on a connection of its own, every due row of the queue that is not in keys until the test ends, so the
+// Deleter (which works the whole queue) skips what other packages queued at the same time and leaves it as it was.
+func holdOthers(t *testing.T, pool *pgxpool.Pool, keys ...string) {
+	t.Helper()
+	ctx := context.Background()
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig.Copy())
+	require.NoError(t, err)
+	tx, err := conn.Begin(ctx)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `SELECT 1 FROM photo_object_deletions WHERE due_at <= now() AND object_key <> ALL($1) FOR UPDATE SKIP LOCKED`, keys)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = tx.Rollback(ctx)
+		_ = conn.Close(ctx)
+	})
+}
+
 func TestDeleter_RemovesTheObjectAndTheRow(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
@@ -57,6 +76,7 @@ func TestDeleter_RemovesTheObjectAndTheRow(t *testing.T) {
 	store.SetObject(key, []byte("sealed"))
 	cleanQueue(t, key)
 	require.NoError(t, photos.Enqueue(ctx, pool, key))
+	holdOthers(t, pool, key)
 
 	d := &photos.Deleter{Pool: pool, Store: store, Reporter: &reports{}}
 	deleted, failed, err := d.Tick(ctx)
@@ -77,6 +97,7 @@ func TestDeleter_AFailureStaysQueuedWithAGrowingWait(t *testing.T) {
 	store.SetObject(key, []byte("sealed"))
 	cleanQueue(t, key)
 	require.NoError(t, photos.Enqueue(ctx, pool, key))
+	holdOthers(t, pool, key)
 
 	store.FailDelete = errors.New("boom")
 	d := &photos.Deleter{Pool: pool, Store: store, Reporter: &reports{}}
@@ -117,6 +138,7 @@ func TestDeleter_RunReportsAFixedMessageAndRecovers(t *testing.T) {
 	store.SetObject(key, []byte("sealed"))
 	cleanQueue(t, key)
 	require.NoError(t, photos.Enqueue(ctx, pool, key))
+	holdOthers(t, pool, key)
 	store.FailDelete = errors.New("secret-name " + key)
 	rep := &reports{}
 	d := &photos.Deleter{Pool: pool, Store: store, Reporter: rep}
@@ -138,6 +160,7 @@ func TestDeleter_RunReportsAFixedMessageAndRecovers(t *testing.T) {
 func TestDeleter_RunRecoversOnACleanPass(t *testing.T) {
 	pool := testPool(t)
 	ctx, cancel := context.WithCancel(context.Background())
+	holdOthers(t, pool)
 	rep := &reports{}
 	d := &photos.Deleter{Pool: pool, Store: objectstore.NewMemoryStore(), Reporter: rep}
 	done := make(chan struct{})
