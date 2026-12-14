@@ -28,8 +28,8 @@ los E2E existentes son su red de seguridad.
 
 **Propósito**: dejar listas las herramientas de medición antes de tocar colores.
 
-- [ ] T001 Crear `frontend/src/shared/theme/contrast.ts` con `contrastRatio(fg: string, bg: string): number` (fórmula de luminancia relativa de WCAG 2.x, hex de 6 dígitos) y su prueba `frontend/src/shared/theme/contrast.test.ts` con casos conocidos: blanco/negro = 21, `#ffffff`/`#047857` ≈ 5.48, `#e6f6f8`/`#0a2f37` ≈ 12.82
-- [ ] T002 [P] Agregar a `frontend/src/shared/theme/` un lector de prueba `readCssTokens.ts` que, dado el texto de `index.css`, devuelva los `--color-*` del bloque `@theme` y los del bloque `:root[data-theme="dark"]` como dos mapas `token → hex`, con su prueba `readCssTokens.test.ts`. Solo lo usan las pruebas, no se importa en la app
+- [X] T001 Crear `frontend/src/shared/theme/contrast.ts` con `contrastRatio(fg: string, bg: string): number` (fórmula de luminancia relativa de WCAG 2.x, hex de 6 dígitos) y su prueba `frontend/src/shared/theme/contrast.test.ts` con casos conocidos: blanco/negro = 21, `#ffffff`/`#047857` ≈ 5.48, `#e6f6f8`/`#0a2f37` ≈ 12.82
+- [X] T002 [P] Agregar a `frontend/src/shared/theme/` un lector de prueba `readCssTokens.ts` que, dado el texto de `index.css`, devuelva los `--color-*` del bloque `@theme` y los del bloque `:root[data-theme="dark"]` como dos mapas `token → hex`, con su prueba `readCssTokens.test.ts`. Solo lo usan las pruebas, no se importa en la app
 
 ---
 
