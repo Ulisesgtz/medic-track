@@ -132,7 +132,7 @@ claro.
 
 ## Fase 6: Pulido y aspectos transversales
 
-- [ ] T034 Agregar `e2e/modo-oscuro.spec.ts` a `CROSS_BROWSER_SPECS` en `frontend/playwright.config.ts` y correrlo con `E2E_PROJECT=webkit` y `E2E_PROJECT=firefox` vía `scripts/e2e-local.sh`
+- [X] T034 Agregar `e2e/modo-oscuro.spec.ts` a `CROSS_BROWSER_SPECS` en `frontend/playwright.config.ts` y correrlo con `E2E_PROJECT=webkit` y `E2E_PROJECT=firefox` vía `scripts/e2e-local.sh`
 - [ ] T035 [P] Agregar la entrada de la spec 107 a `FEATURES.md` (qué hace, dónde vive, pendientes del dueño: probar la PWA instalada en iPhone y Android en DEV, SC-002, y la prueba con padres de noche, SC-005)
 - [ ] T036 [P] Actualizar `frontend/CLAUDE.md`: `shared/theme/` (preferencia, `useTheme`, `theme-boot.js`), la regla «todo color por token; nada de `dark:` ni de la paleta de Tailwind» y la prueba que la vigila
 - [ ] T037 [P] Quitar del `BACKLOG.md` la entrada «Modo oscuro de la app» (marcarla hecha en la spec 107) y anotar lo que se dejó fuera: sincronizar la elección con la cuenta, tema oscuro del sitio público (`site/`) y del PDF
