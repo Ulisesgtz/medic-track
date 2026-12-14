@@ -62,6 +62,13 @@
   --color-med-4: #2563eb;
   --color-med-5: #475569;
   --color-med-6: #78350f;
+  /* Spec 107 (modo oscuro): tokens nuevos, con el valor claro del color al que reemplazan. */
+  --color-band: #04252b; /* fondo de encabezados, barra lateral, día elegido y «Tratamiento activo» (antes bg-ink) */
+  --color-on-action: #ffffff; /* texto sobre bg-action (lo elegido) */
+  --color-on-med: #ffffff; /* número y etiqueta sobre los colores de medicamento */
+  --color-field-border: #cbd5e1; /* borde de campo en reposo (antes border-slate-300) */
+  --color-error-soft: #fff1f2; /* fondo suave de error y hover de «Quitar» (antes bg-rose-50) */
+  --color-confirmed-hover: #065f46; /* hover del botón sólido (antes hover:bg-emerald-800) */
 }
 
 body {
