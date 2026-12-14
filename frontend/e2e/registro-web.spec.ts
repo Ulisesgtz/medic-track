@@ -109,10 +109,10 @@ test.describe('Registro web (mock 11) — medidas del mock', () => {
     // The first invalid field takes the focus (its focus border, ink, wins over the red one, as in the
     // mock); the others show the red border.
     await expect(page.getByLabel('Correo')).toBeFocused()
-    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveClass(/border-red-600/)
-    await expect(page.locator('#children\\.0\\.firstName')).toHaveClass(/border-red-600/)
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveClass(/border-error/)
+    await expect(page.locator('#children\\.0\\.firstName')).toHaveClass(/border-error/)
     const message = page.getByText('Escribe un correo válido.')
-    await expect(message).toHaveClass(/text-red-700/)
+    await expect(message).toHaveClass(/text-error/)
     await expect(message).toHaveCSS('font-size', '13px')
     await expect(message).toHaveCSS('font-weight', '600')
     await expect(page.getByText('La contraseña no cumple con las reglas.')).toBeVisible()

@@ -118,7 +118,7 @@ for (const design of designs) {
       // The first field in the mocks' order (01 and 11): "Correo".
       const first = page.getByLabel('Correo')
       await expect(first).toBeFocused()
-      await expect(first).toHaveClass(/border-red-600/)
+      await expect(first).toHaveClass(/border-error/)
     })
 
     test('la fecha de nacimiento futura es rechazada por el servidor (FR-005)', async ({ page }) => {
