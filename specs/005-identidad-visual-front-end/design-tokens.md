@@ -111,7 +111,7 @@ Eran literales (`text-[#…]`) repartidos por las pantallas; desde el refactor 0
 | Token | Valor | Uso | Contraste |
 |---|---|---|---|
 | `--color-bright-soft` | `#67e8f9` | cian claro: textos y bordes sobre tinta, borde del bloque del hijo | — |
-| `--color-hint-edge` | `#cffafe` | borde fino de las superficies `hint` y texto claro sobre tinta | — |
+| `--color-hint-edge` | `#cffafe` | borde fino de las superficies `hint` y pista de las barras de progreso (nunca texto: el texto claro sobre la banda es `on-band-soft`) | — |
 | `--color-body` | `#1f3d44` | texto corrido sobre superficie | — |
 | `--color-ink-muted` | `#62909d` | edad inactiva en la barra lateral (el mock da `#5b8b94`: 4.3:1, bajo el mínimo) | 4.60:1 sobre `--color-ink` |
 | `--color-ink-edge` | `#0b5763` | borde punteado sobre tinta («+ Agregar hijo» de la barra lateral) | — |
@@ -178,9 +178,9 @@ valor claro y su valor oscuro, y a la tabla de abajo; una pantalla nueva queda o
 
 **Un token, un papel.** Redefinir un token cambia todos sus usos; por eso un color que sirve de relleno **y** de texto se divide:
 `band` (relleno oscuro de encabezados y barra; `ink` es solo texto), `on-action`/`on-action-soft` (texto sobre `bg-action`),
-`on-med` (sobre `bg-med-*`), `on-error` (sobre `bg-error`), `on-band` (texto secundario sobre `band`), `label` (etiquetas),
+`on-med` (sobre `bg-med-*`), `on-error` (sobre `bg-error`), `on-band` y `on-band-soft` (texto sobre `band`), `label` (etiquetas),
 `field-border`, `error-soft`, `error-on-band`, `confirmed-hover` (hover del botón sólido). `text-white` queda solo sobre `band`,
-`confirmed` e `ink-soft`, oscuros en los dos temas. `text-hint-border`, `text-ink-soft` y `bg-confirmed-strong` están prohibidos.
+`confirmed` e `ink-soft`, oscuros en los dos temas. `text-hint-border`, `text-hint-edge`, `text-ink-soft` y `bg-confirmed-strong` están prohibidos.
 
 **Paleta oscura y contrastes medidos.**
 
@@ -208,7 +208,8 @@ valor claro y su valor oscuro, y a la tabla de abajo; una pantalla nueva queda o
 | `surface` | `#ffffff` | `#0a2f37` | — |
 | `hint` | `#ecfeff` | `#0c3a42` | — |
 | `hint-border` | `#a5f3fc` | `#33899a` | 3.52 vs `surface` |
-| `hint-edge` | `#cffafe` | `#cffafe` | 10.89 sobre `band` (se usa como texto claro sobre la banda) |
+| `hint-edge` | `#cffafe` | `#1d5763` | corregido en la revisión de la fase 3: es borde y fondo de pista de progreso, no texto. `action` encima: 4.48 (3 mínimo); 1.76 vs `surface` (borde sutil). Con `#cffafe` la barra «0 de 12 tomas» se leía llena |
+| `on-band-soft` *(nuevo, fase 3)* | `#cffafe` | `#cffafe` | texto claro sobre `band` (los dos únicos `text-hint-edge`): 10.89 |
 | `body` | `#1f3d44` | `#c3dde2` | 10.01 sobre `surface` |
 | `muted` | `#475569` | `#9db8bf` | 6.81 sobre `surface` · 5.91 sobre `hint` |
 | `placeholder` | `#64748b` | `#8aa3ab` | 5.36 sobre `surface` |

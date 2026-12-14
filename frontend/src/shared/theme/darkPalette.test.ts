@@ -21,7 +21,7 @@ const TEXT_PAIRS: [string, string][] = [
   ['muted', 'surface'], ['muted', 'hint'], ['muted', 'disabled'],
   ['action', 'surface'], ['action', 'canvas'], ['action', 'hint'],
   ['on-action', 'action'], ['on-action-soft', 'action'],
-  [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['hint-edge', 'band'], ['on-band', 'band'], ['ink-muted', 'band'],
+  [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['on-band-soft', 'band'], ['on-band', 'band'], ['ink-muted', 'band'],
   [WHITE, 'confirmed'], [WHITE, 'confirmed-hover'], ['confirmed-strong', 'confirmed-soft'],
   ['pending-strong', 'pending-soft'], ['on-pending-chip', 'pending-soft'], ['on-pending', 'pending'], ['on-pending-muted', 'pending'],
   ['calendar-muted', 'surface'], ['calendar-muted', 'hint'], ['calendar-text', 'surface'], ['calendar-name', 'surface'], ['calendar-note', 'surface'],
@@ -33,7 +33,7 @@ const TEXT_PAIRS: [string, string][] = [
 // [control or chart line, background]: ≥ 3.
 const CONTROL_PAIRS: [string, string][] = [
   ['field-border', 'surface'], ['field-edge', 'surface'], ['hint-border', 'surface'], ['curve', 'surface'],
-  ['pending-dot', 'surface'], ['placeholder', 'surface'], ['action', 'surface'], ['ink-edge', 'band'],
+  ['action', 'hint-edge'], ['pending-dot', 'surface'], ['placeholder', 'surface'], ['action', 'surface'], ['ink-edge', 'band'],
   ...MEDS.flatMap((med): [string, string][] => [[med, 'hint'], [med, 'band']]),
 ]
 
@@ -60,6 +60,9 @@ describe('dark palette (spec 107, R6)', () => {
     expect(light['error-on-band']).toBe('#fecaca')
     expect(dark['error-on-band']).toBe('#fecaca')
     expect(light['on-band']).toBe('#a5f3fc')
+    expect(light['on-band-soft']).toBe('#cffafe')
+    expect(dark['on-band-soft']).toBe('#cffafe')
+    expect(light['hint-edge']).toBe('#cffafe')
     expect(light.label).toBe('#0b3b44')
     expect(light['on-action-soft']).toBe('#cffafe')
     expect(dark['on-band']).toBe('#a5f3fc')
@@ -73,6 +76,15 @@ describe('dark palette (spec 107, R6)', () => {
 
   it.each(CONTROL_PAIRS)('control or line %s against %s reaches 3:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('the progress track (hint-edge) is darker than the action fill in both themes, so an empty bar never reads as full', () => {
+    expect(contrastRatio(light.action, light['hint-edge'])).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(dark.action, dark['hint-edge'])).toBeGreaterThanOrEqual(3)
+  })
+
+  it('on-band-soft over the band reaches 4.5:1 in light too', () => {
+    expect(contrastRatio(light['on-band-soft'], light.band)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('white over the error fill reaches 4.5:1 in light', () => {

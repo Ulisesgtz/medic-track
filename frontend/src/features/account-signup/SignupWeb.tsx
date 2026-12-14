@@ -72,7 +72,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
         </div>
         <ul className="flex flex-col gap-3.5">
           {CHECKLIST.map((item) => (
-            <li key={item} className="flex items-start gap-3 text-[15px] leading-relaxed text-hint-edge">
+            <li key={item} className="flex items-start gap-3 text-[15px] leading-relaxed text-on-band-soft">
               <span className="mt-0.5 text-bright" aria-hidden="true">
                 ✓
               </span>

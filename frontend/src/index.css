@@ -72,6 +72,7 @@
   --color-error-on-band: #fecaca; /* aviso de error sobre la banda oscura (antes text-red-200); igual en los dos temas */
   --color-on-error: #ffffff; /* texto sobre bg-error (botón relleno «Quitar»/«Eliminar», marca de error) */
   --color-on-band: #a5f3fc; /* texto secundario sobre la banda oscura (antes text-hint-border); igual en los dos temas */
+  --color-on-band-soft: #cffafe; /* texto claro sobre la banda oscura (antes text-hint-edge); igual en los dos temas */
   --color-label: #0b3b44; /* etiquetas y textos de apoyo sobre superficie (antes text-ink-soft) */
   --color-on-action-soft: #cffafe; /* texto secundario sobre bg-action (la edad del hijo elegido en la barra; antes text-hint-edge) */
 }
@@ -102,7 +103,7 @@
     --color-pending-strong: #fcd34d;
     --color-confirmed-strong: #a7f3d0;
     --color-bright-soft: #67e8f9;
-    --color-hint-edge: #cffafe;
+    --color-hint-edge: #1d5763; /* borde y fondo de pista de progreso, nunca texto: claro sobre el relleno action se leería como barra llena */
     --color-body: #c3dde2;
     --color-ink-muted: #8fb5bf;
     --color-ink-edge: #3a8f9d;
@@ -141,6 +142,7 @@
     --color-error-on-band: #fecaca;
     --color-on-error: #450a0a;
     --color-on-band: #a5f3fc;
+    --color-on-band-soft: #cffafe;
     --color-label: #c3dde2;
     --color-on-action-soft: #0b3b44;
   }

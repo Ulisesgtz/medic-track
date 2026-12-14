@@ -71,8 +71,9 @@ describe('color tokens', () => {
 
   it('a token that is a fill or a border is never the other thing: its dark value would not read', () => {
     // `ink-soft` is a fill (white text on it): text uses `label`. `hint-border` is a border: light text on the band uses `on-band`.
+    // `hint-edge` is a border and a progress track (light cyan in light, dark in dark): light text on the band is `on-band-soft`.
     // `confirmed-strong` is text on `confirmed-soft` (light mint in dark): the solid hover uses `confirmed-hover`.
-    const WRONG_ROLE = /(?<![\w-])(?:[a-z-]+:)*(?:text-ink-soft|text-hint-border|bg-confirmed-strong)(?![\w-])/g
+    const WRONG_ROLE = /(?<![\w-])(?:[a-z-]+:)*(?:text-ink-soft|text-hint-border|text-hint-edge|bg-confirmed-strong)(?![\w-])/g
     const offenders = Object.entries(files)
       .filter(([path]) => !/\.test\.|test-utils/.test(path))
       .flatMap(([path, source]) => (source.match(WRONG_ROLE) ?? []).map((found) => `${path}: ${found}`))

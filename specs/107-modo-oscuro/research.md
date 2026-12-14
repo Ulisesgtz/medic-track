@@ -144,7 +144,8 @@ Fondos: `canvas` `#011b20`, `surface` `#0a2f37` y `hint` `#0c3a42`, ordenados de
 | `surface` | `#ffffff` | `#0a2f37` | — |
 | `hint` | `#ecfeff` | `#0c3a42` | — |
 | `hint-border` | `#a5f3fc` | `#33899a` | 3.52 vs `surface` |
-| `hint-edge` | `#cffafe` | `#cffafe` | 10.89 sobre `band` (se usa como texto claro sobre la banda) |
+| `hint-edge` | `#cffafe` | `#1d5763` | corregido en la revisión de la fase 3: es borde y fondo de pista de progreso, no texto. `action` encima: 4.48 (3 mínimo); 1.76 vs `surface` (borde sutil). Con `#cffafe` la barra «0 de 12 tomas» se leía llena |
+| `on-band-soft` *(nuevo, fase 3)* | `#cffafe` | `#cffafe` | texto claro sobre `band` (los dos únicos `text-hint-edge`): 10.89 |
 | `body` | `#1f3d44` | `#c3dde2` | 10.01 sobre `surface` |
 | `muted` | `#475569` | `#9db8bf` | 6.81 sobre `surface` · 5.91 sobre `hint` |
 | `placeholder` | `#64748b` | `#8aa3ab` | 5.36 sobre `surface` |
