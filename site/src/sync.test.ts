@@ -37,7 +37,10 @@ function colorTokens(css: string): Map<string, string> {
 const SITE_ONLY = ['bar', 'menu-row', 'tile']
 
 describe('tokens de color', () => {
-  const app = colorTokens(read('../frontend/src/index.css'))
+  // Solo el bloque @theme de la app: su bloque oscuro (spec 107) redefine los mismos tokens con otros valores.
+  const appCss = read('../frontend/src/index.css')
+  const appTheme = appCss.slice(appCss.indexOf('@theme {'), appCss.indexOf('\n}', appCss.indexOf('@theme {')))
+  const app = colorTokens(appTheme)
   const site = colorTokens(read('src/theme.css'))
 
   it('el sitio tiene los tokens de la app', () => {
