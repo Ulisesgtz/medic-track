@@ -133,9 +133,9 @@ claro.
 ## Fase 6: Pulido y aspectos transversales
 
 - [X] T034 Agregar `e2e/modo-oscuro.spec.ts` a `CROSS_BROWSER_SPECS` en `frontend/playwright.config.ts` y correrlo con `E2E_PROJECT=webkit` y `E2E_PROJECT=firefox` vía `scripts/e2e-local.sh`
-- [ ] T035 [P] Agregar la entrada de la spec 107 a `FEATURES.md` (qué hace, dónde vive, pendientes del dueño: probar la PWA instalada en iPhone y Android en DEV, SC-002, y la prueba con padres de noche, SC-005)
-- [ ] T036 [P] Actualizar `frontend/CLAUDE.md`: `shared/theme/` (preferencia, `useTheme`, `theme-boot.js`), la regla «todo color por token; nada de `dark:` ni de la paleta de Tailwind» y la prueba que la vigila
-- [ ] T037 [P] Quitar del `BACKLOG.md` la entrada «Modo oscuro de la app» (marcarla hecha en la spec 107) y anotar lo que se dejó fuera: sincronizar la elección con la cuenta, tema oscuro del sitio público (`site/`) y del PDF
+- [X] T035 [P] Agregar la entrada de la spec 107 a `FEATURES.md` (qué hace, dónde vive, pendientes del dueño: probar la PWA instalada en iPhone y Android en DEV, SC-002, y la prueba con padres de noche, SC-005)
+- [X] T036 [P] Actualizar `frontend/CLAUDE.md`: `shared/theme/` (preferencia, `useTheme`, `theme-boot.js`), la regla «todo color por token; nada de `dark:` ni de la paleta de Tailwind» y la prueba que la vigila
+- [X] T037 [P] Quitar del `BACKLOG.md` la entrada «Modo oscuro de la app» (marcarla hecha en la spec 107) y anotar lo que se dejó fuera: sincronizar la elección con la cuenta, tema oscuro del sitio público (`site/`) y del PDF
 - [ ] T038 Correr `mutator` de ub-mode sobre los archivos nuevos de la spec (`frontend/src/shared/theme/**`, `frontend/src/features/account/AppearanceCard.tsx`, `frontend/public/theme-boot.js`) y cerrar los mutantes que sobrevivan con pruebas
 - [ ] T039 Verificación final: `cd frontend && npx vitest run --coverage` (> 90 %), `scripts/e2e-local.sh` completo, y el recorrido a mano de [quickstart.md](quickstart.md) en el Browser pane a 390 y 1280 px con capturas en claro y oscuro; abrir el PR de `feature/107-modo-oscuro` a `develop`
 
