@@ -78,7 +78,7 @@ marcar una toma, calendario y crecimiento a 390 y 1280 px. Axe sin infracciones 
 - [X] T020 [US1] Crear `frontend/src/shared/theme/useTheme.ts` (contracts §4) y un `ThemeSync` montado una sola vez en `frontend/src/main.tsx`, fuera de las rutas, para que el seguimiento del sistema funcione también en `/hijo`, `/toma` y `/medico`. T015 debe pasar
 - [X] T021 [US1] Revisar a mano en oscuro (390 y 1280 px) las pantallas de los flujos críticos y corregir lo que se vea mal: el encabezado `band` contra `canvas`, los esqueletos (`skel`), la gráfica de crecimiento (`curve`, `grid`, puntos `action`), el calendario (puntos, aro del día elegido, etiquetas), los modales y los chips de toma. Todo arreglo va por tokens, nunca con `dark:` ni con hex
 - [X] T022 [US1] Agregar a `specs/005-identidad-visual-front-end/design-tokens.md` la sección «Modo oscuro (spec 107)»: el mecanismo (`data-theme`, bloque en `index.css`, `@media screen`), la tabla de R6 con contrastes, los tokens nuevos en sus tablas, las dos desviaciones aprobadas y la regla «nunca `dark:` ni colores de la paleta de Tailwind: siempre tokens» (FR-001)
-- [ ] T023 [US1] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts` hasta verde; `crapper` y `dryer` de ub-mode sobre la fase; commit y push
+- [X] T023 [US1] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts` hasta verde; `crapper` y `dryer` de ub-mode sobre la fase; commit y push
 
 **Punto de control**: la P1 funciona sola. Con el sistema en oscuro, la app entera se ve oscura.
 
