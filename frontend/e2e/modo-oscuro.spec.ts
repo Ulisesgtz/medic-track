@@ -1,6 +1,18 @@
 import type { Page } from '@playwright/test'
 import { expectNoA11yViolations } from './a11y'
-import { allowClerkOn, apiPost, designs, expect, PNG_BASE64, seedAccount, seedChild, test } from './helpers'
+import {
+  allowClerkOn,
+  apiPost,
+  childDeviceLinkViaApi,
+  childLinkUrl,
+  designs,
+  expect,
+  PNG_BASE64,
+  seedAccount,
+  seedChild,
+  test,
+} from './helpers'
+import { actionToken, reminder, registerDevice, tapReminder, treatment } from './tomaHelpers'
 
 // Spec 107 (US1): with the device in dark, every screen is dark from the first frame, with no contrast violations (axe), and it
 // follows the device live. Both designs, 390 and 1280 px.
@@ -158,6 +170,105 @@ for (const design of designs) {
       await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Oscuro' }).click()
       await page.waitForTimeout(500)
       await expectNoA11yViolations(page, 'cuenta con la tarjeta Apariencia (oscuro)')
+    })
+  })
+}
+
+// US3: the pieces outside the main screen — sign-in and sign-up, the child's own view, «Tomada», the first-use guide and the doctor's
+// link — are dark too, and what is printed stays on white paper. Each flow reuses the set-up of its own spec.
+const SHOTS = process.env.DARK_SHOTS
+const shot = async (page: Page, name: string, width: number) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true })
+}
+
+for (const design of designs) {
+  test.describe(`Modo oscuro, el resto de las pantallas, ${design.name}`, () => {
+    test.use({ viewport: design.viewport, colorScheme: 'dark' })
+    const width = design.viewport.width
+
+    test('sign-in and sign-up have no contrast violations in dark', async ({ page }) => {
+      await page.goto('/login')
+      await expect(page.getByRole('button', { name: /Entrar|Iniciar sesión/ }).first()).toBeVisible()
+      await expectNoA11yViolations(page, 'login (oscuro)')
+      await page.goto('/signup')
+      await expect(page.getByRole('button', { name: 'Crear cuenta' }).first()).toBeVisible()
+      await expectNoA11yViolations(page, 'signup (oscuro)')
+    })
+
+    test('the child’s own view (/hijo) has no contrast violations in dark', async ({ page, browser }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page)
+      const link = await childDeviceLinkViaApi(page.context().request, owner.token, owner.childId)
+      const phone = await browser.newContext({ viewport: design.viewport, colorScheme: 'dark' })
+      const child = await phone.newPage()
+      await child.goto(childLinkUrl(link))
+      await expect(child.getByRole('region', { name: 'Tus tomas de hoy' })).toBeVisible()
+      await expectNoA11yViolations(child, 'vista del hijo (oscuro)')
+      await shot(child, 'hijo-vista', width)
+      await phone.close()
+    })
+
+    test('«Tomada» from a dose notice (/toma) has no contrast violations in dark', async ({ page }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page, { withConsultation: false })
+      const request = page.context().request
+      const device = await registerDevice(request, owner.token, owner.accountId)
+      const { consultationId, due } = await treatment(request, owner.token, owner.childId)
+      const token = actionToken(due.id, device, new Date(Date.now() + 3_600_000))
+      await tapReminder(page, reminder(consultationId, due.id, due.scheduledAt, token))
+      await expect(page.getByRole('heading', { name: 'Toma programada' })).toBeVisible()
+      await expectNoA11yViolations(page, 'toma pendiente (oscuro)')
+      await shot(page, 'toma', width)
+      await page.getByRole('button', { name: 'Tomada' }).click()
+      await expect(page.getByText(/^Marcada a las \d\d:\d\d$/)).toBeVisible()
+      await expectNoA11yViolations(page, 'toma marcada (oscuro)')
+    })
+
+    test('the first-use guide and its «Antes de empezar» window have no contrast violations in dark', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedAccount(page, [{ firstName: 'Mateo', lastName: 'Morales', birthDate: '2021-03-14' }], { acknowledgeDisclaimer: false })
+      await page.goto('/home')
+      const notice = page.getByRole('dialog', { name: 'Antes de empezar' })
+      await expect(notice).toBeVisible()
+      await notice.getByRole('button', { name: 'Entendido' }).click()
+      await expect(notice).toHaveCount(0)
+      const guide = page.getByRole('region', { name: 'Primeros pasos' })
+      await expect(guide).toBeVisible()
+      await expectNoA11yViolations(page, 'primer uso (oscuro)')
+      await shot(page, 'primer-uso', width)
+    })
+
+    test('the doctor’s link (/medico) has no contrast violations in dark, and printed it is dark text on white', async ({ page, browser }) => {
+      await allowClerkOn(page)
+      const owner = await seedChild(page)
+      const created = await apiPost(page.context().request, owner.token, `/children/${owner.childId}/doctor-links`, {
+        sections: ['consultations', 'record', 'vaccinations', 'growth'],
+        validity: '7d',
+        note: null,
+      })
+      const doctor = await browser.newContext({ viewport: design.viewport, colorScheme: 'dark' })
+      const view = await doctor.newPage()
+      await view.goto(`/medico#${created.token}`)
+      await expect(view.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      await expect(view.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await expectNoA11yViolations(view, 'vista del médico (oscuro)')
+      await shot(view, 'medico', width)
+
+      // Paper: `@media screen` holds the dark values, so on print the light ones apply, whatever the device says (FR-009).
+      await view.emulateMedia({ media: 'print', colorScheme: 'dark' })
+      // The page is the light canvas (#f8feff) or white (`print:bg-white`): never a dark background.
+      const paper = await view.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number)
+        return Math.min(r, g, b)
+      })
+      expect(paper, 'the printed page is light').toBeGreaterThan(240)
+      const text = await view.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.querySelector('h1') ?? document.body).color.match(/\d+/g)!.map(Number)
+        return (r + g + b) / 3
+      })
+      expect(text, 'the printed heading is dark').toBeLessThan(110)
+      await shot(view, 'medico-print', width)
+      await doctor.close()
     })
   })
 }

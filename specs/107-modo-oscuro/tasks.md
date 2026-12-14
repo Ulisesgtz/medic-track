@@ -118,13 +118,13 @@ claro.
 
 ### Pruebas de la Historia de Usuario 3 (primero, en rojo)
 
-- [ ] T030 [P] [US3] Ampliar `frontend/e2e/modo-oscuro.spec.ts` con axe en oscuro en: inicio de sesión y registro (`features/auth/LoginPage.tsx`, `features/account-signup/*`), la vista del hijo (`/hijo`), la pantalla de «Tomada» (`/toma`, spec 085), el primer uso guiado (spec 071) y la vista del médico (`/medico`), a 390 y 1280 px
-- [ ] T031 [P] [US3] Ampliar `frontend/e2e/modo-oscuro.spec.ts`: en la vista del médico, con `page.emulateMedia({ media: 'print', colorScheme: 'dark' })`, el fondo calculado de `body` es blanco y el texto es oscuro; el PDF del historial (spec 050) se genera igual que en claro (sus colores no dependen del tema)
+- [X] T030 [P] [US3] Ampliar `frontend/e2e/modo-oscuro.spec.ts` con axe en oscuro en: inicio de sesión y registro (`features/auth/LoginPage.tsx`, `features/account-signup/*`), la vista del hijo (`/hijo`), la pantalla de «Tomada» (`/toma`, spec 085), el primer uso guiado (spec 071) y la vista del médico (`/medico`), a 390 y 1280 px
+- [X] T031 [P] [US3] Ampliar `frontend/e2e/modo-oscuro.spec.ts`: en la vista del médico, con `page.emulateMedia({ media: 'print', colorScheme: 'dark' })`, el fondo calculado de `body` es blanco y el texto es oscuro; el PDF del historial (spec 050) se genera igual que en claro (sus colores no dependen del tema)
 
 ### Implementación de la Historia de Usuario 3
 
 - [X] T032 [US3] Corregir en oscuro lo que T030 encuentre en esas pantallas, siempre con tokens; revisar en particular el logo sobre `canvas` en acceso y registro y los `print:` de `features/doctorLink/viewer/`
-- [ ] T033 [US3] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts`, `crapper` y `dryer`; commit y push
+- [X] T033 [US3] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts`, `crapper` y `dryer`; commit y push
 
 **Punto de control**: las tres historias funcionan.
 
