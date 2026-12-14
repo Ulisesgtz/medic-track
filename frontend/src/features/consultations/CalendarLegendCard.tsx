@@ -1,4 +1,4 @@
-const sample = 'flex h-[18px] w-[84px] shrink-0 items-center justify-center rounded-[9px] text-[12px] font-extrabold text-white'
+const sample = 'flex h-[18px] w-[84px] shrink-0 items-center justify-center rounded-[9px] text-[12px] font-extrabold text-on-med'
 const row = 'flex min-h-[34px] items-center gap-3'
 const swatch = 'flex w-[84px] shrink-0 justify-center'
 
