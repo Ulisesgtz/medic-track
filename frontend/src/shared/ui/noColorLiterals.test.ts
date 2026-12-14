@@ -23,6 +23,7 @@ const PALETTE_CLASS = new RegExp(
 )
 // `bg-action` and `text-white` in the same quoted string (a ternary keeps each color with its own fill).
 const WHITE_ON_ACTION = /\bbg-action\b[^'"`]*\btext-white\b|\btext-white\b[^'"`]*\bbg-action\b/g
+const WHITE_ON_ERROR = /\bbg-error\b(?!-)[^'"`]*\btext-white\b|\btext-white\b[^'"`]*\bbg-error\b(?!-)/g
 const PALETTE_EXEMPT_FILES = /GoogleSignupButton\.tsx$/
 
 function paletteClasses(source: string): string[] {
@@ -53,6 +54,19 @@ describe('color tokens', () => {
       .flatMap(([path, source]) => (source.match(WHITE_ON_ACTION) ?? []).map((found) => `${path}: ${found}`))
 
     expect(offenders).toEqual([])
+  })
+
+  it('the text over `bg-error` is `text-on-error`, never `text-white` (the fill turns light pink in the dark theme)', () => {
+    const offenders = Object.entries(files)
+      .filter(([path]) => !/\.test\.|test-utils/.test(path))
+      .flatMap(([path, source]) => (source.match(WHITE_ON_ERROR) ?? []).map((found) => `${path}: ${found}`))
+
+    expect(offenders).toEqual([])
+  })
+
+  it('the error guard sees white text on the error fill', () => {
+    expect('className="rounded-full bg-error text-[12px] text-white"'.match(WHITE_ON_ERROR)).not.toBeNull()
+    expect('className="rounded-full bg-error text-on-error"'.match(WHITE_ON_ERROR)).toBeNull()
   })
 
   it('the text over a medication color is `text-on-med`, never `text-white`', () => {

@@ -30,7 +30,7 @@ function ErrorLine({ id, text }: { id: string; text: string }) {
     >
       <span
         aria-hidden="true"
-        className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-white"
+        className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-on-error"
       >
         !
       </span>

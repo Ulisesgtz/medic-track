@@ -70,6 +70,74 @@
   --color-error-soft: #fff1f2; /* fondo suave de error y hover de «Quitar» (antes bg-rose-50) */
   --color-confirmed-hover: #065f46; /* hover del botón sólido (antes hover:bg-emerald-800) */
   --color-error-on-band: #fecaca; /* aviso de error sobre la banda oscura (antes text-red-200); igual en los dos temas */
+  --color-on-error: #ffffff; /* texto sobre bg-error (botón relleno «Quitar»/«Eliminar», marca de error) */
+}
+
+/*
+ * Spec 107 (modo oscuro): la paleta oscura redefine los tokens de @theme; ninguna clase lleva `dark:` ni un color propio, así que
+ * todas las pantallas cambian de golpe. Solo mira `data-theme`, que pone public/theme-boot.js antes del primer cuadro y mantiene
+ * shared/theme/useTheme.ts. Va dentro de `@media screen` para que lo impreso siga con los valores claros. Valores y contrastes:
+ * specs/107-modo-oscuro/research.md (R6, aprobada) y design-tokens.md, «Modo oscuro»; shared/theme/darkPalette.test.ts los mide.
+ * `print-muted` y `print-rule` no van: son de papel.
+ */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-ink: #e6f6f8;
+    --color-ink-soft: #145361;
+    --color-action: #22d3ee;
+    --color-bright: #22d3ee;
+    --color-confirmed: #047857;
+    --color-confirmed-soft: #073d30;
+    --color-pending: #f59e0b;
+    --color-pending-soft: #3a2806;
+    --color-canvas: #011b20;
+    --color-surface: #0a2f37;
+    --color-hint: #0c3a42;
+    --color-hint-border: #33899a;
+    --color-on-pending: #451a03;
+    --color-pending-strong: #fcd34d;
+    --color-confirmed-strong: #a7f3d0;
+    --color-bright-soft: #67e8f9;
+    --color-hint-edge: #cffafe;
+    --color-body: #c3dde2;
+    --color-ink-muted: #8fb5bf;
+    --color-ink-edge: #3a8f9d;
+    --color-on-pending-muted: #613102;
+    --color-mint: #a7f3d0;
+    --color-calendar-muted: #9db0bd;
+    --color-calendar-text: #c9d6dd;
+    --color-calendar-name: #e2eaef;
+    --color-calendar-note: #a9bcc6;
+    --color-muted: #9db8bf;
+    --color-skel: #14424b;
+    --color-on-pending-chip: #fde68a;
+    --color-pending-dot: #f59e0b;
+    --color-line: #1d4a53;
+    --color-curve: #6f8f97;
+    --color-grid: #1d4650;
+    --color-field-edge: #5f8790;
+    --color-error: #fca5a5;
+    --color-disabled-edge: #3d5c64;
+    --color-disabled: #123840;
+    --color-doc-tile-from: #0f3a43;
+    --color-placeholder: #8aa3ab;
+    --color-doc-tile-to: #0b3038;
+    --color-med-1: #22d3ee;
+    --color-med-2: #a78bfa;
+    --color-med-3: #f472b6;
+    --color-med-4: #60a5fa;
+    --color-med-5: #94a3b8;
+    --color-med-6: #d6a35c;
+    --color-band: #0b3b44;
+    --color-on-action: #04252b;
+    --color-on-med: #04252b;
+    --color-field-border: #5f8790;
+    --color-error-soft: #3b1416;
+    --color-confirmed-hover: #065f46;
+    --color-error-on-band: #fecaca;
+    --color-on-error: #450a0a;
+  }
 }
 
 body {

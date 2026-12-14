@@ -72,7 +72,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
     }
   }, [onCancel, opener])
 
-  const confirmClass = { danger: 'bg-error', ink: 'bg-band', confirmed: 'bg-confirmed' }[tone] + ' hover:opacity-90'
+  const confirmClass = { danger: 'bg-error text-on-error', ink: 'bg-band text-white', confirmed: 'bg-confirmed text-white' }[tone] + ' hover:opacity-90'
   useBodyScrollLock()
 
   return createPortal(
@@ -131,7 +131,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`min-h-12 cursor-pointer rounded-2xl text-base font-extrabold text-white transition-opacity duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${confirmClass} ${desktop ? 'px-6' : 'w-full'}`}
+            className={`min-h-12 cursor-pointer rounded-2xl text-base font-extrabold transition-opacity duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${confirmClass} ${desktop ? 'px-6' : 'w-full'}`}
           >
             {busy ? busyLabel : confirmLabel}
           </button>
