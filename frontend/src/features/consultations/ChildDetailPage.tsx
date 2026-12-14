@@ -108,7 +108,7 @@ export function ChildDetailPage() {
   const avatar = child && (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full font-black text-white ${index % 2 ? 'bg-confirmed' : 'bg-action'} ${isDesktop ? 'h-[60px] w-[60px] text-[24px]' : 'h-[52px] w-[52px] text-[21px]'}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-black ${index % 2 ? 'bg-confirmed text-white' : 'bg-action text-on-action'} ${isDesktop ? 'h-[60px] w-[60px] text-[24px]' : 'h-[52px] w-[52px] text-[21px]'}`}
     >
       {child.firstName.charAt(0)}
     </span>
@@ -117,7 +117,7 @@ export function ChildDetailPage() {
     <NewConsultationEntry
       to={`/children/${childId}/consultations/new`}
       blocked={blocked}
-      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'inline-flex shrink-0 items-center justify-center px-7' : 'flex w-full items-center justify-center'}`}
+      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'inline-flex shrink-0 items-center justify-center px-7' : 'flex w-full items-center justify-center'}`}
     >
       {CHILD.newConsultation}
     </NewConsultationEntry>

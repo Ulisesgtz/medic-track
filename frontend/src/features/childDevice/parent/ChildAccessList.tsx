@@ -82,7 +82,7 @@ export function ChildAccessList({ childId, childName, links, canManage }: { chil
         })}
       </ul>
       {setDetail.isError && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {PARENT.list.saveError}
         </p>
       )}

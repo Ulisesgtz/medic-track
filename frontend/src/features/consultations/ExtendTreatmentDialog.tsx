@@ -86,7 +86,7 @@ export function ExtendTreatmentDialog({
   useBodyScrollLock()
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={() => !busy && onCancel()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/70 p-4" onClick={() => !busy && onCancel()}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -119,12 +119,12 @@ export function ExtendTreatmentDialog({
           aria-invalid={doses === null}
           aria-describedby={hintId}
           className={`mt-1.5 min-h-11 w-28 rounded-xl border-2 px-3 text-base font-bold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${
-            doses === null ? 'border-red-700' : 'border-hint-border'
+            doses === null ? 'border-error' : 'border-hint-border'
           }`}
         />
-        <p id={hintId} className="mt-1.5 text-[13px] font-semibold text-slate-600">
+        <p id={hintId} className="mt-1.5 text-[13px] font-semibold text-muted">
           {doses === null ? (
-            <span role="alert" className="text-red-700">
+            <span role="alert" className="text-error">
               Escribe un número entero de 1 a {MAX_EXTENSION_DOSES}.
             </span>
           ) : (
@@ -132,13 +132,13 @@ export function ExtendTreatmentDialog({
           )}
         </p>
         {changed && (
-          <p role="status" className="mt-2 text-[13px] font-bold text-ink-soft">
+          <p role="status" className="mt-2 text-[13px] font-bold text-label">
             Cambiaste el número propuesto: quedará registrado que lo ingresaste tú manualmente.
           </p>
         )}
 
         {error && (
-          <p role="alert" className="mt-3 text-[13px] font-semibold text-red-700">
+          <p role="alert" className="mt-3 text-[13px] font-semibold text-error">
             {error}
           </p>
         )}
@@ -156,7 +156,7 @@ export function ExtendTreatmentDialog({
             type="button"
             onClick={() => doses !== null && onConfirm(doses)}
             disabled={busy || doses === null}
-            className="min-h-11 cursor-pointer rounded-2xl bg-ink px-5 py-3 text-[15px] font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 cursor-pointer rounded-2xl bg-band px-5 py-3 text-[15px] font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Recorriendo…' : 'Sí, recorrer'}
           </button>

@@ -76,7 +76,7 @@ export function ReminderDetailDialog({ childName, current, onChoose, onCancel, o
   useBodyScrollLock()
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/70 p-4" onClick={onCancel}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -89,7 +89,7 @@ export function ReminderDetailDialog({ childName, current, onChoose, onCancel, o
         <h2 id="reminder-detail-title" className="text-2xl font-black tracking-tight text-ink">
           ¿Qué muestran los avisos?
         </h2>
-        <p id="reminder-detail-body" className="mt-2 text-sm leading-relaxed text-slate-600">
+        <p id="reminder-detail-body" className="mt-2 text-sm leading-relaxed text-muted">
           Los avisos se ven en la pantalla bloqueada. Elige qué quieres que digan; puedes cambiarlo cuando quieras.
         </p>
 
@@ -101,15 +101,15 @@ export function ReminderDetailDialog({ childName, current, onChoose, onCancel, o
               aria-pressed={current === option.value}
               onClick={() => onChoose(option.value)}
               className={`flex min-h-11 cursor-pointer flex-col gap-2 rounded-2xl border-2 p-4 text-left transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 ${
-                current === option.value ? 'border-action bg-hint' : 'border-slate-300 bg-surface'
+                current === option.value ? 'border-action bg-hint' : 'border-field-border bg-surface'
               }`}
             >
               <span className="text-base font-extrabold text-ink">{option.label}</span>
-              <span className="rounded-xl bg-ink px-3 py-2 text-[13px] leading-snug text-white">
+              <span className="rounded-xl bg-band px-3 py-2 text-[13px] leading-snug text-white">
                 <span className="block font-extrabold">Toma programada</span>
                 {option.example}
               </span>
-              <span className="text-[13px] leading-relaxed text-slate-600">{option.note}</span>
+              <span className="text-[13px] leading-relaxed text-muted">{option.note}</span>
             </button>
           ))}
         </div>

@@ -56,7 +56,7 @@ export function EndTreatmentDialog({ medicationName, busy, error, onConfirm, onC
   useBodyScrollLock()
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={() => !busy && onCancel()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/70 p-4" onClick={() => !busy && onCancel()}>
       <div
         role="dialog"
         aria-modal="true"
@@ -72,7 +72,7 @@ export function EndTreatmentDialog({ medicationName, busy, error, onConfirm, onC
           Se dejarán de avisar las tomas que faltan. Las tomas registradas se conservan. No se puede deshacer.
         </p>
         {error && (
-          <p role="alert" className="mt-3 text-[13px] font-semibold text-red-700">
+          <p role="alert" className="mt-3 text-[13px] font-semibold text-error">
             {error}
           </p>
         )}
@@ -91,7 +91,7 @@ export function EndTreatmentDialog({ medicationName, busy, error, onConfirm, onC
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="min-h-11 cursor-pointer rounded-2xl bg-ink px-5 py-3 text-[15px] font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 cursor-pointer rounded-2xl bg-band px-5 py-3 text-[15px] font-extrabold text-white transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Finalizando…' : 'Finalizar tratamiento'}
           </button>

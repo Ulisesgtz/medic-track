@@ -28,7 +28,7 @@ export function UpdateNotice() {
     <button
       type="button"
       onClick={update}
-      className="min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-white px-4 text-[14px] font-extrabold text-white transition-colors duration-200 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+      className="min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-current px-4 text-[14px] font-extrabold text-white transition-colors duration-200 hover:bg-current/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
     >
       Actualizar
     </button>
@@ -41,7 +41,7 @@ export function UpdateNotice() {
       {isDesktop ? (
         <div
           role="status"
-          className="fixed right-6 bottom-6 z-40 flex max-w-sm items-center gap-4 rounded-2xl bg-ink py-3 pr-3 pl-5 text-[14px] font-bold text-white shadow-xl"
+          className="fixed right-6 bottom-6 z-40 flex max-w-sm items-center gap-4 rounded-2xl bg-band py-3 pr-3 pl-5 text-[14px] font-bold text-white shadow-xl"
         >
           <span>Hay una versión nueva</span>
           {button}
@@ -49,7 +49,7 @@ export function UpdateNotice() {
       ) : (
         <div
           role="status"
-          className="fixed inset-x-3 z-40 mx-auto flex max-w-[406px] items-center justify-between gap-3 rounded-2xl bg-ink py-2.5 pr-2.5 pl-4 text-[14px] font-bold text-white shadow-xl"
+          className="fixed inset-x-3 z-40 mx-auto flex max-w-[406px] items-center justify-between gap-3 rounded-2xl bg-band py-2.5 pr-2.5 pl-4 text-[14px] font-bold text-white shadow-xl"
           style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           <span>Hay una versión nueva</span>

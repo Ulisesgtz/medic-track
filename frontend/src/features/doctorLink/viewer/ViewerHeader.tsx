@@ -47,7 +47,7 @@ function PrintButton({ wide }: { wide: boolean }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-bright px-5 text-[15px] font-extrabold text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white print:hidden ${wide ? 'w-full' : ''}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-bright px-5 text-[15px] font-extrabold text-on-bright focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white print:hidden ${wide ? 'w-full' : ''}`}
     >
       <PrinterIcon />
       {T.print}
@@ -55,7 +55,7 @@ function PrintButton({ wide }: { wide: boolean }) {
   )
 }
 
-const STRIP = 'bg-ink print:border-b-2 print:border-black print:bg-transparent print:p-0 print:pb-3'
+const STRIP = 'bg-band print:border-b-2 print:border-black print:bg-transparent print:p-0 print:pb-3'
 
 /** The strip of the states (no link yet, so no data about it): only the mark. */
 export function BrandStrip() {
@@ -86,7 +86,7 @@ export function ReadingStrip({
         {T.banner}
       </p>
       <div
-        className={`flex text-sm leading-[1.4] font-medium text-hint-border print:flex-row print:gap-6 print:text-[13px] print:text-print-muted ${desktop ? 'flex-wrap gap-x-7' : 'flex-col gap-0.5'}`}
+        className={`flex text-sm leading-[1.4] font-medium text-on-band print:flex-row print:gap-6 print:text-[13px] print:text-print-muted ${desktop ? 'flex-wrap gap-x-7' : 'flex-col gap-0.5'}`}
       >
         <span>{T.consultedAt(consultedAt)}</span>
         <span>{T.validUntil(validUntil)}</span>

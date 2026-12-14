@@ -32,7 +32,7 @@ export function LinkList({ childId, justCreated }: { childId: string; justCreate
       {links.active.length > 0 && (
         <section aria-label={L.active} className="flex flex-col gap-2">
           <h2 className="text-lg font-black text-ink">{L.active}</h2>
-          <p className="text-[13px] text-slate-600">{L.noEdit}</p>
+          <p className="text-[13px] text-muted">{L.noEdit}</p>
           <ul className="flex flex-col gap-3">
             {links.active.map((link) => (
               <LinkCard key={link.id} childId={childId} link={link} />

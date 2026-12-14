@@ -19,7 +19,7 @@ export function CalendarDayLabels({ labels, desktop, selected }: CalendarDayLabe
       {labels.map(({ kind, numbers }) => (
         <span
           key={kind}
-          className={`block overflow-hidden text-center font-extrabold whitespace-nowrap text-white ${size} ${ring}`}
+          className={`block overflow-hidden text-center font-extrabold whitespace-nowrap text-on-med ${size} ${ring}`}
           style={{ background: labelBackground(numbers) }}
         >
           {labelText(kind, numbers, desktop)}

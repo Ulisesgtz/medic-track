@@ -25,7 +25,7 @@ import type { Account } from '../home/types'
 import type { InvitationPreview, Membership } from './types'
 
 const solid =
-  'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70'
+  'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70'
 const outline =
   'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-action px-6 text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70'
 
@@ -61,7 +61,7 @@ function Card({ overline, title, children }: { overline: string; title: string; 
   const desktop = useIsDesktop()
   return (
     <main
-      className={`flex min-h-screen flex-col items-center bg-ink ${desktop ? 'justify-center gap-8 px-12 py-16' : 'gap-7 px-5 py-10'}`}
+      className={`flex min-h-screen flex-col items-center bg-band ${desktop ? 'justify-center gap-8 px-12 py-16' : 'gap-7 px-5 py-10'}`}
     >
       <div className="flex items-center gap-2.5">
         <Logo size={desktop ? 44 : 40} />

@@ -33,7 +33,7 @@ export function RemindersCard({ credential }: { credential: string }) {
         </button>
       )}
       {error && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {text.error}
         </p>
       )}

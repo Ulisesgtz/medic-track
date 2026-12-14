@@ -17,7 +17,7 @@ export function FamilyCounter({
   const bar = variant === 'phone' ? 'h-2.5 w-11 rounded-full' : 'h-2.5 flex-1 rounded-full'
   const used = people + pending
   return (
-    <div className={variant === 'desktop' ? 'flex min-w-[260px] flex-col gap-2.5 rounded-[22px] bg-ink px-[22px] py-[18px]' : 'flex flex-col gap-2.5'}>
+    <div className={variant === 'desktop' ? 'flex min-w-[260px] flex-col gap-2.5 rounded-[22px] bg-band px-[22px] py-[18px]' : 'flex flex-col gap-2.5'}>
       <p className="flex items-baseline gap-2 text-white">
         <span className="text-[34px] font-black tracking-[-0.03em]">{`${used} de ${max}`}</span>
         <span className="text-lg font-extrabold">personas</span>

@@ -51,7 +51,7 @@ export function PairsStep({
                     id={selectId}
                     value={selection[child.id] ?? ''}
                     onChange={(e) => onChange(child.id, e.target.value)}
-                    className="min-h-12 w-full appearance-none rounded-[14px] border-[1.5px] border-slate-400 bg-surface pr-[42px] pl-3.5 text-[16px] font-medium text-ink focus:border-2 focus:border-ink focus:outline-none"
+                    className="min-h-12 w-full appearance-none rounded-[14px] border-[1.5px] border-field-edge bg-surface pr-[42px] pl-3.5 text-[16px] font-medium text-ink focus:border-2 focus:border-ink focus:outline-none"
                   >
                     {options.familyChildren.map((f) => {
                       const holder = takenBy(f.id, child.id)

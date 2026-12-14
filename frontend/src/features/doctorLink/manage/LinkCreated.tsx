@@ -39,13 +39,13 @@ export function LinkCreated({ token, onDone }: { token: string; onDone: () => vo
           className="min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] border-hint-border bg-hint px-4 py-3 text-[15px] font-semibold text-ink focus:border-2 focus:border-ink focus:outline-none"
         />
       </div>
-      <p className="text-sm leading-relaxed text-slate-600">{DL.created.onlyNow}</p>
+      <p className="text-sm leading-relaxed text-muted">{DL.created.onlyNow}</p>
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
           onClick={() => void copy()}
           className={`min-h-12 flex-[1_1_150px] cursor-pointer rounded-2xl text-base font-extrabold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${
-            copied === 'yes' ? 'bg-emerald-800' : 'bg-confirmed hover:bg-emerald-800'
+            copied === 'yes' ? 'bg-confirmed-hover' : 'bg-confirmed hover:bg-confirmed-hover'
           }`}
         >
           {copied === 'yes' ? DL.created.copied : DL.created.copy}
@@ -67,11 +67,11 @@ export function LinkCreated({ token, onDone }: { token: string; onDone: () => vo
           {DL.created.done}
         </button>
       </div>
-      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed">
+      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed-strong">
         {copied === 'yes' ? DL.created.copiedStatus : ''}
       </p>
       {copied === 'no' && (
-        <p role="alert" className="text-sm font-bold text-red-700">
+        <p role="alert" className="text-sm font-bold text-error">
           {DL.created.copyFailed}
         </p>
       )}

@@ -84,7 +84,7 @@ function DisclaimerDialog({ account }: { account: Account }) {
   }, [])
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/55 ${desktop ? 'items-center justify-center p-10' : 'flex-col justify-end'}`}>
+    <div className={`fixed inset-0 z-50 flex bg-band/55 ${desktop ? 'items-center justify-center p-10' : 'flex-col justify-end'}`}>
       <div
         ref={dialogRef}
         role="dialog"

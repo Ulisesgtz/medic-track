@@ -72,12 +72,12 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
     }
   }, [onCancel, opener])
 
-  const confirmClass = { danger: 'bg-red-700', ink: 'bg-ink', confirmed: 'bg-confirmed' }[tone] + ' hover:opacity-90'
+  const confirmClass = { danger: 'bg-error text-on-error', ink: 'bg-band text-white', confirmed: 'bg-confirmed text-white' }[tone] + ' hover:opacity-90'
   useBodyScrollLock()
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`}
+      className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`}
       onClick={() => !busy && onCancel()}
     >
       <div
@@ -113,7 +113,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
           ))}
         </div>
         {error && (
-          <p role="alert" className="text-[13px] font-semibold text-red-700">
+          <p role="alert" className="text-[13px] font-semibold text-error">
             {error}
           </p>
         )}
@@ -131,7 +131,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`min-h-12 cursor-pointer rounded-2xl text-base font-extrabold text-white transition-opacity duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${confirmClass} ${desktop ? 'px-6' : 'w-full'}`}
+            className={`min-h-12 cursor-pointer rounded-2xl text-base font-extrabold transition-opacity duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${confirmClass} ${desktop ? 'px-6' : 'w-full'}`}
           >
             {busy ? busyLabel : confirmLabel}
           </button>

@@ -40,7 +40,7 @@ export function ActivityTypePicker({ value, onChange, legend, hint, error }: Act
     >
       <legend className={`text-[13px] leading-[normal] font-bold text-ink ${error ? 'px-1.5' : 'p-0'} ${hint ? '' : 'mb-2'}`}>{legend}</legend>
       {hint && <span className="text-sm leading-[normal] text-body">{hint}</span>}
-      {isPending && <p className="text-[13px] font-semibold text-slate-600">{ACTIVITY_TYPE_TEXT.loading}</p>}
+      {isPending && <p className="text-[13px] font-semibold text-muted">{ACTIVITY_TYPE_TEXT.loading}</p>}
       {isError && <Notice tone="info">{ACTIVITY_TYPE_TEXT.catalogFailed}</Notice>}
       {Array.isArray(catalog) && (
         <div className="flex flex-wrap gap-2">

@@ -248,7 +248,7 @@ describe('TreatmentCalendar (specs/019)', () => {
     renderCalendar({ medications: [med('m1', 'Amoxicilina', range([10, 1], [10, 3]))], today: '2026-10-02' })
 
     const chosen = day('2 de octubre, hoy, elegido · 1 Amoxicilina (sin dar)')
-    expect(chosen).toHaveClass('bg-ink', 'ring-bright')
+    expect(chosen).toHaveClass('bg-band', 'ring-bright')
     expect(dots('2 de octubre, hoy, elegido · 1 Amoxicilina (sin dar)')[0]).toHaveClass('border-hint-border')
     const outside = day('5 de octubre')
     expect(outside).not.toHaveClass('bg-hint')

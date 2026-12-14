@@ -564,7 +564,7 @@ describe.each([
 
       const notice = await screen.findByRole('status')
       expect(notice).toHaveTextContent('Cerraste la guía. Puedes volver a abrirla en Primeros pasos, al final del inicio.')
-      expect(notice.className).toContain('bg-ink')
+      expect(notice.className).toContain('bg-band')
       expect(screen.queryByRole('region', { name: 'Primeros pasos' })).not.toBeInTheDocument()
       expect(queryClient.getQueryData<Account>(['accounts', 'me'])?.firstUseGuide?.dismissed).toBe(true)
 

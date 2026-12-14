@@ -83,7 +83,7 @@ function Reading({ view }: { view: DoctorView }) {
           >
             <span
               aria-hidden="true"
-              className={`flex flex-none items-center justify-center rounded-full bg-action font-black text-white print:hidden ${desktop ? 'size-[72px] text-[32px]' : 'size-14 text-[26px]'}`}
+              className={`flex flex-none items-center justify-center rounded-full bg-action font-black text-on-action print:hidden ${desktop ? 'size-[72px] text-[32px]' : 'size-14 text-[26px]'}`}
             >
               {Array.from(child.firstName.trim())[0]?.toUpperCase()}
             </span>

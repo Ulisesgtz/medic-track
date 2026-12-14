@@ -6,7 +6,7 @@ import { CANCEL_LATER_NOTE, CANCEL_RENEWAL, CONTINUE, NOT_NOW, renewalCanceled, 
 import { paidThroughDay, renewalDay, type Renewing } from './ownPlan'
 
 const solid =
-  'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2'
+  'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2'
 const outline =
   'flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-action px-6 text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 

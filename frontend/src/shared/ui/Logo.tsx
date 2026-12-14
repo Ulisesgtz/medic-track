@@ -18,7 +18,8 @@ interface LogoProps {
  * specs/005-identidad-visual-front-end) — never inside screen content.
  */
 export function Logo({ size = 32, variant = 'dark', className }: LogoProps) {
-  const tile = variant === 'dark' ? '#22d3ee' : '#0e7490'
+  // Tokens, not hex: the tile follows the theme (cyan on dark surfaces), the capsule keeps its own colors.
+  const tile = variant === 'dark' ? 'fill-bright' : 'fill-action'
   // Unique per instance: two logos on one screen must not share a clipPath id.
   const clipId = `pt-logo-${useId().replace(/:/g, '')}`
 
@@ -36,11 +37,11 @@ export function Logo({ size = 32, variant = 'dark', className }: LogoProps) {
           <rect x="21" y="5" width="22" height="54" rx="11" />
         </clipPath>
       </defs>
-      <rect x="0" y="0" width="64" height="64" rx="15" fill={tile} />
+      <rect x="0" y="0" width="64" height="64" rx="15" className={tile} />
       <g transform="rotate(-45 32 32)" clipPath={`url(#${clipId})`}>
-        <rect x="21" y="5" width="22" height="54" fill="#ffffff" />
-        <rect x="21" y="32" width="22" height="27" fill="#047857" />
-        <rect x="21" y="30.6" width="22" height="2.8" fill={tile} />
+        <rect x="21" y="5" width="22" height="54" className="fill-white" />
+        <rect x="21" y="32" width="22" height="27" className="fill-confirmed" />
+        <rect x="21" y="30.6" width="22" height="2.8" className={tile} />
       </g>
     </svg>
   )

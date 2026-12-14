@@ -100,12 +100,12 @@ export function AccountMenu({ account, variant }: { account: Account; variant: V
         className={
           sidebar
             ? 'flex min-h-14 w-full cursor-pointer items-center gap-3 border-t border-ink-soft pt-4 text-left'
-            : 'flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-ink text-[15px] font-extrabold text-white'
+            : 'flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-band text-[15px] font-extrabold text-white'
         }
       >
         {sidebar ? (
           <span aria-hidden="true" className="contents">
-            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-white">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-on-action">
               {initials}
             </span>
             <span className="flex min-w-0 flex-col">

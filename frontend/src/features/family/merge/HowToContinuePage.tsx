@@ -26,7 +26,7 @@ function Names({ title, children }: { title: string; children: MergeChild[] }) {
 function ResultCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <section className={`${cardClass} flex max-w-[558px] flex-col items-start gap-3.5 px-[22px] py-6`}>
-      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink text-white">
+      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-band text-white">
         {icon}
       </span>
       <h1 tabIndex={-1} className="text-2xl leading-[1.2] font-black tracking-[-0.02em] text-ink">

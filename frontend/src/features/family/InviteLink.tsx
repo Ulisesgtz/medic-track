@@ -66,13 +66,13 @@ export function InviteLink({
           className="min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] border-hint-border bg-hint px-4 py-3 text-[15px] font-semibold text-ink focus:border-2 focus:border-ink focus:outline-none"
         />
       </div>
-      <p className="text-sm leading-relaxed text-slate-600">{emailed ? 'También puedes copiar la liga y mandarla tú. ' : ''}Esta liga solo se muestra ahora. Si la pierdes, usa «Enviar de nuevo» para crear otra.</p>
+      <p className="text-sm leading-relaxed text-muted">{emailed ? 'También puedes copiar la liga y mandarla tú. ' : ''}Esta liga solo se muestra ahora. Si la pierdes, usa «Enviar de nuevo» para crear otra.</p>
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
           onClick={() => void copy()}
           className={`min-h-12 flex-[1_1_150px] cursor-pointer rounded-2xl text-base font-extrabold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${
-            copied === 'yes' ? 'bg-emerald-800' : 'bg-confirmed hover:bg-emerald-800'
+            copied === 'yes' ? 'bg-confirmed-hover' : 'bg-confirmed hover:bg-confirmed-hover'
           }`}
         >
           {copied === 'yes' ? 'Liga copiada ✓' : 'Copiar liga'}
@@ -85,11 +85,11 @@ export function InviteLink({
           Listo
         </button>
       </div>
-      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed">
+      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed-strong">
         {copied === 'yes' ? 'Liga copiada. Pégala en tu chat.' : ''}
       </p>
       {copied === 'no' && (
-        <p role="alert" className="-mt-1 text-sm font-semibold text-red-700">
+        <p role="alert" className="-mt-1 text-sm font-semibold text-error">
           No pudimos copiarla: selecciónala y cópiala a mano.
         </p>
       )}

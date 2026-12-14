@@ -1060,7 +1060,7 @@ describe('ConsultationForm, photo limit (specs/043)', () => {
     expect(screen.getByLabelText('Doctor')).toHaveValue('Dra. López')
     // Not the server's English text, and no red line under the button.
     expect(screen.queryByText(/photo storage did not respond/)).not.toBeInTheDocument()
-    expect(document.querySelector('.text-red-700')).toBeNull()
+    expect(document.querySelector('.text-error')).toBeNull()
 
     // Trying again sends the same photo and goes through.
     await user.click(screen.getByRole('button', { name: 'Guardar consulta' }))

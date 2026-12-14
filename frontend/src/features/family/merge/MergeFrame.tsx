@@ -13,7 +13,7 @@ export const outlineButton =
 export const smallOutline =
   'inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60'
 export const solidButton =
-  'inline-flex min-h-[52px] shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-[17px] font-extrabold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-muted disabled:hover:bg-slate-200'
+  'inline-flex min-h-[52px] shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-6 text-[17px] font-extrabold text-white hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-muted disabled:hover:bg-disabled'
 export const eyebrowClass = 'text-[12px] font-extrabold tracking-[0.08em] text-action uppercase'
 
 interface MergeFrameProps {

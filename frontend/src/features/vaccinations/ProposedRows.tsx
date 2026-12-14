@@ -148,7 +148,7 @@ export function ProposedRows({ childId, birthDate, text, catalog, onDone }: Prop
               </div>
               {!row.appliedOn && !row.error && <p className="text-[13px] font-semibold text-body">{TEXT.proposed.fixDate}</p>}
               {row.error && (
-                <p role="alert" className="text-[13px] font-semibold text-red-700">
+                <p role="alert" className="text-[13px] font-semibold text-error">
                   {row.error}
                 </p>
               )}

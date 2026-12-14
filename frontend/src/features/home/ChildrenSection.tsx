@@ -53,7 +53,7 @@ export function ChildrenSection({ account, variant, canAddChild, planNote, onAdd
           ref={addChildButton}
           type="button"
           onClick={onAddChild}
-          className={`min-h-[52px] shrink-0 cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white hover:bg-emerald-800 ${desktop ? 'px-7' : ''}`}
+          className={`min-h-[52px] shrink-0 cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white hover:bg-confirmed-hover ${desktop ? 'px-7' : ''}`}
         >
           {HOME.addChild}
         </button>

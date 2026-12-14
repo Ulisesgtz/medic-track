@@ -25,4 +25,18 @@ describe('Logo', () => {
     const { container } = render(<Logo size={48} />)
     expect(container.querySelector('svg')).toHaveAttribute('width', '48')
   })
+
+  it('paints its tile and capsule with token classes, never a hex literal (spec 107)', () => {
+    const { container } = render(<Logo variant="light" />)
+    expect(container.innerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}/)
+    const fills = Array.from(container.querySelectorAll('rect')).map((rect) => rect.getAttribute('class'))
+    expect(fills).toEqual([null, 'fill-action', 'fill-white', 'fill-confirmed', 'fill-action'])
+  })
+
+  it('the dark variant uses the bright tile', () => {
+    const { container } = render(<Logo variant="dark" />)
+    const tiles = Array.from(container.querySelectorAll('rect.fill-bright'))
+    expect(tiles).toHaveLength(2)
+    expect(container.querySelector('rect.fill-action')).toBeNull()
+  })
 })

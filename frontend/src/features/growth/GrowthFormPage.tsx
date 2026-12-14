@@ -93,7 +93,7 @@ export function GrowthFormPage() {
   const errorLine = (id: string, text: string | undefined) =>
     text ? (
       <p id={id} role="alert" className="flex items-start gap-1.5 text-[14px] leading-[1.4] font-semibold text-error">
-        <span aria-hidden="true" className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-white">
+        <span aria-hidden="true" className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-error text-[12px] font-black text-on-error">
           !
         </span>
         {text}

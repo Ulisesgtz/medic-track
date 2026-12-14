@@ -31,15 +31,15 @@ function KeptAndPrivacy() {
 /** «Próximamente»: ideas without a date, apart from the plans and never as included. */
 function Soon() {
   return (
-    <div className="flex flex-col gap-2.5 rounded-[22px] border-2 border-dashed border-slate-300 px-[22px] py-5">
+    <div className="flex flex-col gap-2.5 rounded-[22px] border-2 border-dashed border-field-border px-[22px] py-5">
       <div className="flex flex-col gap-1">
         <h2 className="text-[17px] font-black text-ink">Próximamente</h2>
-        <p className="text-sm leading-normal text-slate-600">Ideas en las que trabajamos, sin fecha. No están incluidas hoy en ningún plan.</p>
+        <p className="text-sm leading-normal text-muted">Ideas en las que trabajamos, sin fecha. No están incluidas hoy en ningún plan.</p>
       </div>
       <ul className="flex flex-col gap-2">
         {SOON_ITEMS.map((item) => (
           <li key={item} className="flex gap-2.5 text-[15px] leading-normal text-body">
-            <span aria-hidden="true" className="w-5 shrink-0 font-black text-slate-600">
+            <span aria-hidden="true" className="w-5 shrink-0 font-black text-muted">
               ·
             </span>
             {item}

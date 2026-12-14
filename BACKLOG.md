@@ -219,9 +219,8 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
 
 - La pantalla de detalle de hijo (consultas médicas, recetas, medicamentos, horarios de toma y
   síntomas) fue implementada en `specs/004-detalle-consulta-hijo/` — este ítem ya no está pendiente.
-- **Modo oscuro de la app** — el sistema visual de `specs/005-identidad-visual-front-end/` ya define la
-  superficie oscura base (`#04252b`), pero no sus equivalentes de superficie, borde y tinta secundaria.
-  Definirlos antes de implementarlo.
+- ~~**Modo oscuro de la app**~~ — **hecho** en la spec 107 (`specs/107-modo-oscuro/`): tema Claro/Oscuro/del sistema en «Mi cuenta» → «Apariencia», guardado en el aparato. **Queda para después**: sincronizar la elección con la cuenta (hoy es por aparato), modo oscuro del sitio público `site/` y del PDF, y un mock de Claude Design de la tarjeta «Apariencia» si se quiere.
+- **Etiqueta de la pastilla de toma marcada** (hallazgo de la spec 107) — la pastilla `button[aria-pressed="true"]` tiene `aria-label="Marcar …"` pero muestra «✓ hora»; axe reporta `label-content-name-mismatch` (serious, WCAG 2.5.3). Hoy se excluye con un comentario en `frontend/e2e/modo-oscuro.spec.ts`; arreglar la etiqueta para que contenga el texto visible y quitar la exclusión.
 - **"Sin receta" en el listado de consultas** — el mock muestra una consulta "Control de peso · sin receta". La
   interfaz ya lo dice cuando una consulta tiene 0 medicamentos (`specs/006-resumen-detalle-hijo/`), pero la spec
   004 exige al menos un medicamento (FR-015) y la foto de la receta (FR-004), así que hoy ese estado no se

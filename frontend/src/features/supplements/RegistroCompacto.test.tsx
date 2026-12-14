@@ -81,7 +81,7 @@ describe('RegistroCompacto · segmentos por tipo', () => {
     renderSection({ kind: 'activity', childId: 'child-1', sectionId: 'actividades', variant: 'phone' })
     expect(await screen.findAllByText('Activa')).not.toHaveLength(0)
     expect(screen.getAllByText('Activa')[0]).toHaveClass('bg-hint', 'text-action')
-    expect(screen.getByText('Pausada')).toHaveClass('bg-slate-100', 'text-muted')
+    expect(screen.getByText('Pausada')).toHaveClass('bg-disabled', 'text-muted')
   })
 
   it('has the add button in the header, in outline, and none of the dashed one below', async () => {

@@ -43,7 +43,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-[430px] bg-surface">
-      <header className="bg-ink px-6 pt-6 pb-8">
+      <header className="bg-band px-6 pt-6 pb-8">
         <div className="flex items-center gap-3">
           <Logo size={44} />
           <span className="text-2xl font-black tracking-tight text-white">
@@ -53,7 +53,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">
           La bitácora médica de tus hijos, en un solo lugar.
         </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-hint-border">
+        <p className="mt-4 text-[15px] leading-relaxed text-on-band">
           Registra, nunca interpreta. Tu pediatra sigue siendo la única autoridad médica.
         </p>
       </header>
@@ -71,7 +71,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
             size={1}
             autoComplete="email"
             placeholder="tu@correo.mx"
-            className={`${tutorField} ${border(!!errors.email, 'border-slate-300')}`}
+            className={`${tutorField} ${border(!!errors.email, 'border-field-border')}`}
             {...register('email', emailValidation)}
           />
         </Field>
@@ -80,7 +80,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
           registration={register('password', passwordValidation)}
           value={password ?? ''}
           error={errors.password ? PASSWORD_MESSAGE : undefined}
-          inputClassName={`${tutorField} ${border(!!errors.password, 'border-slate-300')}`}
+          inputClassName={`${tutorField} ${border(!!errors.password, 'border-field-border')}`}
         />
 
         <div className="flex flex-col gap-6">
@@ -89,7 +89,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
               id="firstName"
               size={1}
               autoComplete="given-name"
-              className={`${tutorField} ${border(!!errors.firstName, 'border-slate-300')}`}
+              className={`${tutorField} ${border(!!errors.firstName, 'border-field-border')}`}
               {...register('firstName', nameValidation)}
             />
           </Field>
@@ -98,7 +98,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
               id="lastName"
               size={1}
               autoComplete="family-name"
-              className={`${tutorField} ${border(!!errors.lastName, 'border-slate-300')}`}
+              className={`${tutorField} ${border(!!errors.lastName, 'border-field-border')}`}
               {...register('lastName', nameValidation)}
             />
           </Field>
@@ -108,7 +108,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
           <Field id="countryCode" text="País (opcional)">
             <select
               id="countryCode"
-              className={`${tutorField} h-[54px] border-slate-300 bg-surface`}
+              className={`${tutorField} h-[54px] border-field-border bg-surface`}
               {...register('countryCode', {
                 // A previously-selected estado belongs to the previous país
                 // and must not be silently carried over/submitted (the backend
@@ -126,7 +126,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
           </Field>
           {countryCode && states && states.length > 0 && (
             <Field id="stateCode" text="Estado (opcional)">
-              <select id="stateCode" className={`${tutorField} h-[54px] border-slate-300 bg-surface`} {...register('stateCode')}>
+              <select id="stateCode" className={`${tutorField} h-[54px] border-field-border bg-surface`} {...register('stateCode')}>
                 <option value="">Selecciona un estado</option>
                 {states.map((s) => (
                   <option key={s.code} value={s.code}>
@@ -144,7 +144,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
           className="flex min-w-0 flex-col gap-4 rounded-3xl border-[1.5px] border-hint-border bg-hint p-5"
         >
           <div className="flex items-center justify-between">
-            <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-white uppercase">
+            <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-on-action uppercase">
               Hijo 1
             </legend>
             <span className="text-[13px] font-semibold text-action">Gratis</span>
@@ -231,21 +231,21 @@ export function SignupPhone({ form }: { form: SignupForm }) {
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
 
         <GoogleSignupButton />
 
-        <p className="text-center text-[15px] text-slate-600">
+        <p className="text-center text-[15px] text-muted">
           ¿Ya tienes cuenta?{' '}
           <Link to="/login" className="font-extrabold text-action hover:underline">
             Inicia sesión
           </Link>
         </p>
 
-        <p className="text-center text-[13px] leading-relaxed text-slate-500">
+        <p className="text-center text-[13px] leading-relaxed text-placeholder">
           El plan gratuito incluye un hijo. Puedes agregar más después.
         </p>
       </form>

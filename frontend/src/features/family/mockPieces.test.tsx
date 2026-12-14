@@ -106,7 +106,7 @@ describe('ConfirmDialog', () => {
 
   it('leaving is ink, not red', () => {
     render(dialog({ tone: 'ink', confirmLabel: 'Salir de la familia' }))
-    expect(screen.getByRole('button', { name: 'Salir de la familia' }).className).toContain('bg-ink')
+    expect(screen.getByRole('button', { name: 'Salir de la familia' }).className).toContain('bg-band')
     expect(screen.getByRole('button', { name: 'Salir de la familia' }).className).not.toContain('red')
   })
 })

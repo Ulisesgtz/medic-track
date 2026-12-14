@@ -58,7 +58,7 @@ export function OfflinePage({ onRetry }: { onRetry: () => void }) {
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-12 cursor-pointer rounded-[14px] bg-action px-6 text-base font-extrabold text-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+          className="min-h-12 cursor-pointer rounded-[14px] bg-action px-6 text-base font-extrabold text-on-action focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
         >
           {T.retry}
         </button>

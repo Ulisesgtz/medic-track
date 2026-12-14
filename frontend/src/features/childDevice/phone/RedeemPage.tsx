@@ -9,7 +9,7 @@ import { readCredential, writeCredential } from './storage'
 
 const main = 'mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-center gap-4 bg-canvas px-6 py-10'
 const solid =
-  'min-h-12 w-full cursor-pointer rounded-2xl bg-confirmed px-5 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-12 w-full cursor-pointer rounded-2xl bg-confirmed px-5 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const outline =
   'min-h-12 w-full cursor-pointer rounded-2xl border-2 border-action px-5 text-base font-extrabold text-action transition-colors hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const stepCard = 'flex flex-col gap-3 rounded-[22px] bg-surface px-5 py-5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]'

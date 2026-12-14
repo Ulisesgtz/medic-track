@@ -79,7 +79,7 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
         onChange={(e) => onChange(e.target.value)}
         className="min-h-12 w-full rounded-[14px] border-[1.5px] border-hint-border bg-surface px-4 py-3 text-[15px] text-ink focus:border-2 focus:border-ink focus:outline-none"
       />
-      <span className="self-end text-[13px] text-slate-600">{DL.form.noteCount(value.length)}</span>
+      <span className="self-end text-[13px] text-muted">{DL.form.noteCount(value.length)}</span>
     </div>
   )
 }
@@ -91,11 +91,11 @@ function Notes({ error, offline }: { error: string | null; offline: boolean }) {
   return (
     <>
       {error && (
-        <p role="alert" className="text-sm font-bold text-red-700">
+        <p role="alert" className="text-sm font-bold text-error">
           {error}
         </p>
       )}
-      {offline && <p className="text-[13px] text-slate-600">{DL.offline}</p>}
+      {offline && <p className="text-[13px] text-muted">{DL.offline}</p>}
     </>
   )
 }
@@ -107,7 +107,7 @@ function Actions({ pending, offline, onCancel, submitRef }: { pending: boolean; 
         ref={submitRef}
         type="submit"
         disabled={pending || offline}
-        className="min-h-12 flex-[1_1_150px] cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-12 flex-[1_1_150px] cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? DL.creating : DL.create}
       </button>
@@ -176,7 +176,7 @@ export function CreateLinkForm({
       <SectionsField chosen={sections} onToggle={toggle} />
       <ValidityField value={validity} onChange={setValidity} />
       <NoteField value={note} onChange={setNote} />
-      <p className="text-[13px] leading-relaxed text-slate-600">{DL.form.warning}</p>
+      <p className="text-[13px] leading-relaxed text-muted">{DL.form.warning}</p>
       <Notes error={error} offline={offline} />
       <Actions pending={create.isPending} offline={offline} onCancel={onCancel} submitRef={submitRef} />
       {planOpen && <FreemiumLimitModal reason="doctor_link" opener={submitRef} onStayFree={() => setPlanOpen(false)} onViewPlans={() => navigate('/planes')} />}

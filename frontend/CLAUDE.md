@@ -25,6 +25,7 @@ One line per folder; **the full description of every file and of each feature fo
 | `src/shared/offline/` (spec 067) | **The installed phone opens without a signal, read only.** `device.ts` (`isInstalledPhone`: standalone AND a phone's agent — **the only place that keeps data**; a … |
 | `src/shared/clientErrors/` (spec 072) | **The phone tells the server when something breaks** (`POST /client-errors`, a row `client:<route>` in `error_logs`). |
 | `src/shared/errorScreen/` (spec 072) | **The error screen** (Claude Design `specs/072-monitoreo-errores-frontend/referencia/Pantalla de error PediTrack.dc.html`, states A–F; contract in … |
+| `src/shared/theme/` (spec 107) | **Dark mode, chosen per device.** `themePreference.ts` (`light`/`dark`/`system`, key `peditrack.theme`, `setPreference`), `useTheme.ts` (the hook + `ThemeSync`, mounted once in `main.tsx`; same-tab sync by the `peditrack:theme-choice` event, other tabs by `storage`), `contrast.ts` + `readCssTokens.ts` (WCAG ratio and the CSS reader for tests) and `darkPalette.test.ts` (every text/fill pair ≥ 4.5:1, borders ≥ 3:1). `public/theme-boot.js` is external and synchronous in `<head>` before `boot-guard.js`: it sets `<html data-theme>` before the first paint (CSP `script-src 'self'`). The card is `features/account/AppearanceCard.tsx`. |
 | `src/shared/marks/` (spec 066) | **Every mark of a dose shows at once.** `pendingMarks.ts` (in memory, never `localStorage`: dose id → the last tap), `applyPendingMarks.ts` (pure: any data with doses → … |
 | `e2e/*.spec.ts`, `e2e/helpers.ts`, `e2e/clerkApi.ts`, `e2e/global.setup.ts` | Playwright E2E against the **real Clerk development instance** (see "E2E con Clerk"). |
 | `vite.config.ts` | Includes the Tailwind v4 Vite plugin — don't remove it, the whole UI silently loses styling if it's dropped. |
@@ -72,6 +73,8 @@ Tokens de color y tipografía viven en el bloque `@theme` de `src/index.css`; la
 - Un solo botón sólido (`--color-confirmed`) por pantalla; las acciones secundarias van con contorno
   `--color-action`.
 - **Lo elegido va en `--color-action` con texto blanco** (spec 078): segmentados, chips y pastillas con `selectedFill`; tarjetas de opción con borde y punto `selectedCard`/`selectedDotRing`/`selectedDot` (todos en `shared/ui/selection.ts`), siempre con una segunda señal (palomita, punto o relleno). La tinta queda para texto, bandas y botones de confirmación; `shared/ui/noInkSelection.test.ts` lo vigila.
+- **Todo color pasa por un token** (spec 107): nunca `dark:`, nunca hex ni clases de la paleta de Tailwind (`slate-500`, `red-700`…); el tema oscuro redefine los tokens en `:root[data-theme='dark']` (solo `@media screen`). `shared/ui/noColorLiterals.test.ts` lo vigila.
+- **El texto sobre un relleno usa su token `on-*`** (`on-action`, `on-action-soft`, `on-med`, `on-error`, `on-bright`, `on-band`, `on-band-soft`) y cada token tiene un solo oficio: relleno o texto, no los dos (`label` para texto secundario, `band` para franjas). Los pares se miden en `darkPalette.test.ts`.
 - Texto blanco solo sobre `--color-ink`, `--color-action` y `--color-confirmed`. Sobre `--color-bright`
   y `--color-pending` va tinta oscura.
 - Ámbar (`--color-pending`) significa "el padre no lo ha marcado", nunca una advertencia médica

@@ -86,6 +86,20 @@
   --color-med-6: #78350f;
   --color-print-muted: #555555; /* copia de la app: vista del médico impresa (spec 105) */
   --color-print-rule: #8a8a8a; /* copia de la app: filetes de la vista impresa */
+  /* Copia de la app (spec 107): tokens de un solo oficio, con su valor claro; el sitio no tiene modo oscuro. */
+  --color-band: #04252b; /* fondo de encabezados, barra lateral, día elegido y «Tratamiento activo» (antes bg-ink) */
+  --color-on-action: #ffffff; /* texto sobre bg-action (lo elegido) */
+  --color-on-med: #ffffff; /* número y etiqueta sobre los colores de medicamento */
+  --color-field-border: #cbd5e1; /* borde de campo en reposo (antes border-slate-300) */
+  --color-error-soft: #fff1f2; /* fondo suave de error y hover de «Quitar» (antes bg-rose-50) */
+  --color-confirmed-hover: #065f46; /* hover del botón sólido (antes hover:bg-emerald-800) */
+  --color-error-on-band: #fecaca; /* aviso de error sobre la banda oscura (antes text-red-200); igual en los dos temas */
+  --color-on-error: #ffffff; /* texto sobre bg-error (botón relleno «Quitar»/«Eliminar», marca de error) */
+  --color-on-band: #a5f3fc; /* texto secundario sobre la banda oscura (antes text-hint-border); igual en los dos temas */
+  --color-on-band-soft: #cffafe; /* texto claro sobre la banda oscura (antes text-hint-edge); igual en los dos temas */
+  --color-label: #0b3b44; /* etiquetas y textos de apoyo sobre superficie (antes text-ink-soft) */
+  --color-on-action-soft: #cffafe; /* texto secundario sobre bg-action (la edad del hijo elegido en la barra; antes text-hint-edge) */
+  --color-on-bright: #04252b; /* texto sobre bg-bright (botón «Imprimir» de la vista del médico; antes text-ink) */
 }
 
 /* Solo del sitio (spec 080): las sombras del marco de teléfono, de la ventana de computadora y del aviso dibujados. */

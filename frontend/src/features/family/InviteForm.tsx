@@ -97,24 +97,24 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="invite-email" className="text-[13px] font-bold text-slate-600">
+          <label htmlFor="invite-email" className="text-[13px] font-bold text-muted">
             Correo
           </label>
           <input
             id="invite-email"
             disabled
             placeholder="nombre@correo.mx"
-            className="min-h-12 w-full rounded-[14px] border-[1.5px] border-slate-300 bg-slate-100 px-4 text-base text-slate-600"
+            className="min-h-12 w-full rounded-[14px] border-[1.5px] border-field-border bg-disabled px-4 text-base text-muted"
           />
         </div>
         <div className={`flex gap-2.5 ${variant === 'desktop' ? '' : 'flex-col'}`}>
           {ROLES.map((r) => (
-            <div key={r} className="flex-1 rounded-[14px] bg-slate-100 px-4 py-3.5 text-[15px] font-bold text-slate-600">
+            <div key={r} className="flex-1 rounded-[14px] bg-disabled px-4 py-3.5 text-[15px] font-bold text-muted">
               {ROLE_LABEL[r]}
             </div>
           ))}
         </div>
-        <button type="button" disabled className="min-h-12 cursor-not-allowed rounded-2xl bg-slate-100 text-base font-extrabold text-slate-600">
+        <button type="button" disabled className="min-h-12 cursor-not-allowed rounded-2xl bg-disabled text-base font-extrabold text-muted">
           Crear liga
         </button>
       </section>
@@ -155,13 +155,13 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
             <label
               key={r}
               className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[14px] p-4 focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 ${
-                chosen ? `border-2 ${selectedCard} bg-hint p-[15px]` : 'border-[1.5px] border-slate-300 bg-surface'
+                chosen ? `border-2 ${selectedCard} bg-hint p-[15px]` : 'border-[1.5px] border-field-border bg-surface'
               }`}
             >
               <input type="radio" name="invite-role" value={r} checked={chosen} onChange={() => setRole(r)} className="peer sr-only" />
               <span
                 aria-hidden="true"
-                className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${chosen ? selectedDotRing : 'border-slate-500'}`}
+                className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${chosen ? selectedDotRing : 'border-placeholder'}`}
               >
                 {chosen && <span className={`h-2.5 w-2.5 rounded-full ${selectedDot}`} />}
               </span>
@@ -174,7 +174,7 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
         })}
       </fieldset>
 
-      <p className="text-sm leading-relaxed text-slate-600">
+      <p className="text-sm leading-relaxed text-muted">
         No mandamos correo: copias la liga y la envías tú por mensaje. Sirve una vez, vence en 7 días y solo la acepta quien entre con este correo.
       </p>
 
@@ -183,7 +183,7 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
       <button
         type="submit"
         disabled={pending}
-        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
       >
         {pending ? 'Creando…' : 'Crear liga'}
       </button>

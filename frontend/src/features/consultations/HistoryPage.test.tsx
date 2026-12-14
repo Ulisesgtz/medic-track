@@ -387,12 +387,12 @@ describe('HistoryPage, after the review', () => {
     await user.click(screen.getByRole('button', { name: /^Filtros/ }))
 
     for (const label of ['Buscar', 'Doctor', 'Medicamento']) {
-      expect(screen.getByLabelText(label)).toHaveClass('border-slate-300')
+      expect(screen.getByLabelText(label)).toHaveClass('border-field-border')
     }
-    expect(screen.getByLabelText('Hasta')).toHaveClass('border-slate-300')
+    expect(screen.getByLabelText('Hasta')).toHaveClass('border-field-border')
     await user.type(screen.getByLabelText('Desde'), '2026-07-01')
     await user.type(screen.getByLabelText('Hasta'), '2026-06-01')
-    expect(screen.getByLabelText('Hasta')).toHaveClass('border-red-600')
+    expect(screen.getByLabelText('Hasta')).toHaveClass('border-error')
   })
 
   it('does not show the previous results while the range is turned around, and brings the list back when it is fixed', async () => {

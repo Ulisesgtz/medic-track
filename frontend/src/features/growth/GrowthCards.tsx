@@ -98,7 +98,7 @@ export function EmptyCard({ childId, canEdit, desktop }: { childId: string; canE
       {canEdit && (
         <Link
           to={`/children/${childId}/crecimiento/nueva`}
-          className={`inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-confirmed text-[16px] font-extrabold text-white hover:bg-confirmed-strong ${desktop ? 'mt-2 px-7' : 'mt-1.5 self-stretch px-6'}`}
+          className={`inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-confirmed text-[16px] font-extrabold text-white hover:bg-confirmed-hover ${desktop ? 'mt-2 px-7' : 'mt-1.5 self-stretch px-6'}`}
         >
           {GROWTH.emptyAction}
         </Link>

@@ -32,19 +32,19 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   if (isDesktop) {
     return (
       <div className="flex min-h-screen flex-col lg:flex-row">
-        <section className="flex flex-col justify-between gap-10 bg-ink px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
+        <section className="flex flex-col justify-between gap-10 bg-band px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
           <Wordmark size={44} />
           <div className="max-w-md">
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">
               La bitácora médica de tus hijos, en un solo lugar.
             </h1>
-            <p className="mt-6 text-lg leading-relaxed text-hint-border">
+            <p className="mt-6 text-lg leading-relaxed text-on-band">
               Registra consultas, recetas y tomas de medicamento. La app registra datos, nunca los interpreta.
             </p>
           </div>
           <ul className="flex flex-col gap-3.5">
             {CHECKLIST.map((item) => (
-              <li key={item} className="flex items-start gap-3 text-[15px] leading-relaxed text-hint-edge">
+              <li key={item} className="flex items-start gap-3 text-[15px] leading-relaxed text-on-band-soft">
                 <span className="mt-0.5 text-bright" aria-hidden="true">
                   ✓
                 </span>
@@ -58,7 +58,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <div className="flex w-full max-w-[520px] flex-col gap-6">
             <div>
               <h2 className="text-3xl font-black tracking-tight text-ink">{title}</h2>
-              <p className="mt-2 text-base text-slate-600">{subtitle}</p>
+              <p className="mt-2 text-base text-muted">{subtitle}</p>
             </div>
             {children}
           </div>
@@ -69,10 +69,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-surface">
-      <header className="bg-ink px-6 pt-6 pb-8">
+      <header className="bg-band px-6 pt-6 pb-8">
         <Wordmark size={44} />
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">{title}</h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-hint-border">{subtitle}</p>
+        <p className="mt-4 text-[15px] leading-relaxed text-on-band">{subtitle}</p>
       </header>
       <main className="flex flex-col gap-6 px-6 pt-7 pb-9">{children}</main>
     </div>

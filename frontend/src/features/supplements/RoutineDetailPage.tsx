@@ -316,7 +316,7 @@ export function RoutineDetailPage() {
         </p>
       )}
       {ended && routine.endedAt && (
-        <p className="rounded-[14px] bg-slate-100 px-4 py-3.5 text-[15px] leading-normal text-calendar-text">
+        <p className="rounded-[14px] bg-disabled px-4 py-3.5 text-[15px] leading-normal text-calendar-text">
           {endedNote(routine, routine.endedAt, routine.progress.taken, routine.progress.total)}
         </p>
       )}
@@ -384,7 +384,7 @@ export function RoutineDetailPage() {
               type="button"
               disabled={resume.isPending}
               onClick={doResume}
-              className="min-h-12 flex-[1_1_140px] cursor-pointer rounded-2xl bg-confirmed px-[22px] text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-12 flex-[1_1_140px] cursor-pointer rounded-2xl bg-confirmed px-[22px] text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {resume.isPending ? 'Reanudando…' : 'Reanudar'}
             </button>
@@ -414,10 +414,10 @@ export function RoutineDetailPage() {
         </div>
       )}
       {!ended && !canManage && !personal && (
-        <p className="text-sm leading-normal text-slate-600">{removal.tutorNote(routine.hasMarks === false)}</p>
+        <p className="text-sm leading-normal text-muted">{removal.tutorNote(routine.hasMarks === false)}</p>
       )}
       {actionError && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {actionError}
         </p>
       )}

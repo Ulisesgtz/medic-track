@@ -37,7 +37,7 @@ function Dot({ mark, selected }: { mark: DayMark; selected: boolean }) {
 
 /** The classes of a day's box and number by state: chosen (dark), inside the treatment (pale pill) or outside (plain). */
 function dayLook(selected: boolean, inTreatment: boolean): { box: string; number: string } {
-  if (selected) return { box: 'bg-ink ring-2 ring-bright', number: 'font-black text-white' }
+  if (selected) return { box: 'bg-band ring-2 ring-bright', number: 'font-black text-white' }
   if (inTreatment) {
     return { box: 'border border-hint-edge bg-hint transition-colors duration-200 hover:bg-hint-edge', number: 'font-extrabold text-ink' }
   }
@@ -99,7 +99,7 @@ function Legend({ meds }: { meds: NumberedMedication[] }) {
     <ul aria-label="Medicamentos del calendario" className="flex max-w-[430px] flex-wrap justify-end gap-x-4 gap-y-1.5">
       {meds.map(({ number, medication }) => (
         <li key={medication.id} className="flex min-h-7 min-w-0 items-center gap-2 text-[14px] font-extrabold text-calendar-name">
-          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-white ${medBg(number)}`}>
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-on-med ${medBg(number)}`}>
             {number}
             <span className="sr-only"> </span>
           </span>

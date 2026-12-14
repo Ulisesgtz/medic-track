@@ -39,7 +39,7 @@ function Sheet({ children, onClose, busy, opener }: { children: ReactNode; onClo
   }, [])
   useDialogKeyboard(dialogRef, firstRef, opener, busy, onClose)
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end bg-ink/40">
+    <div className="fixed inset-0 z-40 flex items-end bg-band/40">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={DL.form.title} tabIndex={-1} className="max-h-[90vh] w-full overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-5 pb-8">
         {children}
       </div>
@@ -71,7 +71,7 @@ function MakeALink({ childId, desktop, maker }: { childId: string; desktop: bool
         ref={opener}
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2"
+        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2"
       >
         {DL.create}
       </button>

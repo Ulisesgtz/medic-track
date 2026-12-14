@@ -6,7 +6,7 @@
 //
 // Placeholders are `slate-500` at least: `slate-400` on white is ~2.6:1 (design-tokens.md).
 
-const BASE = 'min-h-11 w-full min-w-0 text-base text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none'
+const BASE = 'min-h-11 w-full min-w-0 text-base text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none'
 const BORDER_WIDTH = 'border-[1.5px]'
 
 /** Phone sign-up/login/recovery (mock 01 and its siblings): 16 px radius, tall (py-3.5). */
@@ -19,26 +19,26 @@ export const fieldCompact = `${BASE} ${BORDER_WIDTH} rounded-xl px-4 py-3 font-m
 export const fieldModal = `${BASE} ${BORDER_WIDTH} rounded-[14px] bg-surface px-4 py-3.5 font-medium`
 
 /** The medication row's inputs (mocks 04/14): like `fieldCompact` but regular weight, with no border color of its own. */
-export const fieldMedication = 'min-h-11 w-full min-w-0 rounded-xl px-4 py-3 text-base text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none'
+export const fieldMedication = 'min-h-11 w-full min-w-0 rounded-xl px-4 py-3 text-base text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none'
 
 /** A multi-line box (the consultation's notes): the compact field without a minimum height. */
-export const fieldMultiline = `w-full min-w-0 ${BORDER_WIDTH} rounded-xl border-slate-300 bg-surface px-4 py-3 text-base font-medium text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none`
+export const fieldMultiline = `w-full min-w-0 ${BORDER_WIDTH} rounded-xl border-field-border bg-surface px-4 py-3 text-base font-medium text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none`
 
 /** A field the OCR proposed ("revisa y confirma"): the bright 2 px border, no placeholder. */
 export const fieldProposed = 'min-h-11 w-full min-w-0 rounded-xl border-2 border-bright bg-surface px-4 py-3 text-base text-ink focus:border-ink focus:outline-none'
 
 /** The border of a field: the one red for an invalid value (a form error, never a medical alert), else `normal`. */
-export const fieldBorder = (invalid: boolean, normal = 'border-slate-300') => (invalid ? 'border-red-600' : normal)
+export const fieldBorder = (invalid: boolean, normal = 'border-field-border') => (invalid ? 'border-error' : normal)
 
 /** The label above a field and the inline error under it. */
-export const labelClass = 'text-[13px] font-bold text-ink-soft'
-export const errorClass = 'text-[13px] font-semibold text-red-700'
+export const labelClass = 'text-[13px] font-bold text-label'
+export const errorClass = 'text-[13px] font-semibold text-error'
 
 /** The supplement routine form (specs/033, mock RutinaForm): 14 px radius, 48 px tall, on the white card. */
-export const fieldRoutine = `min-h-12 w-full min-w-0 ${BORDER_WIDTH} rounded-[14px] bg-surface px-4 text-base font-medium text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none`
+export const fieldRoutine = `min-h-12 w-full min-w-0 ${BORDER_WIDTH} rounded-[14px] bg-surface px-4 text-base font-medium text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none`
 
 /** The routine form's multi-line note: the same radius, with the vertical padding of a text area. */
-export const fieldRoutineMultiline = `w-full min-w-0 ${BORDER_WIDTH} rounded-[14px] bg-surface px-4 py-3 text-base leading-normal font-medium text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none`
+export const fieldRoutineMultiline = `w-full min-w-0 ${BORDER_WIDTH} rounded-[14px] bg-surface px-4 py-3 text-base leading-normal font-medium text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none`
 
 /** The medicine cabinet's form (specs/062, mock «Botiquín»): 52 px tall, 14 px radius, a 1.5 px slate border. */
 export const fieldCabinet = `min-h-[52px] w-full min-w-0 ${BORDER_WIDTH} rounded-[14px] border-calendar-muted bg-surface px-3.5 text-base text-ink placeholder:text-calendar-muted focus:border-2 focus:border-ink focus:outline-none`

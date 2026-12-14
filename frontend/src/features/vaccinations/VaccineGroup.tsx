@@ -30,7 +30,7 @@ export function VaccineGroup({ group, canEdit, onEdit, onDelete }: VaccineGroupP
                 <span className="text-base font-extrabold text-ink [overflow-wrap:anywhere]">{doseLine(dose)}</span>
                 {dose.lot && <span className="text-[13px] text-body [overflow-wrap:anywhere]">Lote {dose.lot}</span>}
                 {dose.notes && <span className="text-[13px] text-body [overflow-wrap:anywhere]">{dose.notes}</span>}
-                {corrected && <span className="text-[13px] font-semibold text-slate-600">{corrected}</span>}
+                {corrected && <span className="text-[13px] font-semibold text-muted">{corrected}</span>}
               </div>
               {canEdit && (
                 <div className="flex shrink-0 items-center gap-1">

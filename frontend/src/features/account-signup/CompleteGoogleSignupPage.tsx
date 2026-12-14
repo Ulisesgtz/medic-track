@@ -88,13 +88,13 @@ export function CompleteGoogleSignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ink px-5 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-band px-5 py-10">
       <div className="w-full max-w-lg rounded-3xl bg-surface p-8 shadow-xl">
         <div className="flex justify-center">
           <Logo size={44} />
         </div>
         <h1 className="mt-6 text-center text-3xl font-black tracking-tight text-ink">Ya casi terminas</h1>
-        <p className="mt-2 text-center text-base text-slate-600">
+        <p className="mt-2 text-center text-base text-muted">
           Solo falta tu nombre y el de tu primer hijo para crear tu cuenta en PediTrack.
         </p>
 
@@ -105,7 +105,7 @@ export function CompleteGoogleSignupPage() {
                 id="firstName"
                 size={1}
                 autoComplete="given-name"
-                className={`${field} ${border(!!errors.firstName, 'border-slate-300')}`}
+                className={`${field} ${border(!!errors.firstName, 'border-field-border')}`}
                 {...register('firstName', nameValidation)}
               />
             </Field>
@@ -114,7 +114,7 @@ export function CompleteGoogleSignupPage() {
                 id="lastName"
                 size={1}
                 autoComplete="family-name"
-                className={`${field} ${border(!!errors.lastName, 'border-slate-300')}`}
+                className={`${field} ${border(!!errors.lastName, 'border-field-border')}`}
                 {...register('lastName', nameValidation)}
               />
             </Field>
@@ -124,7 +124,7 @@ export function CompleteGoogleSignupPage() {
             <Field id="countryCode" text="País (opcional)">
               <select
                 id="countryCode"
-                className={`${field} border-slate-300 bg-surface`}
+                className={`${field} border-field-border bg-surface`}
                 {...register('countryCode', { onChange: () => setValue('stateCode', '') })}
               >
                 <option value="">Selecciona un país</option>
@@ -137,7 +137,7 @@ export function CompleteGoogleSignupPage() {
             </Field>
             {countryCode && states && states.length > 0 && (
               <Field id="stateCode" text="Estado (opcional)">
-                <select id="stateCode" className={`${field} border-slate-300 bg-surface`} {...register('stateCode')}>
+                <select id="stateCode" className={`${field} border-field-border bg-surface`} {...register('stateCode')}>
                   <option value="">Selecciona un estado</option>
                   {states.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -155,7 +155,7 @@ export function CompleteGoogleSignupPage() {
             className="flex min-w-0 flex-col gap-4 rounded-3xl border-[1.5px] border-hint-border bg-hint p-6"
           >
             <div className="flex items-center justify-between">
-              <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-white uppercase">
+              <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-on-action uppercase">
                 Hijo 1
               </legend>
               <span className="text-[13px] font-semibold text-action">Gratis</span>
@@ -231,7 +231,7 @@ export function CompleteGoogleSignupPage() {
           <button
             type="submit"
             disabled={signup.isPending || isSubmitting}
-            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {signup.isPending || isSubmitting ? 'Creando cuenta…' : 'Terminar mi registro'}
           </button>

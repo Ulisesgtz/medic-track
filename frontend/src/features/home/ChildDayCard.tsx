@@ -142,7 +142,7 @@ export function ChildDayCard({ child, variant, index }: { child: Child; variant:
     )
 
   const footer = held?.dose ?? day?.next ?? null
-  const avatar = index % 2 === 1 ? 'bg-confirmed' : 'bg-action'
+  const avatar = index % 2 === 1 ? 'bg-confirmed text-white' : 'bg-action text-on-action'
   const border = day?.state === 'sinreg' ? 'border-2 border-dashed border-calendar-muted' : 'border-[1.5px] border-transparent'
 
   return (
@@ -155,7 +155,7 @@ export function ChildDayCard({ child, variant, index }: { child: Child; variant:
         <span className={`flex items-center ${desktop ? 'gap-3.5' : 'gap-3'}`}>
           <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-full font-black text-white ${avatar} ${desktop ? 'h-12 w-12 text-[19px]' : 'h-11 w-11 text-[18px]'}`}
+            className={`flex shrink-0 items-center justify-center rounded-full font-black ${avatar} ${desktop ? 'h-12 w-12 text-[19px]' : 'h-11 w-11 text-[18px]'}`}
           >
             {child.firstName.charAt(0)}
           </span>

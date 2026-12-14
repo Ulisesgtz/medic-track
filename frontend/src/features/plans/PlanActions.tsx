@@ -7,7 +7,7 @@ import { ACTION_LABEL, CANCEL_ERROR, cancelDialog, subscribeErrorText, type Plan
 import type { SubscriptionState } from './types'
 
 const solid =
-  'flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-5 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-confirmed px-5 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const outline =
   'flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-action px-5 text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 

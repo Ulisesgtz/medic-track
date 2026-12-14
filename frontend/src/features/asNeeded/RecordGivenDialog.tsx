@@ -130,11 +130,11 @@ function GivenFields({ id, desktop, values, onChange, error }: FieldsProps) {
           onChange={(e) => onChange({ note: e.target.value })}
           className={`${fieldMultiline} text-[15px]`}
         />
-        {noteLength >= 160 && <p className="text-[13px] font-semibold text-slate-600">{AS_NEEDED.noteCount(noteLength)}</p>}
+        {noteLength >= 160 && <p className="text-[13px] font-semibold text-muted">{AS_NEEDED.noteCount(noteLength)}</p>}
       </div>
 
       {error && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {error}
         </p>
       )}
@@ -188,7 +188,7 @@ interface FrameProps {
 /** The sheet (phone) or dialog (web) frame with its title and «×». */
 function DialogFrame({ id, desktop, busy, title, onClose, dialogRef, children }: FrameProps) {
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !busy && onClose()}>
+    <div className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !busy && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"

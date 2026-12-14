@@ -15,7 +15,7 @@ const files = import.meta.glob(
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>
 
-const INK_FILL = /bg-ink\b|border-ink\b[^'"`]*bg-ink|bg-ink\b[^'"`]*text-white/
+const INK_FILL = /bg-(?:ink|band)\b|border-ink\b[^'"`]*bg-(?:ink|band)|bg-(?:ink|band)\b[^'"`]*text-white/
 
 describe('the chosen option is never ink', () => {
   it('finds the eight files of the inventory', () => {
@@ -38,5 +38,6 @@ describe('the chosen option is never ink', () => {
 
   it('the guard sees an ink fill when there is one', () => {
     expect(INK_FILL.test("on ? 'border-ink bg-ink text-white' : ''")).toBe(true)
+    expect(INK_FILL.test("on ? 'border-ink bg-band text-white' : ''")).toBe(true)
   })
 })

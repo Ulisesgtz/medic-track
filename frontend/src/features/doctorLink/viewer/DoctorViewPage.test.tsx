@@ -59,6 +59,16 @@ export const fullView: DoctorView = {
   growth: [{ measuredOn: '2026-10-01', weightKg: 15.2, heightCm: null, note: null }],
 }
 
+// The viewer uses only ink and neutral colors. The one exception is the PediTrack logo (`fill-confirmed`, spec 107): it is the brand
+// mark, found by its own accessible name. Any other svg (the printer icon, a chart) is checked like the rest of the page.
+const STATE_COLOR = /(emerald|red-|amber|green|yellow|orange|pending|confirmed|error)/
+function stateColorClasses(root: Element): string {
+  return Array.from(root.querySelectorAll('[class]'))
+    .filter((el) => !el.closest('svg[aria-label="PediTrack"]'))
+    .map((el) => el.getAttribute('class') ?? '')
+    .join(' ')
+}
+
 function stubView(reply: { status?: number; body?: unknown } | Error) {
   const mock = vi.fn().mockImplementation(async () => {
     if (reply instanceof Error) throw reply
@@ -85,6 +95,18 @@ function show(hash = `#${TOKEN}`) {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('stateColorClasses (the guard of «no state colors»)', () => {
+  it('skips the logo only: a state color on any other svg still counts', () => {
+    const page = document.createElement('div')
+    page.innerHTML =
+      '<svg aria-label="PediTrack"><rect class="fill-confirmed"/></svg><svg aria-hidden="true"><path class="fill-error"/></svg>'
+    const found = stateColorClasses(page)
+    expect(found).not.toMatch(/confirmed/)
+    expect(found).toMatch(STATE_COLOR)
+    expect(found).toContain('fill-error')
+  })
 })
 
 describe('format', () => {
@@ -490,12 +512,7 @@ for (const web of [false, true]) {
       stubView({ body: fullView })
       const { container } = show()
       await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
-      const classes = Array.from(container.querySelectorAll('[class]')).map(
-        (el) => el.getAttribute('class') ?? '',
-      )
-      expect(classes.join(' ')).not.toMatch(
-        /(emerald|red-|amber|green|yellow|orange|pending|confirmed|error)/,
-      )
+      expect(stateColorClasses(container)).not.toMatch(STATE_COLOR)
       expect(within(container).queryAllByRole('link')).toHaveLength(0)
       expect(within(container).queryByRole('navigation')).toBeNull()
     })

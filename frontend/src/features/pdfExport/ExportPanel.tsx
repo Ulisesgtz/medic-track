@@ -37,7 +37,7 @@ function stageText(stage: ExportStage, photo?: { done: number; total: number }):
 }
 
 const solid =
-  'min-h-[52px] w-full cursor-pointer rounded-2xl bg-confirmed px-4 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-confirmed'
+  'min-h-[52px] w-full cursor-pointer rounded-2xl bg-confirmed px-4 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-confirmed'
 const outline =
   'min-h-[52px] w-full cursor-pointer rounded-2xl border-2 border-action bg-transparent px-4 text-[17px] font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 const eyebrow = 'text-xs font-extrabold tracking-[0.1em] text-action uppercase'
@@ -154,7 +154,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
                       <DateField id={`${id}-to`} label={PANEL.to} value={to} max={today} onChange={setTo} invalid={datesTurned} />
                     </div>
                     {datesTurned && (
-                      <p role="status" className="text-[13px] leading-[1.45] font-semibold text-ink-soft">
+                      <p role="status" className="text-[13px] leading-[1.45] font-semibold text-label">
                         {PANEL.fixDates}
                       </p>
                     )}
@@ -250,7 +250,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
     case 'error':
       body = (
         <>
-          <div className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-slate-300 bg-surface p-[18px]">
+          <div className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-field-border bg-surface p-[18px]">
             <span
               aria-hidden="true"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink text-lg font-black text-ink"
@@ -326,7 +326,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
   )
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/50 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={onClose}>
+    <div className={`fixed inset-0 z-50 flex bg-band/50 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -339,7 +339,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
             : 'flex max-h-[94vh] w-full flex-col gap-3 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-2.5 pb-7'
         }
       >
-        {!desktop && <div aria-hidden="true" className="h-[5px] w-10 shrink-0 self-center rounded-full bg-slate-300" />}
+        {!desktop && <div aria-hidden="true" className="h-[5px] w-10 shrink-0 self-center rounded-full bg-disabled-edge" />}
         {panel}
       </div>
     </div>,

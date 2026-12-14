@@ -112,7 +112,7 @@ function ScheduledMedicationCard({ consultationId, medication, number, variant, 
       <div className={`flex ${desktop ? 'items-center gap-3.5' : 'items-start gap-3'}`}>
         <span
           aria-hidden="true"
-          className={`flex shrink-0 items-center justify-center rounded-full text-[14px] font-black text-white ${medBg(number)} ${desktop ? 'h-[30px] w-[30px]' : 'h-7 w-7'}`}
+          className={`flex shrink-0 items-center justify-center rounded-full text-[14px] font-black text-on-med ${medBg(number)} ${desktop ? 'h-[30px] w-[30px]' : 'h-7 w-7'}`}
         >
           {number}
         </span>

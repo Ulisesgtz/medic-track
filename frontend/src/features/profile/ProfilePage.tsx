@@ -242,7 +242,7 @@ export function ProfilePage() {
       to="/yo/consultas/nueva"
       blocked={access.isFree}
       reason="own_consultations"
-      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'inline-flex shrink-0 items-center justify-center px-7' : 'flex w-full items-center justify-center'}`}
+      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'inline-flex shrink-0 items-center justify-center px-7' : 'flex w-full items-center justify-center'}`}
     >
       {PROFILE.newConsultation}
     </NewConsultationEntry>
@@ -255,7 +255,7 @@ export function ProfilePage() {
         account && (
           <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-full bg-ink font-black text-white ${isDesktop ? 'h-[60px] w-[60px] text-[19px]' : 'h-[52px] w-[52px] text-[17px]'}`}
+            className={`flex shrink-0 items-center justify-center rounded-full bg-band font-black text-white ${isDesktop ? 'h-[60px] w-[60px] text-[19px]' : 'h-[52px] w-[52px] text-[17px]'}`}
           >
             {initials(account.firstName, account.lastName)}
           </span>

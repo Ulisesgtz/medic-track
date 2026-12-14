@@ -4,7 +4,7 @@ import type { RoutineDose } from './types'
 
 const outline =
   'border-2 border-action bg-transparent text-action hover:bg-hint focus-visible:ring-action'
-const solid = 'bg-confirmed text-white hover:bg-emerald-800 focus-visible:ring-confirmed'
+const solid = 'bg-confirmed text-white hover:bg-confirmed-hover focus-visible:ring-confirmed'
 
 /**
  * «✓ Realizado» (specs/035 B6): the activity's one action — each tap marks the next dose of the person's local day, with no
