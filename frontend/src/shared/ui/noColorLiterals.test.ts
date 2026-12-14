@@ -14,7 +14,7 @@ const LITERAL_COLOR_CLASS = /[a-z0-9:-]+-\[#[0-9a-fA-F]{3,8}\]/g
 //  - `text-white`, `stroke-white`, `ring-white` and `outline-white`: they sit on `band`, `confirmed` or `ink-soft`,
 //    which are dark in both themes (the text over `bg-action` and `bg-med-*` is `text-on-action` / `text-on-med`).
 //  - Every class with the `print:` variant: it only applies on paper, where the theme never reaches (FR-009).
-//  - `features/account-signup/GoogleSignupButton.tsx`: Google's brand colors.
+//  - The Google logo (`GoogleSignupButton.tsx`) keeps its brand colors, but as SVG attributes, not classes: the file is checked like any other.
 const PALETTE_FAMILIES =
   'slate|gray|zinc|neutral|stone|red|rose|emerald|green|cyan|sky|teal|amber|yellow|orange|blue|indigo|violet|purple|pink'
 const PALETTE_CLASS = new RegExp(
@@ -24,7 +24,6 @@ const PALETTE_CLASS = new RegExp(
 // `bg-action` and `text-white` in the same quoted string (a ternary keeps each color with its own fill).
 const WHITE_ON_ACTION = /\bbg-action\b[^'"`]*\btext-white\b|\btext-white\b[^'"`]*\bbg-action\b/g
 const WHITE_ON_ERROR = /\bbg-error\b(?!-)[^'"`]*\btext-white\b|\btext-white\b[^'"`]*\bbg-error\b(?!-)/g
-const PALETTE_EXEMPT_FILES = /GoogleSignupButton\.tsx$/
 
 function paletteClasses(source: string): string[] {
   return (source.match(PALETTE_CLASS) ?? []).filter((cls) => !cls.startsWith('print:'))
@@ -42,7 +41,7 @@ describe('color tokens', () => {
 
   it('no class in the app uses a color of Tailwind\'s palette: it is a token of @theme', () => {
     const offenders = Object.entries(files)
-      .filter(([path]) => !/\.test\.|test-utils/.test(path) && !PALETTE_EXEMPT_FILES.test(path))
+      .filter(([path]) => !/\.test\.|test-utils/.test(path))
       .flatMap(([path, source]) => paletteClasses(source).map((cls) => `${path}: ${cls}`))
 
     expect(offenders).toEqual([])

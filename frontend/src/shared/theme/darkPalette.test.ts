@@ -22,7 +22,7 @@ const TEXT_PAIRS: [string, string][] = [
   ['action', 'surface'], ['action', 'canvas'], ['action', 'hint'],
   ['on-bright', 'bright'], ['on-action', 'action'], ['on-action-soft', 'action'],
   [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['on-band-soft', 'band'], ['on-band', 'band'], ['ink-muted', 'band'],
-  [WHITE, 'confirmed'], [WHITE, 'confirmed-hover'], ['confirmed-strong', 'confirmed-soft'],
+  [WHITE, 'confirmed'], [WHITE, 'confirmed-hover'], ['confirmed-strong', 'confirmed-soft'], ['confirmed-strong', 'surface'], ['confirmed-strong', 'canvas'],
   ['pending-strong', 'pending-soft'], ['on-pending-chip', 'pending-soft'], ['on-pending', 'pending'], ['on-pending-muted', 'pending'],
   ['calendar-muted', 'surface'], ['calendar-muted', 'hint'], ['calendar-text', 'surface'], ['calendar-name', 'surface'], ['calendar-note', 'surface'],
   ['placeholder', 'surface'],
@@ -91,6 +91,18 @@ describe('dark palette (spec 107, R6)', () => {
 
   it('white over the error fill reaches 4.5:1 in light', () => {
     expect(contrastRatio(light['on-error'], light.error)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('the pairs of the review round also hold in light: copy-success text, the fixed field, the unchecked dot', () => {
+    expect(contrastRatio(light['confirmed-strong'], light.surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(light.muted, light.disabled)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(light.placeholder, light.surface)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(light['field-edge'], light.surface)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('the off track of a switch (field-border) reads against the surface in dark, and keeps its light value', () => {
+    expect(contrastRatio(dark['field-border'], dark.surface)).toBeGreaterThanOrEqual(3)
+    expect(light['field-border']).toBe(light['disabled-edge'])
   })
 
   it('the backgrounds go from deeper to lighter: canvas, surface, hint', () => {

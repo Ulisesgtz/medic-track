@@ -39,7 +39,7 @@ export function SwitchCard({
           onClick={onToggle}
           className="flex min-h-11 w-[60px] shrink-0 cursor-pointer items-center justify-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-action [&:focus-visible>span]:ring-offset-2"
         >
-          <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${on ? 'bg-action' : 'bg-disabled-edge'}`}>
+          <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${on ? 'bg-action' : 'bg-field-border'}`}>
             <span className={`absolute top-1 h-6 w-6 rounded-full bg-surface transition-all duration-200 ${on ? 'right-1' : 'left-1'}`} />
           </span>
         </button>

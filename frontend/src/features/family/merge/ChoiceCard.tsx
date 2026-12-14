@@ -28,7 +28,7 @@ export function ChoiceCard({
       <input type="radio" name={name} checked={checked} onChange={onChange} className="absolute h-px w-px opacity-0" />
       <span
         aria-hidden="true"
-        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? `${selectedDotRing} ${selectedDot}` : 'border-field-border bg-surface'}`}
+        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? `${selectedDotRing} ${selectedDot}` : 'border-placeholder bg-surface'}`}
       >
         {checked && (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="text-on-action">

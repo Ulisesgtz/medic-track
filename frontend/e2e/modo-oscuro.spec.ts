@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expectNoA11yViolations } from './a11y'
 import {
   allowClerkOn,
@@ -21,10 +21,10 @@ const BODY_DARK = 'rgb(1, 27, 32)' // canvas #011b20
 
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-/** Goes to the screen, waits for its h1 (axe never reads a skeleton) and runs axe. */
-async function check(page: Page, path: string, label: string) {
+/** Goes to the screen, waits for content the screen loads on its own (axe never reads a skeleton) and runs axe. */
+async function check(page: Page, path: string, label: string, ready: (page: Page) => Locator) {
   await page.goto(path)
-  await expect(page.locator('h1').first()).toBeVisible()
+  await expect(ready(page)).toBeVisible()
   await expectNoA11yViolations(page, label)
 }
 
@@ -55,9 +55,9 @@ for (const design of designs) {
         note: '',
       })
 
-      await check(page, '/home', 'inicio (oscuro)')
-      await check(page, `/children/${owner.childId}`, 'detalle del hijo (oscuro)')
-      await check(page, `/children/${owner.childId}/consultations/new`, 'nueva consulta (oscuro)')
+      await check(page, '/home', 'inicio (oscuro)', (p) => p.getByRole('main').getByRole('button', { name: /^Marcar .* de Mateo$/ }).first())
+      await check(page, `/children/${owner.childId}`, 'detalle del hijo (oscuro)', (p) => p.getByText('Dra. Laura Cázares').first())
+      await check(page, `/children/${owner.childId}/consultations/new`, 'nueva consulta (oscuro)', (p) => p.locator('form').first())
 
       await page.goto(`/consultations/${created.id}`)
       await expect(page.getByRole('region', { name: 'Calendario del tratamiento' })).toBeVisible()
@@ -76,8 +76,9 @@ for (const design of designs) {
       await mark.click()
       await expect(main.getByRole('button', { name: name!, pressed: true })).toBeVisible()
       // The marked chip's accessible name («Marcar …») does not contain its visible «✓ hora» (axe label-content-name-mismatch): a
-      // finding of the chip itself, the same in light, not of the theme, so it is left out of this pass.
-      await expectNoA11yViolations(page, 'inicio con una toma marcada (oscuro)', { exclude: ['button[aria-pressed="true"]'] })
+      // finding of the chip itself, the same in light, not of the theme (BACKLOG, «Etiqueta de la pastilla de toma marcada»). Only
+      // that rule is off, so color-contrast still reads the marked chip.
+      await expectNoA11yViolations(page, 'inicio con una toma marcada (oscuro)', { disableRules: ['label-content-name-mismatch'] })
     })
 
     test('the «Antes de empezar» dialog has no contrast violations in dark', async ({ page }) => {
@@ -249,7 +250,9 @@ for (const design of designs) {
       const doctor = await browser.newContext({ viewport: design.viewport, colorScheme: 'dark' })
       const view = await doctor.newPage()
       await view.goto(`/medico#${created.token}`)
-      await expect(view.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      // The seeded child's heading AND a report section: the state cards also have an h1, and axe never reads a skeleton.
+      await expect(view.getByRole('heading', { name: 'Mateo Morales', level: 1 })).toBeVisible()
+      await expect(view.getByRole('heading', { level: 2 }).first()).toBeVisible()
       await expect(view.locator('html')).toHaveAttribute('data-theme', 'dark')
       await expectNoA11yViolations(view, 'vista del médico (oscuro)')
       await shot(view, 'medico', width)

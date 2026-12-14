@@ -31,8 +31,9 @@ export function AppearanceCard() {
     dark: ACCOUNT.themeDark,
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const next = nextOf(preference, event.key)
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, from: ThemePreference) {
+    // From the option that has the focus (it can differ from the chosen one, e.g. after a click elsewhere), not from the chosen one.
+    const next = nextOf(from, event.key)
     if (!next) return
     event.preventDefault()
     setPreference(next)
@@ -63,7 +64,7 @@ export function AppearanceCard() {
               aria-checked={chosen}
               tabIndex={chosen ? 0 : -1}
               onClick={() => setPreference(option)}
-              onKeyDown={onKeyDown}
+              onKeyDown={(event) => onKeyDown(event, option)}
               className={`${optionBase} ${desktop ? 'min-h-12' : 'min-h-14 justify-start'} ${chosen ? selectedFill : optionIdle}`}
             >
               {chosen && <span aria-hidden="true">✓</span>}

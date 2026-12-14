@@ -21,7 +21,7 @@ export const DOSE_CHIP_STYLE: Record<DoseStatus, string> = {
   taken: 'bg-confirmed text-white',
   due: 'border-[1.5px] border-pending bg-pending-soft text-pending-strong',
   pending: 'bg-disabled text-muted',
-  unregistered: 'border-[1.5px] border-dashed border-field-border bg-surface text-calendar-text',
+  unregistered: 'border-[1.5px] border-dashed border-field-edge bg-surface text-calendar-text',
   // specs/016: the treatment was ended before this dose's time; it is kept, not marked, not markable.
   canceled: 'border-[1.5px] border-dashed border-field-border bg-surface text-placeholder',
 }

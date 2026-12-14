@@ -490,11 +490,11 @@ for (const web of [false, true]) {
       stubView({ body: fullView })
       const { container } = show()
       await screen.findByRole('heading', { level: 1, name: 'Mateo Pérez' })
-      const classes = Array.from(container.querySelectorAll('[class]')).map(
+      // The logo's own capsule (`fill-confirmed`, spec 107) is the brand mark, not a state color: only what is inside an <svg> is left out.
+      const classes = Array.from(container.querySelectorAll('[class]')).filter((el) => !el.closest('svg')).map(
         (el) => el.getAttribute('class') ?? '',
       )
-      // The logo's own capsule (`fill-confirmed`, `fill-white`, spec 107) is the brand mark, not a state color.
-      expect(classes.join(' ').replace(/\bfill-[a-z-]+/g, '')).not.toMatch(
+      expect(classes.join(' ')).not.toMatch(
         /(emerald|red-|amber|green|yellow|orange|pending|confirmed|error)/,
       )
       expect(within(container).queryAllByRole('link')).toHaveLength(0)

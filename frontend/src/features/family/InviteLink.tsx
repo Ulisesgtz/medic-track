@@ -85,7 +85,7 @@ export function InviteLink({
           Listo
         </button>
       </div>
-      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed">
+      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed-strong">
         {copied === 'yes' ? 'Liga copiada. Pégala en tu chat.' : ''}
       </p>
       {copied === 'no' && (

@@ -36,12 +36,15 @@ describe('public/theme-boot.js', () => {
     expect(boot(true)).toBe('dark')
   })
 
-  it('is light when the storage or matchMedia fail', () => {
+  it('a blocked storage counts as «system»: the device still decides', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(boot(true)).toBe('light')
-    vi.restoreAllMocks()
+    expect(boot(true)).toBe('dark')
+    expect(boot(false)).toBe('light')
+  })
+
+  it('is light when matchMedia itself fails', () => {
     vi.stubGlobal('matchMedia', undefined)
     delete document.documentElement.dataset.theme
     new Function(source)()

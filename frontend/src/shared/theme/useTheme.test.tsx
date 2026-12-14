@@ -150,14 +150,44 @@ describe('useTheme: choosing here and in another tab', () => {
     expect(result.current.preference).toBe('system')
   })
 
-  it('stops listening to storage and to the choices of this tab when it unmounts', () => {
+  it('stops listening to storage when the last one unmounts', () => {
     stubSystem(false)
     const remove = vi.spyOn(window, 'removeEventListener')
     const { unmount } = renderHook(() => useTheme())
     unmount()
     expect(remove).toHaveBeenCalledWith('storage', expect.any(Function))
-    expect(remove).toHaveBeenCalledWith('peditrack:theme-choice', expect.any(Function))
     remove.mockRestore()
+  })
+})
+
+describe('useTheme: storage blocked', () => {
+  it('the choice survives the card leaving and coming back (ThemeSync stays mounted)', () => {
+    stubSystem(false)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const sync = renderHook(() => useTheme())
+    const card = renderHook(() => useTheme())
+    act(() => card.result.current.setPreference('dark'))
+    expect(theme()).toBe('dark')
+    card.unmount()
+    const again = renderHook(() => useTheme())
+    expect(again.result.current).toMatchObject({ preference: 'dark', resolved: 'dark' })
+    expect(theme()).toBe('dark')
+    expect(sync.result.current.preference).toBe('dark')
+    vi.restoreAllMocks()
+  })
+
+  it('forgets the lost choice once nobody listens any more', () => {
+    stubSystem(false)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const first = renderHook(() => useTheme())
+    act(() => first.result.current.setPreference('dark'))
+    first.unmount()
+    vi.restoreAllMocks()
+    expect(renderHook(() => useTheme()).result.current.preference).toBe('system')
   })
 })
 

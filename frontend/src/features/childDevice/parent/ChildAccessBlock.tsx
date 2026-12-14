@@ -114,7 +114,7 @@ export function ChildAccessBlock({ childId, childName }: { childId: string; chil
               {PARENT.ready.done}
             </button>
           </div>
-          <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed">
+          <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed-strong">
             {copied === 'yes' ? PARENT.ready.copiedStatus : ''}
           </p>
         </div>

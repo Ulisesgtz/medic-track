@@ -8,7 +8,7 @@
 ## Pruebas automáticas
 
 ```powershell
-cd frontend; npx vitest run src/shared/theme src/shared/ui/noColorLiterals.test.ts
+cd frontend; npx vitest run src/shared/theme src/shared/ui/noColorLiterals.test.ts; cd ..
 ```
 
 Resultado esperado: pasa la prueba del hook, la de contraste de la paleta oscura y la que rechaza las clases de la
@@ -19,12 +19,12 @@ bash scripts/e2e-local.sh e2e/modo-oscuro.spec.ts
 ```
 
 Resultado esperado: axe sin infracciones en oscuro a 390 y 1280 px, en los flujos críticos. Después se corre la suite
-completa (`scripts/e2e-local.sh`) para confirmar que en claro nada cambió.
+completa (`bash scripts/e2e-local.sh`, desde la raíz del repositorio) para confirmar que en claro nada cambió.
 
 ## Recorrido a mano (navegador del Browser pane o un teléfono)
 
 1. Con el sistema en **claro**, abrir `/home`: se ve igual que antes de la spec.
-2. Emular `prefers-color-scheme: dark` (DevTools → Rendering) o poner el teléfono en oscuro: la app pasa a oscuro sin
+2. En «Mi cuenta» → «Apariencia», elegir **Como el teléfono** (o **Como el dispositivo** en web) para que la app siga al sistema. Después emular `prefers-color-scheme: dark` (DevTools → Rendering) o poner el teléfono en oscuro: la app pasa a oscuro sin
    recargar. Recargar: **no** hay destello blanco.
 3. Recorrer inicio, detalle del hijo, nueva consulta, marcar una toma, calendario (día elegido, puntos y etiquetas
    «Inicio»/«Fin»), crecimiento y «Lo demás». Verde = tomada, ámbar = por marcar, y todo se lee.

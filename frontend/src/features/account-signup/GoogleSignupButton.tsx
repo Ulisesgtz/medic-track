@@ -47,14 +47,14 @@ export function GoogleSignupButton({ label = 'Registrarme con Google' }: { label
 
   return (
     <>
-      <div className="flex items-center gap-4 text-[13px] font-semibold text-slate-500">
-        <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />o<span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+      <div className="flex items-center gap-4 text-[13px] font-semibold text-placeholder">
+        <span className="h-px flex-1 bg-field-border" aria-hidden="true" />o<span className="h-px flex-1 bg-field-border" aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-3">
         <button
           type="button"
           onClick={handleClick}
-          className="flex min-h-11 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-slate-300 bg-surface py-3.5 text-base font-extrabold text-ink transition-colors duration-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
+          className="flex min-h-11 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-field-border bg-surface py-3.5 text-base font-extrabold text-ink transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
         >
           <GoogleIcon />
           {label}

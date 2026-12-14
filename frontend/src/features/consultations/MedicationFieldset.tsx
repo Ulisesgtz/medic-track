@@ -92,7 +92,7 @@ export function MedicationFieldset({
 }: MedicationFieldsetProps) {
   const asNeeded = kind === 'as_needed'
   const medErrors = errors.medications?.[index]
-  const fixed = ended ? 'cursor-not-allowed bg-disabled text-placeholder' : ''
+  const fixed = ended ? 'cursor-not-allowed bg-disabled text-muted' : ''
   const cls = (name: string) =>
     `${suggested?.has(`medications.${index}.${name}`) ? suggestedBorder : plain} ${name === 'name' ? '' : fixed}`
   const endedNote = ended ? `medications.${index}.ended` : undefined

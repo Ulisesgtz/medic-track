@@ -67,7 +67,7 @@ export function LinkCreated({ token, onDone }: { token: string; onDone: () => vo
           {DL.created.done}
         </button>
       </div>
-      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed">
+      <p role="status" aria-live="polite" className="-mt-1 text-sm font-bold text-confirmed-strong">
         {copied === 'yes' ? DL.created.copiedStatus : ''}
       </p>
       {copied === 'no' && (

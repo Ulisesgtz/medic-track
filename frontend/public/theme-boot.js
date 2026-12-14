@@ -4,12 +4,19 @@
 // «light» and «dark» are the only chosen values; anything else is «system», which follows prefers-color-scheme. Any error: light.
 (function () {
   var theme = 'light'
+  var chosen = null
   try {
-    var chosen = localStorage.getItem('peditrack.theme')
-    if (chosen === 'light' || chosen === 'dark') theme = chosen
-    else if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'
+    chosen = localStorage.getItem('peditrack.theme')
   } catch (e) {
-    theme = 'light'
+    chosen = null // storage blocked: same as «system», the device still decides
+  }
+  if (chosen === 'light' || chosen === 'dark') theme = chosen
+  else {
+    try {
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'
+    } catch (e) {
+      theme = 'light'
+    }
   }
   document.documentElement.setAttribute('data-theme', theme)
 })()

@@ -119,6 +119,15 @@ describe.each([
     expect(fireEvent.keyDown(radios()[0], { key: 'ArrowRight' })).toBe(false)
   })
 
+  it('the arrows move from the option that has the focus, not from the chosen one', () => {
+    show(desktop)
+    // «Como el ...» is chosen; the focus is on «Claro»: ArrowRight goes to «Oscuro».
+    radios()[1].focus()
+    fireEvent.keyDown(radios()[1], { key: 'ArrowRight' })
+    expect(radios().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
+    expect(radios()[2]).toHaveFocus()
+  })
+
   it('lays the options out for its design: a row of three on web, a column on the phone', () => {
     show(desktop)
     expect(group().className).toContain(desktop ? 'grid-cols-3' : 'flex-col')
