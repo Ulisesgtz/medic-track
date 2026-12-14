@@ -22,9 +22,9 @@ const BODY_DARK = 'rgb(1, 27, 32)' // canvas #011b20
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Goes to the screen, waits for content the screen loads on its own (axe never reads a skeleton) and runs axe. */
-async function check(page: Page, path: string, label: string, ready: (page: Page) => Locator) {
+async function check(page: Page, path: string, label: string, ready: (page: Page) => Locator | Promise<Locator>) {
   await page.goto(path)
-  await expect(ready(page)).toBeVisible()
+  await expect(await ready(page)).toBeVisible()
   await expectNoA11yViolations(page, label)
 }
 
@@ -56,7 +56,11 @@ for (const design of designs) {
       })
 
       await check(page, '/home', 'inicio (oscuro)', (p) => p.getByRole('main').getByRole('button', { name: /^Marcar .* de Mateo$/ }).first())
-      await check(page, `/children/${owner.childId}`, 'detalle del hijo (oscuro)', (p) => p.getByText('Dra. Laura Cázares').first())
+      await check(page, `/children/${owner.childId}`, 'detalle del hijo (oscuro)', async (p) => {
+        // The consultations list and the overview are two queries: wait for both (the active treatment comes from the overview).
+        await expect(p.getByText('Dra. Laura Cázares').first()).toBeVisible()
+        return p.getByRole('region', { name: 'Tratamiento activo' })
+      })
       await check(page, `/children/${owner.childId}/consultations/new`, 'nueva consulta (oscuro)', (p) => p.locator('form').first())
 
       await page.goto(`/consultations/${created.id}`)
