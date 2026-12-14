@@ -172,7 +172,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             className="flex min-w-0 flex-col gap-4 rounded-3xl border-[1.5px] border-hint-border bg-hint p-6"
           >
             <div className="flex items-center justify-between">
-              <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-white uppercase">
+              <legend className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-on-action uppercase">
                 Hijo 1
               </legend>
               <span className="text-[13px] font-semibold text-action">Gratis</span>

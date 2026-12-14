@@ -105,7 +105,7 @@ export function AccountMenu({ account, variant }: { account: Account; variant: V
       >
         {sidebar ? (
           <span aria-hidden="true" className="contents">
-            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-white">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-action text-[14px] font-extrabold text-on-action">
               {initials}
             </span>
             <span className="flex min-w-0 flex-col">

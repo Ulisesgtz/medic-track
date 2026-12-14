@@ -135,7 +135,7 @@ export function HistoryFilterFields({ variant, criteria, onChange, options, opti
               <label
                 key={option.value}
                 className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors duration-200 focus-within:ring-2 focus-within:ring-action focus-within:ring-offset-2 ${
-                  on ? 'border-action bg-action text-white' : 'border-slate-300 bg-surface text-ink hover:border-action hover:bg-hint'
+                  on ? 'border-action bg-action text-on-action' : 'border-slate-300 bg-surface text-ink hover:border-action hover:bg-hint'
                 }`}
               >
                 <input

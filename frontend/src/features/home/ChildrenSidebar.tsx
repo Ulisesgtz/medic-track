@@ -72,7 +72,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
         aria-current={onHome ? 'page' : undefined}
         className={`-mt-3 flex min-h-12 items-center rounded-2xl px-4 transition-colors duration-200 ${onHome ? 'bg-action' : 'hover:bg-ink-soft'}`}
       >
-        <span className={`text-base font-extrabold ${onHome ? 'text-white' : 'text-hint-border'}`}>
+        <span className={`text-base font-extrabold ${onHome ? 'text-on-action' : 'text-hint-border'}`}>
           Inicio
         </span>
       </Link>
@@ -94,7 +94,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
               }`}
             >
               <span
-                className={`min-w-0 truncate text-base ${isActive ? 'font-extrabold text-white' : 'font-bold text-hint-border'}`}
+                className={`min-w-0 truncate text-base ${isActive ? 'font-extrabold text-on-action' : 'font-bold text-hint-border'}`}
               >
                 {child.firstName}
               </span>
@@ -130,7 +130,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
         }`}
       >
         <span
-          className={`text-base font-extrabold ${onFamilyPage ? 'text-white' : 'text-hint-border'}`}
+          className={`text-base font-extrabold ${onFamilyPage ? 'text-on-action' : 'text-hint-border'}`}
         >
           Familia
         </span>
@@ -143,7 +143,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
           className={`flex min-h-12 items-center justify-between rounded-2xl px-4 transition-colors duration-200 ${onCabinetPage ? 'bg-action' : 'hover:bg-ink-soft'}`}
         >
           <span
-            className={`text-base font-extrabold ${onCabinetPage ? 'text-white' : 'text-hint-border'}`}
+            className={`text-base font-extrabold ${onCabinetPage ? 'text-on-action' : 'text-hint-border'}`}
           >
             {CABINET.sidebar}
           </span>
@@ -157,7 +157,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
           aria-current={onDoctorsPage ? 'page' : undefined}
           className={`flex min-h-12 items-center justify-between rounded-2xl px-4 transition-colors duration-200 ${onDoctorsPage ? 'bg-action' : 'hover:bg-ink-soft'}`}
         >
-          <span className={`text-base font-extrabold ${onDoctorsPage ? 'text-white' : 'text-hint-border'}`}>{DOCTORS.title}</span>
+          <span className={`text-base font-extrabold ${onDoctorsPage ? 'text-on-action' : 'text-hint-border'}`}>{DOCTORS.title}</span>
         </Link>
       )}
 
@@ -172,7 +172,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
             className={`flex min-h-12 items-center rounded-2xl px-4 transition-colors duration-200 ${onMyDay ? 'bg-action' : 'hover:bg-ink-soft'}`}
           >
             <span
-              className={`text-base font-extrabold ${onMyDay ? 'text-white' : 'text-hint-border'}`}
+              className={`text-base font-extrabold ${onMyDay ? 'text-on-action' : 'text-hint-border'}`}
             >
               {PROFILE.sidebar}
             </span>
@@ -188,7 +188,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
                 className={`flex min-h-12 items-center rounded-2xl px-4 transition-colors duration-200 ${active ? 'bg-action' : 'hover:bg-ink-soft'}`}
               >
                 <span
-                  className={`text-base font-extrabold ${active ? 'text-white' : 'text-hint-border'}`}
+                  className={`text-base font-extrabold ${active ? 'text-on-action' : 'text-hint-border'}`}
                 >
                   {sharedEntry(p.firstName)}
                 </span>
@@ -205,7 +205,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
             to="/planes"
             aria-current={onPlansPage ? 'page' : undefined}
             className={`flex min-h-11 items-center rounded-2xl px-4 text-[15px] font-extrabold transition-colors duration-200 ${
-              onPlansPage ? 'bg-action text-white' : 'text-hint-border hover:bg-ink-soft'
+              onPlansPage ? 'bg-action text-on-action' : 'text-hint-border hover:bg-ink-soft'
             }`}
           >
             Planes
@@ -215,7 +215,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
             to="/cuenta"
             aria-current={onAccountPage ? 'page' : undefined}
             className={`flex min-h-11 items-center rounded-2xl px-4 text-[15px] font-extrabold transition-colors duration-200 ${
-              onAccountPage ? 'bg-action text-white' : 'text-hint-border hover:bg-ink-soft'
+              onAccountPage ? 'bg-action text-on-action' : 'text-hint-border hover:bg-ink-soft'
             }`}
           >
             Mi cuenta

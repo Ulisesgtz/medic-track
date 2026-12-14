@@ -108,7 +108,7 @@ export function ChildDetailPage() {
   const avatar = child && (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full font-black text-white ${index % 2 ? 'bg-confirmed' : 'bg-action'} ${isDesktop ? 'h-[60px] w-[60px] text-[24px]' : 'h-[52px] w-[52px] text-[21px]'}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-black ${index % 2 ? 'bg-confirmed text-white' : 'bg-action text-on-action'} ${isDesktop ? 'h-[60px] w-[60px] text-[24px]' : 'h-[52px] w-[52px] text-[21px]'}`}
     >
       {child.firstName.charAt(0)}
     </span>

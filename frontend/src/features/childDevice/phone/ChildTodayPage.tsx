@@ -160,7 +160,7 @@ function Today({ credential, onRotated }: { credential: string; onRotated: (cred
     >
       <OfflineBanner />
       <header className="flex items-center gap-3.5">
-        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-action text-[19px] font-black text-white">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-action text-[19px] font-black text-on-action">
           {(me.data?.childFirstName ?? '').charAt(0)}
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">

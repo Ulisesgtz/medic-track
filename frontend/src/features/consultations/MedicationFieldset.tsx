@@ -110,7 +110,7 @@ export function MedicationFieldset({
       <div className="flex items-center justify-between">
         <span
           id={`medication-title-${index}`}
-          className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-white uppercase"
+          className="rounded-full bg-action px-3 py-1.5 text-xs font-extrabold tracking-wider text-on-action uppercase"
         >
           Medicamento {index + 1}
         </span>

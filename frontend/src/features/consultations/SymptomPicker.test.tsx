@@ -90,7 +90,7 @@ describe('SymptomPicker', () => {
     await user.click(tos)
     expect(tos).toHaveAttribute('aria-pressed', 'true')
     expect(tos).toHaveAccessibleName('Tos')
-    expect(tos).toHaveClass('bg-action', 'text-white')
+    expect(tos).toHaveClass('bg-action', 'text-on-action')
     expect(tos.querySelector('svg')).toHaveAttribute('aria-hidden', 'true') // the check: not color alone
     await user.click(screen.getByRole('button', { name: 'Fiebre' }))
     expect(onChange).toHaveBeenLastCalledWith(['cough', 'fever'])

@@ -3,7 +3,7 @@ import { selectedCard, selectedDot, selectedDotRing, selectedFill } from './sele
 
 describe('selection classes (spec 078)', () => {
   it('draw the chosen option in the action blue, white text on a fill', () => {
-    expect(selectedFill).toBe('border-action bg-action text-white')
+    expect(selectedFill).toBe('border-action bg-action text-on-action')
     expect(selectedCard).toBe('border-action')
     expect(selectedDotRing).toBe('border-action')
     expect(selectedDot).toBe('bg-action')

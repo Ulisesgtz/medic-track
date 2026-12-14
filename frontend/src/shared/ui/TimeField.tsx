@@ -9,7 +9,7 @@ const chipBase =
   'min-h-11 min-w-0 cursor-pointer rounded-xl border-[1.5px] text-base tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-1'
 const chipOff = 'border-slate-300 bg-surface font-bold text-ink hover:border-hint-border hover:bg-hint'
 /** The chosen one: `action` with white text, and — a second indicator besides the color — underlined and with a ✓. */
-const chipOn = 'relative border-action bg-action font-extrabold text-white underline decoration-2 underline-offset-4'
+const chipOn = 'relative border-action bg-action font-extrabold text-on-action underline decoration-2 underline-offset-4'
 
 /** One hour or minute button; `focusRef` marks the one that takes the focus when the panel opens. */
 function Chip({ label, on, onPick, focusRef }: { label: string; on: boolean; onPick: () => void; focusRef?: Ref<HTMLButtonElement> }) {

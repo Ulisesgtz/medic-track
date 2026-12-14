@@ -35,7 +35,7 @@ function groupByCategory(symptoms: Symptom[]): { category: string; symptoms: Sym
 const chip =
   'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 const chipOff = 'border-slate-300 bg-surface text-ink hover:border-action hover:bg-hint'
-const chipOn = 'border-action bg-action text-white'
+const chipOn = 'border-action bg-action text-on-action'
 
 /**
  * "¿Qué síntomas tuvo?" in "Nueva consulta" (specs/012): the catalog's symptoms as pills grouped by
