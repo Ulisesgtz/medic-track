@@ -5,6 +5,7 @@ import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { ACCOUNT } from './accountText'
 import { downloadMyData } from './api'
+import { AppearanceCard } from './AppearanceCard'
 import { DownloadCard, cardClass } from './DownloadCard'
 import { HiddenChildren } from '../family/merge/HiddenChildren'
 
@@ -38,6 +39,8 @@ export function AccountPage() {
     >
       {/* Specs/074: the children hidden while using the family's records, with «Volver a mostrar». */}
       {account && <HiddenChildren account={account} variant={variant} />}
+      {/* Spec 107: the theme of this device, before the download and the deletion. Needs no account data. */}
+      <AppearanceCard />
       {account && (
         <DownloadCard variant={variant} fetchFile={(token) => downloadMyData(account.id, token)} />
       )}

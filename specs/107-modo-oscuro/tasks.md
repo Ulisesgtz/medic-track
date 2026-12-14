@@ -95,13 +95,13 @@ teléfono» y que vuelva a claro.
 ### Pruebas de la Historia de Usuario 2 (primero, en rojo)
 
 - [X] T024 [P] [US2] Ampliar `frontend/src/shared/theme/useTheme.test.tsx`: `setPreference('dark')` guarda la clave y pone `data-theme="dark"` al instante; `setPreference('system')` quita la clave y vuelve al sistema; un evento `storage` de otra pestaña con la clave `peditrack.theme` actualiza `preference` y `resolved`
-- [ ] T025 [P] [US2] Crear `frontend/src/features/account/AppearanceCard.test.tsx` (contracts §5): título «Apariencia»; `radiogroup` con nombre accesible «Tema» y tres `radio` en orden «Como el teléfono» · «Claro» · «Oscuro» (en la web, «Como el dispositivo»), cada uno con `aria-checked` correcto; el elegido lleva las clases de `selectedFill` y una segunda señal visible (✓ o punto); las flechas mueven la selección dentro del grupo; elegir no navega. Probar el diseño de teléfono y el de web por separado (mock de `useIsDesktop`)
+- [X] T025 [P] [US2] Crear `frontend/src/features/account/AppearanceCard.test.tsx` (contracts §5): título «Apariencia»; `radiogroup` con nombre accesible «Tema» y tres `radio` en orden «Como el teléfono» · «Claro» · «Oscuro» (en la web, «Como el dispositivo»), cada uno con `aria-checked` correcto; el elegido lleva las clases de `selectedFill` y una segunda señal visible (✓ o punto); las flechas mueven la selección dentro del grupo; elegir no navega. Probar el diseño de teléfono y el de web por separado (mock de `useIsDesktop`)
 - [ ] T026 [P] [US2] Ampliar `frontend/e2e/modo-oscuro.spec.ts`: con `colorScheme: 'light'`, ir a `/cuenta`, elegir «Oscuro» → `html[data-theme="dark"]`; recargar → sigue oscuro desde el primer cuadro; elegir «Como el teléfono» → claro; con dos páginas del mismo contexto, cambiar en una y que la otra lo tome. En 390 y 1280 px
 
 ### Implementación de la Historia de Usuario 2
 
 - [X] T027 [US2] Agregar `setPreference` y la escucha del evento `storage` a `frontend/src/shared/theme/useTheme.ts`. T024 debe pasar
-- [ ] T028 [US2] Crear `frontend/src/features/account/AppearanceCard.tsx` con su diseño de teléfono y de web (`useIsDesktop`, `shared/ui/`), con la tarjeta, la tipografía y `selectedFill` del sistema visual, controles de ≥ 44 px y foco visible, y ponerla en `frontend/src/features/account/AccountPage.tsx` antes de las acciones de descarga y eliminación de la cuenta. T025 debe pasar
+- [X] T028 [US2] Crear `frontend/src/features/account/AppearanceCard.tsx` con su diseño de teléfono y de web (`useIsDesktop`, `shared/ui/`), con la tarjeta, la tipografía y `selectedFill` del sistema visual, controles de ≥ 44 px y foco visible, y ponerla en `frontend/src/features/account/AccountPage.tsx` antes de las acciones de descarga y eliminación de la cuenta. T025 debe pasar
 - [ ] T029 [US2] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts`, `crapper` y `dryer`; commit y push
 
 **Punto de control**: la P1 y la P2 funcionan juntas y cada una por su lado.

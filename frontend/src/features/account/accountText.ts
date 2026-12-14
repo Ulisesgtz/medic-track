@@ -24,6 +24,14 @@ export function longDate(iso: string): string {
 
 export const ACCOUNT = {
   title: 'Mi cuenta',
+  // Spec 107: «Apariencia», the theme of THIS device (it is not saved in the account).
+  appearanceTitle: 'Apariencia',
+  appearanceBody: 'Elige cómo se ve PediTrack en este dispositivo.',
+  themeGroup: 'Tema',
+  themeSystemPhone: 'Como el teléfono',
+  themeSystemWeb: 'Como el dispositivo',
+  themeLight: 'Claro',
+  themeDark: 'Oscuro',
   back: '← Inicio',
   needsConnection: 'Esta pantalla necesita conexión.',
   planFull: 'Plan completo',
