@@ -7,7 +7,7 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 
 const chipBase =
   'min-h-11 min-w-0 cursor-pointer rounded-xl border-[1.5px] text-base tabular-nums transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-1'
-const chipOff = 'border-slate-300 bg-surface font-bold text-ink hover:border-hint-border hover:bg-hint'
+const chipOff = 'border-field-border bg-surface font-bold text-ink hover:border-hint-border hover:bg-hint'
 /** The chosen one: `action` with white text, and — a second indicator besides the color — underlined and with a ✓. */
 const chipOn = 'relative border-action bg-action font-extrabold text-on-action underline decoration-2 underline-offset-4'
 
@@ -137,8 +137,8 @@ export function TimeField({
   }
 
   const gridCols = cols === 4 ? 'grid-cols-4' : 'grid-cols-6'
-  const fieldState = open ? 'border-2 border-ink bg-hint pr-[13px] pl-[15px]' : invalid ? 'border-2 border-red-700 bg-surface pr-[13px] pl-[15px]' : 'border-[1.5px] border-slate-300 bg-surface pr-3.5 pl-4 hover:border-action'
-  const arrowColor = open ? 'text-ink' : invalid ? 'text-red-700' : 'text-action'
+  const fieldState = open ? 'border-2 border-ink bg-hint pr-[13px] pl-[15px]' : invalid ? 'border-2 border-error bg-surface pr-[13px] pl-[15px]' : 'border-[1.5px] border-field-border bg-surface pr-3.5 pl-4 hover:border-action'
+  const arrowColor = open ? 'text-ink' : invalid ? 'text-error' : 'text-action'
 
   return (
     <div
@@ -163,7 +163,7 @@ export function TimeField({
         onClick={() => (open ? close() : setOpen(true))}
         className={`flex min-h-12 w-[148px] max-w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 ${fieldState}`}
       >
-        <span id={valueId} className={shown ? 'text-[17px] font-extrabold text-ink tabular-nums' : 'text-base font-medium text-slate-600'}>
+        <span id={valueId} className={shown ? 'text-[17px] font-extrabold text-ink tabular-nums' : 'text-base font-medium text-muted'}>
           {shown || placeholder}
         </span>
         <span aria-hidden="true" className={`text-xs ${arrowColor}`}>

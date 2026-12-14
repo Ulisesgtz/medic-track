@@ -130,11 +130,11 @@ function GivenFields({ id, desktop, values, onChange, error }: FieldsProps) {
           onChange={(e) => onChange({ note: e.target.value })}
           className={`${fieldMultiline} text-[15px]`}
         />
-        {noteLength >= 160 && <p className="text-[13px] font-semibold text-slate-600">{AS_NEEDED.noteCount(noteLength)}</p>}
+        {noteLength >= 160 && <p className="text-[13px] font-semibold text-muted">{AS_NEEDED.noteCount(noteLength)}</p>}
       </div>
 
       {error && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {error}
         </p>
       )}

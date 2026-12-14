@@ -54,9 +54,9 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
   const heading = (
     <div className="flex flex-col gap-1">
       <h3 className="text-lg font-black tracking-[-0.02em] text-ink">
-        Próxima cita {optional && <span className="text-[15px] font-medium text-slate-600">(opcional)</span>}
+        Próxima cita {optional && <span className="text-[15px] font-medium text-muted">(opcional)</span>}
       </h3>
-      {help && <p className="text-sm leading-normal text-slate-600">{help}</p>}
+      {help && <p className="text-sm leading-normal text-muted">{help}</p>}
     </div>
   )
 
@@ -66,12 +66,12 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
         {heading}
         <div className="flex flex-wrap gap-2.5">
           <div className="flex min-w-0 flex-[1_1_170px] flex-col gap-1.5">
-            <span className="text-[13px] font-bold text-slate-600">Fecha de la cita</span>
-            <input disabled aria-describedby="plan-cita" placeholder="dd mmm aaaa" className="min-h-12 rounded-[14px] border-[1.5px] border-slate-300 bg-slate-100 px-4 text-base text-slate-600" />
+            <span className="text-[13px] font-bold text-muted">Fecha de la cita</span>
+            <input disabled aria-describedby="plan-cita" placeholder="dd mmm aaaa" className="min-h-12 rounded-[14px] border-[1.5px] border-field-border bg-disabled px-4 text-base text-muted" />
           </div>
           <div className="flex min-w-0 flex-[1_1_120px] flex-col gap-1.5">
-            <span className="text-[13px] font-bold text-slate-600">Hora de la cita</span>
-            <input disabled placeholder="hh:mm" className="min-h-12 rounded-[14px] border-[1.5px] border-slate-300 bg-slate-100 px-4 text-base text-slate-600" />
+            <span className="text-[13px] font-bold text-muted">Hora de la cita</span>
+            <input disabled placeholder="hh:mm" className="min-h-12 rounded-[14px] border-[1.5px] border-field-border bg-disabled px-4 text-base text-muted" />
           </div>
         </div>
         <div
@@ -175,7 +175,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="appointment-location" className={labelClass}>
-          Lugar <span className="font-medium text-slate-600">(opcional)</span>
+          Lugar <span className="font-medium text-muted">(opcional)</span>
         </label>
         <input
           id="appointment-location"
@@ -184,14 +184,14 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
           onChange={(e) => set({ location: e.target.value })}
           autoComplete="off"
           maxLength={300}
-          className={`${fieldRoutine} border-slate-300`}
+          className={`${fieldRoutine} border-field-border`}
         />
-        <span className="text-[13px] leading-snug font-medium text-slate-600">Consultorio, hospital o dirección, como lo quieras ver después.</span>
+        <span className="text-[13px] leading-snug font-medium text-muted">Consultorio, hospital o dirección, como lo quieras ver después.</span>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="appointment-location-url" className={labelClass}>
-          Liga de Google Maps <span className="font-medium text-slate-600">(opcional)</span>
+          Liga de Google Maps <span className="font-medium text-muted">(opcional)</span>
         </label>
         <input
           id="appointment-location-url"
@@ -210,7 +210,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
             {errors.locationUrl}
           </span>
         )}
-        <span id="appointment-location-url-help" className="text-[13px] leading-snug font-medium text-slate-600">
+        <span id="appointment-location-url-help" className="text-[13px] leading-snug font-medium text-muted">
           Busca el lugar en Google Maps, toca «Compartir», copia la liga y pégala aquí.
         </span>
         {value.location.trim() !== '' && (
@@ -227,7 +227,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="appointment-note" className={labelClass}>
-          Nota <span className="font-medium text-slate-600">(opcional)</span>
+          Nota <span className="font-medium text-muted">(opcional)</span>
         </label>
         <input
           id="appointment-note"
@@ -236,14 +236,14 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
           onChange={(e) => set({ note: e.target.value })}
           placeholder="Lo que quieras recordar de la cita"
           autoComplete="off"
-          className={`${fieldRoutine} border-slate-300`}
+          className={`${fieldRoutine} border-field-border`}
         />
       </div>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-0.5">
           <span className={labelClass}>Avisos</span>
-          <span className="text-[13px] leading-snug font-medium text-slate-600">
+          <span className="text-[13px] leading-snug font-medium text-muted">
             Llegan a cada persona de la familia que tenga sus avisos activados. Toca uno para cambiarlo.
           </span>
         </div>
@@ -256,7 +256,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
               <li
                 key={`${label}-${index}`}
                 className={`inline-flex items-center rounded-xl ${
-                  past ? 'border-[1.5px] border-dashed border-slate-500 bg-slate-100' : 'border-[1.5px] border-hint-border bg-hint'
+                  past ? 'border-[1.5px] border-dashed border-placeholder bg-disabled' : 'border-[1.5px] border-hint-border bg-hint'
                 }`}
               >
                 <button
@@ -268,8 +268,8 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
                   aria-label={`Cambiar aviso «${label}»`}
                   className="flex min-h-11 flex-col items-start justify-center py-1 pr-0.5 pl-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
                 >
-                  <span className={`text-[15px] font-extrabold ${past ? 'text-slate-600' : 'text-action'}`}>{label}</span>
-                  {fire && <span className="text-[13px] font-semibold text-slate-600">{past ? pastWhen(fire, now) : whenText(fire)}</span>}
+                  <span className={`text-[15px] font-extrabold ${past ? 'text-muted' : 'text-action'}`}>{label}</span>
+                  {fire && <span className="text-[13px] font-semibold text-muted">{past ? pastWhen(fire, now) : whenText(fire)}</span>}
                 </button>
                 <button
                   type="button"
@@ -279,7 +279,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
                     setAdding(false)
                     setEditing(null)
                   }}
-                  className={`h-11 w-11 cursor-pointer rounded-xl text-xl font-bold hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${past ? 'text-slate-600' : 'text-action'}`}
+                  className={`h-11 w-11 cursor-pointer rounded-xl text-xl font-bold hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${past ? 'text-muted' : 'text-action'}`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -305,7 +305,7 @@ export function AppointmentFields({ value, onChange, errors, optional, help, dis
           </button>
         )}
         {!adding && value.notices.length >= MAX_NOTICES && (
-          <p role="status" className="text-sm leading-normal font-semibold text-slate-600">
+          <p role="status" className="text-sm leading-normal font-semibold text-muted">
             Son 5 avisos, el máximo. Para agregar otro, quita uno.
           </p>
         )}
@@ -410,7 +410,7 @@ function NoticePanel({ initial, start, existing, onSave, onDiscard }: NoticePane
   return (
     <div className="flex flex-col gap-3.5 rounded-[14px] border-2 border-ink bg-surface p-4">
       <p className="text-[15px] font-extrabold text-ink">Nuevo aviso</p>
-      <div role="radiogroup" aria-label="Tipo de aviso" className="grid grid-cols-2 overflow-hidden rounded-[14px] border-[1.5px] border-slate-300">
+      <div role="radiogroup" aria-label="Tipo de aviso" className="grid grid-cols-2 overflow-hidden rounded-[14px] border-[1.5px] border-field-border">
         {option('before', 'Tiempo antes')}
         {option('at_time', 'A una hora fija')}
       </div>
@@ -429,7 +429,7 @@ function NoticePanel({ initial, start, existing, onSave, onDiscard }: NoticePane
             aria-label="Unidad"
             value={unit}
             onChange={(e) => setUnit(e.target.value as NoticeUnit)}
-            className="min-h-12 min-w-[120px] rounded-[14px] border-[1.5px] border-slate-300 bg-surface px-3 text-base font-medium text-ink"
+            className="min-h-12 min-w-[120px] rounded-[14px] border-[1.5px] border-field-border bg-surface px-3 text-base font-medium text-ink"
           >
             <option value="horas">horas</option>
             <option value="minutos">minutos</option>
@@ -474,7 +474,7 @@ function NoticePanel({ initial, start, existing, onSave, onDiscard }: NoticePane
               key={example.label}
               type="button"
               onClick={() => fill(example.notice)}
-              className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-slate-300 bg-surface px-3.5 text-sm font-bold text-ink hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
+              className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-field-border bg-surface px-3.5 text-sm font-bold text-ink hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
             >
               {example.label}
             </button>

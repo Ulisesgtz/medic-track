@@ -69,6 +69,7 @@
   --color-field-border: #cbd5e1; /* borde de campo en reposo (antes border-slate-300) */
   --color-error-soft: #fff1f2; /* fondo suave de error y hover de «Quitar» (antes bg-rose-50) */
   --color-confirmed-hover: #065f46; /* hover del botón sólido (antes hover:bg-emerald-800) */
+  --color-error-on-band: #fecaca; /* aviso de error sobre la banda oscura (antes text-red-200); igual en los dos temas */
 }
 
 body {

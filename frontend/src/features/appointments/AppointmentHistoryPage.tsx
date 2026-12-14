@@ -10,9 +10,9 @@ import type { Appointment } from './types'
 
 const chip = {
   done: 'rounded-full border-[1.5px] border-hint-border bg-hint px-2.5 py-[3px] text-[13px] font-extrabold text-action',
-  canceled: 'rounded-full bg-slate-100 px-2.5 py-1 text-[13px] font-extrabold text-slate-600',
+  canceled: 'rounded-full bg-disabled px-2.5 py-1 text-[13px] font-extrabold text-muted',
   unmarked:
-    'rounded-full border-[1.5px] border-dashed border-slate-500 bg-surface px-2.5 py-[3px] text-[13px] font-extrabold text-slate-600',
+    'rounded-full border-[1.5px] border-dashed border-placeholder bg-surface px-2.5 py-[3px] text-[13px] font-extrabold text-muted',
 }
 
 /** «De la consulta del 1 sep · marcada por Ana», «· cancelada el 1 ago por Luis», «· nadie la marcó»: only a record. */
@@ -44,7 +44,7 @@ function HistoryRow({ appointment, canMark }: { appointment: Appointment; canMar
             {appointment.location}
           </span>
         )}
-        <span className="text-[13px] font-semibold text-slate-600">{metaOf(appointment)}</span>
+        <span className="text-[13px] font-semibold text-muted">{metaOf(appointment)}</span>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2">
         {appointment.status === 'done' && <span className={chip.done}>Realizada</span>}

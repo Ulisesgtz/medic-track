@@ -95,13 +95,13 @@ export function ChildAccessBlock({ childId, childName }: { childId: string; chil
               className="min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] border-hint-border bg-hint px-4 py-3 text-[15px] font-semibold text-ink focus:border-2 focus:border-ink focus:outline-none"
             />
           </div>
-          <p className="text-sm leading-relaxed text-slate-600">{PARENT.ready.onlyNow}</p>
+          <p className="text-sm leading-relaxed text-muted">{PARENT.ready.onlyNow}</p>
           <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={() => void copy(deviceLinkUrl(window.location.origin, link.token))}
               className={`min-h-12 flex-[1_1_150px] cursor-pointer rounded-2xl text-base font-extrabold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${
-                copied === 'yes' ? 'bg-emerald-800' : 'bg-confirmed hover:bg-emerald-800'
+                copied === 'yes' ? 'bg-confirmed-hover' : 'bg-confirmed hover:bg-confirmed-hover'
               }`}
             >
               {copied === 'yes' ? PARENT.ready.copied : PARENT.ready.copy}
@@ -138,7 +138,7 @@ export function ChildAccessBlock({ childId, childName }: { childId: string; chil
               className={fieldRoutine}
             />
           </FormField>
-          <p className="text-[13px] leading-relaxed text-slate-600">{PARENT.responsibility(childName)}</p>
+          <p className="text-[13px] leading-relaxed text-muted">{PARENT.responsibility(childName)}</p>
           <button
             ref={submitRef}
             type="submit"

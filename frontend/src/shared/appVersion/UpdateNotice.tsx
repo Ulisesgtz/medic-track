@@ -28,7 +28,7 @@ export function UpdateNotice() {
     <button
       type="button"
       onClick={update}
-      className="min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-white px-4 text-[14px] font-extrabold text-white transition-colors duration-200 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+      className="min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-current px-4 text-[14px] font-extrabold text-white transition-colors duration-200 hover:bg-current/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
     >
       Actualizar
     </button>

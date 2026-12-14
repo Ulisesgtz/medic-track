@@ -190,7 +190,7 @@ export function AppointmentFormPage() {
               <button
                 type="submit"
                 disabled={pending}
-                className="min-h-12 flex-[2_1_180px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-12 flex-[2_1_180px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {pending ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar cita'}
               </button>

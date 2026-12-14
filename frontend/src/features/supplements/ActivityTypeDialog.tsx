@@ -89,7 +89,7 @@ export function ActivityTypeDialog({ activityName, current, busy, error, onSave,
       </div>
       <ActivityTypePicker value={chosen} onChange={setChosen} legend={chooseLegend(currentName)} />
       {error && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {error}
         </p>
       )}
@@ -105,7 +105,7 @@ export function ActivityTypeDialog({ activityName, current, busy, error, onSave,
       type="button"
       onClick={() => (chosen === current ? onCancel() : onSave(chosen))}
       disabled={busy || chosen === ''}
-      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed px-6 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'min-w-40' : 'flex-1'}`}
+      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed px-6 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'min-w-40' : 'flex-1'}`}
     >
       {busy ? ACTIVITY_TYPE_TEXT.saving : ACTIVITY_TYPE_TEXT.save}
     </button>
@@ -126,7 +126,7 @@ export function ActivityTypeDialog({ activityName, current, busy, error, onSave,
             : 'absolute inset-x-0 bottom-0 flex max-h-[90vh] flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-canvas px-5 pt-2.5 pb-[26px]'
         }
       >
-        {!desktop && <span aria-hidden="true" className="h-1 w-10 flex-none self-center rounded-full bg-slate-400" />}
+        {!desktop && <span aria-hidden="true" className="h-1 w-10 flex-none self-center rounded-full bg-disabled-edge" />}
         <div className="flex flex-col gap-3.5">{body}</div>
         <div className={`flex gap-2.5 ${desktop ? 'justify-end gap-3' : ''}`}>
           {cancel}

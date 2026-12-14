@@ -71,7 +71,7 @@ function MakeALink({ childId, desktop, maker }: { childId: string; desktop: bool
         ref={opener}
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2"
+        className="min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2"
       >
         {DL.create}
       </button>

@@ -14,7 +14,7 @@ export function PlanAvisoCompacto({ title, text }: { title: string; text: string
       <p className="text-[15px] leading-relaxed text-body">{text}</p>
       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="text-[15px] font-extrabold text-ink">
-          {PLAN_PRICE} {PLAN_PERIOD} <span className="font-semibold text-slate-600">· para toda la familia</span>
+          {PLAN_PRICE} {PLAN_PERIOD} <span className="font-semibold text-muted">· para toda la familia</span>
         </span>
         <Link
           to="/planes"

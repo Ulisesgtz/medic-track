@@ -119,7 +119,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
           event.preventDefault()
           onViewPlans()
         }}
-        className={`flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed text-base font-extrabold text-white no-underline transition-colors duration-200 hover:bg-emerald-800 hover:text-white hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${desktop ? 'px-[26px]' : ''}`}
+        className={`flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-confirmed text-base font-extrabold text-white no-underline transition-colors duration-200 hover:bg-confirmed-hover hover:text-white hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${desktop ? 'px-[26px]' : ''}`}
       >
         Ver el plan completo
       </a>
@@ -163,7 +163,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
 
           <div role="table" aria-label="Comparación de planes" className="flex flex-col gap-2">
             <div role="row" className="grid grid-cols-2 gap-3 px-3">
-              <span role="columnheader" className="text-xs font-extrabold tracking-[0.08em] text-slate-600 uppercase">
+              <span role="columnheader" className="text-xs font-extrabold tracking-[0.08em] text-muted uppercase">
                 Ahora tienes
               </span>
               <span role="columnheader" className="text-xs font-extrabold tracking-[0.08em] text-action uppercase">
@@ -175,7 +175,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
                 {main.label} <span className="font-bold text-action">· lo que intentaste</span>
               </span>
               <div className="grid grid-cols-2 gap-3">
-                <span role="cell" className="text-[15px] leading-snug font-semibold text-slate-600">
+                <span role="cell" className="text-[15px] leading-snug font-semibold text-muted">
                   {main.free}
                 </span>
                 <span role="cell" className="text-[15px] leading-snug font-extrabold text-ink">
@@ -189,7 +189,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
                   {r.label}
                 </span>
                 <div className="grid grid-cols-2 gap-3">
-                  <span role="cell" className="text-[15px] leading-snug text-slate-600">
+                  <span role="cell" className="text-[15px] leading-snug text-muted">
                     {r.free}
                   </span>
                   <span role="cell" className="text-[15px] leading-snug font-semibold text-body">
@@ -203,9 +203,9 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
           <div className="flex flex-col gap-0.5">
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-[26px] font-black tracking-[-0.02em] text-ink">{PLAN_PRICE}</span>
-              <span className="text-[15px] font-bold text-slate-600">{PLAN_PERIOD} · una suscripción para toda la familia</span>
+              <span className="text-[15px] font-bold text-muted">{PLAN_PERIOD} · una suscripción para toda la familia</span>
             </p>
-            <p className="text-sm leading-normal text-slate-600">Lo que ya registraste se queda igual con cualquier plan.</p>
+            <p className="text-sm leading-normal text-muted">Lo que ya registraste se queda igual con cualquier plan.</p>
           </div>
 
           {actions}

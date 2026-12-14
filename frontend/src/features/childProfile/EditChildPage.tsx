@@ -16,7 +16,7 @@ import { errorsFromServer, identityChanged, isDirty, measuresChanged, toBody, va
 import { useUpdateChild } from './hooks'
 
 const label = 'text-[14px] font-bold text-ink'
-const errorText = 'text-[13px] font-semibold text-red-700'
+const errorText = 'text-[13px] font-semibold text-error'
 const badge = 'shrink-0 rounded-full border border-hint-border bg-hint px-[9px] py-[3px] text-[12px] font-extrabold text-action'
 const notice = 'rounded-2xl border-[1.5px] border-hint-border bg-surface px-4 py-3.5 text-[14px] leading-normal text-body'
 const EMPTY: ChildValues = { firstName: '', lastName: '', birthDate: '', height: '', weight: '' }

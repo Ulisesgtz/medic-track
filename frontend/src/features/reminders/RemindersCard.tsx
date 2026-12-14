@@ -5,7 +5,7 @@ import { useReminderActivation } from './useReminderActivation'
 import { useReminders, type ReminderState } from './useReminders'
 
 const outlineButton =
-  'min-h-11 cursor-pointer self-start rounded-2xl border-2 border-action px-5 py-2.5 text-[15px] font-extrabold text-action transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
+  'min-h-11 cursor-pointer self-start rounded-2xl border-2 border-action px-5 py-2.5 text-[15px] font-extrabold text-action transition-colors hover:bg-surface disabled:cursor-wait disabled:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 
 const MESSAGES: Record<Exclude<ReminderState, 'on' | 'off' | 'loading'>, string> = {
   'ios-needs-install':
@@ -78,7 +78,7 @@ export function RemindersCardView({ account, reminders }: { account: Account | u
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      <p className="text-[13px] text-slate-600">
+      <p className="text-[13px] text-muted">
         Los recordatorios son una ayuda, no una alarma garantizada: pueden llegar tarde o no llegar si el dispositivo está
         apagado, sin conexión o con el navegador cerrado. Sigue siempre las indicaciones de tu médico.
       </p>

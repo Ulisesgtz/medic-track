@@ -20,7 +20,7 @@ export function OfflineGate() {
         <button
           type="button"
           onClick={reloadApp}
-          className="mt-7 block min-h-11 w-full cursor-pointer rounded-2xl bg-confirmed px-6 py-3.5 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
+          className="mt-7 block min-h-11 w-full cursor-pointer rounded-2xl bg-confirmed px-6 py-3.5 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
         >
           {RETRY}
         </button>

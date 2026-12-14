@@ -52,7 +52,7 @@ export function DoseChipView({ dose, canManage, pending, onToggle, own = false }
       </span>
       {(unregistered || canceled) && (
         <>
-          <span aria-hidden="true" className="text-xs font-bold text-slate-600">
+          <span aria-hidden="true" className="text-xs font-bold text-muted">
             {canceled ? 'cancelada' : 'sin registrar'}
           </span>
           <span id={stateId} className="sr-only">

@@ -72,7 +72,7 @@ export function EndTreatmentDialog({ medicationName, busy, error, onConfirm, onC
           Se dejarán de avisar las tomas que faltan. Las tomas registradas se conservan. No se puede deshacer.
         </p>
         {error && (
-          <p role="alert" className="mt-3 text-[13px] font-semibold text-red-700">
+          <p role="alert" className="mt-3 text-[13px] font-semibold text-error">
             {error}
           </p>
         )}

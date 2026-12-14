@@ -46,16 +46,16 @@ export function InvitationsList({ invitations, variant, busyId, onResend, onCanc
                 <div className="flex flex-wrap items-center gap-2">
                   <RoleChip role={inv.role} />
                   {expired ? (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[13px] font-extrabold text-slate-600">Vencida</span>
+                    <span className="rounded-full bg-disabled px-2.5 py-1 text-[13px] font-extrabold text-muted">Vencida</span>
                   ) : (
                     <span className="rounded-full border-[1.5px] border-dashed border-action bg-hint px-2.5 py-[3px] text-[13px] font-extrabold text-action">
                       Pendiente
                     </span>
                   )}
-                  <span className="text-[13px] font-semibold text-slate-600">{date}</span>
+                  <span className="text-[13px] font-semibold text-muted">{date}</span>
                 </div>
                 {!expired && emailShort(inv.emailStatus) && (
-                  <p className="text-[13px] font-semibold text-slate-600" data-testid="invitation-email-state">
+                  <p className="text-[13px] font-semibold text-muted" data-testid="invitation-email-state">
                     {emailShort(inv.emailStatus)}
                   </p>
                 )}

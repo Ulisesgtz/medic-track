@@ -6,7 +6,7 @@
 export function RecordOnlyBadge({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border-[1.5px] border-slate-300 bg-surface px-2.5 py-0.5 text-xs font-extrabold text-ink-soft ${className}`}
+      className={`inline-flex items-center rounded-full border-[1.5px] border-field-border bg-surface px-2.5 py-0.5 text-xs font-extrabold text-ink-soft ${className}`}
     >
       Solo registro
     </span>

@@ -34,7 +34,7 @@ function groupByCategory(symptoms: Symptom[]): { category: string; symptoms: Sym
 
 const chip =
   'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
-const chipOff = 'border-slate-300 bg-surface text-ink hover:border-action hover:bg-hint'
+const chipOff = 'border-field-border bg-surface text-ink hover:border-action hover:bg-hint'
 const chipOn = 'border-action bg-action text-on-action'
 
 /**
@@ -58,7 +58,7 @@ export function SymptomPicker({ value, onChange, variant, legend = '¿Qué sínt
     <fieldset className={`flex min-w-0 flex-col ${variant === 'desktop' ? 'gap-4' : 'gap-3.5'}`}>
       {/* A legend isn't a flex item, so the fieldset's gap doesn't reach it. */}
       <legend className="mb-3 text-xs font-extrabold tracking-[0.1em] text-action uppercase">{legend}</legend>
-      {isPending && <p className="text-[13px] font-semibold text-slate-600">Cargando síntomas…</p>}
+      {isPending && <p className="text-[13px] font-semibold text-muted">Cargando síntomas…</p>}
       {isError && (
         <Notice tone="info">
           No pudimos cargar la lista de síntomas. Puedes guardar la consulta y escribirlos en las notas.

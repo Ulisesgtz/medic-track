@@ -89,7 +89,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
         <form onSubmit={onSubmit} noValidate className="flex w-full max-w-[520px] flex-col gap-6">
           <div>
             <h2 className="text-3xl font-black tracking-tight text-ink">Crear cuenta</h2>
-            <p className="mt-2 text-base text-slate-600">Empieza con el primer hijo; puedes agregar más después.</p>
+            <p className="mt-2 text-base text-muted">Empieza con el primer hijo; puedes agregar más después.</p>
           </div>
 
           <Field id="email" text="Correo" error={errors.email ? EMAIL_MESSAGE : undefined}>
@@ -99,7 +99,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
               size={1}
               autoComplete="email"
               placeholder="tu@correo.mx"
-              className={`${accountField} ${border(!!errors.email, 'border-slate-300')}`}
+              className={`${accountField} ${border(!!errors.email, 'border-field-border')}`}
               {...register('email', emailValidation)}
             />
           </Field>
@@ -108,7 +108,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             registration={register('password', passwordValidation)}
             value={password ?? ''}
             error={errors.password ? PASSWORD_MESSAGE : undefined}
-            inputClassName={`${accountField} ${border(!!errors.password, 'border-slate-300')}`}
+            inputClassName={`${accountField} ${border(!!errors.password, 'border-field-border')}`}
           />
 
           <div className="grid grid-cols-2 gap-4">
@@ -117,7 +117,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
                 id="firstName"
                 size={1}
                 autoComplete="given-name"
-                className={`${accountField} ${border(!!errors.firstName, 'border-slate-300')}`}
+                className={`${accountField} ${border(!!errors.firstName, 'border-field-border')}`}
                 {...register('firstName', nameValidation)}
               />
             </Field>
@@ -126,7 +126,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
                 id="lastName"
                 size={1}
                 autoComplete="family-name"
-                className={`${accountField} ${border(!!errors.lastName, 'border-slate-300')}`}
+                className={`${accountField} ${border(!!errors.lastName, 'border-field-border')}`}
                 {...register('lastName', nameValidation)}
               />
             </Field>
@@ -136,7 +136,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             <Field id="countryCode" text="País (opcional)">
               <select
                 id="countryCode"
-                className={`${accountField} h-[50px] border-slate-300 bg-surface`}
+                className={`${accountField} h-[50px] border-field-border bg-surface`}
                 {...register('countryCode', {
                   // A previously-selected estado belongs to the previous país
                   // and must not be silently carried over/submitted (the backend
@@ -154,7 +154,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             </Field>
             {countryCode && states && states.length > 0 && (
               <Field id="stateCode" text="Estado (opcional)">
-                <select id="stateCode" className={`${accountField} h-[50px] border-slate-300 bg-surface`} {...register('stateCode')}>
+                <select id="stateCode" className={`${accountField} h-[50px] border-field-border bg-surface`} {...register('stateCode')}>
                   <option value="">Selecciona un estado</option>
                   {states.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -259,21 +259,21 @@ export function SignupWeb({ form }: { form: SignupForm }) {
           <button
             type="submit"
             disabled={isPending}
-            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
 
           <GoogleSignupButton />
 
-          <p className="text-[15px] text-slate-600">
+          <p className="text-[15px] text-muted">
             ¿Ya tienes cuenta?{' '}
             <Link to="/login" className="font-extrabold text-action hover:underline">
               Inicia sesión
             </Link>
           </p>
 
-          <p className="text-[13px] leading-relaxed text-slate-500">
+          <p className="text-[13px] leading-relaxed text-placeholder">
             Al crear la cuenta aceptas que los datos se guardan para tu uso personal. No se comparten con terceros.
           </p>
         </form>

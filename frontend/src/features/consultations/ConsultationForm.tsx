@@ -498,14 +498,14 @@ export function ConsultationForm({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             aria-describedby="photo-label"
-            className="min-h-11 cursor-pointer rounded-2xl border-2 border-bright px-5 py-2.5 text-base font-extrabold text-bright transition-colors duration-200 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-bright focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+            className="min-h-11 cursor-pointer rounded-2xl border-2 border-bright px-5 py-2.5 text-base font-extrabold text-bright transition-colors duration-200 hover:bg-bright-soft/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-bright focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
           >
             {edit ? EDIT_TEXT.changePhoto : 'Seleccionar archivo'}
           </button>
         </div>
       )}
       {photoMissing && !photoFile && !photoLimit && (
-        <p className="mt-3 text-[13px] font-semibold text-red-200">La foto de la receta es obligatoria</p>
+        <p className="mt-3 text-[13px] font-semibold text-error-on-band">La foto de la receta es obligatoria</p>
       )}
     </div>
   )
@@ -556,7 +556,7 @@ export function ConsultationForm({
   // free-text box inside the OCR group (deviation noted in specs/007).
   const symptomsSection = (
     <div
-      className={`flex min-w-0 flex-col rounded-3xl border-[1.5px] border-slate-200 bg-surface ${
+      className={`flex min-w-0 flex-col rounded-3xl border-[1.5px] border-field-border bg-surface ${
         desktop ? 'gap-5 p-6' : 'gap-4 p-5'
       }`}
     >
@@ -587,8 +587,8 @@ export function ConsultationForm({
   const recordOnlyField = (
     <label
       htmlFor="recordOnly"
-      className={`flex min-h-11 min-w-0 items-start gap-3 rounded-2xl border-[1.5px] border-slate-200 bg-surface ${
-        recordOnlyEditable ? 'cursor-pointer' : 'cursor-not-allowed bg-slate-50'
+      className={`flex min-h-11 min-w-0 items-start gap-3 rounded-2xl border-[1.5px] border-field-border bg-surface ${
+        recordOnlyEditable ? 'cursor-pointer' : 'cursor-not-allowed bg-disabled'
       } ${desktop ? 'p-5' : 'p-4'}`}
     >
       <input
@@ -604,7 +604,7 @@ export function ConsultationForm({
         <span id="recordOnly-title" className="text-[15px] font-extrabold text-ink">
           Consulta anterior: guardar solo como registro
         </span>
-        <span id="recordOnly-help" className="text-[13px] font-semibold text-slate-600">
+        <span id="recordOnly-help" className="text-[13px] font-semibold text-muted">
           {edit
             ? EDIT_TEXT.recordOnlyFixed
             : recordOnlyAvailable
@@ -686,7 +686,7 @@ export function ConsultationForm({
   )
 
   const appointmentSection = (
-    <div className={`flex min-w-0 flex-col rounded-3xl border-[1.5px] border-slate-200 bg-surface ${desktop ? 'p-6' : 'p-5'}`}>
+    <div className={`flex min-w-0 flex-col rounded-3xl border-[1.5px] border-field-border bg-surface ${desktop ? 'p-6' : 'p-5'}`}>
       <AppointmentFields
         value={appt}
         onChange={setAppt}
@@ -717,7 +717,7 @@ export function ConsultationForm({
       ref={saveRef}
       type="submit"
       disabled={mutation.isPending}
-      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`min-h-[52px] cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50 ${
         desktop ? 'px-8' : ''
       }`}
     >
@@ -737,7 +737,7 @@ export function ConsultationForm({
   const status = (
     <p
       role="status"
-      className={`text-[13px] font-semibold ${statusText ? 'text-red-700' : 'text-action'} ${
+      className={`text-[13px] font-semibold ${statusText ? 'text-error' : 'text-action'} ${
         desktop ? '' : 'pb-2 text-center'
       }`}
     >

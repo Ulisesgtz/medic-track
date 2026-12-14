@@ -42,7 +42,7 @@ interface RoutineFormProps {
   personal?: boolean
 }
 
-const segmented = 'grid overflow-hidden rounded-[14px] border-[1.5px] border-slate-300'
+const segmented = 'grid overflow-hidden rounded-[14px] border-[1.5px] border-field-border'
 const segmentOn = selectedFill
 const segmentOff = 'bg-surface text-ink hover:bg-hint'
 const segmentBase = 'min-h-12 cursor-pointer text-[15px] font-extrabold focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-inset'
@@ -122,13 +122,13 @@ function OptionCards<T extends string>({
           <label
             key={option.value}
             className={`flex cursor-pointer items-start gap-3 rounded-[14px] px-4 py-3.5 ${
-              on ? `border-2 ${selectedCard} bg-hint px-[15px] py-[13px]` : 'border-[1.5px] border-slate-300 bg-surface hover:bg-hint'
+              on ? `border-2 ${selectedCard} bg-hint px-[15px] py-[13px]` : 'border-[1.5px] border-field-border bg-surface hover:bg-hint'
             } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-action has-[:focus-visible]:ring-offset-2`}
           >
             <input type="radio" name={name} value={option.value} checked={on} onChange={() => onChange(option.value)} className="sr-only" />
             <span
               aria-hidden="true"
-              className={`mt-px flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? selectedDotRing : 'border-slate-500'}`}
+              className={`mt-px flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? selectedDotRing : 'border-placeholder'}`}
             >
               {on && <span className={`h-2.5 w-2.5 rounded-full ${selectedDot}`} />}
             </span>
@@ -186,7 +186,7 @@ function HoursEditor({
                 type="button"
                 onClick={() => onChange(times.filter((_, i) => i !== index))}
                 aria-label={`Quitar la hora ${time || index + 1}`}
-                className="min-h-12 shrink-0 cursor-pointer rounded-2xl border-2 border-red-700 px-4 text-[15px] font-extrabold text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+                className="min-h-12 shrink-0 cursor-pointer rounded-2xl border-2 border-error px-4 text-[15px] font-extrabold text-error hover:bg-error-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
               >
                 Quitar
               </button>
@@ -205,7 +205,7 @@ function HoursEditor({
           {addLabel}
         </button>
       )}
-      <span role="status" className="text-[13px] font-medium text-slate-600">
+      <span role="status" className="text-[13px] font-medium text-muted">
         {full ? 'Ya son seis horas, el máximo.' : 'De una a seis horas.'}
       </span>
       {preview && <p className="rounded-[14px] bg-hint px-3.5 py-3 text-sm leading-normal font-semibold text-ink">{preview}</p>}
@@ -487,7 +487,7 @@ export function RoutineForm({ kind, routine, onSubmit, onCancel, onPlanRequired,
           value={values.endMode}
           onChange={(mode) => set('endMode', mode)}
         />
-        {values.endMode === 'none' && <span className="mt-1.5 text-[13px] font-medium text-slate-600">Se repite hasta que la pauses o la finalices.</span>}
+        {values.endMode === 'none' && <span className="mt-1.5 text-[13px] font-medium text-muted">Se repite hasta que la pauses o la finalices.</span>}
         {values.endMode === 'date' && (
           <input
             type="date"
@@ -503,19 +503,19 @@ export function RoutineForm({ kind, routine, onSubmit, onCancel, onPlanRequired,
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="routine-note" className={labelClass}>
-          Nota <span className="font-medium text-slate-600">(opcional)</span>
+          Nota <span className="font-medium text-muted">(opcional)</span>
         </label>
         <textarea
           id="routine-note"
           rows={3}
           value={values.note}
           onChange={(e) => set('note', e.target.value)}
-          className={`${fieldRoutineMultiline} resize-y border-slate-300`}
+          className={`${fieldRoutineMultiline} resize-y border-field-border`}
         />
-        <span className="text-[13px] font-medium text-slate-600">{personal ? 'Solo la ves tú.' : 'La ve toda la familia.'}</span>
+        <span className="text-[13px] font-medium text-muted">{personal ? 'Solo la ves tú.' : 'La ve toda la familia.'}</span>
       </div>
 
-      <p className="text-sm leading-relaxed text-slate-600">
+      <p className="text-sm leading-relaxed text-muted">
         {activity
           ? 'PediTrack guarda lo que escribas tal cual: no revisa el nombre, el horario ni cada cuánto.'
           : 'PediTrack guarda lo que escribas tal cual: no revisa el nombre, la cantidad ni el horario.'}
@@ -534,7 +534,7 @@ export function RoutineForm({ kind, routine, onSubmit, onCancel, onPlanRequired,
         <button
           type="submit"
           disabled={saving}
-          className="min-h-12 flex-[2_1_180px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 flex-[2_1_180px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Guardando…' : editing ? 'Guardar cambios' : activity ? 'Guardar actividad' : 'Guardar suplemento'}
         </button>

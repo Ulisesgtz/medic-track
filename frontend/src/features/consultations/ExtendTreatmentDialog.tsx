@@ -119,12 +119,12 @@ export function ExtendTreatmentDialog({
           aria-invalid={doses === null}
           aria-describedby={hintId}
           className={`mt-1.5 min-h-11 w-28 rounded-xl border-2 px-3 text-base font-bold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${
-            doses === null ? 'border-red-700' : 'border-hint-border'
+            doses === null ? 'border-error' : 'border-hint-border'
           }`}
         />
-        <p id={hintId} className="mt-1.5 text-[13px] font-semibold text-slate-600">
+        <p id={hintId} className="mt-1.5 text-[13px] font-semibold text-muted">
           {doses === null ? (
-            <span role="alert" className="text-red-700">
+            <span role="alert" className="text-error">
               Escribe un número entero de 1 a {MAX_EXTENSION_DOSES}.
             </span>
           ) : (
@@ -138,7 +138,7 @@ export function ExtendTreatmentDialog({
         )}
 
         {error && (
-          <p role="alert" className="mt-3 text-[13px] font-semibold text-red-700">
+          <p role="alert" className="mt-3 text-[13px] font-semibold text-error">
             {error}
           </p>
         )}

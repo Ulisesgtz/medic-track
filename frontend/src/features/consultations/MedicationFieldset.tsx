@@ -17,10 +17,10 @@ const scheduled = (form: ConsultationFormValues, index: number) => form.medicati
 const validIndication = (value: string) => value.trim().length > 0 && value.trim().length <= INDICATION_MAX
 
 const segment = 'min-h-11 flex-1 cursor-pointer rounded-xl border-[1.5px] px-3 text-[14px] font-extrabold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
-const segmentOff = 'border-slate-300 bg-surface text-ink'
+const segmentOff = 'border-field-border bg-surface text-ink'
 
 const field = fieldMedication
-const plain = `${field} border-[1.5px] border-slate-300`
+const plain = `${field} border-[1.5px] border-field-border`
 const suggestedBorder = `${field} border-2 border-bright`
 const label = labelClass
 const error = errorClass
@@ -92,7 +92,7 @@ export function MedicationFieldset({
 }: MedicationFieldsetProps) {
   const asNeeded = kind === 'as_needed'
   const medErrors = errors.medications?.[index]
-  const fixed = ended ? 'cursor-not-allowed bg-slate-50 text-slate-500' : ''
+  const fixed = ended ? 'cursor-not-allowed bg-disabled text-placeholder' : ''
   const cls = (name: string) =>
     `${suggested?.has(`medications.${index}.${name}`) ? suggestedBorder : plain} ${name === 'name' ? '' : fixed}`
   const endedNote = ended ? `medications.${index}.ended` : undefined
@@ -120,12 +120,12 @@ export function MedicationFieldset({
             onClick={onRemove}
             aria-label="Quitar medicamento"
             disabled={removeDisabled}
-            className="min-h-11 cursor-pointer px-1 text-[13px] font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer px-1 text-[13px] font-bold text-error disabled:cursor-not-allowed disabled:opacity-50"
           >
             Quitar
           </button>
         )}
-        {hasMarks && <span className="text-right text-[13px] font-semibold text-slate-600">{EDIT_TEXT.cantRemove}</span>}
+        {hasMarks && <span className="text-right text-[13px] font-semibold text-muted">{EDIT_TEXT.cantRemove}</span>}
       </div>
 
       <div role="group" aria-label={AS_NEEDED.kindLabel} className="flex gap-2">
@@ -144,7 +144,7 @@ export function MedicationFieldset({
         ))}
       </div>
       {kindLocked && (
-        <p id={`kind-fixed-${index}`} className="-mt-1 text-[13px] font-semibold text-slate-600">
+        <p id={`kind-fixed-${index}`} className="-mt-1 text-[13px] font-semibold text-muted">
           {AS_NEEDED.kindFixed}
         </p>
       )}
@@ -242,7 +242,7 @@ export function MedicationFieldset({
             className={`${fieldMultiline} text-[15px] ${suggested?.has(id('indication')) ? 'border-2 border-bright' : ''}`}
             {...register(`medications.${index}.indication`, { validate: (value, form) => scheduled(form, index) || validIndication(value) })}
           />
-          <p id={`indication-help-${index}`} className="text-[13px] text-slate-600">
+          <p id={`indication-help-${index}`} className="text-[13px] text-muted">
             {AS_NEEDED.indicationHelp}
             {indicationValue.length >= INDICATION_COUNTER_FROM && <span className="ml-2 font-semibold">{AS_NEEDED.indicationCount(indicationValue.length)}</span>}
           </p>
@@ -272,7 +272,7 @@ export function MedicationFieldset({
       )}
 
       {ended && (
-        <p id={endedNote} className="text-[13px] font-semibold text-slate-600">
+        <p id={endedNote} className="text-[13px] font-semibold text-muted">
           {EDIT_TEXT.ended}
         </p>
       )}

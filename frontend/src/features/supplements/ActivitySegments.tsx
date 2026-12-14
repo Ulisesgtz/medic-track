@@ -11,7 +11,7 @@ type Variant = 'phone' | 'desktop'
 const chipBase = 'flex-none rounded-full text-[12px] font-extrabold tracking-[0.08em] uppercase'
 // «Activa» is the hint chip; «Pausada» and «Terminada» the quiet slate one (mock A).
 const chipActive = `${chipBase} border-[1.5px] border-hint-border bg-hint px-2.5 py-[3px] text-action`
-const chipQuiet = `${chipBase} bg-slate-100 px-2.5 py-1 text-muted`
+const chipQuiet = `${chipBase} bg-disabled px-2.5 py-1 text-muted`
 
 function ActivityRow({ routine, variant }: { routine: Routine; variant: Variant }) {
   const to = `/actividades/${routine.id}`

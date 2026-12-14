@@ -240,7 +240,7 @@ export function VaccineDialog({ childId, birthDate, vaccination, initial, onClos
             </div>
           )}
           {failed && (
-            <p role="alert" className="text-[13px] font-semibold text-red-700">
+            <p role="alert" className="text-[13px] font-semibold text-error">
               {TEXT.dialog.saveError}
             </p>
           )}
@@ -256,7 +256,7 @@ export function VaccineDialog({ childId, birthDate, vaccination, initial, onClos
             <button
               type="submit"
               disabled={save.isPending}
-              className="min-h-12 cursor-pointer rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-12 cursor-pointer rounded-2xl bg-confirmed px-6 text-base font-extrabold text-white hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {save.isPending ? TEXT.dialog.saving : TEXT.dialog.save}
             </button>

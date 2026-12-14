@@ -250,7 +250,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
     case 'error':
       body = (
         <>
-          <div className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-slate-300 bg-surface p-[18px]">
+          <div className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-field-border bg-surface p-[18px]">
             <span
               aria-hidden="true"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink text-lg font-black text-ink"
@@ -339,7 +339,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
             : 'flex max-h-[94vh] w-full flex-col gap-3 overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-2.5 pb-7'
         }
       >
-        {!desktop && <div aria-hidden="true" className="h-[5px] w-10 shrink-0 self-center rounded-full bg-slate-300" />}
+        {!desktop && <div aria-hidden="true" className="h-[5px] w-10 shrink-0 self-center rounded-full bg-disabled-edge" />}
         {panel}
       </div>
     </div>,

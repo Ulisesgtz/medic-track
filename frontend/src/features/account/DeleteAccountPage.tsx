@@ -111,7 +111,7 @@ export function DeleteAccountPage() {
           spellCheck={false}
           value={word}
           onChange={(e) => setWord(e.target.value)}
-          className={`${fieldRoutine} border-slate-300`}
+          className={`${fieldRoutine} border-field-border`}
         />
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex flex-wrap gap-3">
@@ -127,7 +127,7 @@ export function DeleteAccountPage() {
             type="button"
             disabled={!matches || busy || !account}
             onClick={() => void submit()}
-            className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-red-700 px-[18px] text-[15px] font-extrabold text-red-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-error px-[18px] text-[15px] font-extrabold text-error hover:bg-error-soft disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? DELETE.submitting : DELETE.submit}
           </button>

@@ -12,11 +12,11 @@ function PasswordRules({ id, value }: { id: string; value: string }) {
         {PASSWORD_RULES.map((rule) => {
           const met = rule.test(value)
           return (
-            <li key={rule.id} className={`flex items-start gap-2 text-[13px] font-semibold ${met ? 'text-confirmed-strong' : 'text-slate-600'}`}>
+            <li key={rule.id} className={`flex items-start gap-2 text-[13px] font-semibold ${met ? 'text-confirmed-strong' : 'text-muted'}`}>
               <span
                 aria-hidden="true"
                 className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-                  met ? 'border-confirmed bg-confirmed text-white' : 'border-slate-300 bg-surface'
+                  met ? 'border-confirmed bg-confirmed text-white' : 'border-field-border bg-surface'
                 }`}
               >
                 {met && (

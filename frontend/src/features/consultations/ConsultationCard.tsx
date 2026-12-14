@@ -29,7 +29,7 @@ export function ConsultationCard({ consultation, isLatest = false, variant = 'ph
       >
         {consultation.doctorName}
       </p>
-      <p className={`truncate text-sm text-slate-600 ${variant === 'desktop' ? 'mt-1.5' : 'mt-1.5'}`}>
+      <p className={`truncate text-sm text-muted ${variant === 'desktop' ? 'mt-1.5' : 'mt-1.5'}`}>
         {consultationLine(consultation)}
       </p>
     </>

@@ -27,7 +27,7 @@ type PhotoState = 'none' | 'reading' | 'read' | 'noText' | 'saved'
 const label = 'text-[14px] font-bold text-ink'
 const optional = <span className="font-medium text-muted"> {CABINET.optional}</span>
 const tag = (text: string) => <span className="rounded-full border border-hint-border bg-hint px-[9px] py-0.5 text-[12px] font-extrabold text-action">{text}</span>
-const errorText = 'text-[13px] font-semibold text-red-700'
+const errorText = 'text-[13px] font-semibold text-error'
 const outline = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[14px] border-2 border-action px-3 text-[15px] font-extrabold text-action hover:bg-hint'
 const textButton = 'min-h-11 cursor-pointer self-start text-[15px] font-extrabold text-action hover:underline'
 

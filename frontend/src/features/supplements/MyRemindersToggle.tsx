@@ -43,16 +43,16 @@ export function MyRemindersToggle({
           }}
           className="flex min-h-11 w-[60px] shrink-0 cursor-pointer items-center justify-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-action [&:focus-visible>span]:ring-offset-2"
         >
-          <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${enabled ? 'bg-action' : 'bg-slate-300'}`}>
+          <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${enabled ? 'bg-action' : 'bg-disabled-edge'}`}>
             <span className={`absolute top-1 h-6 w-6 rounded-full bg-surface transition-all duration-200 ${enabled ? 'right-1' : 'left-1'}`} />
           </span>
         </button>
       </div>
-      <p className="text-[13px] leading-normal text-slate-600">
+      <p className="text-[13px] leading-normal text-muted">
         {personal ? 'Se activan en cada dispositivo por separado.' : 'Cada persona de la familia elige los suyos. Activarlos aquí no los activa para nadie más.'}
       </p>
       {failed && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           No se pudo guardar tu elección. Inténtalo de nuevo.
         </p>
       )}

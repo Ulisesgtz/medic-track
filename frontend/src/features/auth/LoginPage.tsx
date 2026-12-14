@@ -13,7 +13,7 @@ const field = fieldAuth
 const border = (invalid: boolean) => fieldBorder(invalid)
 
 const solidButton =
-  'min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50'
+  'min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * `/login` (specs/008-autenticacion-cuenta, Historia 2): correo + contraseña
@@ -32,7 +32,7 @@ export function LoginPage() {
     return (
       <AuthLayout title="Confirma que eres tú" subtitle="Es la primera vez que entras desde este dispositivo.">
         <form onSubmit={onSubmitCode} noValidate className="flex flex-col gap-6">
-          <p className="text-base text-slate-600">
+          <p className="text-base text-muted">
             Te enviamos un código a tu correo. Escríbelo aquí para terminar de iniciar sesión.
           </p>
           <Field id="login-code" text="Código de verificación">
@@ -44,7 +44,7 @@ export function LoginPage() {
               placeholder="123456"
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              className={`${field} border-slate-300`}
+              className={`${field} border-field-border`}
             />
           </Field>
           {notice && (
@@ -100,7 +100,7 @@ export function LoginPage() {
 
         <GoogleSignupButton label="Continuar con Google" />
 
-        <p className="text-center text-[15px] text-slate-600">
+        <p className="text-center text-[15px] text-muted">
           ¿Aún no tienes cuenta?{' '}
           <Link to="/signup" className="font-extrabold text-action hover:underline">
             Crear cuenta

@@ -73,12 +73,12 @@ export function HomePage() {
           <h1 className="mt-6 text-3xl font-black tracking-tight text-ink">
             Falta terminar tu registro
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-slate-600">
+          <p className="mt-3 text-base leading-relaxed text-muted">
             Ya iniciaste sesión, pero todavía no completas los datos de tu cuenta en PediTrack.
           </p>
           <Link
             to="/registro/completar"
-            className="mt-7 block cursor-pointer rounded-2xl bg-confirmed px-6 py-4 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800"
+            className="mt-7 block cursor-pointer rounded-2xl bg-confirmed px-6 py-4 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover"
           >
             Terminar registro
           </Link>
@@ -106,14 +106,14 @@ export function HomePage() {
           <h1 className="mt-6 text-3xl font-black tracking-tight text-ink">
             No pudimos cargar tu cuenta
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-slate-600">
+          <p className="mt-3 text-base leading-relaxed text-muted">
             Puede ser un problema de conexión o que tu sesión haya caducado. Tus datos siguen
             guardados.
           </p>
           <button
             type="button"
             onClick={() => void query.refetch()}
-            className="mt-7 block min-h-11 w-full cursor-pointer rounded-2xl bg-confirmed px-6 py-4 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800"
+            className="mt-7 block min-h-11 w-full cursor-pointer rounded-2xl bg-confirmed px-6 py-4 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover"
           >
             Reintentar
           </button>

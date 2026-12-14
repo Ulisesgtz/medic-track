@@ -14,7 +14,7 @@ interface MembersListProps {
 
 const card = 'flex rounded-[22px] bg-surface shadow-[0_8px_20px_rgba(4,37,43,0.07)]'
 const removeButton =
-  'min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-red-700 px-5 text-[15px] font-extrabold text-red-700 transition-colors duration-200 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2'
+  'min-h-11 shrink-0 cursor-pointer rounded-2xl border-2 border-error px-5 text-[15px] font-extrabold text-error transition-colors duration-200 hover:bg-error-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2'
 
 /** «Personas»: the owner first (always there), then whoever joined, each with their role chip and what they can do. */
 export function MembersList({ family, variant, onRemove }: MembersListProps) {
@@ -97,7 +97,7 @@ function Person({ desktop, initial, tone, name, chip, since, description, action
       <p className={`font-extrabold tracking-[-0.01em] text-ink [overflow-wrap:anywhere] ${desktop ? 'text-lg' : 'text-[17px]'}`}>{name}</p>
       <div className="flex flex-wrap items-center gap-2">
         {chip}
-        {since && <span className="text-[13px] font-semibold text-slate-600">{since}</span>}
+        {since && <span className="text-[13px] font-semibold text-muted">{since}</span>}
       </div>
       {desktop && <p className="mt-1 text-[15px] leading-normal text-body">{description}</p>}
     </div>

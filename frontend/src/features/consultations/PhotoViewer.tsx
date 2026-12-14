@@ -50,7 +50,7 @@ export function PhotoViewer({ src, onClose, label = DEFAULT_LABEL }: { src: stri
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          className="min-h-11 cursor-pointer rounded-2xl border-2 border-bright px-5 py-2 text-base font-extrabold text-bright transition-colors duration-200 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-bright"
+          className="min-h-11 cursor-pointer rounded-2xl border-2 border-bright px-5 py-2 text-base font-extrabold text-bright transition-colors duration-200 hover:bg-bright-soft/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-bright"
         >
           Cerrar
         </button>

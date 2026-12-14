@@ -11,7 +11,7 @@ import { useForgotPassword } from './useForgotPassword'
 const field = fieldAuth
 const border = (invalid: boolean) => fieldBorder(invalid)
 const solidButton =
-  'min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50'
+  'min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * `/recuperar-contrasena`: ask for a code by correo, then choose a new
@@ -24,7 +24,7 @@ export function ForgotPasswordPage() {
   if (isSignedIn) return <Navigate to="/home" replace />
 
   const backToLogin = (
-    <p className="text-center text-[15px] text-slate-600">
+    <p className="text-center text-[15px] text-muted">
       <Link to="/login" className="font-extrabold text-action hover:underline">
         Volver a iniciar sesión
       </Link>

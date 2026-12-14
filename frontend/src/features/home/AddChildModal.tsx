@@ -146,13 +146,13 @@ export function AddChildModal({ accountId, onClose }: AddChildModalProps) {
               <h2 id="add-child-title" className="text-2xl font-black tracking-[-0.03em] text-ink">
                 Agregar hijo
               </h2>
-              <p className="text-sm text-slate-500">Se guarda en tu cuenta, no se comparte.</p>
+              <p className="text-sm text-placeholder">Se guarda en tu cuenta, no se comparte.</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-slate-100 text-base font-extrabold text-ink-soft transition-colors duration-200 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
+              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-disabled text-base font-extrabold text-ink-soft transition-colors duration-200 hover:bg-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
             >
               <span aria-hidden="true">×</span>
             </button>
@@ -224,7 +224,7 @@ export function AddChildModal({ accountId, onClose }: AddChildModalProps) {
           </div>
 
           {otherError && (
-            <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-800">
+            <p role="alert" className="rounded-2xl bg-error-soft p-4 text-sm font-semibold text-error">
               {mutation.error instanceof AccountApiError
                 ? mutation.error.message
                 : 'Ocurrió un error al agregar al hijo. Intenta de nuevo.'}
@@ -242,7 +242,7 @@ export function AddChildModal({ accountId, onClose }: AddChildModalProps) {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="min-h-11 cursor-pointer rounded-[14px] bg-confirmed px-6 py-[13px] text-[15px] font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 cursor-pointer rounded-[14px] bg-confirmed px-6 py-[13px] text-[15px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {mutation.isPending ? 'Guardando…' : 'Guardar'}
             </button>

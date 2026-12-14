@@ -41,7 +41,7 @@ export function PlanTarjeta({ id, name, price, period, lead, items, current = fa
         </div>
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-4xl leading-[1.1] font-black tracking-[-0.03em] text-ink">{price}</span>
-          <span className="text-base font-bold text-slate-600">{period}</span>
+          <span className="text-base font-bold text-muted">{period}</span>
         </p>
         {sub && <p className="text-[15px] leading-normal font-semibold text-body">{sub}</p>}
       </div>
@@ -54,10 +54,10 @@ export function PlanTarjeta({ id, name, price, period, lead, items, current = fa
             type="button"
             aria-disabled="true"
             aria-describedby={`${id}-pronto`}
-            className="flex min-h-[52px] cursor-not-allowed items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-slate-300 bg-slate-100 text-[17px] font-extrabold text-slate-600"
+            className="flex min-h-[52px] cursor-not-allowed items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-field-border bg-disabled text-[17px] font-extrabold text-muted"
           >
             Contratar plan completo
-            <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-extrabold tracking-[0.08em] text-slate-600 uppercase">Pronto</span>
+            <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-extrabold tracking-[0.08em] text-muted uppercase">Pronto</span>
           </button>
           <span id={`${id}-pronto`} className="text-sm leading-normal text-body">
             El pago con tarjeta todavía no está disponible. Mientras tanto, tu plan sigue igual.

@@ -12,7 +12,7 @@ const label = 'text-[15px] font-extrabold text-ink'
 const optional = <span className="font-medium text-body"> {ILLNESS.optional}</span>
 const siteChip =
   'min-h-11 cursor-pointer rounded-full border-[1.5px] px-4 text-[15px] font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
-const siteOff = 'border-slate-300 bg-surface text-ink hover:border-action hover:bg-hint'
+const siteOff = 'border-field-border bg-surface text-ink hover:border-action hover:bg-hint'
 const input =
   'min-h-12 w-full min-w-0 rounded-[14px] border-[1.5px] bg-surface px-4 text-[17px] text-ink focus:border-2 focus:border-ink focus:outline-none'
 

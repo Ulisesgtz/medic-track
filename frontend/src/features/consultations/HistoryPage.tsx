@@ -99,7 +99,7 @@ function HistoryScreen({ subject }: { subject: Subject }) {
 
   const results = (
     <section aria-label="Resultados" aria-busy={search.isFetching} className="flex min-w-0 flex-col gap-4">
-      {invalidRange && <p className="text-base font-semibold text-slate-600">Corrige las fechas para ver los resultados.</p>}
+      {invalidRange && <p className="text-base font-semibold text-muted">Corrige las fechas para ver los resultados.</p>}
       {!invalidRange && search.isPending && !search.isError && <p className="text-base font-semibold text-action">Cargando…</p>}
       {!invalidRange && search.isError && (
         <div className="flex flex-col items-start gap-3">
@@ -138,7 +138,7 @@ function HistoryScreen({ subject }: { subject: Subject }) {
               ) : (
                 <>
                   <p className="text-lg font-bold tracking-tight text-ink">Todavía no hay consultas registradas.</p>
-                  <p className="mt-2 text-base text-slate-600">Cuando registres la primera, la podrás buscar aquí.</p>
+                  <p className="mt-2 text-base text-muted">Cuando registres la primera, la podrás buscar aquí.</p>
                 </>
               )}
             </div>
@@ -227,7 +227,7 @@ function HistoryScreen({ subject }: { subject: Subject }) {
             aria-expanded={filtersOpen}
             aria-controls={filtersOpen ? 'history-filters' : undefined}
             onClick={() => setFiltersOpen((open) => !open)}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-between rounded-2xl border-[1.5px] border-slate-300 bg-surface px-4 text-[15px] font-extrabold text-ink transition-colors duration-200 hover:border-action hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-between rounded-2xl border-[1.5px] border-field-border bg-surface px-4 text-[15px] font-extrabold text-ink transition-colors duration-200 hover:border-action hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
           >
             <span>{filters > 0 ? `Filtros (${filters})` : 'Filtros'}</span>
             <span aria-hidden="true" className="text-action">

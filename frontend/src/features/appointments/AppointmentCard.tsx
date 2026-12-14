@@ -53,7 +53,7 @@ export function AppointmentCard({ appointment, now = new Date(), consultationLin
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="text-xs font-extrabold tracking-[0.1em] text-action uppercase">Próxima cita</p>
         {unmarked ? (
-          <span className="rounded-full border-[1.5px] border-dashed border-slate-500 bg-surface px-2.5 py-[3px] text-[13px] font-extrabold text-slate-600">
+          <span className="rounded-full border-[1.5px] border-dashed border-placeholder bg-surface px-2.5 py-[3px] text-[13px] font-extrabold text-muted">
             Pasó sin marcar
           </span>
         ) : (
@@ -101,11 +101,11 @@ export function AppointmentCard({ appointment, now = new Date(), consultationLin
       )}
       <div className="flex flex-col gap-2 border-t border-hint-edge pt-3">
         <span className="text-[13px] font-bold text-ink">Avisos programados</span>
-        {appointment.notices.length === 0 && <span className="text-sm text-slate-600">Sin avisos.</span>}
+        {appointment.notices.length === 0 && <span className="text-sm text-muted">Sin avisos.</span>}
         {appointment.notices.map((n) => (
           <div key={n.id} className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
             <span className="text-[15px] font-extrabold text-ink">{n.label}</span>
-            <span className="text-sm font-semibold text-slate-600">{whenText(new Date(n.fireAt))}</span>
+            <span className="text-sm font-semibold text-muted">{whenText(new Date(n.fireAt))}</span>
           </div>
         ))}
         {!unmarked && (
@@ -120,7 +120,7 @@ export function AppointmentCard({ appointment, now = new Date(), consultationLin
               onClick={() => reminders.mutate(!appointment.myReminders)}
               className="flex min-h-11 w-[60px] shrink-0 cursor-pointer items-center justify-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-action [&:focus-visible>span]:ring-offset-2"
             >
-              <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${appointment.myReminders ? 'bg-action' : 'bg-slate-300'}`}>
+              <span aria-hidden="true" className={`relative h-8 w-[52px] rounded-full transition-colors duration-200 ${appointment.myReminders ? 'bg-action' : 'bg-disabled-edge'}`}>
                 <span className={`absolute top-1 h-6 w-6 rounded-full bg-surface transition-all duration-200 ${appointment.myReminders ? 'right-1' : 'left-1'}`} />
               </span>
             </button>
@@ -148,10 +148,10 @@ export function AppointmentCard({ appointment, now = new Date(), consultationLin
           </button>
         </div>
       ) : (
-        <p className="text-sm leading-normal text-slate-600">Un Tutor puede editar, marcar o cancelar esta cita.</p>
+        <p className="text-sm leading-normal text-muted">Un Tutor puede editar, marcar o cancelar esta cita.</p>
       )}
       {failed && (
-        <p role="alert" className="text-[13px] font-semibold text-red-700">
+        <p role="alert" className="text-[13px] font-semibold text-error">
           {failed}
         </p>
       )}

@@ -72,7 +72,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
     }
   }, [onCancel, opener])
 
-  const confirmClass = { danger: 'bg-red-700', ink: 'bg-band', confirmed: 'bg-confirmed' }[tone] + ' hover:opacity-90'
+  const confirmClass = { danger: 'bg-error', ink: 'bg-band', confirmed: 'bg-confirmed' }[tone] + ' hover:opacity-90'
   useBodyScrollLock()
 
   return createPortal(
@@ -113,7 +113,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
           ))}
         </div>
         {error && (
-          <p role="alert" className="text-[13px] font-semibold text-red-700">
+          <p role="alert" className="text-[13px] font-semibold text-error">
             {error}
           </p>
         )}

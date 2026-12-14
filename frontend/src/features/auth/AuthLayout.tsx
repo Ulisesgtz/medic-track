@@ -58,7 +58,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <div className="flex w-full max-w-[520px] flex-col gap-6">
             <div>
               <h2 className="text-3xl font-black tracking-tight text-ink">{title}</h2>
-              <p className="mt-2 text-base text-slate-600">{subtitle}</p>
+              <p className="mt-2 text-base text-muted">{subtitle}</p>
             </div>
             {children}
           </div>

@@ -94,7 +94,7 @@ export function CompleteGoogleSignupPage() {
           <Logo size={44} />
         </div>
         <h1 className="mt-6 text-center text-3xl font-black tracking-tight text-ink">Ya casi terminas</h1>
-        <p className="mt-2 text-center text-base text-slate-600">
+        <p className="mt-2 text-center text-base text-muted">
           Solo falta tu nombre y el de tu primer hijo para crear tu cuenta en PediTrack.
         </p>
 
@@ -105,7 +105,7 @@ export function CompleteGoogleSignupPage() {
                 id="firstName"
                 size={1}
                 autoComplete="given-name"
-                className={`${field} ${border(!!errors.firstName, 'border-slate-300')}`}
+                className={`${field} ${border(!!errors.firstName, 'border-field-border')}`}
                 {...register('firstName', nameValidation)}
               />
             </Field>
@@ -114,7 +114,7 @@ export function CompleteGoogleSignupPage() {
                 id="lastName"
                 size={1}
                 autoComplete="family-name"
-                className={`${field} ${border(!!errors.lastName, 'border-slate-300')}`}
+                className={`${field} ${border(!!errors.lastName, 'border-field-border')}`}
                 {...register('lastName', nameValidation)}
               />
             </Field>
@@ -124,7 +124,7 @@ export function CompleteGoogleSignupPage() {
             <Field id="countryCode" text="País (opcional)">
               <select
                 id="countryCode"
-                className={`${field} border-slate-300 bg-surface`}
+                className={`${field} border-field-border bg-surface`}
                 {...register('countryCode', { onChange: () => setValue('stateCode', '') })}
               >
                 <option value="">Selecciona un país</option>
@@ -137,7 +137,7 @@ export function CompleteGoogleSignupPage() {
             </Field>
             {countryCode && states && states.length > 0 && (
               <Field id="stateCode" text="Estado (opcional)">
-                <select id="stateCode" className={`${field} border-slate-300 bg-surface`} {...register('stateCode')}>
+                <select id="stateCode" className={`${field} border-field-border bg-surface`} {...register('stateCode')}>
                   <option value="">Selecciona un estado</option>
                   {states.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -231,7 +231,7 @@ export function CompleteGoogleSignupPage() {
           <button
             type="submit"
             disabled={signup.isPending || isSubmitting}
-            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {signup.isPending || isSubmitting ? 'Creando cuenta…' : 'Terminar mi registro'}
           </button>

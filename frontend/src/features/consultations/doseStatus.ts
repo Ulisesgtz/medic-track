@@ -20,10 +20,10 @@ export const UNREGISTERED_LABEL = 'Sin registrar'
 export const DOSE_CHIP_STYLE: Record<DoseStatus, string> = {
   taken: 'bg-confirmed text-white',
   due: 'border-[1.5px] border-pending bg-pending-soft text-pending-strong',
-  pending: 'bg-slate-100 text-slate-600',
-  unregistered: 'border-[1.5px] border-dashed border-slate-400 bg-surface text-slate-700',
+  pending: 'bg-disabled text-muted',
+  unregistered: 'border-[1.5px] border-dashed border-field-border bg-surface text-calendar-text',
   // specs/016: the treatment was ended before this dose's time; it is kept, not marked, not markable.
-  canceled: 'border-[1.5px] border-dashed border-slate-300 bg-surface text-slate-500',
+  canceled: 'border-[1.5px] border-dashed border-field-border bg-surface text-placeholder',
 }
 
 interface DoseLike {

@@ -281,15 +281,15 @@ export function FamilyPage() {
 
   const loading = (
     <div aria-busy="true" className="flex flex-col gap-3.5">
-      <p role="status" className="text-[15px] font-semibold text-slate-600">
+      <p role="status" className="text-[15px] font-semibold text-muted">
         Cargando tu familia…
       </p>
       {[0, 1].map((n) => (
         <div key={n} className="flex h-[104px] gap-3.5 rounded-[22px] bg-surface p-5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]">
-          <span className="h-11 w-11 rounded-full bg-slate-100" />
+          <span className="h-11 w-11 rounded-full bg-disabled" />
           <span className="flex flex-1 flex-col gap-2.5">
-            <span className="h-3.5 w-1/2 rounded-lg bg-slate-100" />
-            <span className="h-3 w-2/5 rounded-lg bg-slate-100" />
+            <span className="h-3.5 w-1/2 rounded-lg bg-disabled" />
+            <span className="h-3 w-2/5 rounded-lg bg-disabled" />
           </span>
         </div>
       ))}
@@ -302,7 +302,7 @@ export function FamilyPage() {
       <button
         type="button"
         onClick={() => void family.refetch()}
-        className={`mt-1 min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'self-start px-6' : ''}`}
+        className={`mt-1 min-h-12 cursor-pointer rounded-2xl bg-confirmed text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 ${isDesktop ? 'self-start px-6' : ''}`}
       >
         Reintentar
       </button>

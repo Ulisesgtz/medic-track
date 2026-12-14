@@ -3,7 +3,7 @@ import { fieldAuth } from '../../shared/ui/formStyles'
 import { Notice } from '../../shared/ui/Notice'
 import type { SignupForm } from './useSignupForm'
 
-const codeField = `${fieldAuth} border-slate-300`
+const codeField = `${fieldAuth} border-field-border`
 
 /**
  * The step between submitting the signup form and actually creating the
@@ -20,7 +20,7 @@ export function EmailCodeStep({ form }: { form: SignupForm }) {
     <form onSubmit={onSubmitCode} noValidate className="flex w-full max-w-[520px] flex-col gap-6">
       <div>
         <h2 className="text-3xl font-black tracking-tight text-ink">Verifica tu correo</h2>
-        <p className="mt-2 text-base text-slate-600">
+        <p className="mt-2 text-base text-muted">
           Te enviamos un código a tu correo. Escríbelo aquí para terminar de crear tu cuenta.
         </p>
       </div>
@@ -47,7 +47,7 @@ export function EmailCodeStep({ form }: { form: SignupForm }) {
       <button
         type="submit"
         disabled={isPending}
-        className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 cursor-pointer rounded-2xl bg-confirmed py-4 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isPending ? 'Verificando…' : 'Verificar código'}
       </button>

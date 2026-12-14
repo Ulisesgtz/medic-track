@@ -33,7 +33,7 @@ function CutControl({ childId, linkId }: { childId: string; linkId: string }) {
         <button type="button" disabled={offline} onClick={() => setAsking(true)} className={`${outlined} self-start`}>
           {L.cut}
         </button>
-        {offline && <p className="text-[13px] text-slate-600">{DL.offline}</p>}
+        {offline && <p className="text-[13px] text-muted">{DL.offline}</p>}
       </div>
     )
   }
@@ -41,7 +41,7 @@ function CutControl({ childId, linkId }: { childId: string; linkId: string }) {
     <div role="group" aria-label={L.cutTitle} className="flex flex-col gap-2">
       <p className="text-[15px] font-bold text-ink">{L.cutTitle}</p>
       {error && (
-        <p role="alert" className="text-sm font-bold text-red-700">
+        <p role="alert" className="text-sm font-bold text-error">
           {error}
         </p>
       )}
