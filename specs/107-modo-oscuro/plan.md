@@ -16,8 +16,8 @@ construye **redefiniendo los tokens de color** en un bloque `:root[data-theme="d
 3. Un script de arranque pone el tema antes del primer cuadro, y un hook `useTheme` lo mantiene (R4, R5).
 
 En claro la app se ve igual que hoy, salvo diferencias invisibles en tonos pizarra (R3). Lo impreso y el PDF siguen
-en claro. **La paleta oscura de [research.md](research.md#r6--paleta-oscura-propuesta-para-aprobar) (R6) la aprueba
-el dueño antes de implementar.**
+en claro. **La paleta oscura de [research.md](research.md#r6--paleta-oscura-aprobada-por-el-dueño-el-2026-12-13) (R6) la aprobó
+el dueño el 2026-12-13, con el verde `confirmed` sin cambios.**
 
 ## Contexto Técnico
 
@@ -55,7 +55,7 @@ tokens, 62 `bg-ink` → `bg-band`, ~45 textos sobre `bg-action` o `med-*` → `o
 | V. Simplicidad | Un bloque de variables en lugar de `dark:` en cada clase; sin sincronizar con la cuenta. | ✅ |
 | VI. Cobertura | Pruebas unitarias del hook, del selector y del contraste de la paleta; E2E en oscuro con axe a 390 y 1280 px. | ✅ |
 | Convención: web y móvil separados | El selector «Apariencia» tiene diseño de teléfono y de web (`useIsDesktop`); los E2E corren en los dos. | ✅ |
-| Convención: mocks | No hay mock del modo oscuro: la paleta se propone en R6 y la aprueba el dueño; si llega un mock de Claude Design, manda. | ⚠️ pendiente de aprobación |
+| Convención: mocks | No hay mock del modo oscuro: la paleta de R6 la aprobó el dueño el 2026-12-13; si llega un mock de Claude Design, manda. | ✅ paleta aprobada por el dueño (2026-12-13) |
 
 Sin violaciones que justificar. **Re-verificación tras el diseño (Fase 1)**: sin cambios. El contrato
 ([contracts/ui-theme.md](contracts/ui-theme.md)) no agrega endpoints ni datos de salud.

@@ -115,7 +115,7 @@ cambio del sistema y el evento `storage`, que avisa a las otras pestañas.
 - La vista del hijo (`/hijo`), la pantalla de «Tomada» y la liga del médico no tienen ajustes: siguen al dispositivo,
   o a la elección guardada si en ese dispositivo hay una.
 
-## R6 — Paleta oscura propuesta (para aprobar)
+## R6 — Paleta oscura (aprobada por el dueño el 2026-12-13)
 
 Fondos: `canvas` `#011b20`, `surface` `#0a2f37` y `hint` `#0c3a42`, ordenados de más a menos profundo. La banda
 (`band`) es `#0b3b44`.
@@ -175,7 +175,7 @@ Fondos: `canvas` `#011b20`, `surface` `#0a2f37` y `hint` `#0c3a42`, ordenados de
 | `med-6` | `#78350f` | `#d6a35c` | 5.44 |
 | `on-med` *(nuevo)* | — (`#ffffff`) | `#04252b` | 5.91–8.91 sobre los seis |
 
-**Desviaciones que el dueño decide**:
+**Desviaciones — aprobadas el 2026-12-13 tal como están (el verde `confirmed` no cambia)**:
 
 1. El verde `confirmed` no cambia. Su relleno se distingue de la tarjeta oscura con 2.60:1, y el texto blanco encima
    da 5.48:1. La alternativa es un verde claro `#34d399` con texto oscuro: 7.41:1 contra la superficie, pero entonces

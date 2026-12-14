@@ -22,7 +22,7 @@ No hay tablas, migraciones ni endpoints. Los dos «datos» viven en el frontend.
 ## Paleta oscura
 
 Para cada token `--color-*` de `@theme`, su valor en oscuro y el contraste medido. Está en
-[research.md, R6](research.md#r6--paleta-oscura-propuesta-para-aprobar) y, una vez aprobada, va a
+[research.md, R6](research.md#r6--paleta-oscura-aprobada-por-el-dueño-el-2026-12-13) (aprobada el 2026-12-13) y va a
 `specs/005-identidad-visual-front-end/design-tokens.md` (FR-001). Tokens nuevos, todos con el valor claro de hoy:
 
 | Token nuevo | Claro | Oscuro | Para qué |
