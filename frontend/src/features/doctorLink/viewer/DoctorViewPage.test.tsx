@@ -493,7 +493,8 @@ for (const web of [false, true]) {
       const classes = Array.from(container.querySelectorAll('[class]')).map(
         (el) => el.getAttribute('class') ?? '',
       )
-      expect(classes.join(' ')).not.toMatch(
+      // The logo's own capsule (`fill-confirmed`, `fill-white`, spec 107) is the brand mark, not a state color.
+      expect(classes.join(' ').replace(/\bfill-[a-z-]+/g, '')).not.toMatch(
         /(emerald|red-|amber|green|yellow|orange|pending|confirmed|error)/,
       )
       expect(within(container).queryAllByRole('link')).toHaveLength(0)
