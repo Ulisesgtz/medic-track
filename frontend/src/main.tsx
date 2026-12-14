@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { startInstallPrompt } from './shared/install'
 import { installClientErrors } from './shared/clientErrors'
 import { watchControllerChange } from './shared/appVersion/controllerChange'
+import { ThemeSync } from './shared/theme/useTheme'
 
 // specs/072: errors nobody caught and rejected promises are reported (cleaned) to the API, whichever screen the person is on.
 installClientErrors()
@@ -24,6 +25,8 @@ if (!CLERK_PUBLISHABLE_KEY) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* Spec 107: the theme follows the device in every route, mounted once outside them. */}
+    <ThemeSync />
     <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
       <App />
     </ClerkProvider>
