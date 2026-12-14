@@ -23,5 +23,7 @@ describe('contrastRatio', () => {
   it('rejects anything that is not a 6-digit hex', () => {
     expect(() => contrastRatio('#fff', '#000000')).toThrow()
     expect(() => contrastRatio('white', '#000000')).toThrow()
+    expect(() => contrastRatio('#ffffffff', '#000000')).toThrow()
+    expect(() => contrastRatio('x#ffffff', '#000000')).toThrow()
   })
 })

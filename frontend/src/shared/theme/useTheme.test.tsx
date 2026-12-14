@@ -150,12 +150,13 @@ describe('useTheme: choosing here and in another tab', () => {
     expect(result.current.preference).toBe('system')
   })
 
-  it('stops listening to storage when it unmounts', () => {
+  it('stops listening to storage and to the choices of this tab when it unmounts', () => {
     stubSystem(false)
     const remove = vi.spyOn(window, 'removeEventListener')
     const { unmount } = renderHook(() => useTheme())
     unmount()
     expect(remove).toHaveBeenCalledWith('storage', expect.any(Function))
+    expect(remove).toHaveBeenCalledWith('peditrack:theme-choice', expect.any(Function))
     remove.mockRestore()
   })
 })

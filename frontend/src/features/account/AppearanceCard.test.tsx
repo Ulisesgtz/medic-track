@@ -113,6 +113,20 @@ describe.each([
     expect(radios()[0]).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('leaves Tab alone (the browser moves the focus) but takes over the arrows', () => {
+    show(desktop)
+    expect(fireEvent.keyDown(radios()[0], { key: 'Tab' })).toBe(true)
+    expect(fireEvent.keyDown(radios()[0], { key: 'ArrowRight' })).toBe(false)
+  })
+
+  it('lays the options out for its design: a row of three on web, a column on the phone', () => {
+    show(desktop)
+    expect(group().className).toContain(desktop ? 'grid-cols-3' : 'flex-col')
+    expect(group().className).not.toContain(desktop ? 'flex-col' : 'grid-cols-3')
+    expect(radios()[0].className).toContain(desktop ? 'min-h-12' : 'min-h-14')
+    expect(radios()[0].className).not.toContain(desktop ? 'min-h-14' : 'min-h-12')
+  })
+
   it('takes a choice made in another tab', () => {
     show(desktop)
     act(() => {
