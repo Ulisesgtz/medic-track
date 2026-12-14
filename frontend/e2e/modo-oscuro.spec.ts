@@ -102,3 +102,63 @@ for (const design of designs) {
     })
   })
 }
+
+// US2: the person picks the theme of this device in «Mi cuenta». The device is in light here, so a dark screen is the choice.
+for (const design of designs) {
+  test.describe(`Elegir el tema, ${design.name}`, () => {
+    test.use({ viewport: design.viewport, colorScheme: 'light' })
+    const html = (page: Page) => page.locator('html')
+
+    test('choosing «Oscuro» applies at once, survives a reload from the first frame, and «Como el ...» goes back to the device', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/cuenta')
+      const group = page.getByRole('radiogroup', { name: 'Tema' })
+      await expect(group).toBeVisible()
+      await expect(html(page)).toHaveAttribute('data-theme', 'light')
+
+      await group.getByRole('radio', { name: 'Oscuro' }).click()
+      await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+      await expect(group.getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true')
+      await expect(page).toHaveURL(/\/cuenta$/)
+
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
+      await expect(page.locator('body')).toHaveCSS('background-color', BODY_DARK)
+      await expect(page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true')
+
+      await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: /^Como el / }).click()
+      await expect(html(page)).toHaveAttribute('data-theme', 'light')
+      expect(await page.evaluate(() => localStorage.getItem('peditrack.theme'))).toBeNull()
+      // Colors ease for 200 ms when the theme changes (transition-colors): axe must not read a half-way color.
+      await page.waitForTimeout(500)
+      await expectNoA11yViolations(page, 'cuenta con la tarjeta Apariencia (claro)')
+    })
+
+    test('a choice made in one page reaches the other page of the same context', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/cuenta')
+      await expect(page.getByRole('radiogroup', { name: 'Tema' })).toBeVisible()
+      const other = await page.context().newPage()
+      await other.goto('/cuenta')
+      await expect(other.getByRole('radiogroup', { name: 'Tema' })).toBeVisible()
+      await expect(other.locator('html')).toHaveAttribute('data-theme', 'light')
+
+      await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Oscuro' }).click()
+      await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await expect(other.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true')
+      await other.close()
+    })
+
+    test('the card has no contrast violations in dark either', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/cuenta')
+      await page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Oscuro' }).click()
+      await page.waitForTimeout(500)
+      await expectNoA11yViolations(page, 'cuenta con la tarjeta Apariencia (oscuro)')
+    })
+  })
+}
+
