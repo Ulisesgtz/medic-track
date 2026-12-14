@@ -137,7 +137,7 @@ claro.
 - [X] T036 [P] Actualizar `frontend/CLAUDE.md`: `shared/theme/` (preferencia, `useTheme`, `theme-boot.js`), la regla «todo color por token; nada de `dark:` ni de la paleta de Tailwind» y la prueba que la vigila
 - [X] T037 [P] Quitar del `BACKLOG.md` la entrada «Modo oscuro de la app» (marcarla hecha en la spec 107) y anotar lo que se dejó fuera: sincronizar la elección con la cuenta, tema oscuro del sitio público (`site/`) y del PDF
 - [X] T038 Correr `mutator` de ub-mode sobre los archivos nuevos de la spec (`frontend/src/shared/theme/**`, `frontend/src/features/account/AppearanceCard.tsx`, `frontend/public/theme-boot.js`) y cerrar los mutantes que sobrevivan con pruebas
-- [ ] T039 Verificación final: `cd frontend && npx vitest run --coverage` (> 90 %), `scripts/e2e-local.sh` completo, y el recorrido a mano de [quickstart.md](quickstart.md) en el Browser pane a 390 y 1280 px con capturas en claro y oscuro; abrir el PR de `feature/107-modo-oscuro` a `develop`
+- [X] T039 Verificación final: `cd frontend && npx vitest run --coverage` (> 90 %), `scripts/e2e-local.sh` completo, y el recorrido a mano de [quickstart.md](quickstart.md) en el Browser pane a 390 y 1280 px con capturas en claro y oscuro; abrir el PR de `feature/107-modo-oscuro` a `develop`
 
 ---
 
