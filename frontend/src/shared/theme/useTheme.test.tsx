@@ -43,7 +43,7 @@ describe('useTheme', () => {
     const system = stubSystem(false)
     const { result } = renderHook(() => useTheme())
     expect(system.queries).toContain('(prefers-color-scheme: dark)')
-    expect(result.current).toEqual({ preference: 'system', resolved: 'light' })
+    expect(result.current).toMatchObject({ preference: 'system', resolved: 'light' })
     expect(theme()).toBe('light')
 
     act(() => system.change(true))
@@ -69,7 +69,7 @@ describe('useTheme', () => {
     localStorage.setItem(THEME_STORAGE_KEY, chosen)
     const system = stubSystem(deviceDark)
     const { result } = renderHook(() => useTheme())
-    expect(result.current).toEqual({ preference: chosen, resolved: expected })
+    expect(result.current).toMatchObject({ preference: chosen, resolved: expected })
     act(() => system.change(!deviceDark))
     expect(result.current.resolved).toBe(expected)
     expect(theme()).toBe(expected)
@@ -88,6 +88,75 @@ describe('useTheme', () => {
     const { result } = renderHook(() => useTheme())
     expect(result.current.resolved).toBe('light')
     expect(theme()).toBe('light')
+  })
+})
+
+describe('useTheme: choosing here and in another tab', () => {
+  it('setPreference(dark) saves the key and sets data-theme at once, even with the device in light', () => {
+    stubSystem(false)
+    const { result } = renderHook(() => useTheme())
+    act(() => result.current.setPreference('dark'))
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+    expect(result.current).toMatchObject({ preference: 'dark', resolved: 'dark' })
+    expect(theme()).toBe('dark')
+  })
+
+  it('setPreference(system) removes the key and goes back to the device', () => {
+    const system = stubSystem(false)
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+    const { result } = renderHook(() => useTheme())
+    expect(theme()).toBe('dark')
+    act(() => result.current.setPreference('system'))
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+    expect(result.current).toMatchObject({ preference: 'system', resolved: 'light' })
+    act(() => system.change(true))
+    expect(theme()).toBe('dark')
+  })
+
+  it('a choice made through one hook reaches the others of the same tab (the card and ThemeSync)', () => {
+    const system = stubSystem(false)
+    const card = renderHook(() => useTheme())
+    const sync = renderHook(() => useTheme())
+    act(() => card.result.current.setPreference('dark'))
+    expect(sync.result.current.preference).toBe('dark')
+    // The device changes: ThemeSync must not bring the old «system» back over the choice.
+    act(() => system.change(false))
+    expect(theme()).toBe('dark')
+  })
+
+  it('a storage event of another tab with the key updates preference and resolved', () => {
+    stubSystem(false)
+    const { result } = renderHook(() => useTheme())
+    act(() => {
+      localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+      window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: 'dark' }))
+    })
+    expect(result.current).toMatchObject({ preference: 'dark', resolved: 'dark' })
+    expect(theme()).toBe('dark')
+    act(() => {
+      localStorage.removeItem(THEME_STORAGE_KEY)
+      window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY, newValue: null }))
+    })
+    expect(result.current).toMatchObject({ preference: 'system', resolved: 'light' })
+  })
+
+  it('ignores storage events of other keys', () => {
+    stubSystem(false)
+    const { result } = renderHook(() => useTheme())
+    act(() => {
+      localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'otra-cosa', newValue: 'x' }))
+    })
+    expect(result.current.preference).toBe('system')
+  })
+
+  it('stops listening to storage when it unmounts', () => {
+    stubSystem(false)
+    const remove = vi.spyOn(window, 'removeEventListener')
+    const { unmount } = renderHook(() => useTheme())
+    unmount()
+    expect(remove).toHaveBeenCalledWith('storage', expect.any(Function))
+    remove.mockRestore()
   })
 })
 
