@@ -165,6 +165,8 @@ Fondos: `canvas` `#011b20`, `surface` `#0a2f37` y `hint` `#0c3a42`, ordenados de
 | `disabled` | `#f1f5f9` | `#123840` | texto `muted` 6.03 |
 | `error` | `#b91c1c` | `#fca5a5` | 7.50 sobre `surface` · 9.39 sobre `canvas` |
 | `error-soft` *(nuevo)* | — (`#fff1f2`) | `#3b1416` | `error` encima: 5.89 claro · 8.53 oscuro |
+| `on-error` *(nuevo, fase 2)* | — (`#ffffff`) | `#450a0a` | 6.47 claro · 8.51 oscuro sobre `error` (botón «Quitar»/«Eliminar» relleno) |
+| `error-on-band` *(nuevo, fase 2)* | `#fecaca` | `#fecaca` | 11.13 claro · 8.42 oscuro sobre `band` (aviso de error en el panel oscuro de la foto) |
 | `doc-tile-from` / `doc-tile-to` | `#dbe9ee` / `#eef5f7` | `#0f3a43` / `#0b3038` | — |
 | `print-muted` / `print-rule` | `#555555` / `#8a8a8a` | sin cambio (solo papel) | — |
 | `med-1` | `#0e7490` | `#22d3ee` | 6.84 sobre `hint` |
