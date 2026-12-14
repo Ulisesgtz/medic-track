@@ -9,8 +9,8 @@ const T = DL.viewer
  * canvas, and on paper the same words with no fills, no shadows and thin rules. Colors are only brand and structure (Principio I). */
 
 const LABEL =
-  'print:break-after-avoid text-[13px] leading-[1.3] font-bold text-ink-soft print:leading-[normal] print:text-print-muted'
-const LABEL_PLAIN = 'text-[13px] leading-[normal] font-bold text-ink-soft print:text-print-muted'
+  'print:break-after-avoid text-[13px] leading-[1.3] font-bold text-label print:leading-[normal] print:text-print-muted'
+const LABEL_PLAIN = 'text-[13px] leading-[normal] font-bold text-label print:text-print-muted'
 const VALUE =
   'text-base leading-[1.45] font-medium text-body print:text-sm print:leading-[1.4] print:text-black'
 const UNSET =
@@ -119,7 +119,7 @@ export interface Column {
 }
 
 const HEAD =
-  'bg-hint px-3.5 py-2.5 text-left text-[13px] leading-[normal] font-bold text-ink-soft border-b border-hint-border print:bg-transparent print:px-2 print:py-[5px] print:text-print-muted print:border-black'
+  'bg-hint px-3.5 py-2.5 text-left text-[13px] leading-[normal] font-bold text-label border-b border-hint-border print:bg-transparent print:px-2 print:py-[5px] print:text-print-muted print:border-black'
 const CELL =
   'px-3.5 py-3 align-top text-base leading-[1.4] wrap-anywhere border-b border-hint-edge print:border-print-rule print:px-2 print:py-1.5 print:text-sm print:text-black'
 

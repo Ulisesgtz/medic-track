@@ -69,7 +69,7 @@ export function SymptomPicker({ value, onChange, variant, legend = '¿Qué sínt
           const titleId = `${baseId}-${index}`
           return (
             <div key={group.category} role="group" aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
-              <p id={titleId} className="text-[13px] font-bold text-ink-soft">
+              <p id={titleId} className="text-[13px] font-bold text-label">
                 {group.category}
               </p>
               <div className="flex flex-wrap gap-2">

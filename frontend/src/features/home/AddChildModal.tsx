@@ -152,7 +152,7 @@ export function AddChildModal({ accountId, onClose }: AddChildModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-disabled text-base font-extrabold text-ink-soft transition-colors duration-200 hover:bg-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
+              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-disabled text-base font-extrabold text-label transition-colors duration-200 hover:bg-disabled focus:outline-none focus-visible:ring-2 focus-visible:ring-action"
             >
               <span aria-hidden="true">×</span>
             </button>

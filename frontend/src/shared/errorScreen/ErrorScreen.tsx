@@ -141,8 +141,8 @@ export function ErrorScreen({ frame, pathname }: ErrorScreenProps) {
   const leave = () => goTo(exit.to)
 
   const solidClass = wide
-    ? 'min-h-[52px] min-w-[200px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors hover:bg-confirmed-strong'
-    : `w-full cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors hover:bg-confirmed-strong ${child ? 'min-h-14' : 'min-h-[52px]'}`
+    ? 'min-h-[52px] min-w-[200px] cursor-pointer rounded-2xl bg-confirmed px-7 text-base font-extrabold text-white transition-colors hover:bg-confirmed-hover'
+    : `w-full cursor-pointer rounded-2xl bg-confirmed text-[17px] font-extrabold text-white transition-colors hover:bg-confirmed-hover ${child ? 'min-h-14' : 'min-h-[52px]'}`
   const outlineClass = wide
     ? 'min-h-[52px] cursor-pointer rounded-2xl border-2 border-action bg-transparent px-6 text-base font-extrabold text-action transition-colors hover:bg-hint'
     : 'min-h-12 w-full cursor-pointer rounded-2xl border-2 border-action bg-transparent text-base font-extrabold text-action transition-colors hover:bg-hint'

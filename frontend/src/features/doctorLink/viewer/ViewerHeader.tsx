@@ -86,7 +86,7 @@ export function ReadingStrip({
         {T.banner}
       </p>
       <div
-        className={`flex text-sm leading-[1.4] font-medium text-hint-border print:flex-row print:gap-6 print:text-[13px] print:text-print-muted ${desktop ? 'flex-wrap gap-x-7' : 'flex-col gap-0.5'}`}
+        className={`flex text-sm leading-[1.4] font-medium text-on-band print:flex-row print:gap-6 print:text-[13px] print:text-print-muted ${desktop ? 'flex-wrap gap-x-7' : 'flex-col gap-0.5'}`}
       >
         <span>{T.consultedAt(consultedAt)}</span>
         <span>{T.validUntil(validUntil)}</span>

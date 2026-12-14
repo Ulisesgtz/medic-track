@@ -66,7 +66,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
           <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">
             La bitácora médica de tus hijos, en un solo lugar.
           </h1>
-          <p className="mt-6 text-lg leading-relaxed text-hint-border">
+          <p className="mt-6 text-lg leading-relaxed text-on-band">
             Registra consultas, recetas y tomas de medicamento. La app registra datos, nunca los interpreta.
           </p>
         </div>

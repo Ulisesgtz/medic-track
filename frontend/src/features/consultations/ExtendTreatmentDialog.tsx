@@ -132,7 +132,7 @@ export function ExtendTreatmentDialog({
           )}
         </p>
         {changed && (
-          <p role="status" className="mt-2 text-[13px] font-bold text-ink-soft">
+          <p role="status" className="mt-2 text-[13px] font-bold text-label">
             Cambiaste el número propuesto: quedará registrado que lo ingresaste tú manualmente.
           </p>
         )}

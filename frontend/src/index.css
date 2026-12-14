@@ -71,6 +71,9 @@
   --color-confirmed-hover: #065f46; /* hover del botón sólido (antes hover:bg-emerald-800) */
   --color-error-on-band: #fecaca; /* aviso de error sobre la banda oscura (antes text-red-200); igual en los dos temas */
   --color-on-error: #ffffff; /* texto sobre bg-error (botón relleno «Quitar»/«Eliminar», marca de error) */
+  --color-on-band: #a5f3fc; /* texto secundario sobre la banda oscura (antes text-hint-border); igual en los dos temas */
+  --color-label: #0b3b44; /* etiquetas y textos de apoyo sobre superficie (antes text-ink-soft) */
+  --color-on-action-soft: #cffafe; /* texto secundario sobre bg-action (la edad del hijo elegido en la barra; antes text-hint-edge) */
 }
 
 /*
@@ -137,6 +140,9 @@
     --color-confirmed-hover: #065f46;
     --color-error-on-band: #fecaca;
     --color-on-error: #450a0a;
+    --color-on-band: #a5f3fc;
+    --color-label: #c3dde2;
+    --color-on-action-soft: #0b3b44;
   }
 }
 

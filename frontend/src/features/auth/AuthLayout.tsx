@@ -38,7 +38,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">
               La bitácora médica de tus hijos, en un solo lugar.
             </h1>
-            <p className="mt-6 text-lg leading-relaxed text-hint-border">
+            <p className="mt-6 text-lg leading-relaxed text-on-band">
               Registra consultas, recetas y tomas de medicamento. La app registra datos, nunca los interpreta.
             </p>
           </div>
@@ -72,7 +72,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <header className="bg-band px-6 pt-6 pb-8">
         <Wordmark size={44} />
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">{title}</h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-hint-border">{subtitle}</p>
+        <p className="mt-4 text-[15px] leading-relaxed text-on-band">{subtitle}</p>
       </header>
       <main className="flex flex-col gap-6 px-6 pt-7 pb-9">{children}</main>
     </div>

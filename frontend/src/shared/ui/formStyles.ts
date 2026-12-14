@@ -31,7 +31,7 @@ export const fieldProposed = 'min-h-11 w-full min-w-0 rounded-xl border-2 border
 export const fieldBorder = (invalid: boolean, normal = 'border-field-border') => (invalid ? 'border-error' : normal)
 
 /** The label above a field and the inline error under it. */
-export const labelClass = 'text-[13px] font-bold text-ink-soft'
+export const labelClass = 'text-[13px] font-bold text-label'
 export const errorClass = 'text-[13px] font-semibold text-error'
 
 /** The supplement routine form (specs/033, mock RutinaForm): 14 px radius, 48 px tall, on the white card. */

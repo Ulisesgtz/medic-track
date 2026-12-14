@@ -53,7 +53,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">
           La bitácora médica de tus hijos, en un solo lugar.
         </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-hint-border">
+        <p className="mt-4 text-[15px] leading-relaxed text-on-band">
           Registra, nunca interpreta. Tu pediatra sigue siendo la única autoridad médica.
         </p>
       </header>

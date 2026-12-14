@@ -119,7 +119,7 @@ function HistoryScreen({ subject }: { subject: Subject }) {
       )}
       {consultations && (
         <>
-          <p className="text-sm font-extrabold text-ink-soft" aria-live="polite">
+          <p className="text-sm font-extrabold text-label" aria-live="polite">
             {countText(consultations.length)}
           </p>
           {consultations.length === 0 ? (

@@ -37,7 +37,7 @@ function stageText(stage: ExportStage, photo?: { done: number; total: number }):
 }
 
 const solid =
-  'min-h-[52px] w-full cursor-pointer rounded-2xl bg-confirmed px-4 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-confirmed'
+  'min-h-[52px] w-full cursor-pointer rounded-2xl bg-confirmed px-4 text-[17px] font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-confirmed'
 const outline =
   'min-h-[52px] w-full cursor-pointer rounded-2xl border-2 border-action bg-transparent px-4 text-[17px] font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2'
 const eyebrow = 'text-xs font-extrabold tracking-[0.1em] text-action uppercase'
@@ -154,7 +154,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
                       <DateField id={`${id}-to`} label={PANEL.to} value={to} max={today} onChange={setTo} invalid={datesTurned} />
                     </div>
                     {datesTurned && (
-                      <p role="status" className="text-[13px] leading-[1.45] font-semibold text-ink-soft">
+                      <p role="status" className="text-[13px] leading-[1.45] font-semibold text-label">
                         {PANEL.fixDates}
                       </p>
                     )}

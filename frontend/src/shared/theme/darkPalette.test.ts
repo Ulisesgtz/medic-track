@@ -17,11 +17,11 @@ const ratio = (fg: string, bg: string) => contrastRatio(dk(fg), dk(bg))
 // [text, background]: ≥ 4.5.
 const TEXT_PAIRS: [string, string][] = [
   ['ink', 'surface'], ['ink', 'canvas'], ['ink', 'hint'],
-  ['body', 'surface'],
+  ['body', 'surface'], ['label', 'surface'], ['label', 'canvas'], ['label', 'hint'],
   ['muted', 'surface'], ['muted', 'hint'], ['muted', 'disabled'],
   ['action', 'surface'], ['action', 'canvas'], ['action', 'hint'],
-  ['on-action', 'action'],
-  [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['hint-edge', 'band'], ['ink-muted', 'band'],
+  ['on-action', 'action'], ['on-action-soft', 'action'],
+  [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['hint-edge', 'band'], ['on-band', 'band'], ['ink-muted', 'band'],
   [WHITE, 'confirmed'], [WHITE, 'confirmed-hover'], ['confirmed-strong', 'confirmed-soft'],
   ['pending-strong', 'pending-soft'], ['on-pending-chip', 'pending-soft'], ['on-pending', 'pending'], ['on-pending-muted', 'pending'],
   ['calendar-muted', 'surface'], ['calendar-muted', 'hint'], ['calendar-text', 'surface'], ['calendar-name', 'surface'], ['calendar-note', 'surface'],
@@ -59,6 +59,10 @@ describe('dark palette (spec 107, R6)', () => {
     expect(light['on-error']).toBe('#ffffff')
     expect(light['error-on-band']).toBe('#fecaca')
     expect(dark['error-on-band']).toBe('#fecaca')
+    expect(light['on-band']).toBe('#a5f3fc')
+    expect(light.label).toBe('#0b3b44')
+    expect(light['on-action-soft']).toBe('#cffafe')
+    expect(dark['on-band']).toBe('#a5f3fc')
     expect(dark.confirmed).toBe(light.confirmed)
     expect(dark['confirmed-hover']).toBe(light['confirmed-hover'])
   })

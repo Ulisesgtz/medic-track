@@ -7,7 +7,7 @@ import { PASSWORD_RULES } from './validation'
 function PasswordRules({ id, value }: { id: string; value: string }) {
   return (
     <div id={id} className="rounded-xl border border-hint-border bg-hint px-4 py-3">
-      <p className="text-xs font-extrabold tracking-wide text-ink-soft uppercase">Reglas de la contraseña</p>
+      <p className="text-xs font-extrabold tracking-wide text-label uppercase">Reglas de la contraseña</p>
       <ul className="mt-2 flex flex-col gap-1.5">
         {PASSWORD_RULES.map((rule) => {
           const met = rule.test(value)

@@ -69,6 +69,17 @@ describe('color tokens', () => {
     expect('className="rounded-full bg-error text-on-error"'.match(WHITE_ON_ERROR)).toBeNull()
   })
 
+  it('a token that is a fill or a border is never the other thing: its dark value would not read', () => {
+    // `ink-soft` is a fill (white text on it): text uses `label`. `hint-border` is a border: light text on the band uses `on-band`.
+    // `confirmed-strong` is text on `confirmed-soft` (light mint in dark): the solid hover uses `confirmed-hover`.
+    const WRONG_ROLE = /(?<![\w-])(?:[a-z-]+:)*(?:text-ink-soft|text-hint-border|bg-confirmed-strong)(?![\w-])/g
+    const offenders = Object.entries(files)
+      .filter(([path]) => !/\.test\.|test-utils/.test(path))
+      .flatMap(([path, source]) => (source.match(WRONG_ROLE) ?? []).map((found) => `${path}: ${found}`))
+
+    expect(offenders).toEqual([])
+  })
+
   it('the text over a medication color is `text-on-med`, never `text-white`', () => {
     const offenders = Object.entries(files)
       .filter(([path]) => !/\.test\.|test-utils/.test(path))

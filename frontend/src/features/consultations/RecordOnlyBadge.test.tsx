@@ -13,7 +13,7 @@ describe('RecordOnlyBadge (specs/024)', () => {
     render(<RecordOnlyBadge />)
 
     const badge = screen.getByText('Solo registro')
-    expect(badge).toHaveClass('border-field-border', 'text-ink-soft')
+    expect(badge).toHaveClass('border-field-border', 'text-label')
     expect(badge.className).not.toMatch(/red|amber|pending/)
   })
 

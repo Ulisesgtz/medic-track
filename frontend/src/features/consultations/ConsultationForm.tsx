@@ -485,7 +485,7 @@ export function ConsultationForm({
           Agregando medicamentos de la receta… {ocrProgress.current} de {ocrProgress.total}
         </p>
       )}
-      <p className={`${gapTop} text-[13px] leading-relaxed text-hint-border`}>
+      <p className={`${gapTop} text-[13px] leading-relaxed text-on-band`}>
         {edit && !photoFile
           ? EDIT_TEXT.photoKept
           : desktop

@@ -93,7 +93,7 @@ describe('formStyles', () => {
   })
 
   it('label and error keep the project sizes: 13 px, error in red-700', () => {
-    expect(labelClass).toBe('text-[13px] font-bold text-ink-soft')
+    expect(labelClass).toBe('text-[13px] font-bold text-label')
     expect(errorClass).toBe('text-[13px] font-semibold text-error')
   })
 })
