@@ -20,7 +20,7 @@ const TEXT_PAIRS: [string, string][] = [
   ['body', 'surface'], ['label', 'surface'], ['label', 'canvas'], ['label', 'hint'],
   ['muted', 'surface'], ['muted', 'hint'], ['muted', 'disabled'],
   ['action', 'surface'], ['action', 'canvas'], ['action', 'hint'],
-  ['on-action', 'action'], ['on-action-soft', 'action'],
+  ['on-bright', 'bright'], ['on-action', 'action'], ['on-action-soft', 'action'],
   [WHITE, 'band'], [WHITE, 'ink-soft'], ['bright', 'band'], ['bright-soft', 'band'], ['on-band-soft', 'band'], ['on-band', 'band'], ['ink-muted', 'band'],
   [WHITE, 'confirmed'], [WHITE, 'confirmed-hover'], ['confirmed-strong', 'confirmed-soft'],
   ['pending-strong', 'pending-soft'], ['on-pending-chip', 'pending-soft'], ['on-pending', 'pending'], ['on-pending-muted', 'pending'],
@@ -64,6 +64,8 @@ describe('dark palette (spec 107, R6)', () => {
     expect(dark['on-band-soft']).toBe('#cffafe')
     expect(light['hint-edge']).toBe('#cffafe')
     expect(light.label).toBe('#0b3b44')
+    expect(light['on-bright']).toBe('#04252b')
+    expect(dark['on-bright']).toBe('#04252b')
     expect(light['on-action-soft']).toBe('#cffafe')
     expect(dark['on-band']).toBe('#a5f3fc')
     expect(dark.confirmed).toBe(light.confirmed)

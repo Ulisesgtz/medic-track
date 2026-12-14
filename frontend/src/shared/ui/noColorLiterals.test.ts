@@ -81,6 +81,15 @@ describe('color tokens', () => {
     expect(offenders).toEqual([])
   })
 
+  it('the text over a fill that is the same in both themes (bright, mint) is `text-on-bright`, never `text-ink` (ink turns light in dark)', () => {
+    const FIXED_FILL = /\bbg-(?:bright|mint)\b(?!-)[^'"`]*\btext-ink\b|\btext-ink\b[^'"`]*\bbg-(?:bright|mint)\b(?!-)/g
+    const offenders = Object.entries(files)
+      .filter(([path]) => !/\.test\.|test-utils/.test(path))
+      .flatMap(([path, source]) => (source.match(FIXED_FILL) ?? []).map((found) => `${path}: ${found}`))
+
+    expect(offenders).toEqual([])
+  })
+
   it('the text over a medication color is `text-on-med`, never `text-white`', () => {
     const offenders = Object.entries(files)
       .filter(([path]) => !/\.test\.|test-utils/.test(path))

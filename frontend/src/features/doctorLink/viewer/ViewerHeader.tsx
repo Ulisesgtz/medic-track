@@ -47,7 +47,7 @@ function PrintButton({ wide }: { wide: boolean }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-bright px-5 text-[15px] font-extrabold text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white print:hidden ${wide ? 'w-full' : ''}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-bright px-5 text-[15px] font-extrabold text-on-bright focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white print:hidden ${wide ? 'w-full' : ''}`}
     >
       <PrinterIcon />
       {T.print}

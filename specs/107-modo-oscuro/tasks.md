@@ -123,7 +123,7 @@ claro.
 
 ### Implementación de la Historia de Usuario 3
 
-- [ ] T032 [US3] Corregir en oscuro lo que T030 encuentre en esas pantallas, siempre con tokens; revisar en particular el logo sobre `canvas` en acceso y registro y los `print:` de `features/doctorLink/viewer/`
+- [X] T032 [US3] Corregir en oscuro lo que T030 encuentre en esas pantallas, siempre con tokens; revisar en particular el logo sobre `canvas` en acceso y registro y los `print:` de `features/doctorLink/viewer/`
 - [ ] T033 [US3] Correr `scripts/e2e-local.sh e2e/modo-oscuro.spec.ts`, `crapper` y `dryer`; commit y push
 
 **Punto de control**: las tres historias funcionan.
