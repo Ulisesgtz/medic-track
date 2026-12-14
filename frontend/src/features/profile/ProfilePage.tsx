@@ -255,7 +255,7 @@ export function ProfilePage() {
         account && (
           <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-full bg-ink font-black text-white ${isDesktop ? 'h-[60px] w-[60px] text-[19px]' : 'h-[52px] w-[52px] text-[17px]'}`}
+            className={`flex shrink-0 items-center justify-center rounded-full bg-band font-black text-white ${isDesktop ? 'h-[60px] w-[60px] text-[19px]' : 'h-[52px] w-[52px] text-[17px]'}`}
           >
             {initials(account.firstName, account.lastName)}
           </span>

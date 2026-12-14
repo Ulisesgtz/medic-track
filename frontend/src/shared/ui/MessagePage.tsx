@@ -17,7 +17,7 @@ interface MessagePageProps {
  */
 export function MessagePage({ title, message, to = '/home', linkLabel = 'Volver a mi home' }: MessagePageProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ink px-5 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-band px-5 py-10">
       <div className="w-full max-w-md rounded-3xl bg-surface p-8 text-center shadow-xl">
         <div className="flex justify-center">
           <Logo size={56} variant="light" />

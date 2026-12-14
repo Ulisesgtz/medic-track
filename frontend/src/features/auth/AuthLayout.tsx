@@ -32,7 +32,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   if (isDesktop) {
     return (
       <div className="flex min-h-screen flex-col lg:flex-row">
-        <section className="flex flex-col justify-between gap-10 bg-ink px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
+        <section className="flex flex-col justify-between gap-10 bg-band px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
           <Wordmark size={44} />
           <div className="max-w-md">
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">
@@ -69,7 +69,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-surface">
-      <header className="bg-ink px-6 pt-6 pb-8">
+      <header className="bg-band px-6 pt-6 pb-8">
         <Wordmark size={44} />
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">{title}</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-hint-border">{subtitle}</p>

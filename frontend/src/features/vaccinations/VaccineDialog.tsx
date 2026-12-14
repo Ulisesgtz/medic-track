@@ -130,7 +130,7 @@ export function VaccineDialog({ childId, birthDate, vaccination, initial, onClos
   return (
     <>
       {createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={close}>
+    <div className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={close}>
       <div
         ref={dialogRef}
         role="dialog"

@@ -137,7 +137,7 @@ export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, 
   useDialogKeyboard(dialogRef, nameRef, opener, draft.busy, onClose)
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={() => !draft.busy && onClose()}>
+    <div className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={() => !draft.busy && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -147,7 +147,7 @@ export function SaveToDirectoryDialog({ ownerId, initialName, onSaved, onClose, 
         className={`${card} flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto leading-[normal] ${desktop ? 'max-w-[560px] p-7' : 'rounded-b-none rounded-t-[28px] px-5 pt-3 pb-6'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {!desktop && <span aria-hidden="true" className="mx-auto h-[5px] w-10 rounded-full bg-ink/20" />}
+        {!desktop && <span aria-hidden="true" className="mx-auto h-[5px] w-10 rounded-full bg-band/20" />}
         <div className="flex flex-col gap-1.5">
           <h2 id={`${id}-title`} className="text-[22px] leading-[1.2] font-black tracking-[-0.02em] text-ink">
             {DOCTORS.saveToDirectory}

@@ -85,7 +85,7 @@ function PageFrame({ context, desktop }: { context: ErrorContext; desktop: boole
     return (
       <div
         aria-hidden="true"
-        className={`order-1 flex items-center gap-2.5 bg-ink ${desktop ? 'h-[72px] px-12' : 'min-h-[60px] px-5 py-4'}`}
+        className={`order-1 flex items-center gap-2.5 bg-band ${desktop ? 'h-[72px] px-12' : 'min-h-[60px] px-5 py-4'}`}
       >
         <Logo size={34} variant="dark" />
         <Wordmark className="text-lg" tone="dark" />

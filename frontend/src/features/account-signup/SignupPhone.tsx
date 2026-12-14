@@ -43,7 +43,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-[430px] bg-surface">
-      <header className="bg-ink px-6 pt-6 pb-8">
+      <header className="bg-band px-6 pt-6 pb-8">
         <div className="flex items-center gap-3">
           <Logo size={44} />
           <span className="text-2xl font-black tracking-tight text-white">

@@ -188,7 +188,7 @@ interface FrameProps {
 /** The sheet (phone) or dialog (web) frame with its title and «×». */
 function DialogFrame({ id, desktop, busy, title, onClose, dialogRef, children }: FrameProps) {
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !busy && onClose()}>
+    <div className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-4'}`} onClick={() => !busy && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"

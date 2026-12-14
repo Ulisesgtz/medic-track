@@ -129,7 +129,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
   useBodyScrollLock()
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-3'}`} onClick={onStayFree}>
+    <div className={`fixed inset-0 z-50 flex bg-band/70 ${desktop ? 'items-center justify-center p-6' : 'items-end p-3'}`} onClick={onStayFree}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -139,7 +139,7 @@ export function FreemiumLimitModal({ reason = 'children', onViewPlans, onStayFre
         className={`max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-3xl bg-surface shadow-2xl ${desktop ? 'max-w-[580px]' : 'max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 bg-ink py-5 pr-4 pl-6">
+        <div className="flex items-start justify-between gap-3 bg-band py-5 pr-4 pl-6">
           <div className="flex flex-col gap-1.5 pt-1">
             <p className="text-xs font-extrabold tracking-[0.1em] text-bright uppercase">Plan completo</p>
             <h2 id="freemium-limit-title" className="text-2xl leading-[1.2] font-black tracking-[-0.02em] text-white">

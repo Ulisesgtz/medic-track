@@ -55,7 +55,7 @@ function PrintButton({ wide }: { wide: boolean }) {
   )
 }
 
-const STRIP = 'bg-ink print:border-b-2 print:border-black print:bg-transparent print:p-0 print:pb-3'
+const STRIP = 'bg-band print:border-b-2 print:border-black print:bg-transparent print:p-0 print:pb-3'
 
 /** The strip of the states (no link yet, so no data about it): only the mark. */
 export function BrandStrip() {

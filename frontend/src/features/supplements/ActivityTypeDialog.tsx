@@ -112,7 +112,7 @@ export function ActivityTypeDialog({ activityName, current, busy, error, onSave,
   )
 
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-ink/55" onClick={() => !busy && onCancel()}>
+    <div className="fixed inset-0 z-50 bg-band/55" onClick={() => !busy && onCancel()}>
       <div
         ref={dialogRef}
         role="dialog"

@@ -40,7 +40,7 @@ export function PhotoViewer({ src, onClose, label = DEFAULT_LABEL }: { src: stri
       role="dialog"
       aria-modal="true"
       aria-label={`${label} en tamaño completo`}
-      className="fixed inset-0 z-50 flex flex-col bg-ink"
+      className="fixed inset-0 z-50 flex flex-col bg-band"
     >
       <div className="flex shrink-0 items-center justify-between gap-4 px-5 py-3">
         <p className="text-sm font-semibold text-white/80">

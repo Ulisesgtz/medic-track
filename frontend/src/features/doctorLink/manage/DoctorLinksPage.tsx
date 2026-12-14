@@ -39,7 +39,7 @@ function Sheet({ children, onClose, busy, opener }: { children: ReactNode; onClo
   }, [])
   useDialogKeyboard(dialogRef, firstRef, opener, busy, onClose)
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end bg-ink/40">
+    <div className="fixed inset-0 z-40 flex items-end bg-band/40">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={DL.form.title} tabIndex={-1} className="max-h-[90vh] w-full overflow-y-auto rounded-t-[22px] bg-surface px-5 pt-5 pb-8">
         {children}
       </div>

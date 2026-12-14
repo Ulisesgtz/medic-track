@@ -37,7 +37,7 @@ function Dot({ mark, selected }: { mark: DayMark; selected: boolean }) {
 
 /** The classes of a day's box and number by state: chosen (dark), inside the treatment (pale pill) or outside (plain). */
 function dayLook(selected: boolean, inTreatment: boolean): { box: string; number: string } {
-  if (selected) return { box: 'bg-ink ring-2 ring-bright', number: 'font-black text-white' }
+  if (selected) return { box: 'bg-band ring-2 ring-bright', number: 'font-black text-white' }
   if (inTreatment) {
     return { box: 'border border-hint-edge bg-hint transition-colors duration-200 hover:bg-hint-edge', number: 'font-extrabold text-ink' }
   }

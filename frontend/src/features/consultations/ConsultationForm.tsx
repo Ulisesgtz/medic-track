@@ -442,7 +442,7 @@ export function ConsultationForm({
   const showChooser = !photoFile
   const gapTop = desktop ? 'mt-4' : 'mt-3.5'
   // specs/056: no dark band any more — on the phone too the panel is a card of its own on the page.
-  const panelBox = desktop ? 'rounded-3xl bg-ink p-6 lg:p-7' : 'rounded-3xl bg-ink p-5'
+  const panelBox = desktop ? 'rounded-3xl bg-band p-6 lg:p-7' : 'rounded-3xl bg-band p-5'
   const track = 'bg-ink-soft'
   const ocrPanel = (
     <div className={`min-w-0 ${panelBox}`}>

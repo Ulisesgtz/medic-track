@@ -326,7 +326,7 @@ export function ExportPanel({ childId, child, free, filters, origin = 'history',
   )
 
   return createPortal(
-    <div className={`fixed inset-0 z-50 flex bg-ink/50 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={onClose}>
+    <div className={`fixed inset-0 z-50 flex bg-band/50 ${desktop ? 'items-center justify-center p-6' : 'items-end'}`} onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"

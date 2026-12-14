@@ -61,7 +61,7 @@ function Card({ overline, title, children }: { overline: string; title: string; 
   const desktop = useIsDesktop()
   return (
     <main
-      className={`flex min-h-screen flex-col items-center bg-ink ${desktop ? 'justify-center gap-8 px-12 py-16' : 'gap-7 px-5 py-10'}`}
+      className={`flex min-h-screen flex-col items-center bg-band ${desktop ? 'justify-center gap-8 px-12 py-16' : 'gap-7 px-5 py-10'}`}
     >
       <div className="flex items-center gap-2.5">
         <Logo size={desktop ? 44 : 40} />

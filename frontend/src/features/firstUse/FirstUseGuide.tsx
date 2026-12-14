@@ -368,7 +368,7 @@ export function ClosedNotice({ guide, variant }: { guide: FirstUseGuideApi; vari
   return (
     <div
       role="status"
-      className={`sticky bottom-5 z-30 rounded-2xl bg-ink px-[18px] py-3.5 text-sm leading-[1.45] font-semibold text-white shadow-[0_12px_30px_rgba(4,37,43,0.25)] ${variant === 'desktop' ? 'max-w-[560px] self-start' : '-mx-1'}`}
+      className={`sticky bottom-5 z-30 rounded-2xl bg-band px-[18px] py-3.5 text-sm leading-[1.45] font-semibold text-white shadow-[0_12px_30px_rgba(4,37,43,0.25)] ${variant === 'desktop' ? 'max-w-[560px] self-start' : '-mx-1'}`}
     >
       {FIRST_USE.closedNotice} <strong className="text-bright-soft">{FIRST_USE.closedNoticeLink}</strong>
       {FIRST_USE.closedNoticeEnd}

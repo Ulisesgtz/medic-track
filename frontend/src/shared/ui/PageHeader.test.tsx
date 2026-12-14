@@ -19,7 +19,7 @@ describe('PageHeader', () => {
     const { container } = show({ variant })
     expect(screen.getByRole('link', { name: '← Mateo' })).toHaveAttribute('href', '/children/k1')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(container.querySelector('.bg-ink')).toBeNull()
+    expect(container.querySelector('.bg-band')).toBeNull()
   })
 
   it('the title is 28 px on the phone and 34 px on the web', () => {

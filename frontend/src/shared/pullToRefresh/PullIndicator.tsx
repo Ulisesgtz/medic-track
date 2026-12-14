@@ -20,7 +20,7 @@ export function PullIndicator({ state }: { state: PullState }) {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed top-2 left-1/2 z-40 flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-bold text-white shadow-lg"
+      className="pointer-events-none fixed top-2 left-1/2 z-40 flex items-center gap-2 rounded-full bg-band px-4 py-2 text-[13px] font-bold text-white shadow-lg"
       style={{ transform: `translate(-50%, ${state.distance}px)`, marginTop: 'env(safe-area-inset-top)' }}
     >
       <svg

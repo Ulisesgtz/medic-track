@@ -55,7 +55,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <section className="flex flex-col justify-between gap-10 bg-ink px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
+      <section className="flex flex-col justify-between gap-10 bg-band px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
         <div className="flex items-center gap-3">
           <Logo size={44} />
           <span className="text-2xl font-black tracking-tight text-white">

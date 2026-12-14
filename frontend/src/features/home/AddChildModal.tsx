@@ -131,7 +131,7 @@ export function AddChildModal({ accountId, onClose }: AddChildModalProps) {
     mutation.isError && !(mutation.error instanceof AccountApiError && mutation.error.kind === 'freemium_child_limit_exceeded')
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/70 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"

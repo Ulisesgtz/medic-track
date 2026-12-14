@@ -59,7 +59,7 @@ export function ReadOnlyDialog({
   }, [opener])
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-band/60 sm:items-center" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"

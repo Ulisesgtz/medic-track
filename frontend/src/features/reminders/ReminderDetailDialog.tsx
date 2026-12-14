@@ -76,7 +76,7 @@ export function ReminderDetailDialog({ childName, current, onChoose, onCancel, o
   useBodyScrollLock()
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/70 p-4" onClick={onCancel}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -105,7 +105,7 @@ export function ReminderDetailDialog({ childName, current, onChoose, onCancel, o
               }`}
             >
               <span className="text-base font-extrabold text-ink">{option.label}</span>
-              <span className="rounded-xl bg-ink px-3 py-2 text-[13px] leading-snug text-white">
+              <span className="rounded-xl bg-band px-3 py-2 text-[13px] leading-snug text-white">
                 <span className="block font-extrabold">Toma programada</span>
                 {option.example}
               </span>

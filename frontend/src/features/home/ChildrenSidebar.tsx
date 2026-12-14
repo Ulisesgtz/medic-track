@@ -54,7 +54,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
     : HOME.childrenTitle
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[280px] shrink-0 flex-col gap-8 overflow-y-auto bg-ink px-6 py-7">
+    <aside className="sticky top-0 flex h-screen w-[280px] shrink-0 flex-col gap-8 overflow-y-auto bg-band px-6 py-7">
       <Link
         to="/home"
         className="-my-[5px] flex min-h-11 items-center gap-2.5"

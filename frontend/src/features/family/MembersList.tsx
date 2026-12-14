@@ -87,7 +87,7 @@ function Person({ desktop, initial, tone, name, chip, since, description, action
   const avatar = (
     <span
       aria-hidden="true"
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[17px] font-extrabold text-white ${tone === 'ink' ? 'bg-ink' : 'bg-action'}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[17px] font-extrabold text-white ${tone === 'ink' ? 'bg-band' : 'bg-action'}`}
     >
       {initial.charAt(0).toUpperCase()}
     </span>
