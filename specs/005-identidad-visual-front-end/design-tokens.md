@@ -142,12 +142,12 @@ Los tokens se usan como utilidades: `bg-ink`, `text-action`, `bg-confirmed`, `bg
 
 | Pieza | Clases |
 |---|---|
-| Campo | las variantes de `formStyles.ts`; en esencia `min-h-11 w-full min-w-0 rounded-[14px] border-[1.5px] border-slate-300 bg-surface px-4 text-base font-medium text-ink placeholder:text-slate-500 focus:border-2 focus:border-ink focus:outline-none` (radio y relleno vertical según la variante) |
+| Campo | las variantes de `formStyles.ts`; en esencia `min-h-11 w-full min-w-0 rounded-[14px] border-[1.5px] border-field-border bg-surface px-4 text-base font-medium text-ink placeholder:text-placeholder focus:border-2 focus:border-ink focus:outline-none` (radio y relleno vertical según la variante) |
 | Campo sugerido por OCR | mismo, con `border-2 border-bright` en lugar del borde gris |
-| Etiqueta de campo | `mb-1.5 block text-[13px] font-bold text-ink` (y `font-medium text-slate-500` para "opcional") |
-| Error de campo | `mt-1.5 block text-sm font-semibold text-red-700` |
+| Etiqueta de campo | `mb-1.5 block text-[13px] font-bold text-ink` (y `font-medium text-placeholder` para "opcional") |
+| Error de campo | `mt-1.5 block text-sm font-semibold text-error` |
 | Overline | `text-xs font-extrabold uppercase tracking-[0.1em] text-action` |
-| Botón sólido (uno por pantalla) | `min-h-11 cursor-pointer rounded-2xl bg-confirmed px-8 py-3.5 text-base font-extrabold text-white transition-colors duration-200 hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50` |
+| Botón sólido (uno por pantalla) | `min-h-11 cursor-pointer rounded-2xl bg-confirmed px-8 py-3.5 text-base font-extrabold text-white transition-colors duration-200 hover:bg-confirmed-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50` |
 | Botón con contorno | `min-h-11 cursor-pointer rounded-2xl border-2 border-action px-5 py-2.5 text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint` |
 | Tarjeta | `rounded-3xl bg-surface p-5 shadow-[0_8px_20px_rgba(4,37,43,0.07)]` |
 | Tarjeta de resumen | `SummaryCard` (`features/consultations/`): overline + número de 34 px/900 |
@@ -157,3 +157,95 @@ Los tokens se usan como utilidades: `bg-ink`, `text-action`, `bg-confirmed`, `bg
 
 Además de los colores: hover con `transition-colors duration-200`, `cursor-pointer` en todo lo clicable, foco visible, mínimo 44 px de alto en todo control (FR-009), contraste ≥ 4.5:1 (FR-008), sin scroll horizontal de 320 a 1920 px.
 
+## Modo oscuro (spec 107)
+
+La app sigue el tema del dispositivo (y, desde la fase 4, la elección de «Mi cuenta»). No hay mock: la paleta es propuesta propia,
+aprobada por el dueño el 2026-12-13 (`specs/107-modo-oscuro/research.md`, R6).
+
+**Regla (FR-001): nunca `dark:`, nunca colores de la paleta de Tailwind (`slate-600`, `emerald-800`, `bg-white`…), nunca un hex en
+una clase: siempre tokens de `@theme`.** `shared/ui/noColorLiterals.test.ts` lo vigila. Un color nuevo se agrega a `@theme` con su
+valor claro y su valor oscuro, y a la tabla de abajo; una pantalla nueva queda oscura sin hacer nada más.
+
+**Mecanismo.**
+
+- `public/theme-boot.js` (externo y síncrono en el `<head>`, antes de `boot-guard.js`) pone `<html data-theme="light|dark">` antes
+  del primer cuadro: lee la clave `peditrack.theme` de `localStorage` (`light` | `dark`; ausente o cualquier otra cosa = el tema del
+  dispositivo, `prefers-color-scheme`); ante cualquier error, claro.
+- `shared/theme/useTheme.ts` (`ThemeSync`, montado una vez en `main.tsx`) mantiene `data-theme` cuando cambia el tema del sistema.
+- `src/index.css` redefine los tokens en `@media screen { :root[data-theme='dark'] { … color-scheme: dark } }`. El CSS **solo**
+  mira `data-theme`. Al imprimir (`@media print`) aplican siempre los valores claros; `print-muted` y `print-rule` no tienen valor oscuro.
+- `shared/theme/darkPalette.test.ts` lee ese bloque y mide cada pareja con la fórmula de WCAG (texto ≥ 4.5:1; controles y gráficas ≥ 3:1).
+
+**Un token, un papel.** Redefinir un token cambia todos sus usos; por eso un color que sirve de relleno **y** de texto se divide:
+`band` (relleno oscuro de encabezados y barra; `ink` es solo texto), `on-action`/`on-action-soft` (texto sobre `bg-action`),
+`on-med` (sobre `bg-med-*`), `on-error` (sobre `bg-error`), `on-band` (texto secundario sobre `band`), `label` (etiquetas),
+`field-border`, `error-soft`, `error-on-band`, `confirmed-hover` (hover del botón sólido). `text-white` queda solo sobre `band`,
+`confirmed` e `ink-soft`, oscuros en los dos temas. `text-hint-border`, `text-ink-soft` y `bg-confirmed-strong` están prohibidos.
+
+**Paleta oscura y contrastes medidos.**
+
+| Token | Claro (hoy) | Oscuro | Contraste medido en oscuro |
+|---|---|---|---|
+| `ink` (texto) | `#04252b` | `#e6f6f8` | 12.82 sobre `surface` · 16.03 sobre `canvas` · 11.12 sobre `hint` |
+| `band` *(nuevo)* | — (`#04252b`) | `#0b3b44` | blanco 12.19 · `bright` 6.74 |
+| `ink-soft` | `#0b3b44` | `#145361` | blanco 8.61 |
+| `action` | `#0e7490` | `#22d3ee` | 7.88 sobre `surface` · 9.86 sobre `canvas` · 6.84 sobre `hint` |
+| `on-action` *(nuevo)* | — (`#ffffff`) | `#04252b` | 8.91 sobre `action` |
+| `bright` | `#22d3ee` | `#22d3ee` | 6.74 sobre `band` |
+| `bright-soft` | `#67e8f9` | `#67e8f9` | 8.41 sobre `band` |
+| `confirmed` | `#047857` | `#047857` | blanco 5.48 (borde vs `surface` 2.60, ver R2) |
+| `confirmed-hover` *(nuevo)* | — (`#065f46`) | `#065f46` | blanco 7.68 |
+| `confirmed-soft` | `#d1fae5` | `#073d30` | — |
+| `confirmed-strong` | `#065f46` | `#a7f3d0` | 9.52 sobre `confirmed-soft` |
+| `pending` | `#f59e0b` | `#f59e0b` | `on-pending` 6.97 · 6.63 vs `surface` |
+| `pending-soft` | `#fef3c7` | `#3a2806` | — |
+| `pending-strong` | `#92400e` | `#fcd34d` | 9.80 sobre `pending-soft` |
+| `on-pending` | `#451a03` | `#451a03` | 6.97 sobre `pending` |
+| `on-pending-muted` | `#613102` | `#613102` | 5.02 sobre `pending` |
+| `on-pending-chip` | `#78350f` | `#fde68a` | 11.35 sobre `pending-soft` |
+| `pending-dot` | `#b45309` | `#f59e0b` | 6.63 vs `surface` |
+| `canvas` | `#f8feff` | `#011b20` | — |
+| `surface` | `#ffffff` | `#0a2f37` | — |
+| `hint` | `#ecfeff` | `#0c3a42` | — |
+| `hint-border` | `#a5f3fc` | `#33899a` | 3.52 vs `surface` |
+| `hint-edge` | `#cffafe` | `#cffafe` | 10.89 sobre `band` (se usa como texto claro sobre la banda) |
+| `body` | `#1f3d44` | `#c3dde2` | 10.01 sobre `surface` |
+| `muted` | `#475569` | `#9db8bf` | 6.81 sobre `surface` · 5.91 sobre `hint` |
+| `placeholder` | `#64748b` | `#8aa3ab` | 5.36 sobre `surface` |
+| `ink-muted` | `#62909d` | `#8fb5bf` | 5.53 sobre `band` |
+| `ink-edge` | `#0b5763` | `#3a8f9d` | 3.25 sobre `band` (borde punteado) |
+| `mint` | `#a7f3d0` | `#a7f3d0` | — |
+| `calendar-muted` | `#64748b` | `#9db0bd` | 6.36 sobre `surface` · 5.52 sobre `hint` |
+| `calendar-text` | `#334155` | `#c9d6dd` | 9.59 |
+| `calendar-name` | `#1e293b` | `#e2eaef` | 11.70 |
+| `calendar-note` | `#475569` | `#a9bcc6` | 7.25 |
+| `skel` | `#e2eef0` | `#14424b` | — |
+| `line` | `#cfe8ec` | `#1d4a53` | — |
+| `curve` | `#869ca3` | `#6f8f97` | 4.10 vs `surface` |
+| `grid` | `#e2eef0` | `#1d4650` | — |
+| `field-edge` | `#6b8f97` | `#5f8790` | 3.63 vs `surface` |
+| `field-border` *(nuevo)* | — (`#cbd5e1`) | `#5f8790` | 3.63 vs `surface` |
+| `disabled-edge` | `#cbd5e1` | `#3d5c64` | — |
+| `disabled` | `#f1f5f9` | `#123840` | texto `muted` 6.03 |
+| `error` | `#b91c1c` | `#fca5a5` | 7.50 sobre `surface` · 9.39 sobre `canvas` |
+| `error-soft` *(nuevo)* | — (`#fff1f2`) | `#3b1416` | `error` encima: 5.89 claro · 8.53 oscuro |
+| `on-error` *(nuevo, fase 2)* | — (`#ffffff`) | `#450a0a` | 6.47 claro · 8.51 oscuro sobre `error` (botón «Quitar»/«Eliminar» relleno) |
+| `error-on-band` *(nuevo, fase 2)* | `#fecaca` | `#fecaca` | 11.13 claro · 8.42 oscuro sobre `band` (aviso de error en el panel oscuro de la foto) |
+| `doc-tile-from` / `doc-tile-to` | `#dbe9ee` / `#eef5f7` | `#0f3a43` / `#0b3038` | — |
+| `print-muted` / `print-rule` | `#555555` / `#8a8a8a` | sin cambio (solo papel) | — |
+| `med-1` | `#0e7490` | `#22d3ee` | 6.84 sobre `hint` |
+| `med-2` | `#7c3aed` | `#a78bfa` | 4.54 sobre `hint` · 4.48 sobre `band` |
+| `med-3` | `#db2777` | `#f472b6` | 4.67 |
+| `med-4` | `#2563eb` | `#60a5fa` | 4.86 |
+| `med-5` | `#475569` | `#94a3b8` | 4.82 |
+| `med-6` | `#78350f` | `#d6a35c` | 5.44 |
+| `on-med` *(nuevo)* | — (`#ffffff`) | `#04252b` | 5.91–8.91 sobre los seis |
+| `on-band` *(nuevo, fase 3)* | `#a5f3fc` | `#a5f3fc` | texto secundario sobre `band` (antes `text-hint-border`, que en oscuro es un borde: `#33899a`) |
+| `label` *(nuevo, fase 3)* | `#0b3b44` | `#c3dde2` | etiquetas de campo y textos de apoyo (antes `text-ink-soft`, que es relleno): 10.01 sobre `surface` |
+| `on-action-soft` *(nuevo, fase 3)* | `#cffafe` | `#0b3b44` | edad del hijo elegido en la barra, sobre `bg-action` |
+
+**Desviaciones aprobadas.**
+
+1. El verde `confirmed` no cambia en oscuro: su relleno se distingue de la tarjeta con 2.60:1 (el texto blanco encima da 5.48:1).
+2. La banda `band` (`#0b3b44`) contra el fondo `canvas` (`#011b20`) da 1.46:1: se distingue por su tono y su borde, no es texto ni control.
+3. La paleta es propia, sin mock: si el dueño pide uno, manda el mock salvo los mínimos de contraste.
