@@ -89,7 +89,7 @@ describe('ProfilePage — phone', () => {
     const today = await screen.findByRole('region', { name: 'Hoy' })
     expect(within(today).getByText('2 tomas hoy')).toBeInTheDocument()
     expect(within(today).getByText('2 por marcar')).toBeInTheDocument()
-    const marked = within(today).getByRole('button', { name: 'Marcar Omega 3 de las 08:00' })
+    const marked = within(today).getByRole('button', { name: 'Marcar Omega 3 de las 08:00, 08:05' })
     expect(marked).toHaveAttribute('aria-pressed', 'true')
     expect(marked).toHaveTextContent('✓ 08:05')
     await user.click(within(today).getByRole('button', { name: 'Marcar Omega 3 de las 14:00' }))

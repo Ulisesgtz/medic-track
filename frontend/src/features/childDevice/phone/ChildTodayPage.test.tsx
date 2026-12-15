@@ -131,6 +131,9 @@ describe('ChildTodayPage', () => {
     expect(chip).toBeDisabled()
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(chip).toHaveTextContent(/^✓ por Ana, \d\d:\d\d$/)
+    // WCAG 2.5.3: the name starts with the fixed one and adds the visible text; the tick is decoration.
+    expect(chip).toHaveAccessibleName(/^Marcar Amoxicilina de las \d\d:\d\d, por Ana, \d\d:\d\d$/)
+    expect(chip.querySelector('span')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByText(PHONE.allMarked)).toBeInTheDocument()
   })
 
@@ -140,6 +143,7 @@ describe('ChildTodayPage', () => {
     show()
     const chip = await screen.findByRole('button', { name: /^Marcar / })
     expect(chip).toBeEnabled()
+    expect(chip).toHaveAccessibleName(/^Marcar Amoxicilina de las \d\d:\d\d, \d\d:\d\d$/)
     await user.click(chip)
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ taken: false })

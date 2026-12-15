@@ -215,7 +215,7 @@ test.describe('Sin conexión — teléfono del hijo', () => {
     await phone.page.goto(`/hijo#${link.token}`)
     await expect(phone.page.getByRole('heading', { name: 'Hola, Mateo' })).toBeVisible()
     await serviceWorkerReady(phone.page)
-    const dose = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00', exact: true })
+    const dose = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00' })
     await expect(dose).toBeVisible()
     await expect.poll(async () => (await keptKeys(phone.page)).length).toBeGreaterThan(0)
 

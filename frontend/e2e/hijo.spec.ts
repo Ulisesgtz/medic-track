@@ -91,7 +91,7 @@ for (const design of designs) {
       const phone = await childPhone(browser, design.viewport)
       await phone.page.goto(childLinkUrl(link))
 
-      const childChip = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00', exact: true })
+      const childChip = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00' })
       await childChip.click()
       await expect(childChip).toHaveAttribute('aria-pressed', 'true')
 
@@ -104,7 +104,7 @@ for (const design of designs) {
       await page.getByRole('button', { name: /toma de 16:00$/i }).click()
       await expect(page.getByRole('button', { name: /toma de 16:00$/i })).toHaveAttribute('aria-pressed', 'true')
       await phone.page.reload()
-      const locked = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 16:00', exact: true })
+      const locked = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 16:00' })
       await expect(locked).toHaveAttribute('aria-pressed', 'true')
       await expect(locked).toBeDisabled()
 
@@ -213,7 +213,7 @@ for (const design of designs) {
 
       await setAccountPlan(owner.accountId, 'free')
 
-      const chip = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00', exact: true })
+      const chip = phone.page.getByRole('button', { name: 'Marcar Amoxicilina de las 08:00' })
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
 

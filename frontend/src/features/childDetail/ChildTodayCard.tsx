@@ -9,6 +9,8 @@ import { useOverviewDoseToggle } from '../consultations/useDoseToggle'
 import { MARKED_SHOWN_MS } from '../home/ChildDayCard'
 import { useChildDay } from '../home/useChildDay'
 import { useMarkDone } from '../supplements/hooks'
+import { MarkedText } from '../../shared/marks/MarkedText'
+import { markedName } from '../../shared/marks/markedName'
 import { SavingHint } from '../../shared/marks/MarkNotice'
 import type { Routine } from '../supplements/types'
 import {
@@ -40,6 +42,7 @@ function DoseRow({ dose, variant, canManage }: { dose: OverviewDose; variant: Va
   const toggle = useOverviewDoseToggle(dose)
   const time = formatTime(dose.scheduledAt)
   const others = dose.taken && dose.takenBy?.mine !== true
+  const visible = !dose.taken ? null : others ? takenByText(dose.takenBy) : formatTime(dose.takenBy?.at ?? dose.scheduledAt)
   // A mark somebody else made is only taken back by who can do everything (specs/032, `canUnmarkDose`).
   const locked = !canUnmarkDose(dose, canManage)
   const desktop = variant === 'desktop'
@@ -61,7 +64,7 @@ function DoseRow({ dose, variant, canManage }: { dose: OverviewDose; variant: Va
       </span>
       <button
         type="button"
-        aria-label={markLabel(dose.medicationName, time)}
+        aria-label={markedName(markLabel(dose.medicationName, time), visible)}
         aria-pressed={dose.taken}
         disabled={locked}
         onClick={() => toggle.mutate(!dose.taken)}
@@ -71,7 +74,7 @@ function DoseRow({ dose, variant, canManage }: { dose: OverviewDose; variant: Va
             : `${outline} ${desktop ? 'min-w-[88px] px-4' : 'min-w-24 px-[18px]'}`
         }
       >
-        {!dose.taken ? CHILD.mark : others ? `✓ ${takenByText(dose.takenBy)}` : `✓ ${formatTime(dose.takenBy?.at ?? dose.scheduledAt)}`}
+        {visible === null ? CHILD.mark : <MarkedText text={visible} />}
       </button>
       <SavingHint doseId={dose.id} className="w-full pb-1 text-right" />
     </li>

@@ -146,8 +146,10 @@ describe('ChildDayCard', () => {
     const patch = calls.find((c) => c.method === 'PATCH')!
     expect(patch.url).toMatch(/\/consultations\/c1\/doses\/d\d+$/)
     expect(patch.body).toEqual({ taken: true })
-    const marked = await screen.findByRole('button', { name: 'Marcar Amoxicilina 12:00 de Mateo', pressed: true })
+    const marked = await screen.findByRole('button', { name: /^Marcar Amoxicilina 12:00 de Mateo, \d\d:\d\d$/, pressed: true })
     expect(marked).toHaveTextContent(/^✓ \d\d:\d\d$/)
+    // WCAG 2.5.3: the name holds the visible time; the tick is decoration.
+    expect(marked.querySelector('span')).toHaveAttribute('aria-hidden', 'true')
 
     await user.click(marked)
     expect(calls.filter((c) => c.method === 'PATCH').at(-1)!.body).toEqual({ taken: false })
