@@ -98,7 +98,7 @@ Tokens de color y tipografía viven en el bloque `@theme` de `src/index.css`; la
 - "Nueva consulta" es una **página**, no un modal. Salir (`← Cancelar`) pasa por `onLeaveClick` (`useDiscardGuard`, spec 066): si hay algo escrito o
   una foto, pide confirmación con el diálogo de la app; al guardar, `navigate(..., { replace: true })` para que "atrás"
   desde la consulta caiga en el hijo y no en un formulario ya enviado. Un botón de alternancia (chip de toma) lleva
-  nombre accesible fijo y el estado solo en `aria-pressed`.
+  nombre accesible fijo y el estado en `aria-pressed`; marcada, el nombre suma el texto visible sin la palomita (`markedName` + `MarkedText`, `shared/marks/`: «Marcar Amoxicilina de las 08:00, 12:07», WCAG 2.5.3).
 - El visor de la receta (`ConsultationDetailPage`) es un modal dentro de la app: no enlazar la foto como URL `data:`
   con `target="_blank"` — los navegadores bloquean esa navegación y la pestaña sale en blanco.
 

@@ -79,10 +79,7 @@ for (const design of designs) {
       const name = await mark.getAttribute('aria-label')
       await mark.click()
       await expect(main.getByRole('button', { name: name!, pressed: true })).toBeVisible()
-      // The marked chip's accessible name («Marcar …») does not contain its visible «✓ hora» (axe label-content-name-mismatch): a
-      // finding of the chip itself, the same in light, not of the theme (BACKLOG, «Etiqueta de la pastilla de toma marcada»). Only
-      // that rule is off, so color-contrast still reads the marked chip.
-      await expectNoA11yViolations(page, 'inicio con una toma marcada (oscuro)', { disableRules: ['label-content-name-mismatch'] })
+      await expectNoA11yViolations(page, 'inicio con una toma marcada (oscuro)')
     })
 
     test('the «Antes de empezar» dialog has no contrast violations in dark', async ({ page }) => {
