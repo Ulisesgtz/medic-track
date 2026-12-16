@@ -48,19 +48,42 @@ func NewResponder(recorder Recorder) *Responder {
 // background — this is the single choke point every error response (even
 // ones with a custom body shape beyond {error, message}) passes through.
 func (r *Responder) WriteJSON(ctx context.Context, w http.ResponseWriter, status int, body any, accountID *uuid.UUID) {
+	writeJSONBody(w, status, body)
+
+	r.record(ctx, status, extractMessage(body, status), accountID)
+}
+
+// ErrorBody is the {"error": code, "message": message} envelope, defined here once so WriteJSONError and callers that
+// pass a ready body (RouteUUID) share the same shape.
+func ErrorBody(code, message string) map[string]string {
+	return map[string]string{"error": code, "message": message}
+}
+
+// RouteUUID parses the chi route parameter `param` as a UUID. When it is malformed it answers 404 with `notFound` as the
+// body (same encoding as WriteJSON) and returns false; error_logs attributes the entry to RouteUUID's caller, so each
+// handler keeps its own file/line.
+func (r *Responder) RouteUUID(w http.ResponseWriter, req *http.Request, param string, notFound any, accountID *uuid.UUID) (uuid.UUID, bool) {
+	id, err := uuid.Parse(chi.URLParam(req, param))
+	if err == nil {
+		return id, true
+	}
+	writeJSONBody(w, http.StatusNotFound, notFound)
+
+	r.record(req.Context(), http.StatusNotFound, extractMessage(notFound, http.StatusNotFound), accountID)
+	return uuid.Nil, false
+}
+
+// writeJSONBody is the one encoding of a JSON response: header, status and body.
+func writeJSONBody(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
-
-	r.record(ctx, status, extractMessage(body, status), accountID)
 }
 
 // WriteJSONError writes a {"error": code, "message": message} JSON body and
 // records an error log entry (see WriteJSON).
 func (r *Responder) WriteJSONError(ctx context.Context, w http.ResponseWriter, status int, code, message string, accountID *uuid.UUID) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "message": message})
+	writeJSONBody(w, status, ErrorBody(code, message))
 
 	r.record(ctx, status, message, accountID)
 }
@@ -103,8 +126,8 @@ func (r *Responder) Stream(ctx context.Context, w http.ResponseWriter, contentTy
 }
 
 // record captures the call site of whichever public method invoked it
-// (skip=2: 0=record's own frame, 1=WriteJSON/WriteJSONError's frame,
-// 2=their caller) and persists the entry in a detached background
+// (skip=2: 0=record's own frame, 1=WriteJSON/WriteJSONError/RouteUUID's frame,
+// 2=their caller; every one of them must call record directly) and persists the entry in a detached background
 // goroutine, so a failing or slow database NEVER delays or breaks the HTTP
 // response that has already been written (FR-005, SC-004). This is also the
 // single place that decides whether a response counts as "loggable"
