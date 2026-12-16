@@ -61,7 +61,6 @@ export const nextLine = (name: string, time: string) => `${HOME.next}: ${name} �
 /** «Amoxicilina · 16:00» (the card's footer). */
 export const nameAtTime = (name: string, time: string) => `${name} · ${time}`
 export const doneLine = (name: string, time: string) => `✓ ${name} · ${time}`
-export const markedAt = (time: string) => `✓ ${time}`
 
 /** «2 de 4 hoy». */
 export const dosesToday = (marked: number, total: number) => `${marked} de ${total} hoy`

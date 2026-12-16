@@ -4,6 +4,8 @@ import { formatAgeLong } from '../../shared/age'
 import { formatTime } from '../../shared/date'
 import { DayRow } from '../../shared/ui/DayRow'
 import { SavingHint } from '../../shared/marks/MarkNotice'
+import { MarkedText } from '../../shared/marks/MarkedText'
+import { markedName } from '../../shared/marks/markedName'
 import { useOverviewDoseToggle } from '../consultations/useDoseToggle'
 import type { OverviewDose } from '../consultations/types'
 import type { Child } from './types'
@@ -15,7 +17,6 @@ import {
   cardLabel,
   loadFailed,
   markLabel,
-  markedAt,
   medicationsValue,
   nameAtTime,
   ofTotal,
@@ -86,7 +87,7 @@ function Footer({
       <button
         type="button"
         aria-pressed={held}
-        aria-label={label}
+        aria-label={markedName(label, held ? (heldTime ?? '') : null)}
         onClick={() => {
           // specs/066: the footer changes with the tap; if the server doesn't save it, the dose's own data takes it back.
           if (held) onUnmarked()
@@ -99,7 +100,7 @@ function Footer({
             : 'min-h-11 min-w-24 shrink-0 cursor-pointer rounded-[14px] border-2 border-action px-[18px] text-[15px] font-extrabold text-action hover:bg-hint'
         }
       >
-        {held ? markedAt(heldTime ?? '') : HOME.mark}
+        {held ? <MarkedText text={heldTime ?? ''} /> : HOME.mark}
       </button>
     </div>
       <SavingHint doseId={dose.id} className="self-end" />

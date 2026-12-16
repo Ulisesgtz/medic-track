@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { groupByPeriod } from '../../consultations/dayPeriods'
 import { takenByText } from '../../consultations/doseStatus'
+import { MarkedText } from '../../../shared/marks/MarkedText'
+import { markedName } from '../../../shared/marks/markedName'
 import { MarkNotice } from '../../../shared/marks/MarkNotice'
 import type { OverviewDose } from '../../consultations/types'
 import type { Routine } from '../../supplements/types'
@@ -35,6 +37,7 @@ function DoseRow({ credential, dose }: { credential: string; dose: OverviewDose 
   const mark = useMarkDose(credential)
   const time = formatTime(dose.scheduledAt)
   const others = dose.taken && dose.takenBy?.mine !== true
+  const visible = !dose.taken ? null : others ? takenByText(dose.takenBy) : formatTime(dose.takenBy?.at ?? dose.scheduledAt)
   return (
     <li className={row}>
       <DayIcon kind={dose.kind === 'supplement' ? 'sup' : 'med'} />
@@ -47,13 +50,13 @@ function DoseRow({ credential, dose }: { credential: string; dose: OverviewDose 
       </span>
       <button
         type="button"
-        aria-label={PHONE.markLabel(dose.medicationName, time)}
+        aria-label={markedName(PHONE.markLabel(dose.medicationName, time), visible)}
         aria-pressed={dose.taken}
         disabled={others}
         onClick={() => mark.mutate({ dose, taken: !dose.taken })}
         className={dose.taken ? `${mint} ${others ? 'px-3 text-[14px]' : 'cursor-pointer px-3.5 text-[15px]'}` : `${outline} min-w-24 px-[18px]`}
       >
-        {!dose.taken ? PHONE.mark : others ? `✓ ${takenByText(dose.takenBy)}` : `✓ ${formatTime(dose.takenBy?.at ?? dose.scheduledAt)}`}
+        {visible === null ? PHONE.mark : <MarkedText text={visible} />}
       </button>
     </li>
   )

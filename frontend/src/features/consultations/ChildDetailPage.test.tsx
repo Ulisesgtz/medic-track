@@ -208,12 +208,14 @@ describe('ChildDetailPage — phone (design A)', () => {
     expect(within(today).getByText('1 sin registrar')).toBeInTheDocument()
     expect(within(today).getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Mañana', 'Tarde', 'Noche'])
 
-    const mine = within(today).getByRole('button', { name: 'Marcar Ibuprofeno de las 06:00' })
+    const mine = within(today).getByRole('button', { name: 'Marcar Ibuprofeno de las 06:00, 06:10' })
     expect(mine).toHaveAttribute('aria-pressed', 'true')
     expect(mine).toHaveTextContent('✓ 06:10')
     expect(mine).toBeEnabled()
-    const rosa = within(today).getByRole('button', { name: 'Marcar Amoxicilina de las 08:00' })
+    const rosa = within(today).getByRole('button', { name: 'Marcar Amoxicilina de las 08:00, por Rosa, 08:05' })
     expect(rosa).toHaveTextContent('✓ por Rosa, 08:05')
+    // WCAG 2.5.3: the tick is decoration, the visible words are in the name.
+    expect(rosa.querySelector('span')).toHaveAttribute('aria-hidden', 'true')
     // Who can do everything takes back anybody's mark (specs/032), as on the consultation detail.
     expect(rosa).toBeEnabled()
     expect(within(today).getByText('Suplemento · 08:00')).toBeInTheDocument()
@@ -377,7 +379,7 @@ describe('ChildDetailPage — phone (design A)', () => {
     share({ role: 'caregiver', plan: 'paid', readOnly: false })
     stubApi()
     renderPage()
-    const rosa = await screen.findByRole('button', { name: 'Marcar Amoxicilina de las 08:00' })
+    const rosa = await screen.findByRole('button', { name: /^Marcar Amoxicilina de las 08:00/ })
     expect(rosa).toBeDisabled()
   })
 
