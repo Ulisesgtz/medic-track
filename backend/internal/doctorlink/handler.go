@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -121,9 +120,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, _ := access.FromContext(ctx)
 	actor := a.ActorAccountID
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", &actor)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "No child exists for this id"), &actor)
+	if !ok {
 		return
 	}
 	var req createRequest
@@ -247,9 +245,8 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, _ := access.FromContext(ctx)
 	actor := a.ActorAccountID
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", &actor)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "No child exists for this id"), &actor)
+	if !ok {
 		return
 	}
 	listing, err := h.repo.List(ctx, childID)
@@ -287,10 +284,12 @@ func (h *Handler) Revoke(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, _ := access.FromContext(ctx)
 	actor := a.ActorAccountID
-	childID, childErr := uuid.Parse(chi.URLParam(r, "childId"))
-	linkID, linkErr := uuid.Parse(chi.URLParam(r, "linkId"))
-	if childErr != nil || linkErr != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "link_not_found", "No link exists for this child", &actor)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("link_not_found", "No link exists for this child"), &actor)
+	if !ok {
+		return
+	}
+	linkID, ok := h.responder.RouteUUID(w, r, "linkId", httpx.ErrorBody("link_not_found", "No link exists for this child"), &actor)
+	if !ok {
 		return
 	}
 	link, err := h.repo.Revoke(ctx, childID, linkID, actor)
