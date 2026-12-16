@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -367,9 +366,8 @@ func actorOf(ctx context.Context) *uuid.UUID {
 func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "No child exists for this id"), nil)
+	if !ok {
 		return
 	}
 	var body exportRequest
@@ -425,9 +423,8 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ExportOwn(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	accountID, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "account_not_found", "No account exists for this id", nil)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "No account exists for this id"), nil)
+	if !ok {
 		return
 	}
 	var body exportRequest
