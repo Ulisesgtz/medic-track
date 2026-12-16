@@ -5,20 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 )
-
-func (h *Handler) entryID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "entryId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
 
 // Update handles PUT /children/{childId}/illness-log/{entryId} and PUT /accounts/{accountId}/illness-log/{entryId}.
 //
@@ -47,7 +35,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.entryID(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "entryId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -93,7 +81,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.entryID(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "entryId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
