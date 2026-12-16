@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -123,17 +122,15 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 }
 
 func (h *Handler) ids(w http.ResponseWriter, r *http.Request, withItem bool) (uuid.UUID, uuid.UUID, bool) {
-	account, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "account_not_found", "message": "Not found"}, nil)
+	account, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Not found"), nil)
+	if !ok {
 		return uuid.Nil, uuid.Nil, false
 	}
 	if !withItem {
 		return account, uuid.Nil, true
 	}
-	item, err := uuid.Parse(chi.URLParam(r, "itemId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "item_not_found", "message": "Medicine not found"}, nil)
+	item, ok := h.responder.RouteUUID(w, r, "itemId", httpx.ErrorBody("item_not_found", "Medicine not found"), nil)
+	if !ok {
 		return uuid.Nil, uuid.Nil, false
 	}
 	return account, item, true
