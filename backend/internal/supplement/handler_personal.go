@@ -5,9 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 )
 
@@ -49,9 +46,8 @@ func accountNotFoundBody() map[string]string {
 //	@Router			/accounts/{accountId}/routines [get]
 func (h *Handler) ListPersonalRoutines(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, accountNotFoundBody(), nil)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	from, to, errs := parseWindow(r)
@@ -106,9 +102,8 @@ func (h *Handler) ListPersonalRoutines(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreatePersonalRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	accountID, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, accountNotFoundBody(), nil)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req createRoutineRequest
@@ -151,9 +146,8 @@ func (h *Handler) CreatePersonalRoutine(w http.ResponseWriter, r *http.Request) 
 //	@Router			/accounts/{accountId}/routines/notice-seen [post]
 func (h *Handler) AcknowledgePersonalNotice(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, accountNotFoundBody(), nil)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	if err := h.service.AcknowledgeNotice(ctx, accountID); err != nil {

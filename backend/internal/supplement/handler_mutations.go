@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -61,16 +60,6 @@ func (h *Handler) writeMutationError(ctx context.Context, w http.ResponseWriter,
 	}
 }
 
-// routineIDParam reads {routineId}; an id that is not a UUID is a 404 like an unknown routine.
-func (h *Handler) routineIDParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "routineId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, routineNotFoundBody(), nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
-
 func (h *Handler) writeRoutine(w http.ResponseWriter, r *http.Request, view *RoutineView) {
 	h.responder.WriteJSON(r.Context(), w, http.StatusOK, toRoutineResponse(*view, levelOf(r.Context()), actorOf(r.Context())), nil)
 }
@@ -98,7 +87,7 @@ func (h *Handler) writeRoutine(w http.ResponseWriter, r *http.Request, view *Rou
 func (h *Handler) UpdateRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -136,7 +125,7 @@ func (h *Handler) UpdateRoutine(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetActivityType(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -170,7 +159,7 @@ func (h *Handler) SetActivityType(w http.ResponseWriter, r *http.Request) {
 //	@Router			/routines/{routineId}/pause [post]
 func (h *Handler) PauseRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -204,7 +193,7 @@ func (h *Handler) PauseRoutine(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ResumeRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -237,7 +226,7 @@ func (h *Handler) ResumeRoutine(w http.ResponseWriter, r *http.Request) {
 //	@Router			/routines/{routineId}/finish [post]
 func (h *Handler) FinishRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -266,7 +255,7 @@ func (h *Handler) FinishRoutine(w http.ResponseWriter, r *http.Request) {
 //	@Router			/routines/{routineId} [delete]
 func (h *Handler) DeleteRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -297,7 +286,7 @@ func (h *Handler) DeleteRoutine(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetMyReminders(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -341,7 +330,7 @@ func (h *Handler) SetMyReminders(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) MarkRoutineDone(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.routineIDParam(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
 	if !ok {
 		return
 	}
