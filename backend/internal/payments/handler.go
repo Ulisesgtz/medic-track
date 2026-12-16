@@ -113,15 +113,6 @@ func toResponse(st State) subscriptionStateResponse {
 	return out
 }
 
-func (h *Handler) accountParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSONError(r.Context(), w, http.StatusNotFound, "account_not_found", "Account not found", nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
-
 // writeError maps the domain errors to the contract's answers.
 func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err error, accountID uuid.UUID, internal string) {
 	var notAllowed *NotAllowedError
@@ -159,7 +150,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 //	@Failure		403			{object}	errorDoc	"The account is not the session's own"
 //	@Router			/accounts/{accountId}/subscription [get]
 func (h *Handler) GetSubscription(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Account not found"), nil)
 	if !ok {
 		return
 	}
@@ -189,7 +180,7 @@ func (h *Handler) GetSubscription(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403			{object}	errorDoc	"The account is not the session's own"
 //	@Router			/accounts/{accountId}/subscription [post]
 func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Account not found"), nil)
 	if !ok {
 		return
 	}
@@ -220,7 +211,7 @@ func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403			{object}	errorDoc	"The account is not the session's own"
 //	@Router			/accounts/{accountId}/subscription/cancel [post]
 func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Account not found"), nil)
 	if !ok {
 		return
 	}
