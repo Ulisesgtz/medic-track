@@ -93,17 +93,13 @@ func (r *Responder) WriteJSONError(ctx context.Context, w http.ResponseWriter, s
 // reminder token's 403): they carry no account and no information, and logging each one would let a script fill the
 // table and bury the real errors. Every other error response keeps going through WriteJSONError.
 func (r *Responder) WriteJSONErrorUnlogged(w http.ResponseWriter, status int, code, message string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "message": message})
+	writeJSONBody(w, status, ErrorBody(code, message))
 }
 
 // WriteJSONUnlogged is WriteJSONErrorUnlogged with a body of its own shape. Only for answers that are an expected state and
 // would be repeated on every screen (a paused account's 409, Clerk's "verify it's you" 403, specs/070); never for a failure.
 func (r *Responder) WriteJSONUnlogged(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
+	writeJSONBody(w, status, body)
 }
 
 // StreamFailedMessage is the fixed error_logs message of a download that broke half way (specs/070).

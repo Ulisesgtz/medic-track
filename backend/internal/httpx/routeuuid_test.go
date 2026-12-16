@@ -15,12 +15,13 @@ import (
 )
 
 // routeUUIDRouter mounts a handler that calls RouteUUID on "/things/{thingId}" and reports where the call was made.
-func routeUUIDRouter(responder *httpx.Responder, acc *uuid.UUID, got *uuid.UUID, callLine *int) http.Handler {
+func routeUUIDRouter(responder *httpx.Responder, acc *uuid.UUID, got *uuid.UUID, answered *bool, callLine *int) http.Handler {
 	r := chi.NewRouter()
 	r.Get("/things/{thingId}", func(w http.ResponseWriter, req *http.Request) {
 		_, _, line, _ := runtime.Caller(0)
 		*callLine = line + 2
 		id, ok := responder.RouteUUID(w, req, "thingId", map[string]string{"error": "thing_not_found", "message": "Thing not found"}, acc)
+		*answered = ok
 		if !ok {
 			return
 		}
@@ -34,11 +35,13 @@ func TestRouteUUID_ValidWritesNothing(t *testing.T) {
 	responder := httpx.NewResponder(recorder)
 	want := uuid.New()
 	var got uuid.UUID
+	var ok bool
 	var line int
 	rec := httptest.NewRecorder()
 
-	routeUUIDRouter(responder, nil, &got, &line).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/things/"+want.String(), nil))
+	routeUUIDRouter(responder, nil, &got, &ok, &line).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/things/"+want.String(), nil))
 
+	require.True(t, ok)
 	require.Equal(t, want, got)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Empty(t, rec.Body.String())
@@ -51,12 +54,14 @@ func TestRouteUUID_MalformedAnswers404AndLogsTheCaller(t *testing.T) {
 	responder := httpx.NewResponder(recorder)
 	acc := uuid.New()
 	var got uuid.UUID
+	var ok bool
 	var line int
 	rec := httptest.NewRecorder()
 
-	routeUUIDRouter(responder, &acc, &got, &line).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/things/not-a-uuid", nil))
+	routeUUIDRouter(responder, &acc, &got, &ok, &line).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/things/not-a-uuid", nil))
 	recorder.waitForRecord(t)
 
+	require.False(t, ok)
 	require.Equal(t, uuid.Nil, got)
 	require.Equal(t, http.StatusNotFound, rec.Code)
 	require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
