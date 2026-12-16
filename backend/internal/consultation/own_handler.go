@@ -3,9 +3,6 @@ package consultation
 import (
 	"errors"
 	"net/http"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 )
 
 // A person's own consultations (specs/058-consultas-del-titular): the routes that name the person by {accountId}. Their
@@ -31,16 +28,6 @@ type ownOverviewResponse struct {
 	ActiveTreatment *activeTreatmentResponse `json:"activeTreatment"`
 } // @name OwnOverviewResponse
 
-// accountParam reads {accountId}; a malformed one is answered 404 here (the same as a missing account).
-func (h *Handler) accountParam(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
-
 // ListOwnConsultations handles GET /accounts/{accountId}/consultations (specs/058).
 //
 //	@Summary		List a person's own consultations
@@ -56,7 +43,7 @@ func (h *Handler) accountParam(w http.ResponseWriter, r *http.Request) (uuid.UUI
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session cannot see this person's consultations"
 //	@Router			/accounts/{accountId}/consultations [get]
 func (h *Handler) ListOwnConsultations(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -96,7 +83,7 @@ func (h *Handler) ListOwnConsultations(w http.ResponseWriter, r *http.Request) {
 //	@Failure		503	{object}	photoUnavailableDoc	"Saving: the photo storage did not answer; nothing was saved"
 //	@Router			/accounts/{accountId}/consultations [post]
 func (h *Handler) CreateOwnConsultation(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -130,7 +117,7 @@ func (h *Handler) CreateOwnConsultation(w http.ResponseWriter, r *http.Request) 
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session cannot see this person's consultations"
 //	@Router			/accounts/{accountId}/overview [get]
 func (h *Handler) GetOwnOverview(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -175,7 +162,7 @@ func (h *Handler) GetOwnOverview(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/consultations/search [post]
 func (h *Handler) SearchOwnConsultations(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -206,7 +193,7 @@ func (h *Handler) SearchOwnConsultations(w http.ResponseWriter, r *http.Request)
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session cannot see this person's consultations"
 //	@Router			/accounts/{accountId}/history-options [get]
 func (h *Handler) OwnHistoryOptions(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}

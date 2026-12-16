@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -209,13 +208,9 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 	return &id
 }
 
-func (h *Handler) id(w http.ResponseWriter, r *http.Request, param, code string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, param))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": code, "message": "Not found"}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
+// notFoundBody is the 404 of a malformed id in the route; `code` says which kind of thing it named.
+func notFoundBody(code string) map[string]string {
+	return httpx.ErrorBody(code, "Not found")
 }
 
 // decode reads the body into v: at most 64 KiB and no unknown field, or it answers 400 invalid_request.
@@ -277,7 +272,7 @@ func parseIDs(raw []string, max int) ([]uuid.UUID, bool) {
 //	@Router			/accounts/{accountId}/doctors [get]
 func (h *Handler) ListDoctors(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	ownerID, ok := h.id(w, r, "accountId", "account_not_found")
+	ownerID, ok := h.responder.RouteUUID(w, r, "accountId", notFoundBody("account_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -312,7 +307,7 @@ func (h *Handler) ListDoctors(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/doctors [post]
 func (h *Handler) CreateDoctor(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	ownerID, ok := h.id(w, r, "accountId", "account_not_found")
+	ownerID, ok := h.responder.RouteUUID(w, r, "accountId", notFoundBody("account_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -351,7 +346,7 @@ func (h *Handler) CreateDoctor(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/doctors/unlinked-names [get]
 func (h *Handler) UnlinkedNames(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	ownerID, ok := h.id(w, r, "accountId", "account_not_found")
+	ownerID, ok := h.responder.RouteUUID(w, r, "accountId", notFoundBody("account_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -387,7 +382,7 @@ func (h *Handler) UnlinkedNames(w http.ResponseWriter, r *http.Request) {
 //	@Router			/doctors/{doctorId} [get]
 func (h *Handler) GetDoctor(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	doctorID, ok := h.id(w, r, "doctorId", "doctor_not_found")
+	doctorID, ok := h.responder.RouteUUID(w, r, "doctorId", notFoundBody("doctor_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -426,7 +421,7 @@ func (h *Handler) GetDoctor(w http.ResponseWriter, r *http.Request) {
 //	@Router			/doctors/{doctorId} [put]
 func (h *Handler) UpdateDoctor(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	doctorID, ok := h.id(w, r, "doctorId", "doctor_not_found")
+	doctorID, ok := h.responder.RouteUUID(w, r, "doctorId", notFoundBody("doctor_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -457,7 +452,7 @@ func (h *Handler) UpdateDoctor(w http.ResponseWriter, r *http.Request) {
 //	@Router			/doctors/{doctorId} [delete]
 func (h *Handler) DeleteDoctor(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	doctorID, ok := h.id(w, r, "doctorId", "doctor_not_found")
+	doctorID, ok := h.responder.RouteUUID(w, r, "doctorId", notFoundBody("doctor_not_found"), nil)
 	if !ok {
 		return
 	}

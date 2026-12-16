@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -232,15 +231,6 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 	}
 }
 
-func (h *Handler) idParam(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, name))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, notFoundBody(), nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
-
 func (h *Handler) writeOne(w http.ResponseWriter, r *http.Request, status int, a *Appointment) {
 	h.responder.WriteJSON(r.Context(), w, status, toResponse(*a, levelOf(r.Context()), h.service.now()), nil)
 }
@@ -261,7 +251,7 @@ func (h *Handler) writeOne(w http.ResponseWriter, r *http.Request, status int, a
 //	@Router			/children/{childId}/appointments [get]
 func (h *Handler) ForChild(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -297,7 +287,7 @@ func (h *Handler) ForChild(w http.ResponseWriter, r *http.Request) {
 //	@Router			/consultations/{consultationId}/appointment [get]
 func (h *Handler) ForConsultation(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	consultationID, ok := h.idParam(w, r, "consultationId")
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -328,7 +318,7 @@ func (h *Handler) ForConsultation(w http.ResponseWriter, r *http.Request) {
 //	@Router			/appointments/{appointmentId} [get]
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	id, ok := h.idParam(w, r, "appointmentId")
+	id, ok := h.responder.RouteUUID(w, r, "appointmentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -363,7 +353,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	consultationID, ok := h.idParam(w, r, "consultationId")
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -407,7 +397,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateForChild(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -451,7 +441,7 @@ func (h *Handler) CreateForChild(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.idParam(w, r, "appointmentId")
+	id, ok := h.responder.RouteUUID(w, r, "appointmentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -489,7 +479,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.idParam(w, r, "appointmentId")
+	id, ok := h.responder.RouteUUID(w, r, "appointmentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -525,7 +515,7 @@ func (h *Handler) SetStatus(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetMyReminders(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	id, ok := h.idParam(w, r, "appointmentId")
+	id, ok := h.responder.RouteUUID(w, r, "appointmentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}

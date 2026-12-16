@@ -57,7 +57,7 @@ func toPhotoMeta(m PhotoMeta) photoMetaResponse {
 //	@Router			/children/{childId}/vaccine-card-photos [get]
 func (h *Handler) ListPhotos(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -95,7 +95,7 @@ func (h *Handler) ListPhotos(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) AddPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxPhotoBody)
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -133,11 +133,11 @@ func (h *Handler) AddPhoto(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/vaccine-card-photos/{photoId} [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "photoId")
+	id, ok := h.responder.RouteUUID(w, r, "photoId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -164,11 +164,11 @@ func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/vaccine-card-photos/{photoId} [delete]
 func (h *Handler) DeletePhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "photoId")
+	id, ok := h.responder.RouteUUID(w, r, "photoId", notFoundBody(), nil)
 	if !ok {
 		return
 	}

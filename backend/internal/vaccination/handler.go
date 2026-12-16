@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -118,13 +117,9 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 	return &id
 }
 
-func (h *Handler) idParam(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, name))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "vaccination_not_found", "message": "Not found"}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
+// notFoundBody is the 404 of a malformed id in the route, whatever the parameter.
+func notFoundBody() map[string]string {
+	return httpx.ErrorBody("vaccination_not_found", "Not found")
 }
 
 // writeError maps the domain errors to the contract's answers. The messages are fixed: none repeats what the parent wrote.
@@ -167,7 +162,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 //	@Router			/children/{childId}/vaccinations [get]
 func (h *Handler) ListVaccinations(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -205,7 +200,7 @@ func (h *Handler) ListVaccinations(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateVaccination(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxVaccinationBody)
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -249,11 +244,11 @@ func (h *Handler) CreateVaccination(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateVaccination(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxVaccinationBody)
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "vaccinationId")
+	id, ok := h.responder.RouteUUID(w, r, "vaccinationId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -290,11 +285,11 @@ func (h *Handler) UpdateVaccination(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/vaccinations/{vaccinationId} [delete]
 func (h *Handler) DeleteVaccination(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "vaccinationId")
+	id, ok := h.responder.RouteUUID(w, r, "vaccinationId", notFoundBody(), nil)
 	if !ok {
 		return
 	}

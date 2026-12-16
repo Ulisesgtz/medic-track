@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/childdevice"
@@ -118,7 +117,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/reminder-devices [post]
 func (h *Handler) RegisterDevice(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	accountID, ok := h.accountID(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Account not found"), nil)
 	if !ok {
 		return
 	}
@@ -170,7 +169,7 @@ func (h *Handler) RegisterDevice(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/reminder-devices/remove [post]
 func (h *Handler) RemoveDevice(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	accountID, ok := h.accountID(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Account not found"), nil)
 	if !ok {
 		return
 	}
@@ -350,19 +349,6 @@ func (h *Handler) RemoveChildDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// accountID parses {accountId}; a malformed one is answered as 404, like the account endpoints.
-func (h *Handler) accountID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{
-			"error":   "account_not_found",
-			"message": "Account not found",
-		}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
 }
 
 func validationBody(errs ValidationErrors) map[string]any {

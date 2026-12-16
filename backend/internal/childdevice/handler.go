@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -160,9 +159,12 @@ func actorOf(ctx context.Context) uuid.UUID {
 //	@Router			/children/{childId}/device-links [post]
 func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "No child exists for this id"), nil)
+	if !ok {
+		return
+	}
 	actor := actorOf(ctx)
-	if err != nil || actor == uuid.Nil {
+	if actor == uuid.Nil {
 		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", nil)
 		return
 	}
@@ -256,9 +258,8 @@ func toLinkResponse(l Link, now time.Time) linkResponse {
 //	@Router			/children/{childId}/device-links [get]
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "No child exists for this id", nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "No child exists for this id"), nil)
+	if !ok {
 		return
 	}
 	links, err := h.service.List(ctx, childID)
@@ -291,10 +292,16 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/device-links/{linkId}/revoke [post]
 func (h *Handler) Revoke(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, errChild := uuid.Parse(chi.URLParam(r, "childId"))
-	linkID, errLink := uuid.Parse(chi.URLParam(r, "linkId"))
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("not_found", "No such phone"), nil)
+	if !ok {
+		return
+	}
+	linkID, ok := h.responder.RouteUUID(w, r, "linkId", httpx.ErrorBody("not_found", "No such phone"), nil)
+	if !ok {
+		return
+	}
 	actor := actorOf(ctx)
-	if errChild != nil || errLink != nil || actor == uuid.Nil {
+	if actor == uuid.Nil {
 		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "not_found", "No such phone", nil)
 		return
 	}
@@ -328,10 +335,12 @@ func (h *Handler) Revoke(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/device-links/{linkId} [patch]
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, errChild := uuid.Parse(chi.URLParam(r, "childId"))
-	linkID, errLink := uuid.Parse(chi.URLParam(r, "linkId"))
-	if errChild != nil || errLink != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "not_found", "No such phone", nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("not_found", "No such phone"), nil)
+	if !ok {
+		return
+	}
+	linkID, ok := h.responder.RouteUUID(w, r, "linkId", httpx.ErrorBody("not_found", "No such phone"), nil)
+	if !ok {
 		return
 	}
 	invalid := httpx.ValidationBody("Invalid request body", []httpx.FieldError{{Field: "reminderDetail", Message: "Elige texto genérico o con detalle."}})

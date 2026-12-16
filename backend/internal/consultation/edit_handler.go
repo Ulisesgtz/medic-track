@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -74,9 +73,8 @@ type updateConsultationRequest struct {
 func (h *Handler) UpdateConsultation(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, consultationNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "consultationId", consultationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req updateConsultationRequest

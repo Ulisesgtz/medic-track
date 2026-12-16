@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -33,16 +32,16 @@ type givenErrorResponseDoc struct {
 
 // givenIDs reads the three ids of the route; a malformed one is a 404, like the other medication routes.
 func (h *Handler) givenIDs(w http.ResponseWriter, r *http.Request, withGiven bool) (consultationID, medicationID, givenID uuid.UUID, ok bool) {
-	var err error
-	if consultationID, err = uuid.Parse(chi.URLParam(r, "consultationId")); err == nil {
-		medicationID, err = uuid.Parse(chi.URLParam(r, "medicationId"))
-	}
-	if err == nil && withGiven {
-		givenID, err = uuid.Parse(chi.URLParam(r, "givenId"))
-	}
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
+	if consultationID, ok = h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil); !ok {
 		return uuid.Nil, uuid.Nil, uuid.Nil, false
+	}
+	if medicationID, ok = h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil); !ok {
+		return uuid.Nil, uuid.Nil, uuid.Nil, false
+	}
+	if withGiven {
+		if givenID, ok = h.responder.RouteUUID(w, r, "givenId", medicationNotFoundBody(), nil); !ok {
+			return uuid.Nil, uuid.Nil, uuid.Nil, false
+		}
 	}
 	return consultationID, medicationID, givenID, true
 }

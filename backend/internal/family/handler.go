@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
@@ -339,15 +338,6 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	h.responder.WriteJSON(r.Context(), w, http.StatusCreated, toCreatedResponse(inv), nil)
 }
 
-func (h *Handler) invitationID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "invitationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, errorBody("invitation_not_found", "Invitation not found"), nil)
-		return uuid.Nil, false
-	}
-	return id, true
-}
-
 // ResendInvitation handles POST /family/invitations/{invitationId}/resend.
 //
 //	@Summary		Send an invitation again
@@ -367,7 +357,7 @@ func (h *Handler) ResendInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.invitationID(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "invitationId", errorBody("invitation_not_found", "Invitation not found"), nil)
 	if !ok {
 		return
 	}
@@ -396,7 +386,7 @@ func (h *Handler) CancelInvitation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.invitationID(w, r)
+	id, ok := h.responder.RouteUUID(w, r, "invitationId", errorBody("invitation_not_found", "Invitation not found"), nil)
 	if !ok {
 		return
 	}
@@ -541,9 +531,8 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	memberID, err := uuid.Parse(chi.URLParam(r, "memberId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, errorBody("member_not_found", "Member not found"), nil)
+	memberID, ok := h.responder.RouteUUID(w, r, "memberId", errorBody("member_not_found", "Member not found"), nil)
+	if !ok {
 		return
 	}
 	if err := h.service.RemoveMember(r.Context(), clerkID, memberID); err != nil {

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -102,9 +101,8 @@ type planLimitDoc struct {
 func (h *Handler) UpdateChild(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, map[string]string{"error": "child_not_found", "message": "Child not found"}, nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", map[string]string{"error": "child_not_found", "message": "Child not found"}, nil)
+	if !ok {
 		return
 	}
 	var req updateRequest

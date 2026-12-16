@@ -12,7 +12,6 @@ import (
 
 	clerk "github.com/clerk/clerk-sdk-go/v2"
 	clerkuser "github.com/clerk/clerk-sdk-go/v2/user"
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
@@ -539,11 +538,10 @@ func (h *Handler) linkLegacyAccountForSession(ctx context.Context, clerkUserID s
 //	@Failure		403		{object}	errorResponseDoc	"The session does not own this resource"
 //	@Router			/accounts/{accountId} [get]
 func (h *Handler) GetAccount(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		// An id that isn't even a well-formed UUID is treated the same as
-		// "no account" (FR-002's edge case: a stale/corrupt saved id).
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	// An id that isn't even a well-formed UUID is treated the same as
+	// "no account" (FR-002's edge case: a stale/corrupt saved id).
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -583,9 +581,8 @@ func (h *Handler) GetAccount(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) AddChild(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -648,9 +645,8 @@ func (h *Handler) AddChild(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) AcceptDisclaimer(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -697,9 +693,8 @@ func (h *Handler) AcceptDisclaimer(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetFirstUseGuide(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req firstUseGuideRequest
@@ -740,9 +735,8 @@ func (h *Handler) SetFirstUseGuide(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateReminderSettings(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req reminderSettingsRequest

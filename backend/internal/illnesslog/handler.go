@@ -131,15 +131,23 @@ func who(ctx context.Context) Actor {
 // subject is whose log the route names: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the same
 // 404 as one that doesn't exist.
 func (h *Handler) subject(w http.ResponseWriter, r *http.Request) (Subject, bool) {
-	if raw := chi.URLParam(r, "childId"); raw != "" {
-		if id, err := uuid.Parse(raw); err == nil {
-			return ChildSubject(id), true
-		}
-	} else if id, err := uuid.Parse(chi.URLParam(r, "accountId")); err == nil {
-		return PersonSubject(id), true
+	param := "accountId"
+	if chi.URLParam(r, "childId") != "" {
+		param = "childId"
 	}
-	h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}, nil)
-	return Subject{}, false
+	id, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return Subject{}, false
+	}
+	if param == "childId" {
+		return ChildSubject(id), true
+	}
+	return PersonSubject(id), true
+}
+
+// notFoundBody is the 404 of a malformed id in the route, whatever the parameter.
+func notFoundBody() map[string]string {
+	return httpx.ErrorBody("not_found", "Not found")
 }
 
 // writeError maps the domain errors to the contract's answers. The messages are fixed: none repeats what the parent wrote.

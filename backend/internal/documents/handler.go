@@ -211,24 +211,23 @@ func who(ctx context.Context) Actor {
 // subject is whose documents the route names: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the
 // same 404 as one that does not exist.
 func (h *Handler) subject(w http.ResponseWriter, r *http.Request) (Subject, bool) {
-	if raw := chi.URLParam(r, "childId"); raw != "" {
-		if id, err := uuid.Parse(raw); err == nil {
-			return ChildSubject(id), true
-		}
-	} else if id, err := uuid.Parse(chi.URLParam(r, "accountId")); err == nil {
-		return PersonSubject(id), true
+	param := "accountId"
+	if chi.URLParam(r, "childId") != "" {
+		param = "childId"
 	}
-	h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}, nil)
-	return Subject{}, false
+	id, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return Subject{}, false
+	}
+	if param == "childId" {
+		return ChildSubject(id), true
+	}
+	return PersonSubject(id), true
 }
 
-func (h *Handler) param(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, name))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": "not_found", "message": "Not found"}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
+// notFoundBody is the 404 of a malformed id in the route, whatever the parameter.
+func notFoundBody() map[string]string {
+	return httpx.ErrorBody("not_found", "Not found")
 }
 
 // limitBody is the 422 of a cap: a fixed code, never a value the family wrote.
@@ -335,7 +334,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.param(w, r, "documentId")
+	id, ok := h.responder.RouteUUID(w, r, "documentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -412,7 +411,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.param(w, r, "documentId")
+	id, ok := h.responder.RouteUUID(w, r, "documentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -447,7 +446,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.param(w, r, "documentId")
+	id, ok := h.responder.RouteUUID(w, r, "documentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -518,7 +517,7 @@ func (h *Handler) DeleteUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := h.param(w, r, "uploadId")
+	id, ok := h.responder.RouteUUID(w, r, "uploadId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -557,11 +556,11 @@ func (h *Handler) File(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	docID, ok := h.param(w, r, "documentId")
+	docID, ok := h.responder.RouteUUID(w, r, "documentId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
-	fileID, ok := h.param(w, r, "fileId")
+	fileID, ok := h.responder.RouteUUID(w, r, "fileId", notFoundBody(), nil)
 	if !ok {
 		return
 	}

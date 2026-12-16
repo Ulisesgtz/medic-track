@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -90,9 +89,8 @@ type errorDoc struct {
 //	@Failure		403			{object}	errorDoc	"The account is not the session's"
 //	@Router			/accounts/{accountId}/data-export [post]
 func (h *Handler) ExportOwn(w http.ResponseWriter, r *http.Request) {
-	accountID, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSONError(r.Context(), w, http.StatusNotFound, "account_not_found", "No account exists for this id", nil)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "No account exists for this id"), nil)
+	if !ok {
 		return
 	}
 	h.send(w, r, Own(accountID), accountID)

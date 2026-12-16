@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -143,9 +142,8 @@ func canEdit(ctx context.Context) bool {
 //	@Router			/children/{childId}/record [get]
 func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "Child not found", nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "Child not found"), nil)
+	if !ok {
 		return
 	}
 	rec, err := h.repo.Get(ctx, childID)
@@ -179,9 +177,8 @@ func (h *Handler) GetRecord(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) PutRecord(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "child_not_found", "Child not found", nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", httpx.ErrorBody("child_not_found", "Child not found"), nil)
+	if !ok {
 		return
 	}
 	var req updateRequest

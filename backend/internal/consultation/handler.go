@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -274,9 +273,8 @@ func toSummaries(consultations []Consultation) []consultationSummaryResponse {
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/children/{childId}/consultations [get]
 func (h *Handler) ListConsultations(w http.ResponseWriter, r *http.Request) {
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -366,9 +364,8 @@ func (h *Handler) parseWindow(w http.ResponseWriter, r *http.Request) (from, to 
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/children/{childId}/overview [get]
 func (h *Handler) GetChildOverview(w http.ResponseWriter, r *http.Request) {
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -486,9 +483,8 @@ type createConsultationRequest struct {
 //	@Failure		503	{object}	photoUnavailableDoc	"Saving: the photo storage did not answer; nothing was saved"
 //	@Router			/children/{childId}/consultations [post]
 func (h *Handler) CreateConsultation(w http.ResponseWriter, r *http.Request) {
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -674,9 +670,8 @@ func PlanLimitBody(reason string) map[string]string { return planLimitBody(reaso
 func (h *Handler) SearchConsultations(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -713,9 +708,8 @@ func (h *Handler) SearchConsultations(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/children/{childId}/history-options [get]
 func (h *Handler) HistoryOptions(w http.ResponseWriter, r *http.Request) {
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -813,9 +807,8 @@ func (h *Handler) writeHistoryError(ctx context.Context, w http.ResponseWriter, 
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/consultations/{consultationId} [get]
 func (h *Handler) GetConsultation(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, consultationNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "consultationId", consultationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -869,15 +862,13 @@ type updateDoseRequest struct {
 func (h *Handler) UpdateDose(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	consultationID, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, doseNotFoundBody(), nil)
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", doseNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
-	doseID, err := uuid.Parse(chi.URLParam(r, "doseId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, doseNotFoundBody(), nil)
+	doseID, ok := h.responder.RouteUUID(w, r, "doseId", doseNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -961,14 +952,12 @@ func validationErrorBody(errs []ValidationError, message string) map[string]any 
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/end [post]
 func (h *Handler) EndTreatment(w http.ResponseWriter, r *http.Request) {
-	consultationID, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
-	medicationID, err := uuid.Parse(chi.URLParam(r, "medicationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
+	medicationID, ok := h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 
@@ -1011,14 +1000,12 @@ func (h *Handler) EndTreatment(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/extend [post]
 func (h *Handler) ExtendTreatment(w http.ResponseWriter, r *http.Request) {
-	consultationID, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
-	medicationID, err := uuid.Parse(chi.URLParam(r, "medicationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
+	medicationID, ok := h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 

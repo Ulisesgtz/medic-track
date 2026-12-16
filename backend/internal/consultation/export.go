@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
@@ -130,9 +129,8 @@ type photoResponse struct {
 //	@Failure		503	{object}	photoUnavailableDoc	"The photo storage did not answer"
 //	@Router			/consultations/{consultationId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, consultationNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "consultationId", consultationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	photo, err := h.service.Photo(r.Context(), id)
