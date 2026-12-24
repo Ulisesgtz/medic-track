@@ -36,15 +36,14 @@ func TestRoutes_EachMalformedIDIsLoggedFromItsOwnHandlerLine(t *testing.T) {
 	r.Delete("/children/{childId}/illness-log/{entryId}", h.Delete)
 
 	id := uuid.NewString()
-	_ = id
 
 	seen := map[string]string{}
 	for _, c := range []struct{ method, path string }{
 		{http.MethodGet, "/children/x/illness-log"},
 		{http.MethodPost, "/children/x/illness-log"},
 		{http.MethodGet, "/children/x/illness-log/chart"},
-		{http.MethodPut, "/children/x/illness-log/" + id + ""},
-		{http.MethodDelete, "/children/x/illness-log/" + id + ""},
+		{http.MethodPut, "/children/x/illness-log/" + id},
+		{http.MethodDelete, "/children/x/illness-log/" + id},
 		{http.MethodPut, "/children/" + id + "/illness-log/x"},
 		{http.MethodDelete, "/children/" + id + "/illness-log/x"},
 	} {

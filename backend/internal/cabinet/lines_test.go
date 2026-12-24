@@ -36,15 +36,14 @@ func TestRoutes_EachMalformedIDIsLoggedFromItsOwnHandlerLine(t *testing.T) {
 	r.Get("/accounts/{accountId}/medicine-cabinet/{itemId}/photo", h.GetPhoto)
 
 	id := uuid.NewString()
-	_ = id
 
 	seen := map[string]string{}
 	for _, c := range []struct{ method, path string }{
 		{http.MethodGet, "/accounts/x/medicine-cabinet"},
 		{http.MethodPost, "/accounts/x/medicine-cabinet"},
-		{http.MethodGet, "/accounts/x/medicine-cabinet/" + id + ""},
-		{http.MethodPut, "/accounts/x/medicine-cabinet/" + id + ""},
-		{http.MethodDelete, "/accounts/x/medicine-cabinet/" + id + ""},
+		{http.MethodGet, "/accounts/x/medicine-cabinet/" + id},
+		{http.MethodPut, "/accounts/x/medicine-cabinet/" + id},
+		{http.MethodDelete, "/accounts/x/medicine-cabinet/" + id},
 		{http.MethodGet, "/accounts/x/medicine-cabinet/" + id + "/photo"},
 		{http.MethodGet, "/accounts/" + id + "/medicine-cabinet/x"},
 		{http.MethodPut, "/accounts/" + id + "/medicine-cabinet/x"},

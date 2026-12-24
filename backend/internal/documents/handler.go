@@ -208,8 +208,7 @@ func who(ctx context.Context) Actor {
 	return Actor{AccountID: a.ActorAccountID, Full: a.Level >= access.Full}
 }
 
-// subjectParam is the route parameter that names whose documents they are: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the
-// same 404 as one that does not exist.
+// subjectParam is the route parameter that names whose documents they are: `{childId}` (a child) or `{accountId}` (the person's own).
 func subjectParam(r *http.Request) string {
 	if chi.URLParam(r, "childId") != "" {
 		return "childId"

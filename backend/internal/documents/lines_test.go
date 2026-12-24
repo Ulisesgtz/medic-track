@@ -39,20 +39,19 @@ func TestRoutes_EachMalformedIDIsLoggedFromItsOwnHandlerLine(t *testing.T) {
 	r.Delete("/children/{childId}/document-uploads/{uploadId}", h.DeleteUpload)
 
 	id := uuid.NewString()
-	_ = id
 
 	seen := map[string]string{}
 	for _, c := range []struct{ method, path string }{
 		{http.MethodGet, "/children/x/documents"},
-		{http.MethodGet, "/children/x/documents/" + id + ""},
-		{http.MethodGet, "/children/x/documents/" + id + "/files/" + id + ""},
+		{http.MethodGet, "/children/x/documents/" + id},
+		{http.MethodGet, "/children/x/documents/" + id + "/files/" + id},
 		{http.MethodPost, "/children/x/documents"},
-		{http.MethodPut, "/children/x/documents/" + id + ""},
-		{http.MethodDelete, "/children/x/documents/" + id + ""},
+		{http.MethodPut, "/children/x/documents/" + id},
+		{http.MethodDelete, "/children/x/documents/" + id},
 		{http.MethodPost, "/children/x/document-uploads"},
-		{http.MethodDelete, "/children/x/document-uploads/" + id + ""},
+		{http.MethodDelete, "/children/x/document-uploads/" + id},
 		{http.MethodGet, "/children/" + id + "/documents/x"},
-		{http.MethodGet, "/children/" + id + "/documents/x/files/" + id + ""},
+		{http.MethodGet, "/children/" + id + "/documents/x/files/" + id},
 		{http.MethodGet, "/children/" + id + "/documents/" + id + "/files/x"},
 		{http.MethodPut, "/children/" + id + "/documents/x"},
 		{http.MethodDelete, "/children/" + id + "/documents/x"},

@@ -34,17 +34,16 @@ func TestGivenRoutes_EachMalformedIDIsLoggedFromItsOwnHandlerLine(t *testing.T) 
 	r.Delete("/consultations/{consultationId}/medications/{medicationId}/given/{givenId}", h.DeleteGiven)
 
 	id := uuid.NewString()
-	_ = id
 
 	seen := map[string]string{}
 	for _, c := range []struct{ method, path string }{
 		{http.MethodPost, "/consultations/x/medications/" + id + "/given"},
 		{http.MethodPost, "/consultations/" + id + "/medications/x/given"},
-		{http.MethodPatch, "/consultations/x/medications/" + id + "/given/" + id + ""},
-		{http.MethodPatch, "/consultations/" + id + "/medications/x/given/" + id + ""},
+		{http.MethodPatch, "/consultations/x/medications/" + id + "/given/" + id},
+		{http.MethodPatch, "/consultations/" + id + "/medications/x/given/" + id},
 		{http.MethodPatch, "/consultations/" + id + "/medications/" + id + "/given/x"},
-		{http.MethodDelete, "/consultations/x/medications/" + id + "/given/" + id + ""},
-		{http.MethodDelete, "/consultations/" + id + "/medications/x/given/" + id + ""},
+		{http.MethodDelete, "/consultations/x/medications/" + id + "/given/" + id},
+		{http.MethodDelete, "/consultations/" + id + "/medications/x/given/" + id},
 		{http.MethodDelete, "/consultations/" + id + "/medications/" + id + "/given/x"},
 	} {
 		w := httptest.NewRecorder()
