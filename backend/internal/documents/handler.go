@@ -208,21 +208,21 @@ func who(ctx context.Context) Actor {
 	return Actor{AccountID: a.ActorAccountID, Full: a.Level >= access.Full}
 }
 
-// subject is whose documents the route names: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the
+// subjectParam is the route parameter that names whose documents they are: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the
 // same 404 as one that does not exist.
-func (h *Handler) subject(w http.ResponseWriter, r *http.Request) (Subject, bool) {
-	param := "accountId"
+func subjectParam(r *http.Request) string {
 	if chi.URLParam(r, "childId") != "" {
-		param = "childId"
+		return "childId"
 	}
-	id, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
-	if !ok {
-		return Subject{}, false
-	}
+	return "accountId"
+}
+
+// subjectFor is the Subject a route parameter and its id name.
+func subjectFor(param string, id uuid.UUID) Subject {
 	if param == "childId" {
-		return ChildSubject(id), true
+		return ChildSubject(id)
 	}
-	return PersonSubject(id), true
+	return PersonSubject(id)
 }
 
 // notFoundBody is the 404 of a malformed id in the route, whatever the parameter.
@@ -273,18 +273,14 @@ func (h *Handler) readJSON(w http.ResponseWriter, r *http.Request, max int64, in
 	return false
 }
 
-// session is the subject and the actor of a request; the actor must be a known account.
-func (h *Handler) session(w http.ResponseWriter, r *http.Request) (Subject, Actor, bool) {
-	subject, ok := h.subject(w, r)
-	if !ok {
-		return Subject{}, Actor{}, false
-	}
+// actor is the actor of a request; it must be a known account.
+func (h *Handler) actor(w http.ResponseWriter, r *http.Request) (Actor, bool) {
 	actor := who(r.Context())
 	if actor.AccountID == uuid.Nil {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not use the documents", nil)
-		return Subject{}, Actor{}, false
+		return Actor{}, false
 	}
-	return subject, actor, true
+	return actor, true
 }
 
 // List handles GET /children/{childId}/documents and GET /accounts/{accountId}/documents.
@@ -301,7 +297,13 @@ func (h *Handler) session(w http.ResponseWriter, r *http.Request) (Subject, Acto
 //	@Router			/children/{childId}/documents [get]
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -330,7 +332,13 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/documents/{documentId} [get]
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -366,7 +374,13 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/documents [post]
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -407,7 +421,13 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/documents/{documentId} [put]
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -442,7 +462,13 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/documents/{documentId} [delete]
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -478,7 +504,13 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/document-uploads [post]
 func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -513,7 +545,13 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/document-uploads/{uploadId} [delete]
 func (h *Handler) DeleteUpload(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
@@ -552,7 +590,13 @@ var contentTypes = map[string]string{
 //	@Router			/children/{childId}/documents/{documentId}/files/{fileId} [get]
 func (h *Handler) File(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, actor, ok := h.session(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
+	if !ok {
+		return
+	}
+	subject := subjectFor(param, subjectID)
+	actor, ok := h.actor(w, r)
 	if !ok {
 		return
 	}
