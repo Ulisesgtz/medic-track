@@ -128,21 +128,21 @@ func who(ctx context.Context) Actor {
 	return Actor{AccountID: a.ActorAccountID, Full: a.Level >= access.Full}
 }
 
-// subject is whose log the route names: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the same
+// subjectParam is the route parameter that names whose log it is: `{childId}` (a child) or `{accountId}` (the person's own). A malformed id is the same
 // 404 as one that doesn't exist.
-func (h *Handler) subject(w http.ResponseWriter, r *http.Request) (Subject, bool) {
-	param := "accountId"
+func subjectParam(r *http.Request) string {
 	if chi.URLParam(r, "childId") != "" {
-		param = "childId"
+		return "childId"
 	}
-	id, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
-	if !ok {
-		return Subject{}, false
-	}
+	return "accountId"
+}
+
+// subjectFor is the Subject a route parameter and its id name.
+func subjectFor(param string, id uuid.UUID) Subject {
 	if param == "childId" {
-		return ChildSubject(id), true
+		return ChildSubject(id)
 	}
-	return PersonSubject(id), true
+	return PersonSubject(id)
 }
 
 // notFoundBody is the 404 of a malformed id in the route, whatever the parameter.
@@ -197,10 +197,12 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 //	@Router			/children/{childId}/illness-log [get]
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, ok := h.subject(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
 	if !ok {
 		return
 	}
+	subject := subjectFor(param, subjectID)
 	actor := who(ctx)
 	q, bad := parseListQuery(r)
 	if len(bad) > 0 {
@@ -266,10 +268,12 @@ func listResponseOf(page Page) listResponse {
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	subject, ok := h.subject(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
 	if !ok {
 		return
 	}
+	subject := subjectFor(param, subjectID)
 	var req inputRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.responder.WriteJSONError(ctx, w, http.StatusBadRequest, "validation_error", "Malformed JSON body", nil)

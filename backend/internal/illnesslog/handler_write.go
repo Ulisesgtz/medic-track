@@ -31,10 +31,12 @@ import (
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	subject, ok := h.subject(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
 	if !ok {
 		return
 	}
+	subject := subjectFor(param, subjectID)
 	id, ok := h.responder.RouteUUID(w, r, "entryId", notFoundBody(), nil)
 	if !ok {
 		return
@@ -77,10 +79,12 @@ type deleteRequest struct {
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-	subject, ok := h.subject(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
 	if !ok {
 		return
 	}
+	subject := subjectFor(param, subjectID)
 	id, ok := h.responder.RouteUUID(w, r, "entryId", notFoundBody(), nil)
 	if !ok {
 		return
@@ -137,10 +141,12 @@ type planLimitDoc struct {
 //	@Router			/children/{childId}/illness-log/chart [get]
 func (h *Handler) Chart(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	subject, ok := h.subject(w, r)
+	param := subjectParam(r)
+	subjectID, ok := h.responder.RouteUUID(w, r, param, notFoundBody(), nil)
 	if !ok {
 		return
 	}
+	subject := subjectFor(param, subjectID)
 	actor := who(ctx)
 	q, bad := parseChartQuery(r)
 	chart, err := h.service.Chart(ctx, subject, q)
