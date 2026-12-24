@@ -121,19 +121,13 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 	return &id
 }
 
-func (h *Handler) ids(w http.ResponseWriter, r *http.Request, withItem bool) (uuid.UUID, uuid.UUID, bool) {
-	account, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "Not found"), nil)
-	if !ok {
-		return uuid.Nil, uuid.Nil, false
-	}
-	if !withItem {
-		return account, uuid.Nil, true
-	}
-	item, ok := h.responder.RouteUUID(w, r, "itemId", httpx.ErrorBody("item_not_found", "Medicine not found"), nil)
-	if !ok {
-		return uuid.Nil, uuid.Nil, false
-	}
-	return account, item, true
+// accountNotFoundBody and itemNotFoundBody are the 404 of a malformed id in the route.
+func accountNotFoundBody() map[string]string {
+	return httpx.ErrorBody("account_not_found", "Not found")
+}
+
+func itemNotFoundBody() map[string]string {
+	return httpx.ErrorBody("item_not_found", "Medicine not found")
 }
 
 func (h *Handler) decode(w http.ResponseWriter, r *http.Request, actor uuid.UUID) (inputRequest, bool) {
@@ -183,7 +177,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 //	@Router			/accounts/{accountId}/medicine-cabinet [get]
 func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, _, ok := h.ids(w, r, false)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -219,7 +213,7 @@ func (h *Handler) ListItems(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/medicine-cabinet [post]
 func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, _, ok := h.ids(w, r, false)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -261,7 +255,11 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId} [get]
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, itemID, ok := h.ids(w, r, true)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	itemID, ok := h.responder.RouteUUID(w, r, "itemId", itemNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -294,7 +292,11 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId} [put]
 func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, itemID, ok := h.ids(w, r, true)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	itemID, ok := h.responder.RouteUUID(w, r, "itemId", itemNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -332,7 +334,11 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId} [delete]
 func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, itemID, ok := h.ids(w, r, true)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	itemID, ok := h.responder.RouteUUID(w, r, "itemId", itemNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -360,7 +366,11 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/medicine-cabinet/{itemId}/photo [get]
 func (h *Handler) GetPhoto(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, itemID, ok := h.ids(w, r, true)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	itemID, ok := h.responder.RouteUUID(w, r, "itemId", itemNotFoundBody(), nil)
 	if !ok {
 		return
 	}
