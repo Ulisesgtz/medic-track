@@ -7,8 +7,6 @@ import (
 	"time"
 
 	clerk "github.com/clerk/clerk-sdk-go/v2"
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 )
@@ -59,11 +57,6 @@ func toResponse(d *Deletion) deletionResponse {
 	return deletionResponse{Status: "pending", RequestedAt: &requested, ScheduledFor: &scheduled}
 }
 
-func accountFromRoute(r *http.Request) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	return id, err == nil
-}
-
 // GetDeletion handles GET /accounts/{accountId}/deletion.
 //
 //	@Summary		Whether the account is scheduled for deletion
@@ -78,9 +71,8 @@ func accountFromRoute(r *http.Request) (uuid.UUID, bool) {
 //	@Router			/accounts/{accountId}/deletion [get]
 func (h *Handler) GetDeletion(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, ok := accountFromRoute(r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "No account exists for this id"), nil)
 	if !ok {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "account_not_found", "No account exists for this id", nil)
 		return
 	}
 	d, err := h.service.Status(ctx, accountID)
@@ -113,9 +105,8 @@ func (h *Handler) GetDeletion(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/deletion [post]
 func (h *Handler) RequestDeletion(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, ok := accountFromRoute(r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "No account exists for this id"), nil)
 	if !ok {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "account_not_found", "No account exists for this id", nil)
 		return
 	}
 	var body requestBody
@@ -179,9 +170,8 @@ func (h *Handler) RequestDeletion(w http.ResponseWriter, r *http.Request) {
 //	@Router			/accounts/{accountId}/deletion/cancel [post]
 func (h *Handler) CancelDeletion(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, ok := accountFromRoute(r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", httpx.ErrorBody("account_not_found", "No account exists for this id"), nil)
 	if !ok {
-		h.responder.WriteJSONError(ctx, w, http.StatusNotFound, "account_not_found", "No account exists for this id", nil)
 		return
 	}
 	if err := h.service.Cancel(ctx, accountID); err != nil {

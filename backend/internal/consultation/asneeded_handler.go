@@ -3,9 +3,6 @@ package consultation
 import (
 	"net/http"
 	"time"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 )
 
 // asNeededItemResponse is one «en caso de» medication in use in the block of a child or a person.
@@ -62,9 +59,8 @@ func toAsNeededListResponse(items []AsNeededItem, v viewer) asNeededListResponse
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session cannot see this child"
 //	@Router			/children/{childId}/as-needed [get]
 func (h *Handler) ListAsNeededForChild(w http.ResponseWriter, r *http.Request) {
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	items, err := h.service.AsNeededForChild(r.Context(), childID)
@@ -89,7 +85,7 @@ func (h *Handler) ListAsNeededForChild(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session cannot see this person's consultations"
 //	@Router			/accounts/{accountId}/as-needed [get]
 func (h *Handler) ListAsNeededForPerson(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}

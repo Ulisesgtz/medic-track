@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
@@ -180,7 +179,7 @@ type sharingUnavailableDoc struct {
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session is not this person"
 //	@Router			/accounts/{accountId}/consultation-sharing [put]
 func (h *Handler) SetSharing(w http.ResponseWriter, r *http.Request) {
-	accountID, ok := h.accountParam(w, r)
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -234,9 +233,8 @@ type ownRemindersResponse struct {
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session cannot see this consultation"
 //	@Router			/consultations/{consultationId}/my-reminders [put]
 func (h *Handler) SetOwnReminders(w http.ResponseWriter, r *http.Request) {
-	consultationID, err := uuid.Parse(chi.URLParam(r, "consultationId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, consultationNotFoundBody(), nil)
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", consultationNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req ownRemindersRequest
@@ -249,7 +247,7 @@ func (h *Handler) SetOwnReminders(w http.ResponseWriter, r *http.Request) {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", "Could not save the reminders", nil)
 		return
 	}
-	err = h.service.SetOwnReminders(r.Context(), consultationID, who.ActorAccountID, *req.On)
+	err := h.service.SetOwnReminders(r.Context(), consultationID, who.ActorAccountID, *req.On)
 	switch {
 	case errors.Is(err, ErrNotShared):
 		h.responder.WriteJSON(r.Context(), w, http.StatusBadRequest, validationErrorBody(ValidationErrors{{Field: "consultationId", Message: "not_shared"}}, "One or more fields are invalid"), nil)

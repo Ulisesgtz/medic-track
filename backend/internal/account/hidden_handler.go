@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 
@@ -41,9 +40,8 @@ func (s *Service) SetHiddenChildren(ctx context.Context, accountID uuid.UUID, id
 func (h *Handler) SetHiddenChildren(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
 
-	id, err := uuid.Parse(chi.URLParam(r, "accountId"))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, accountNotFoundBody(), nil)
+	id, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req hiddenChildrenRequest

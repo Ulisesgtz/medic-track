@@ -6,9 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 )
 
@@ -30,22 +27,6 @@ type givenErrorResponseDoc struct {
 	Error   string `json:"error" example:"medication_ended"`
 	Message string `json:"message" example:"The medication is no longer used"`
 } // @name GivenErrorResponse
-
-// givenIDs reads the three ids of the route; a malformed one is a 404, like the other medication routes.
-func (h *Handler) givenIDs(w http.ResponseWriter, r *http.Request, withGiven bool) (consultationID, medicationID, givenID uuid.UUID, ok bool) {
-	var err error
-	if consultationID, err = uuid.Parse(chi.URLParam(r, "consultationId")); err == nil {
-		medicationID, err = uuid.Parse(chi.URLParam(r, "medicationId"))
-	}
-	if err == nil && withGiven {
-		givenID, err = uuid.Parse(chi.URLParam(r, "givenId"))
-	}
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, medicationNotFoundBody(), nil)
-		return uuid.Nil, uuid.Nil, uuid.Nil, false
-	}
-	return consultationID, medicationID, givenID, true
-}
 
 // givenActor is who writes, from what RequireAccess left in the context; without it nothing is allowed (fail closed).
 func givenActor(r *http.Request) (Actor, bool) {
@@ -75,28 +56,19 @@ func (h *Handler) readGivenInput(w http.ResponseWriter, r *http.Request) (GivenI
 	return GivenInput{GivenAt: *req.GivenAt, Note: req.Note, UTCOffsetMinutes: req.UTCOffsetMinutes}, true
 }
 
-// givenCall is what a write of a registered dose carries: the ids of its route, the body and who acts.
-type givenCall struct {
-	consultationID, medicationID, givenID uuid.UUID
-	input                                 GivenInput
-	actor                                 Actor
-}
-
-// readGivenCall reads the route ids, the body and the actor, answering the failure itself (ok false).
-func (h *Handler) readGivenCall(w http.ResponseWriter, r *http.Request, withGivenID bool, what string) (givenCall, bool) {
-	var c givenCall
-	var ok bool
-	if c.consultationID, c.medicationID, c.givenID, ok = h.givenIDs(w, r, withGivenID); !ok {
-		return c, false
+// readGivenCall reads the body and the actor of a write of a registered dose, answering the failure itself (ok false). The ids
+// of the route are read by each handler before it, so the 404 is logged from the handler's own line.
+func (h *Handler) readGivenCall(w http.ResponseWriter, r *http.Request, what string) (GivenInput, Actor, bool) {
+	input, ok := h.readGivenInput(w, r)
+	if !ok {
+		return GivenInput{}, Actor{}, false
 	}
-	if c.input, ok = h.readGivenInput(w, r); !ok {
-		return c, false
-	}
-	if c.actor, ok = givenActor(r); !ok {
+	actor, ok := givenActor(r)
+	if !ok {
 		h.responder.WriteJSONError(r.Context(), w, http.StatusInternalServerError, "internal_error", what, nil)
-		return c, false
+		return GivenInput{}, Actor{}, false
 	}
-	return c, true
+	return input, actor, true
 }
 
 func (h *Handler) writeGivenValidation(w http.ResponseWriter, r *http.Request, field, message string) {
@@ -175,11 +147,19 @@ func (h *Handler) writeGivenError(w http.ResponseWriter, r *http.Request, err er
 //	@Failure		403				{object}	sessionErrorResponseDoc	"The session cannot see this consultation"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/given [post]
 func (h *Handler) RecordGiven(w http.ResponseWriter, r *http.Request) {
-	call, ok := h.readGivenCall(w, r, false, "Could not register the dose")
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil)
 	if !ok {
 		return
 	}
-	given, err := h.service.RecordGiven(r.Context(), call.consultationID, call.medicationID, call.input, call.actor)
+	medicationID, ok := h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	input, actor, ok := h.readGivenCall(w, r, "Could not register the dose")
+	if !ok {
+		return
+	}
+	given, err := h.service.RecordGiven(r.Context(), consultationID, medicationID, input, actor)
 	if err != nil {
 		h.writeGivenError(w, r, err, "Could not register the dose")
 		return
@@ -207,11 +187,23 @@ func (h *Handler) RecordGiven(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403				{object}	sessionErrorResponseDoc	"Not its author and not a person who can do everything"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/given/{givenId} [patch]
 func (h *Handler) UpdateGiven(w http.ResponseWriter, r *http.Request) {
-	call, ok := h.readGivenCall(w, r, true, "Could not correct the dose")
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil)
 	if !ok {
 		return
 	}
-	given, err := h.service.UpdateGiven(r.Context(), call.consultationID, call.medicationID, call.givenID, call.input, call.actor)
+	medicationID, ok := h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	givenID, ok := h.responder.RouteUUID(w, r, "givenId", medicationNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	input, actor, ok := h.readGivenCall(w, r, "Could not correct the dose")
+	if !ok {
+		return
+	}
+	given, err := h.service.UpdateGiven(r.Context(), consultationID, medicationID, givenID, input, actor)
 	if err != nil {
 		h.writeGivenError(w, r, err, "Could not correct the dose")
 		return
@@ -234,7 +226,15 @@ func (h *Handler) UpdateGiven(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403	{object}	sessionErrorResponseDoc	"Not its author and not a person who can do everything"
 //	@Router			/consultations/{consultationId}/medications/{medicationId}/given/{givenId} [delete]
 func (h *Handler) DeleteGiven(w http.ResponseWriter, r *http.Request) {
-	consultationID, medicationID, givenID, ok := h.givenIDs(w, r, true)
+	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", medicationNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	medicationID, ok := h.responder.RouteUUID(w, r, "medicationId", medicationNotFoundBody(), nil)
+	if !ok {
+		return
+	}
+	givenID, ok := h.responder.RouteUUID(w, r, "givenId", medicationNotFoundBody(), nil)
 	if !ok {
 		return
 	}

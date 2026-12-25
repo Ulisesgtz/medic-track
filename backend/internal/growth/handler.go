@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -212,13 +211,9 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 	return &id
 }
 
-func (h *Handler) idParam(w http.ResponseWriter, r *http.Request, name, notFound string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, name))
-	if err != nil {
-		h.responder.WriteJSON(r.Context(), w, http.StatusNotFound, map[string]string{"error": notFound, "message": "Not found"}, nil)
-		return uuid.Nil, false
-	}
-	return id, true
+// notFoundBody is the 404 of a malformed id in the route; `code` says which kind of thing it named.
+func notFoundBody(code string) map[string]string {
+	return httpx.ErrorBody(code, "Not found")
 }
 
 // writeError maps the domain errors to the contract's answers. The messages are fixed: none repeats what the parent wrote.
@@ -260,7 +255,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 //	@Router			/children/{childId}/growth-measurements [get]
 func (h *Handler) ListMeasurements(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -307,7 +302,7 @@ func (h *Handler) ListMeasurements(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateMeasurement(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxGrowthBody)
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -349,11 +344,11 @@ func (h *Handler) CreateMeasurement(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateMeasurement(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxGrowthBody)
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "measurementId", "measurement_not_found")
+	id, ok := h.responder.RouteUUID(w, r, "measurementId", notFoundBody("measurement_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -390,11 +385,11 @@ func (h *Handler) UpdateMeasurement(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/growth-measurements/{measurementId} [delete]
 func (h *Handler) DeleteMeasurement(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}
-	id, ok := h.idParam(w, r, "measurementId", "measurement_not_found")
+	id, ok := h.responder.RouteUUID(w, r, "measurementId", notFoundBody("measurement_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -423,7 +418,7 @@ func (h *Handler) DeleteMeasurement(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SetReference(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxGrowthBody)
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}
@@ -463,7 +458,7 @@ func (h *Handler) SetReference(w http.ResponseWriter, r *http.Request) {
 //	@Router			/children/{childId}/growth-chart [get]
 func (h *Handler) GetChart(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, ok := h.idParam(w, r, "childId", "child_not_found")
+	childID, ok := h.responder.RouteUUID(w, r, "childId", notFoundBody("child_not_found"), nil)
 	if !ok {
 		return
 	}

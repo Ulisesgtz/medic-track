@@ -169,14 +169,6 @@ cambio: si se agrega "Otro" con texto libre (hoy: para eso están las notas).
   simplicidad y porque no hay infraestructura de archivos decidida todavía. Revisar migrar a un
   object storage (S3/GCS) si el volumen de fotos crece lo suficiente para justificarlo.
   **Hecho en la spec 084** (bucket de R2 cifrado; quedan por quitar las columnas `photo`, ver «Quitar las columnas `photo`»).
-- **Helper compartido para "UUID malformado en la ruta → 404"** — el patrón de parsear un UUID de
-  la ruta y tratar un error de parseo igual que un recurso no encontrado se repite ya 6 veces entre
-  `internal/account` y `internal/consultation` sin ningún helper común. No se centralizó
-  deliberadamente en `specs/004-detalle-consulta-hijo` porque un helper que llame a
-  `*httpx.Responder` internamente colapsaría la atribución por línea de `error_logs` que
-  `backend/CLAUDE.md` exige mantener distinta por sitio de llamada (ver el patrón ya documentado en
-  `writeCreateAccountError`). Si el patrón se repite una vez más, vale la pena diseñar un mecanismo
-  (p. ej. middleware de chi) que preserve esa atribución.
 
 ## Producto / Feature futura
 

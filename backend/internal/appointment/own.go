@@ -56,7 +56,7 @@ func (s *Service) ForPerson(ctx context.Context, accountID, actor uuid.UUID) (*A
 //	@Router			/accounts/{accountId}/appointments [get]
 func (h *Handler) ForPerson(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	accountID, ok := h.idParam(w, r, "accountId")
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", notFoundBody(), nil)
 	if !ok {
 		return
 	}
@@ -98,7 +98,7 @@ func (h *Handler) ForPerson(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateOwn(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	accountID, ok := h.idParam(w, r, "accountId")
+	accountID, ok := h.responder.RouteUUID(w, r, "accountId", notFoundBody(), nil)
 	if !ok {
 		return
 	}

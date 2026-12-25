@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/access"
@@ -292,9 +291,8 @@ func parseWindow(r *http.Request) (time.Time, time.Time, ValidationErrors) {
 //	@Router			/children/{childId}/routines [get]
 func (h *Handler) ListRoutines(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	from, to, errs := parseWindow(r)
@@ -349,9 +347,8 @@ func (h *Handler) ListRoutines(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	childID, err := uuid.Parse(chi.URLParam(r, "childId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, childNotFoundBody(), nil)
+	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req createRoutineRequest
@@ -411,9 +408,8 @@ func actorPtr(id uuid.UUID) *uuid.UUID {
 //	@Router			/routines/{routineId} [get]
 func (h *Handler) GetRoutine(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	routineID, err := uuid.Parse(chi.URLParam(r, "routineId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, routineNotFoundBody(), nil)
+	routineID, ok := h.responder.RouteUUID(w, r, "routineId", routineNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	from, to, errs := parseWindow(r)
@@ -457,14 +453,12 @@ func (h *Handler) GetRoutine(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateDose(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	routineID, err := uuid.Parse(chi.URLParam(r, "routineId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, doseNotFoundBody(), nil)
+	routineID, ok := h.responder.RouteUUID(w, r, "routineId", doseNotFoundBody(), nil)
+	if !ok {
 		return
 	}
-	doseID, err := uuid.Parse(chi.URLParam(r, "doseId"))
-	if err != nil {
-		h.responder.WriteJSON(ctx, w, http.StatusNotFound, doseNotFoundBody(), nil)
+	doseID, ok := h.responder.RouteUUID(w, r, "doseId", doseNotFoundBody(), nil)
+	if !ok {
 		return
 	}
 	var req updateDoseRequest
