@@ -24,9 +24,10 @@ una) para ver el orden de llegada. Ficha de un niño con consultas, cita, medica
 | Alto del contenido, del encabezado listo al final | 1,911 → 3,363 px | 1,722 → 2,754 px |
 | Veces que cambia el alto en ese tramo | 8 | 7 |
 | Cuánto baja el índice de secciones ya visible | 502 px | 228 px |
-| Desplazamiento acumulado (0.1 o menos se considera bueno) | 0.21 | 0.33 |
+| Desplazamiento acumulado (0.1 o menos se considera bueno) | 0.09 | 0.27 |
 
-Con la ficha vacía el desplazamiento es 0.36 y 0.35. El detalle, las demás pantallas y el inventario completo están en
+Con la ficha vacía el desplazamiento es 0.25 y 0.29. En web, 0.22 lo causa la barra lateral, que llega con la cuenta y empuja
+toda la pantalla 280 px. (Cifras corregidas en el plan: las primeras incluían un salto falso.) El detalle, las demás pantallas y el inventario completo están en
 [referencia/inventario.md](referencia/inventario.md).
 
 El inicio ya resuelve esto desde la spec 055: un esqueleto con la forma de la pantalla. Esta spec lleva esa idea a las
@@ -111,7 +112,7 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
 
 ### Casos Límite
 
-- **Una sección tarda mucho más que las demás**: a los 3 segundos de abrir la pantalla deja de detener a las otras;
+- **Una sección tarda mucho más que las demás**: si pasan 3 segundos sin que llegue nada más, deja de detener a las otras;
   conserva su lugar reservado y su esqueleto hasta que responda.
 - **Contenido más alto o más bajo que lo reservado** (muchas tomas en «Hoy», lista larga): el ajuste solo mueve
   esqueleto, nunca contenido que ya se veía.
@@ -138,15 +139,17 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
 
 **Espacio reservado**
 
-- **FR-004**: Un contenido que ya se ve NO DEBE cambiar de lugar porque llegue otro dato de la carga inicial.
+- **FR-004**: Un contenido que ya se ve NO DEBE cambiar de lugar porque llegue otro dato de la carga inicial. La única
+  excepción es la sección tardía de FR-008, cuyo tamaño real no se conoce.
 - **FR-005**: El encabezado DEBE ocupar el mismo alto cargando que cargado, incluida la inicial del niño (hoy la ficha
   sube 18 px en teléfono y 24 px en web cuando llega).
 - **FR-006**: La ficha DEBE revelar su contenido de arriba hacia abajo: una sección aparece cuando ya llegó y también todas
   las que van antes en su columna, salvo lo que dice FR-008. «Hoy» DEBE aparecer en cuanto llega, sin esperar a las de abajo.
 - **FR-007**: Los bloques que pueden no existir («En caso de», tratamiento, próxima cita) NO DEBEN dejar hueco cuando no
   existen, ni aparecer empujando contenido cuando sí existen.
-- **FR-008**: Una sección sin respuesta a los 3 segundos de abrir la pantalla NO DEBE seguir deteniendo a las demás, y
-  DEBE conservar su lugar reservado.
+- **FR-008**: Si pasan 3 segundos sin que llegue ninguna sección, las que faltan NO DEBEN seguir deteniendo a las demás, y
+  DEBEN conservar su lugar reservado.
+- **FR-020**: En web, la barra lateral DEBE tener su lugar reservado desde que se abre la pantalla.
 - **FR-009**: «Resumen del día» de la ficha web NO DEBE tener esqueleto, porque se quitará en la spec de limpieza. Mientras
   siga ahí, DEBE aparecer al final de su columna, sin empujar contenido que ya se ve.
 
@@ -181,9 +184,10 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
 
 Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Contexto.
 
-- **SC-001**: En la ficha, 0 contenidos visibles cambian de lugar durante la carga inicial, con el niño lleno y vacío.
+- **SC-001**: En la ficha, 0 contenidos visibles cambian de lugar durante la carga inicial, con el niño lleno y vacío (sin
+  secciones tardías).
 - **SC-002**: El desplazamiento acumulado de la ficha, de Doctores y de «Liga para el médico» es de 0.1 o menos en los dos
-  diseños (hoy llega a 0.36, 0.20 y 0.18).
+  diseños (hoy llega a 0.29, 0.20 y 0.18).
 - **SC-003**: En la ficha hay 1 aviso de carga a la vez, contra 6 hoy, y 1 solo anuncio para lectores de pantalla.
 - **SC-004**: Al terminar la Historia 3, 0 pantallas del inventario muestran un texto de carga visible.
 - **SC-005**: Con respuestas lentas, «Hoy» se puede usar en la ficha tan pronto como hoy: no se retrasa por las demás
@@ -209,7 +213,8 @@ Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Con
 - El esqueleto del inicio (spec 055) es el modelo visual. No hay mock para los demás; sus formas salen de las medidas de
   cada pantalla ya cargada y el dueño las aprueba en el paso de plan.
 - Lo reservado es una medida típica; no se intenta adivinar cuántas consultas o documentos hay.
-- El límite de 3 segundos es un valor inicial que se puede ajustar al probarlo en un teléfono.
+- El límite de 3 segundos es un valor inicial que se puede ajustar al probarlo en un teléfono. Cuenta desde la última
+  respuesta y no desde que se abre la pantalla: con mala señal todo tarda más de 3 segundos, y volverían los saltos.
 - Cada historia se entrega y se prueba por separado, en orden.
 - No hay cambios en el servidor ni en los datos guardados.
 

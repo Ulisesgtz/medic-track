@@ -1,0 +1,35 @@
+# Contrato: formas de los esqueletos
+
+**Pendiente de aprobación del dueño.** Dibujos: [teléfono](../referencia/formas-telefono.png) y [web](../referencia/formas-web.png).
+
+## Reglas
+
+- Color `skel` sobre tarjetas `surface` con borde `hint-edge` de 1.5 px y esquinas de 22 px, en claro y en oscuro.
+- Fijas: sin parpadeo ni brillo. Sin texto, sin cifras, sin verde ni ámbar.
+- «← Inicio» se ve de verdad desde el principio: no depende de ningún dato.
+- El lugar de «Nueva consulta» solo se reserva en web; si la persona no puede agregar, se quita sin mover nada.
+
+## Ficha del niño
+
+| Parte | Teléfono | Web |
+|---|---|---|
+| Barra lateral | no existe | 280 px, misma banda oscura |
+| Encabezado | círculo de 52 px y 2 barras | círculo de 60 px, 2 barras y botón de 52 px |
+| Hoy | tarjeta de 240 px, 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
+| Columna derecha | no existe | 1 tarjeta de 100 px |
+| Índice | una fila de pastillas de 44 px | pastillas de 44 px en dos filas |
+| Consultas | título y 2 filas | igual |
+| Suplementos | título, 1 fila y botón | igual |
+| Actividades | título y 2 filas | igual |
+| Bitácora | título, 1 fila y botón | igual |
+| Documentos | título, 3 filas y botón de 56 px | igual |
+| Cartilla | título, 1 fila y nota | igual |
+| Crecimiento | título y 1 fila | igual |
+| Ficha | título y tarjeta de 180 px | igual |
+| Lo demás | 4 filas de 52 px | tira de 64 px |
+
+Fila: 68 px en teléfono y 64 px en web, con cuadro de 36 px y 2 barras. Título: renglón de 44 px.
+
+«En caso de», el tratamiento y la cita no tienen forma mientras esperan. «Resumen del día» tampoco (FR-009).
+
+Las formas de las Historias 2 y 3 salen de estas mismas piezas y se enseñan al dueño al empezar cada historia.

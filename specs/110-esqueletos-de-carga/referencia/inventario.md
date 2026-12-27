@@ -10,10 +10,16 @@ capturas de pantalla de por medio.
 
 | Pantalla | Teléfono | Web | Qué se vio |
 |---|---|---|---|
-| Ficha con datos | 0.206 | 0.334 | ver abajo |
-| Ficha vacía | 0.364 | 0.349 | «Hoy» reserva de más y luego encoge; llegan los bloques vacíos |
+| Ficha con datos | 0.087 | 0.271 | ver abajo |
+| Ficha vacía | 0.245 | 0.286 | «Hoy» reserva de más y luego encoge; llegan los bloques vacíos |
 | Doctores (3) | 0.058 | 0.198 | cuerpo en blanco → esqueleto → lista → el enlace la empuja 68 px |
 | Liga para el médico (1 liga) | 0 | 0.184 | encabezado gris con cuerpo en blanco → aparece todo |
+
+En web, 0.22 de la ficha (y casi todo lo de las otras dos) es la barra lateral: llega con la cuenta y corre el contenido de
+`x = 0` a `x = 280`. Las cifras de la ficha ya descuentan un salto falso (0.119 en teléfono, 0.063 en web): el navegador ubica el
+bloque con `animate-pulse` de «Ficha» en la esquina (0, 0), así que su llegada cuenta como movimiento aunque nada se mueve.
+
+«Hoy» mide 126 px sin nada y unos 523 px con 4 tomas y actividades en teléfono; 150 y 305 px en web. Hoy reserva 340 y 300.
 
 Alto de cada sección de la ficha, cargando → lista (px):
 
