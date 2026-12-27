@@ -70,3 +70,48 @@ describe('SectionIndex', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 })
+
+// specs/110 (R8): a pill tapped while its section is still a skeleton.
+describe('SectionIndex while loading', () => {
+  function loading() {
+    const scroll = vi.fn(function (this: Element) {
+      return this.id || this.getAttribute('data-slot')
+    })
+    Element.prototype.scrollIntoView = scroll as unknown as Element['scrollIntoView']
+    const view = render(
+      <>
+        <SectionIndex sections={sections} variant="phone" />
+        <div data-slot="cartilla">shape</div>
+        <div hidden>
+          <section id="consultas">Consultas</section>
+          <section id="cartilla">Cartilla</section>
+        </div>
+      </>,
+    )
+    const reveal = () => view.container.querySelector('div[hidden]')!.removeAttribute('hidden')
+    const tap = () => userEvent.click(screen.getByRole('link', { name: 'Cartilla' }))
+    return { scroll, reveal, tap }
+  }
+  const scrolledTo = (scroll: ReturnType<typeof loading>['scroll']) => scroll.mock.results.map((r) => r.value)
+
+  it('goes to its shape, and to the section once when it appears', async () => {
+    const { scroll, reveal, tap } = loading()
+    await tap()
+    expect(scrolledTo(scroll)).toEqual(['cartilla'])
+    await act(async () => reveal())
+    expect(scrolledTo(scroll)).toEqual(['cartilla', 'cartilla'])
+    expect(scroll.mock.contexts[1]).toBe(document.getElementById('cartilla'))
+    await act(async () => document.body.append(document.createElement('div')))
+    expect(scroll).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['wheel', 'touchmove', 'keydown'])('leaves the screen alone if the person moved it first (%s)', async (type) => {
+    const { scroll, reveal, tap } = loading()
+    await tap()
+    act(() => {
+      window.dispatchEvent(new Event(type))
+    })
+    await act(async () => reveal())
+    expect(scroll).toHaveBeenCalledTimes(1)
+  })
+})
