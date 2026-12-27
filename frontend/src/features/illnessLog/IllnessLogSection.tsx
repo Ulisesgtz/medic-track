@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Subject } from '../../shared/subject'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { SectionTitle } from '../childDetail/ChildDetailParts'
 import { EntryRow } from './EntryRow'
@@ -23,6 +25,7 @@ interface IllnessLogSectionProps {
  */
 export function IllnessLogSection({ subject, canWrite, variant }: IllnessLogSectionProps) {
   const recent = useRecentIllnessLog(subject)
+  useReportSettled(hasAnswered(recent))
   const account = useCurrentAccount().data
   const desktop = variant === 'desktop'
   const entries = recent.data?.entries ?? []

@@ -4,6 +4,8 @@ import { formatTime, formatWeekdayLong } from '../../shared/date'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { toSubject, type SubjectRef } from '../../shared/subject'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { placeLink } from './appointmentText'
 import { useAppointmentAccess, useChildAppointments } from './hooks'
 
@@ -34,6 +36,7 @@ function CalendarIcon() {
 export function NextAppointmentCompact({ childId, variant }: { childId: SubjectRef; variant: Variant }) {
   const query = useChildAppointments(childId)
   const account = useCurrentAccount()
+  useReportSettled(hasAnswered(query))
   const data = query.data
   const access = useAppointmentAccess(account.data, childId, data?.paidPlan)
   // A person's own (specs/058) has no page of appointments: it opens its consultation, and nothing is offered to add.

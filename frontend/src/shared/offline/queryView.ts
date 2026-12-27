@@ -22,6 +22,11 @@ export function needsConnection(query: QueryLike): boolean {
   return query.fetchStatus === 'paused' || (isOffline() && query.fetchStatus !== 'fetching')
 }
 
+/** Whether there is something to draw for this query: its data, its error, or «needs connection» (specs/110, research R2). */
+export function hasAnswered(query: QueryLike): boolean {
+  return query.data !== undefined || query.isError || needsConnection(query)
+}
+
 /** The load error, only when there is nothing to show and it isn't the connection. */
 export function showsLoadError(query: QueryLike): boolean {
   return query.isError && query.data === undefined && !isOffline()

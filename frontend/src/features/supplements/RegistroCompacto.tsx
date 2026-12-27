@@ -6,6 +6,8 @@ import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { CHILD, addRoutine, emptyRoutines, planRoutines } from '../childDetail/childDetailText'
 import { useActivityTypes } from '../../shared/catalog/useCatalog'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { emptyActivities } from './activityTypeText'
 import { ActivitySegmentCard } from './ActivitySegments'
 import { groupByActivityType } from './groupByActivityType'
@@ -85,6 +87,8 @@ export function RegistroCompacto({
   const access = personal ? { canCreate: list?.paidPlan === true, showPlan: list?.paidPlan === false } : childAccess
   // specs/075: «Actividades» is split into one segment per type; without the catalog the list stays whole, as before.
   const activityTypes = useActivityTypes()
+  // specs/110: the list of activities is drawn by type, so it waits for the catalog too.
+  useReportSettled(hasAnswered(query) && (kind !== 'activity' || hasAnswered(activityTypes)))
   const [planOpen, setPlanOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const closePlan = useCallback(() => setPlanOpen(false), [])

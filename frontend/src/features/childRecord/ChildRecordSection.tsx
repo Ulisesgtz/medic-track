@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { needsConnection, showsLoadError } from '../../shared/offline/queryView'
+import { hasAnswered, needsConnection, showsLoadError } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { useChildRecord } from './hooks'
 import { hasContent, recordCard } from './recordModel'
@@ -17,6 +18,7 @@ const viewOnlyNote = 'rounded-[14px] border-[1.5px] border-hint-border bg-hint p
  */
 export function ChildRecordSection({ childId, variant }: { childId: string; variant: Variant }) {
   const query = useChildRecord(childId)
+  useReportSettled(hasAnswered(query))
   const record = query.data
   const desktop = variant === 'desktop'
   const editHref = `/children/${childId}/ficha/editar`
@@ -45,7 +47,7 @@ export function ChildRecordSection({ childId, variant }: { childId: string; vari
         </div>
       )
     } else if (!needsConnection(query)) {
-      body = <div role="status" aria-label={RECORD.loading} className="h-28 animate-pulse rounded-[22px] bg-skel" />
+      body = <div role="status" aria-label={RECORD.loading} className="h-28 rounded-[22px] bg-skel" />
     }
   } else if (!hasContent(record)) {
     body = (

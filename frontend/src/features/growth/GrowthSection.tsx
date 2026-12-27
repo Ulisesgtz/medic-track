@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { SectionTitle } from '../childDetail/ChildDetailParts'
 import { GROWTH, countLine, lastLine } from './growthText'
 import { useGrowth } from './hooks'
@@ -22,6 +24,7 @@ function RulerIcon() {
  */
 export function GrowthSection({ childId, variant }: { childId: string; variant: 'phone' | 'desktop' }) {
   const growth = useGrowth(childId)
+  useReportSettled(hasAnswered(growth))
   const desktop = variant === 'desktop'
   const measurements = growth.data?.measurements ?? []
   const last = measurements[0]

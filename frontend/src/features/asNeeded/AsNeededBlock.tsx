@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { type SubjectRef } from '../../shared/subject'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { AS_NEEDED } from './asNeededText'
 import { useAsNeeded } from './hooks'
 import { lastLine } from './logic'
@@ -23,6 +25,7 @@ const outline =
  */
 export function AsNeededBlock({ subject, variant }: AsNeededBlockProps) {
   const query = useAsNeeded(subject)
+  useReportSettled(hasAnswered(query))
   const [recordingId, setRecordingId] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const items = query.data ?? []
