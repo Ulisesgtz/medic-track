@@ -72,6 +72,41 @@ describe('PageHeader', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 
+  // specs/110 (FR-005): loading with `avatarSpace`, the title block is built with the loaded one's sizes.
+  it.each([
+    ['phone', 'h-[52px]', 'text-[28px]'],
+    ['desktop', 'h-[60px]', 'text-[34px]'],
+  ] as const)('%s loading with `avatarSpace`: the circle and two lines set in the loaded type sizes, without text', (variant, circle, size) => {
+    show({ variant, state: 'loading', avatarSpace: true })
+    const block = screen.getByRole('status', { name: PAGE_HEADER.loading })
+    expect(block.querySelector('.rounded-full')).toHaveClass(circle, 'bg-skel')
+    expect(block.querySelector(`.${CSS.escape(size)}`)).toHaveClass('leading-[1.15]')
+    expect(block.querySelectorAll('.bg-skel')).toHaveLength(3)
+    expect(block.textContent!.trim()).toBe('')
+  })
+
+  it('`actionSpace` keeps the place of the button on the web only', () => {
+    const bars = (variant: 'phone' | 'desktop', actionSpace: boolean) => {
+      const { unmount } = show({ variant, state: 'loading', avatarSpace: true, actionSpace })
+      const count = screen.getByRole('status').querySelectorAll('.bg-skel').length
+      unmount()
+      return count
+    }
+    expect(bars('desktop', true)).toBe(bars('desktop', false) + 1)
+    expect(bars('phone', true)).toBe(bars('phone', false))
+  })
+
+  it('`actionSpace` also works with the plain bars', () => {
+    show({ variant: 'desktop', state: 'loading', actionSpace: true })
+    expect(screen.getByRole('status').querySelectorAll('.bg-skel')).toHaveLength(4)
+  })
+
+  it('`announce={false}`: the shapes are drawn without their own announcement', () => {
+    const { container } = show({ variant: 'phone', state: 'loading', avatarSpace: true, announce: false })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(container.querySelector('.bg-skel')!.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
   it.each(['phone', 'desktop'] as const)('%s error: «← …» works, the error is neutral and «Reintentar» asks again (H10)', async (variant) => {
     const user = userEvent.setup()
     const onRetry = vi.fn()

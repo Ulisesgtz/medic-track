@@ -28,6 +28,12 @@ export interface PageHeaderProps {
   /** The History's search field: on the phone it sticks to the top while scrolling. */
   search?: ReactNode
   state?: 'ready' | 'loading' | 'error'
+  /** Loading (specs/110): the title block takes the loaded height, with the circle of the child's initial. */
+  avatarSpace?: boolean
+  /** Loading, web: the place of the header's button. */
+  actionSpace?: boolean
+  /** Loading: `false` when the screen already announces that it loads. */
+  announce?: boolean
   /** Side margin of the phone: 20 px (`default`) or the 12 px of the consultation detail (`narrow`, spec 104). The web has none. */
   gutter?: 'default' | 'narrow'
   /** «la cartilla», for «No pudimos cargar la cartilla». */
@@ -43,6 +49,52 @@ export function ReadOnlyNote({ variant }: { variant: HeaderVariant }) {
       className={`rounded-2xl border-[1.5px] border-hint-border bg-surface text-body ${variant === 'desktop' ? 'mt-2.5 px-[18px] py-3.5 text-[15px]' : 'mt-3 px-4 py-3.5 text-[14px] leading-normal'}`}
     >
       <strong className="text-ink">{PAGE_HEADER.readOnlyLead}</strong> {PAGE_HEADER.readOnlyRest}
+    </div>
+  )
+}
+
+/** A line as tall as the loaded text set with `className`, with a bar over it. */
+function SkeletonLine({ className, bar }: { className: string; bar: string }) {
+  return (
+    <span className={`relative block ${className}`}>
+      &nbsp;
+      <span className={`absolute left-0 max-w-full rounded-md bg-skel ${bar}`} />
+    </span>
+  )
+}
+
+function AvatarSkeleton({ desktop }: { desktop: boolean }) {
+  return (
+    <div className={`flex min-w-0 flex-1 items-center ${desktop ? 'gap-4' : 'gap-3.5'}`}>
+      <span className={`shrink-0 rounded-full bg-skel ${desktop ? 'h-[60px] w-[60px]' : 'h-[52px] w-[52px]'}`} />
+      <div className={`flex min-w-0 flex-1 flex-col ${desktop ? 'gap-[3px]' : 'gap-0.5'}`}>
+        <SkeletonLine className={`leading-[1.15] ${desktop ? 'text-[34px]' : 'text-[28px]'}`} bar={`inset-y-1 ${desktop ? 'w-[200px]' : 'w-[120px]'}`} />
+        <SkeletonLine
+          className={`mt-1 ${desktop ? 'text-[16px]' : 'text-[15px] leading-[1.45]'}`}
+          bar={`inset-y-[3px] ${desktop ? 'w-[260px]' : 'w-[210px]'}`}
+        />
+      </div>
+    </div>
+  )
+}
+
+function BarsSkeleton({ desktop }: { desktop: boolean }) {
+  return (
+    <div className={`flex min-w-0 flex-1 flex-col ${desktop ? 'gap-2' : 'gap-1.5 pt-0.5'}`}>
+      <span className={`rounded-[5px] bg-skel ${desktop ? 'h-3.5 w-[130px]' : 'h-3.5 w-[110px]'}`} />
+      <span className={`rounded-lg bg-skel ${desktop ? 'h-[39px] w-[340px] max-w-full' : 'h-8 w-[220px]'}`} />
+      <span className={`rounded-md bg-skel ${desktop ? 'h-5 w-[240px]' : 'h-[18px] w-[180px]'}`} />
+    </div>
+  )
+}
+
+function TitleSkeleton({ desktop, avatarSpace, actionSpace, announce }: { desktop: boolean; avatarSpace: boolean; actionSpace: boolean; announce: boolean }) {
+  const a11y = announce ? { role: 'status', 'aria-label': PAGE_HEADER.loading } : { 'aria-hidden': true }
+  const Shapes = avatarSpace ? AvatarSkeleton : BarsSkeleton
+  return (
+    <div {...a11y} className={desktop ? 'flex items-center gap-6' : 'flex flex-col'}>
+      <Shapes desktop={desktop} />
+      {desktop && actionSpace && <span className="h-[52px] w-[180px] shrink-0 rounded-2xl bg-skel" />}
     </div>
   )
 }
@@ -67,6 +119,9 @@ export function PageHeader({
   readOnly = false,
   search,
   state = 'ready',
+  avatarSpace = false,
+  actionSpace = false,
+  announce = true,
   gutter = 'default',
   errorWhat = 'esta pantalla',
   onRetry,
@@ -80,11 +135,7 @@ export function PageHeader({
 
   const titleBlock =
     state === 'loading' ? (
-      <div role="status" aria-label={PAGE_HEADER.loading} className={`flex flex-col ${desktop ? 'gap-2' : 'gap-1.5 pt-0.5'}`}>
-        <span className={`rounded-[5px] bg-skel ${desktop ? 'h-3.5 w-[130px]' : 'h-3.5 w-[110px]'}`} />
-        <span className={`rounded-lg bg-skel ${desktop ? 'h-[39px] w-[340px] max-w-full' : 'h-8 w-[220px]'}`} />
-        <span className={`rounded-md bg-skel ${desktop ? 'h-5 w-[240px]' : 'h-[18px] w-[180px]'}`} />
-      </div>
+      <TitleSkeleton desktop={desktop} avatarSpace={avatarSpace} actionSpace={actionSpace} announce={announce} />
     ) : state === 'error' ? null : (
       <div className={desktop ? 'flex items-center gap-6' : 'flex flex-col'}>
         <div className={`flex min-w-0 flex-1 items-center ${desktop ? 'gap-4' : 'gap-3.5'}`}>
