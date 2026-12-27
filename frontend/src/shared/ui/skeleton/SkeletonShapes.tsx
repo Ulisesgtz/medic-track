@@ -11,11 +11,11 @@ export function Bar({ className }: { className: string }) {
   return <span aria-hidden="true" className={`block rounded-md bg-skel ${className}`} />
 }
 
-/** A section's title: a 44 px line. */
-export function SkeletonTitle() {
+/** A section's title: a 44 px line, with a bar as wide as the drawing's. */
+export function SkeletonTitle({ width = 90 }: { width?: number }) {
   return (
     <div aria-hidden="true" className="flex h-11 items-center">
-      <Bar className="h-[18px] w-[90px]" />
+      <span className="block h-[18px] rounded-md bg-skel" style={{ width }} />
     </div>
   )
 }
