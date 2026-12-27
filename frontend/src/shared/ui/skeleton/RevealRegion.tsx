@@ -34,7 +34,7 @@ function Slot({ slot, state, onSettled }: { slot: RevealSlot; state: Revealed; o
   return (
     <>
       {state === 'skeleton' && (
-        <div data-reveal="skeleton" data-slot={slot.id}>
+        <div data-reveal="skeleton" data-slot={slot.id} className="scroll-mt-16">
           {slot.skeleton}
         </div>
       )}
