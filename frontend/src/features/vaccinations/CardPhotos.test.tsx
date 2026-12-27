@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { CardPhotos } from './CardPhotos'
+import { photosKey } from './hooks'
 import { CHILD_ID, account, dose, renderAt, stubApi } from './vaccinationsApi.test-utils'
 import { TEXT, photoLimitText } from './vaccineText'
 
@@ -33,6 +35,29 @@ const pick = async (user: ReturnType<typeof userEvent.setup>, container: HTMLEle
   user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(['x'], 'cartilla.jpg', { type: 'image/jpeg' }))
 
 describe('CardPhotos', () => {
+  it('a failed reading says so and does not claim there are no photos', async () => {
+    stubApi({ account: account(), doses: [], writes: { [`GET ${PHOTOS}`]: { status: 500 } } })
+    show()
+    expect(await screen.findByText(TEXT.photos.loadError)).toBeInTheDocument()
+    expect(screen.queryByText(TEXT.photos.empty)).not.toBeInTheDocument()
+  })
+
+  it('keeps showing the photos it had when reading again fails', async () => {
+    const state: Parameters<typeof stubApi>[0] = { account: account(), doses: [], photos: [PHOTO] }
+    stubApi(state)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CardPhotos childId={CHILD_ID} birthDate="2023-01-10" canEdit />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('button', { name: /^Abrir/ })).toBeInTheDocument()
+    state.writes = { [`GET ${PHOTOS}`]: { status: 500 } }
+    await queryClient.invalidateQueries({ queryKey: photosKey(CHILD_ID) })
+    expect(await screen.findByText(TEXT.photos.loadError)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Abrir/ })).toBeInTheDocument()
+  })
+
   it('offers to save a photo through a hidden input that has no capture, and says there are none yet', async () => {
     stubApi({ account: account(), doses: [] })
     const { container } = show()

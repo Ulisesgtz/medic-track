@@ -160,7 +160,7 @@ export function CardPhotos({ childId, birthDate, canEdit }: CardPhotosProps) {
         <ProposedRows childId={childId} birthDate={birthDate} text={text} catalog={vaccines.data ?? NO_VACCINES} onDone={() => setProposalOf(text)} />
       )}
 
-      {photos.isPending ? null : list.length === 0 ? (
+      {!photos.data ? null : list.length === 0 ? (
         <p className="text-[15px] text-body">{TEXT.photos.empty}</p>
       ) : (
         <ul aria-label={TEXT.photos.title} className="flex flex-col gap-2">

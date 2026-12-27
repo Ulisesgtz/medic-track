@@ -158,6 +158,22 @@ for (const web of [false, true]) {
       expect(screen.queryByRole('button', { name: /Plan completo/ })).toBeNull()
     })
 
+    it('does not say the child is missing while the account loads', () => {
+      stubWeb(web)
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+      show()
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      expect(screen.queryByText('No encontramos a este hijo.')).toBeNull()
+    })
+
+    it('does not say the child is missing when the account fails to load', async () => {
+      stubWeb(web)
+      stubApi({ 'GET /accounts/me': { status: 500, body: {} } })
+      show()
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      expect(screen.queryByText('No encontramos a este hijo.')).toBeNull()
+    })
+
     it('an unknown child', async () => {
       stubWeb(web)
       api(account({ children: [] }))

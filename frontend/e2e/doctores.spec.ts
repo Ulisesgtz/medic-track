@@ -72,7 +72,17 @@ for (const design of designs) {
       // The list: one doctor with her line and the first phone to call.
       await page.getByRole('link', { name: '← Doctores' }).click()
       await expect(page.getByText('1 doctor', { exact: true })).toBeVisible()
-      await expect(page.getByRole('main').getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })).toHaveAttribute('href', 'tel:3312345678')
+      const listCall = page.getByRole('main').getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })
+      await expect(listCall).toHaveAttribute('href', 'tel:3312345678')
+
+      // bugfix/109: on the web the whole row opens the detail, and «Llamar» still gets its own click (a trial click checks the hit target).
+      if (design.isWeb) {
+        await listCall.click({ trial: true })
+        const specialty = page.getByRole('main').getByText('Pediatra', { exact: true })
+        const box = (await specialty.boundingBox())!
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        await expect(page.getByRole('heading', { name: 'Dra. Laura Méndez', level: 1 })).toBeVisible()
+      }
     })
 
     test('the list is alphabetical without counting «Dr.» or «Dra.», a doctor with no phone has no «Llamar» and nine bring the search', async ({ page }) => {

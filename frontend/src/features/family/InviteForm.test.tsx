@@ -59,3 +59,13 @@ describe('InviteForm unsaved work (specs/101)', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 })
+
+describe('InviteForm text', () => {
+  it('does not promise that no e-mail is sent', () => {
+    render(<InviteForm {...props} />)
+    expect(
+      screen.getByText('Al crear la invitación verás su liga, para copiarla y enviarla por mensaje. Sirve una vez, vence en 7 días y solo la acepta quien entre con este correo.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/No mandamos correo/)).not.toBeInTheDocument()
+  })
+})

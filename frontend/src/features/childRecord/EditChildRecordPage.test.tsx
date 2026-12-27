@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { account, bodyOf, stubApi, stubWeb } from '../medicineCabinet/cabinet.test-utils'
 import { EditChildRecordPage } from './EditChildRecordPage'
 import { childRecordKey } from './hooks'
+import { FORM } from './recordText'
 import { emptyRecord, fullRecord } from './recordFixtures'
 import type { ChildRecord } from './types'
 
@@ -276,6 +277,29 @@ for (const web of [false, true]) {
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
       await screen.findByText('HIJO')
       expect(bodyOf(mock, 'PUT /children/child-1/record').expectedVersion).toBe(3)
+    })
+
+    it('does not say the child is missing while the account loads', () => {
+      stubWeb(web)
+      vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+      show()
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      expect(screen.queryByText(FORM.notFound)).toBeNull()
+    })
+
+    it('does not say the child is missing when the account fails to load', async () => {
+      stubWeb(web)
+      stubApi({ 'GET /accounts/me': { status: 500, body: {} }, 'GET /children/child-1/record': { body: fullRecord } })
+      show()
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      expect(screen.queryByText(FORM.notFound)).toBeNull()
+    })
+
+    it('says the child is missing once the account answered without them', async () => {
+      stubWeb(web)
+      stubApi({ 'GET /accounts/me': { body: account({ children: [] }) }, 'GET /children/child-1/record': { body: fullRecord } })
+      show()
+      expect(await screen.findByText(FORM.notFound)).toBeInTheDocument()
     })
 
     it('says it could not load the record', async () => {

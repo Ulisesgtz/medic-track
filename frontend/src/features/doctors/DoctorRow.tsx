@@ -15,13 +15,17 @@ export function DoctorRow({ doctor, desktop, first }: { doctor: Doctor; desktop:
   const to = `/doctores/${doctor.id}`
   if (desktop)
     return (
-      <div className={`grid min-h-16 grid-cols-[1.2fr_1fr_1fr_119px] items-center gap-4 px-5 hover:bg-hint ${border}`}>
-        <Link to={to} className="py-4 text-[16px] font-extrabold text-ink [overflow-wrap:anywhere]">
+      <div className={`relative grid min-h-16 grid-cols-[1.2fr_1fr_1fr_119px] items-center gap-4 px-5 hover:bg-hint ${border}`}>
+        {/* The link's box is stretched over the whole row; «Llamar» sits above it. */}
+        <Link
+          to={to}
+          className="py-4 text-[16px] font-extrabold text-ink [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-action"
+        >
           {doctor.name}
         </Link>
         <span className="text-[15px] text-body">{doctor.specialty || '—'}</span>
         <span className="text-[15px] text-body">{doctor.place || '—'}</span>
-        <span className="flex justify-end">{call}</span>
+        <span className="flex justify-end">{phone && <CallLink number={phone} name={doctor.name} className="relative z-10" />}</span>
       </div>
     )
   const line = specialtyPlace(doctor.specialty, doctor.place)
