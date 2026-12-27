@@ -635,3 +635,18 @@ está en el PR de `feature/033c-rutinas-personales`. Queda por probar (las desvi
 - **Servir la fuente Figtree desde el propio dominio**: la página `/medico` carga hoy Google Fonts como el resto de la app (la fuente pide la dirección a un tercero, aunque sin el token en la URL: va en el `#`). Servirla local cierra ese rastro.
 - ~~**Pruebas de `internal/accountdeletion` intermitentes**~~ — **hecho** el 2026-12-11 en `bugfix/106-pruebas-aislamiento-y-ligas`: el hash de la liga activa del fixture era constante (`'\x01'`) y chocaba con lo que dejó una corrida interrumpida; `RunOnce` tomaba las solicitudes de otros paquetes y de corridas viejas (ahora el reloj del harness arranca 50 años atrás y las ajenas se bloquean con `SKIP LOCKED` durante la prueba).
 - **Pruebas que esperan el `error_logs` con `time.Sleep`** (anotado 2026-12-11, bugfix 106): `childdevice/handler_test.go:156`, `illnesslog/illnesslog_test.go:564` y `server/client_errors_router_test.go:81` duermen 200–300 ms a que la goroutine del `Responder` escriba; en un CI lento pueden fallar. Cambiarlas a `require.Eventually` como las de `vaccination`, `childmerge` y `childrecord`.
+
+## Revisión de las 10 reglas de interfaz (anotado 2026-12-27)
+
+Sale de comparar las pantallas con las 10 reglas de «How to unslop your UI, Part 1» (@gkurttech, compartido por Midudev). La
+revisión fue **leyendo el código, no con la app abierta**: los saltos de diseño hay que confirmarlos en pantalla. Los textos
+falsos al cargar y la fila de doctores ya se corrigieron en `bugfix/109-textos-falsos-al-cargar` (PR 139). Quedó sin evaluar
+la regla 9 (comparar con apps reales).
+
+- **Spec de cargas: un solo esqueleto y espacio reservado** (reglas 7 y 10; va primero). Unas 20 pantallas o secciones muestran «Cargando…» en vez de un esqueleto, y la ficha del niño muestra varios a la vez. Empezar por la ficha del niño, reservando el espacio de lo que llega después: «Cuando lo necesite» (`AsNeededBlock`), próxima cita (`NextAppointmentCompact`), documentos (`DocumentsSection`) y «Resumen del día» (`ChildDetailParts`). Después, las listas de doctores y de ligas para el médico.
+- **Spec de limpieza: quitar lo que sobra** (reglas 1, 2, 4, 5 y 6). **Varios de estos elementos vienen de los mocks del dueño: cada uno necesita su visto bueno antes de quitarse.**
+  - *Borde de color (1)*: la barra izquierda de `ConsultationCard`; también está en `design-tokens.md` («Tarjeta de consulta»), se cambian juntos.
+  - *Texto que sobra (2)*: el aviso «Liga copiada. Pégala en tu chat.» que repite lo que ya dice el botón (si se quita de la vista, conservar el anuncio para lectores de pantalla), el doble «Invitación» y la leyenda larga «Cómo leer el calendario».
+  - *Textos simples (4)*: el eslogan «La bitácora médica de tus hijos, en un solo lugar.» en registro e inicio de sesión (`SignupPhone`, `SignupWeb`, `AuthLayout`).
+  - *Datos repetidos (5)*: en el inicio web, Familia, Doctores, Planes y Mi cuenta, que ya están en la barra lateral; en la ficha web del niño, «Resumen del día», que repite lo de «Hoy» (si se quita, sale de la spec de cargas); el total de documentos («Todos 12» y «12 documentos», «12 en total» y «Ver todos (12)»); la concentración y el consultorio, que salen en el subtítulo y otra vez en la lista del detalle de medicina y de doctor; el estado en el historial de citas, en la etiqueta y en el texto.
+  - *Etiquetas solo para excepciones (6)*: quitar «Activa» en rutinas y accesos del hijo, y «Pendiente» en invitaciones; se quedan «Pausada», «Terminada» y «Vencida». Una etiqueta señala el estado del registro, nunca si un dato médico está bien o mal (Principio I).
