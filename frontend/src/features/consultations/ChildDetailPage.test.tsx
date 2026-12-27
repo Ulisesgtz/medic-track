@@ -308,6 +308,8 @@ describe('ChildDetailPage — phone (design A)', () => {
     stubApi()
     renderPage()
     const link = await screen.findByRole('link', { name: 'Nueva consulta' })
+    // The bar's `-mx-5` needs the column's own margins: out of it, the button touches the edges of the screen.
+    expect(link.closest('.sticky')?.parentElement).toHaveClass('px-5')
     expect(link).toHaveAttribute('href', '/children/child-1/consultations/new')
     expect(link.parentElement).toHaveClass('sticky')
   })

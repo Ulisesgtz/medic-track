@@ -46,8 +46,8 @@ export function ChildDetailFrame({ childId, variant, header, slots, footer, wait
         <RevealRegion key={childId} {...region}>
           {(tracks) => tracks.main}
         </RevealRegion>
+        {footer}
       </div>
-      {footer}
     </main>
   )
 }
