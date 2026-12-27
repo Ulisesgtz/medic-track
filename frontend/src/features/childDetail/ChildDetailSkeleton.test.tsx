@@ -16,14 +16,22 @@ describe('ChildDetailSkeleton (contracts/formas.md)', () => {
     for (const child of c.children) expect(child).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('«Hoy» reserves 200 px on the phone and 230 on the web, with three columns there; only one design is drawn', () => {
+  it('«Hoy» reserves 240 px on the phone and 230 on the web, with three columns there; only one design is drawn', () => {
     const phone = draw('hoy', 'phone')
-    expect((phone.firstElementChild as HTMLElement).style.height).toBe('200px')
+    expect((phone.firstElementChild as HTMLElement).style.height).toBe('240px')
     expect(phone.querySelector('.grid-cols-3')).toBeNull()
     const web = draw('hoy', 'desktop')
     expect((web.firstElementChild as HTMLElement).style.height).toBe('230px')
     expect(web.querySelector('.grid-cols-3')).not.toBeNull()
     expect(web.children).toHaveLength(1)
+  })
+
+  it('«Ficha» is a card of 180 px with its three bars and the button, under its title', () => {
+    for (const variant of ['phone', 'desktop'] as const) {
+      const card = draw('ficha', variant).querySelector('.bg-surface') as HTMLElement
+      expect(card.style.height).toBe('180px')
+      expect([...card.children].map((c) => c.className.match(/h-\S+ w-\S+/)?.[0])).toEqual(['h-4 w-[40%]', 'h-[13px] w-[85%]', 'h-[13px] w-[70%]', 'h-11 w-[150px]'])
+    }
   })
 
   it('the right column is one card of 100 px', () => {

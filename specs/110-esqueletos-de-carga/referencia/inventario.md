@@ -26,19 +26,19 @@ bloque con `animate-pulse` de «Ficha» en la esquina (0, 0), así que su llegad
 Desplazamiento acumulado con la misma E2E, antes (ya con el lugar de la barra lateral) y después. Las cifras de arriba son de
 otra prueba y no se comparan una a una.
 
-| Ficha | Antes | Después | Con «Hoy» de 240 px en teléfono |
+| Ficha | Antes | Después | Con «Hoy» de 200 px (descartado) |
 |---|---|---|---|
-| Teléfono, niño lleno | 0.274 | **0.247** | 0.213 |
-| Teléfono, niño vacío | 0.364 | 0.092 | 0.119 |
+| Teléfono, niño lleno | 0.274 | **0.213** | 0.247 |
+| Teléfono, niño vacío | 0.364 | **0.119** | 0.092 |
 | Web, niño lleno | 0.123 | 0.066 | igual |
 | Web, niño vacío | 0.141 | 0.025 | igual |
 
-Contenidos ya mostrados que se movieron: 0 en los cuatro. Avisos a la vez: 3 → 1. «Cargando…» visibles: 3 → 1; el que queda es
-el de `features/auth/RequireSession.tsx` al abrir la app (T025, Historia 3).
+Contenidos ya mostrados que se movieron: 0 en los cuatro. Avisos a la vez: 3 → 1. «Cargando…» visibles: 3 → 0 (con la parte de
+`/children/:id` de T025: la ficha dibuja su forma mientras se confirma la sesión).
 
-**Sin cumplir: teléfono con niño lleno (> 0.1).** Todo lo que se mueve es esqueleto: «Hoy» pasa de 200 a unos 523 px y empuja
-las formas de «índice», «Consultas» y «Suplementos» (0.19 en un salto y 0.06 cuando salen de la pantalla). Ningún alto fijo de
-«Hoy» cumple a la vez con el niño vacío (126 px) y el lleno; se dejó en 200 (antes 240) para que cumpla el vacío.
+**Sin cumplir: el teléfono (> 0.1).** «Hoy» reserva los 240 px aprobados. Todo lo que se mueve es esqueleto: con el niño lleno
+«Hoy» crece a unos 523 px y empuja las formas de «índice», «Consultas» y «Suplementos»; con el vacío encoge a 126 px y luego
+entra «Agregar cita». Ningún alto fijo de «Hoy» cumple a la vez los dos casos.
 
 Alto de cada sección de la ficha, cargando → lista (px):
 

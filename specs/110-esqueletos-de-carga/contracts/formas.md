@@ -15,7 +15,7 @@
 |---|---|---|
 | Barra lateral | no existe | 280 px, misma banda oscura |
 | Encabezado | círculo de 52 px y 2 barras | círculo de 60 px, 2 barras y botón de 52 px |
-| Hoy | tarjeta de 200 px (240 en los dibujos; se bajó al medir, T015), 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
+| Hoy | tarjeta de 240 px, 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
 | Columna derecha | no existe | 1 tarjeta de 100 px |
 | Índice | una fila de pastillas de 44 px | pastillas de 44 px en dos filas |
 | Consultas | título y 2 filas | igual |
@@ -25,7 +25,7 @@
 | Documentos | título, 3 filas y botón de 56 px | igual |
 | Cartilla | título, 1 fila y nota | igual |
 | Crecimiento | título y 1 fila | igual |
-| Ficha | título y tarjeta de 180 px | igual |
+| Ficha | título y tarjeta de 180 px con 3 barras y el botón (150x44) | igual |
 | Lo demás | 4 filas de 52 px | tira de 64 px |
 
 Fila: 68 px en teléfono y 64 px en web, con cuadro de 36 px y 2 barras. Título: renglón de 44 px.

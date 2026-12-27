@@ -45,7 +45,7 @@ function Section({ slot, variant }: { slot: keyof typeof SECTIONS; variant: Vari
 /** «Hoy»: two blocks on the phone; three columns and one block on the web. */
 function Today({ variant }: { variant: Variant }) {
   return (
-    <SkeletonCard height={variant === 'desktop' ? 230 : 200}>
+    <SkeletonCard height={variant === 'desktop' ? 230 : 240}>
       <Bar className="h-5 w-[60px] shrink-0" />
       {variant === 'desktop' ? (
         <>
@@ -91,12 +91,15 @@ function Index({ variant }: { variant: Variant }) {
   )
 }
 
-function Record({ variant }: { variant: Variant }) {
+function Record() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-2.5">
       <SkeletonTitle width={60} />
       <SkeletonCard height={180}>
-        <Bar className={`h-3.5 ${variant === 'desktop' ? 'w-[260px]' : 'w-[200px]'}`} />
+        <Bar className="h-4 w-[40%] shrink-0" />
+        <Bar className="h-[13px] w-[85%] shrink-0" />
+        <Bar className="h-[13px] w-[70%] shrink-0" />
+        <SkeletonButton className="h-11 w-[150px] shrink-0" />
       </SkeletonCard>
     </div>
   )
@@ -132,7 +135,7 @@ export function ChildDetailSkeleton({ slot, variant }: { slot: SkeletonSlot; var
     case 'indice':
       return <Index variant={variant} />
     case 'ficha':
-      return <Record variant={variant} />
+      return <Record />
     case 'mas':
       return <More variant={variant} />
     default:

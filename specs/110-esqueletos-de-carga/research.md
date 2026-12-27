@@ -44,7 +44,7 @@
 
 - **Decisión**: piezas compartidas en `shared/ui/skeleton/`, con el color `skel` y los bordes que ya existen; sin animación. Las
   medidas están en [contracts/formas.md](contracts/formas.md).
-- **«Hoy»**: reserva 240 px en teléfono (200 desde T015, al medir) y 230 px en web, en vez de 340 y 300. Su alto real va de 126 a más de 500 px; un punto
+- **«Hoy»**: reserva 240 px en teléfono y 230 px en web, en vez de 340 y 300. Su alto real va de 126 a más de 500 px; un punto
   más bajo reparte el ajuste entre el niño sin tomas y el que tiene muchas.
 - **Alternativa descartada**: brillo o parpadeo. El inicio ya usa formas fijas, y el parpadeo además falsea la medición.
 
