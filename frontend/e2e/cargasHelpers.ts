@@ -43,6 +43,8 @@ export interface LoadingReport {
   maxNotices: number
   /** «Cargando…» texts that could be seen at once, at most. */
   maxVisibleTexts: number
+  /** Where those texts were seen. */
+  visibleTexts: string[]
   /** Sum of the browser's layout shifts (Chromium only). */
   shift: number
   shifts: { value: number; sources: { node: string; from: number[]; to: number[] }[] }[]
@@ -51,7 +53,7 @@ export interface LoadingReport {
 /** Starts recording, on every frame, what `loadingReport` returns. Call it before opening the screen. */
 export async function watchLoading(page: Page) {
   await page.addInitScript(() => {
-    const report: LoadingReport = { moved: [], maxNotices: 0, maxVisibleTexts: 0, shift: 0, shifts: [] }
+    const report: LoadingReport = { moved: [], maxNotices: 0, maxVisibleTexts: 0, visibleTexts: [], shift: 0, shifts: [] }
     const first = new Map<string, Position>()
     const moved = new Map<string, LoadingReport['moved'][number]>()
     Object.assign(window, { __loading: report })
@@ -127,7 +129,11 @@ export async function watchLoading(page: Page) {
       let texts = 0
       while (walker.nextNode()) {
         const parent = walker.currentNode.parentElement
-        if (/Cargando/.test(walker.currentNode.textContent ?? '') && parent && !parent.closest('.sr-only, script, style') && parent.checkVisibility()) texts++
+        if (/Cargando/.test(walker.currentNode.textContent ?? '') && parent && !parent.closest('.sr-only, script, style') && parent.checkVisibility()) {
+          texts++
+          const where = `${describe(parent)} @ ${location.pathname}: ${walker.currentNode.textContent}`
+          if (!report.visibleTexts.includes(where)) report.visibleTexts.push(where)
+        }
       }
       report.maxVisibleTexts = Math.max(report.maxVisibleTexts, texts)
     }
