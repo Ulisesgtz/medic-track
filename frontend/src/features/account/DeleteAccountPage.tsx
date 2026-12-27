@@ -33,7 +33,8 @@ function Block({ title, children }: { title: string; children: string }) {
 export function DeleteAccountPage() {
   const { isDesktop } = useSidebarSession()
   const variant = isDesktop ? 'desktop' : 'phone'
-  const account = useCurrentAccount().data
+  const accountQuery = useCurrentAccount()
+  const account = accountQuery.data
   const { getToken } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -77,62 +78,69 @@ export function DeleteAccountPage() {
       backTo="/cuenta"
       title={DELETE.title}
       maxWidth="max-w-[720px]"
+      state={accountQuery.isError && !account ? 'error' : accountQuery.isPending ? 'loading' : undefined}
+      errorWhat={DELETE.loadFailed}
+      onRetry={() => void accountQuery.refetch()}
     >
-      <section className={cardClass}>
-        <Block title={DELETE.whatTitle}>{DELETE.what}</Block>
-        <Block title={DELETE.whenTitle}>{DELETE.when(date)}</Block>
-        <Block title={DELETE.meanwhileTitle}>{DELETE.meanwhile}</Block>
-        <Block title={DELETE.familyTitle}>
-          {account?.family ? DELETE.familyMember(account.family.ownerName) : DELETE.familyOwner}
-        </Block>
-        <Block title={DELETE.subscriptionTitle}>{DELETE.subscription}</Block>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={download.state === 'working'}
-            onClick={() => void download.start()}
-            className={`${pageHeaderButton('secondary', variant)} disabled:cursor-wait disabled:opacity-60`}
-          >
-            {DELETE.downloadFirst}
-          </button>
-          <DownloadReadyActions download={download} variant={variant} />
-        </div>
-        <DownloadStatus download={download} />
-      </section>
+      {account && (
+        <>
+          <section className={cardClass}>
+            <Block title={DELETE.whatTitle}>{DELETE.what}</Block>
+            <Block title={DELETE.whenTitle}>{DELETE.when(date)}</Block>
+            <Block title={DELETE.meanwhileTitle}>{DELETE.meanwhile}</Block>
+            <Block title={DELETE.familyTitle}>
+              {account.family ? DELETE.familyMember(account.family.ownerName) : DELETE.familyOwner}
+            </Block>
+            <Block title={DELETE.subscriptionTitle}>{DELETE.subscription}</Block>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={download.state === 'working'}
+                onClick={() => void download.start()}
+                className={`${pageHeaderButton('secondary', variant)} disabled:cursor-wait disabled:opacity-60`}
+              >
+                {DELETE.downloadFirst}
+              </button>
+              <DownloadReadyActions download={download} variant={variant} />
+            </div>
+            <DownloadStatus download={download} />
+          </section>
 
-      <section className={cardClass}>
-        <label htmlFor="confirm-word" className={labelClass}>
-          {DELETE.confirmLabel}
-        </label>
-        <input
-          id="confirm-word"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          value={word}
-          onChange={(e) => setWord(e.target.value)}
-          className={`${fieldRoutine} border-field-border`}
-        />
-        {error && <Notice tone="error">{error}</Notice>}
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            autoFocus
-            onClick={() => navigate('/cuenta')}
-            className={pageHeaderButton('secondary', variant)}
-          >
-            {DELETE.cancel}
-          </button>
-          <button
-            type="button"
-            disabled={!matches || busy || !account}
-            onClick={() => void submit()}
-            className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-error px-[18px] text-[15px] font-extrabold text-error hover:bg-error-soft disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? DELETE.submitting : DELETE.submit}
-          </button>
-        </div>
-      </section>
+          <section className={cardClass}>
+            <label htmlFor="confirm-word" className={labelClass}>
+              {DELETE.confirmLabel}
+            </label>
+            <input
+              id="confirm-word"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={word}
+              onChange={(e) => setWord(e.target.value)}
+              className={`${fieldRoutine} border-field-border`}
+            />
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => navigate('/cuenta')}
+                className={pageHeaderButton('secondary', variant)}
+              >
+                {DELETE.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={!matches || busy}
+                onClick={() => void submit()}
+                className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-error px-[18px] text-[15px] font-extrabold text-error hover:bg-error-soft disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? DELETE.submitting : DELETE.submit}
+              </button>
+            </div>
+          </section>
+        </>
+      )}
     </RoutinePageFrame>
   )
 }

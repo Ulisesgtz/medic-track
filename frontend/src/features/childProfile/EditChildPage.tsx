@@ -186,8 +186,9 @@ export function EditChildPage() {
     </button>
   )
 
+  // Only the account's answer can say the child isn't there; while it loads or fails the header says so.
   const body = !child ? (
-    <p className="text-[15px] text-body">{CHILD_PROFILE.notFound}</p>
+    accountQuery.data && <p className="text-[15px] text-body">{CHILD_PROFILE.notFound}</p>
   ) : !access.canAdd ? (
     <p className="text-[15px] leading-normal text-body">{CHILD_PROFILE.readOnly}</p>
   ) : (

@@ -175,7 +175,7 @@ export function InviteForm({ onInvite, pending, full, names, plural, max, varian
       </fieldset>
 
       <p className="text-sm leading-relaxed text-muted">
-        No mandamos correo: copias la liga y la envías tú por mensaje. Sirve una vez, vence en 7 días y solo la acepta quien entre con este correo.
+        Al crear la invitación verás su liga, para copiarla y enviarla por mensaje. Sirve una vez, vence en 7 días y solo la acepta quien entre con este correo.
       </p>
 
       {error && <Notice tone="error">{error}</Notice>}

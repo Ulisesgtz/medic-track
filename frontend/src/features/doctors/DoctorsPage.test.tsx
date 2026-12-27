@@ -59,6 +59,18 @@ describe('DoctorsPage', () => {
     expect(screen.queryByText('Pediatra · Hospital Ángeles')).not.toBeInTheDocument()
   })
 
+  it('on the web the whole row opens the detail and «Llamar» stays above it', async () => {
+    stubWeb(true)
+    api({ doctors: FOUR, canEdit: true })
+    renderAt('/doctores', <DoctorsPage />, '/doctores')
+    const name = await screen.findByRole('link', { name: 'Dra. Laura Méndez' })
+    const call = screen.getByRole('link', { name: 'Llamar a Dra. Laura Méndez' })
+    expect(name).toHaveClass('after:absolute', 'after:inset-0')
+    expect(name.parentElement).toHaveClass('relative')
+    expect(call).toHaveClass('relative', 'z-10')
+    expect(name).not.toContainElement(call)
+  })
+
   it('empty: the only solid button goes inside the block and nowhere else', async () => {
     api({ doctors: [], canEdit: true })
     renderAt('/doctores', <DoctorsPage />, '/doctores')

@@ -56,6 +56,7 @@ export const ACCOUNT = {
 export const DELETE = {
   title: 'Eliminar mi cuenta',
   back: '← Mi cuenta',
+  loadFailed: 'tu cuenta',
   whatTitle: 'Qué se borra',
   what: 'Tu cuenta, tus hijos y todo lo que registraste de ellos: consultas, fotos de recetas, tomas, citas, vacunas, medidas, suplementos, actividades y botiquín. También tus consultas y rutinas personales.',
   whenTitle: 'Cuándo',

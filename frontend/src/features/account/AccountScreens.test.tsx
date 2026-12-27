@@ -192,6 +192,27 @@ describe('DeleteAccountPage', () => {
     vi.restoreAllMocks()
   })
 
+  it('says nothing about the family while the account is loading', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    renderAt('/x', <DeleteAccountPage />)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.queryByText(/Si compartes tus hijos/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Saldrás de la familia/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eliminar mi cuenta' })).not.toBeInTheDocument()
+  })
+
+  it('says the account could not load and retries, then focuses Cancelar', async () => {
+    let fail = true
+    stubApi({ 'GET /accounts/me': () => (fail ? { status: 500 } : { body: account() }) })
+    renderAt('/x', <DeleteAccountPage />)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText(/Si compartes tus hijos/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Saldrás de la familia/)).not.toBeInTheDocument()
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: 'Cancelar' })).toHaveFocus()
+  })
+
   it('goes back with Cancelar', async () => {
     stubApi({ 'GET /accounts/me': { body: account() } })
     renderAt('/x', <DeleteAccountPage />)
