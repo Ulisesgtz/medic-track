@@ -1,6 +1,6 @@
 # Contrato: formas de los esqueletos
 
-**Pendiente de aprobación del dueño.** Dibujos: [teléfono](../referencia/formas-telefono.png) y [web](../referencia/formas-web.png).
+**Ficha: aprobada por el dueño el 2026-12-27.** Dibujos: [teléfono](../referencia/formas-telefono.png) y [web](../referencia/formas-web.png).
 
 ## Reglas
 

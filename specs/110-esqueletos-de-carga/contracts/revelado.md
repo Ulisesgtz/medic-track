@@ -7,7 +7,7 @@ Piezas internas del frontend. No hay cambios en la API.
 | Propiedad | Qué es |
 |---|---|
 | `label` | lo que se anuncia: «Cargando la ficha» |
-| `slots` | secciones en orden: `id`, `track`, `optional`, `skeleton`, `content` |
+| `slots` | secciones en orden: `id`, `track`, `optional`, `skeleton`, `content` y `settled` (solo si la página ya sabe que respondió) |
 
 `track` es la columna: `top`, `main`, `side` o `bottom`. En teléfono todo va en `main`. `main` y `side` esperan a `top`; `bottom`
 espera a las dos.
