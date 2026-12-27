@@ -13,7 +13,7 @@
 
 ## Completitud de los Requisitos
 
-- [ ] No quedan marcadores [NEEDS CLARIFICATION]
+- [x] No quedan marcadores [NEEDS CLARIFICATION]
 - [x] Los requisitos son comprobables y no ambiguos
 - [x] Los criterios de éxito son medibles
 - [x] Los criterios de éxito son independientes de la tecnología (sin detalles de implementación)
@@ -31,7 +31,7 @@
 
 ## Notas
 
-- **Pendiente**: 1 pregunta para el dueño, FR-009 («Resumen del día»). Sin respuesta no se pasa a `/speckit-plan`.
-- Respondida el 2026-12-27: FR-006, la ficha aparece de arriba hacia abajo.
+- Respondidas por el dueño el 2026-12-27: FR-006, la ficha aparece de arriba hacia abajo; FR-009, «Resumen del día» se
+  quita en la spec de limpieza y aquí no lleva esqueleto.
 - La spec nombra piezas del proyecto (`design-tokens.md`, specs previas, rutas) como referencia. El detalle técnico está en
   `referencia/inventario.md`, no en la spec.

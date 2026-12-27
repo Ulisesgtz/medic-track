@@ -4,7 +4,7 @@
 
 **Creado**: 2026-12-27
 
-**Estado**: Borrador (falta 1 respuesta del dueño: Pregunta 2)
+**Estado**: Borrador, sin preguntas abiertas; falta la revisión del dueño
 
 **Entrada**: Descripción del usuario: "Un solo esqueleto de carga por pantalla y espacio reservado (reglas 7 y 10 de la
 revisión de interfaz), empezando por la ficha del niño y después las listas de doctores y de ligas para el médico."
@@ -147,8 +147,8 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
   existen, ni aparecer empujando contenido cuando sí existen.
 - **FR-008**: Una sección sin respuesta a los 3 segundos de abrir la pantalla NO DEBE seguir deteniendo a las demás, y
   DEBE conservar su lugar reservado.
-- **FR-009**: «Resumen del día» de la ficha web
-  [NEEDS CLARIFICATION: ¿se queda, y entonces reserva su lugar, o se quita en la spec de limpieza? — Pregunta 2].
+- **FR-009**: «Resumen del día» de la ficha web NO DEBE tener esqueleto, porque se quitará en la spec de limpieza. Mientras
+  siga ahí, DEBE aparecer al final de su columna, sin empujar contenido que ya se ve.
 
 **Nada falso mientras carga**
 
@@ -193,8 +193,8 @@ Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Con
 
 ## Fuera de alcance
 
-- **Spec de limpieza** (reglas 1, 2, 4, 5 y 6): no se quita ni se rediseña ningún elemento, salvo lo que se decida en la
-  Pregunta 2.
+- **Spec de limpieza** (reglas 1, 2, 4, 5 y 6): no se quita ni se rediseña ningún elemento. Ahí se
+  quitará «Resumen del día» de la ficha web (Pregunta 2).
 - Lo corregido en el bugfix 109 (los cuatro textos falsos y la fila de doctores).
 - Hacer más rápidas las respuestas o juntar consultas de datos en el servidor.
 - Avisos de una acción en curso: «Guardando…», «Creando cuenta…», «Iniciando sesión…», unir hijos, exportar a PDF, «ver
@@ -220,9 +220,7 @@ Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Con
 **De arriba hacia abajo**: primero «Hoy» y luego lo que sigue, en orden (FR-006). Se descartó mostrar todo junto, porque
 «Hoy» tendría que esperar a la sección más lenta.
 
-### Pregunta 2: ¿«Resumen del día» se queda en la ficha web?
+### Pregunta 2: ¿«Resumen del día» se queda en la ficha web? — Respondida (2026-12-27)
 
-| Opción | Respuesta | Implicaciones |
-|--------|-----------|---------------|
-| A (recomendada) | Se quita, en la spec de limpieza | Repite lo que ya dice «Hoy». Aquí no se le hace esqueleto; hasta que se quite, aparece al final de su columna, sin empujar nada |
-| B | Se queda | Entra en el esqueleto de la columna derecha |
+**Se quita**, en la spec de limpieza: repite lo que ya dice «Hoy». Aquí no se le hace esqueleto (FR-009). La respuesta es
+solo sobre la ficha del niño; el resumen de «Mi día» no se toca.
