@@ -21,6 +21,25 @@ bloque con `animate-pulse` de «Ficha» en la esquina (0, 0), así que su llegad
 
 «Hoy» mide 126 px sin nada y unos 523 px con 4 tomas y actividades en teléfono; 150 y 305 px en web. Hoy reserva 340 y 300.
 
+### Antes y después de la Historia 1 (`e2e/cargas.spec.ts`, 2026-12-27)
+
+Desplazamiento acumulado con la misma E2E, antes (ya con el lugar de la barra lateral) y después. Las cifras de arriba son de
+otra prueba y no se comparan una a una.
+
+| Ficha | Antes | Después | Con «Hoy» de 240 px en teléfono |
+|---|---|---|---|
+| Teléfono, niño lleno | 0.274 | **0.247** | 0.213 |
+| Teléfono, niño vacío | 0.364 | 0.092 | 0.119 |
+| Web, niño lleno | 0.123 | 0.066 | igual |
+| Web, niño vacío | 0.141 | 0.025 | igual |
+
+Contenidos ya mostrados que se movieron: 0 en los cuatro. Avisos a la vez: 3 → 1. «Cargando…» visibles: 3 → 1; el que queda es
+el de `features/auth/RequireSession.tsx` al abrir la app (T025, Historia 3).
+
+**Sin cumplir: teléfono con niño lleno (> 0.1).** Todo lo que se mueve es esqueleto: «Hoy» pasa de 200 a unos 523 px y empuja
+las formas de «índice», «Consultas» y «Suplementos» (0.19 en un salto y 0.06 cuando salen de la pantalla). Ningún alto fijo de
+«Hoy» cumple a la vez con el niño vacío (126 px) y el lleno; se dejó en 200 (antes 240) para que cumpla el vacío.
+
 Alto de cada sección de la ficha, cargando → lista (px):
 
 | Sección | Teléfono | Web |

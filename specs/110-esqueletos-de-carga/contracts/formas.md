@@ -15,7 +15,7 @@
 |---|---|---|
 | Barra lateral | no existe | 280 px, misma banda oscura |
 | Encabezado | círculo de 52 px y 2 barras | círculo de 60 px, 2 barras y botón de 52 px |
-| Hoy | tarjeta de 240 px, 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
+| Hoy | tarjeta de 200 px (240 en los dibujos; se bajó al medir, T015), 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
 | Columna derecha | no existe | 1 tarjeta de 100 px |
 | Índice | una fila de pastillas de 44 px | pastillas de 44 px en dos filas |
 | Consultas | título y 2 filas | igual |
@@ -30,6 +30,11 @@
 
 Fila: 68 px en teléfono y 64 px en web, con cuadro de 36 px y 2 barras. Título: renglón de 44 px.
 
-«En caso de», el tratamiento y la cita no tienen forma mientras esperan. «Resumen del día» tampoco (FR-009).
+«En caso de», el tratamiento y «Resumen del día» no tienen forma mientras esperan (FR-009), ni la cita en teléfono. En web la
+cita es la que guarda la tarjeta de 100 px de la columna derecha mientras no responde.
+
+Anchos de los títulos, como en los dibujos: Consultas 90, Suplementos 120, Actividades 110, Bitácora 80, Documentos 120,
+Cartilla 180, Crecimiento 110 y Ficha 60 px. Los espacios son los de la pantalla real: entre secciones 20 px (teléfono) y 24 px
+(web); dentro, 10 y 12 px (Documentos, 16).
 
 Las formas de las Historias 2 y 3 salen de estas mismas piezas y se enseñan al dueño al empezar cada historia.
