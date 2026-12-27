@@ -19,6 +19,8 @@ interface RevealRegionProps {
   label: string
   /** In order, from top to bottom. The same list for the whole load. */
   slots: RevealSlot[]
+  /** No clock: nothing is going to answer yet, so no optional shape may show up. */
+  waitOnly?: boolean
   /** Places each column where the screen wants it. */
   children: (tracks: RevealTracks) => ReactNode
 }
@@ -51,7 +53,7 @@ function Slot({ slot, state, onSettled }: { slot: RevealSlot; state: Revealed; o
 }
 
 /** Give it a `key` (the child) so that another screenful starts over. */
-export function RevealRegion({ label, slots, children }: RevealRegionProps) {
+export function RevealRegion({ label, slots, waitOnly = false, children }: RevealRegionProps) {
   const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set())
   const [released, setReleased] = useState(false)
   const onSettled = useCallback((id: string) => setSettled((before) => (before.has(id) ? before : new Set(before).add(id))), [])
@@ -59,10 +61,10 @@ export function RevealRegion({ label, slots, children }: RevealRegionProps) {
 
   // The clock starts again with each answer (`settled` changes) and stops when all have answered.
   useEffect(() => {
-    if (done || released) return
+    if (done || released || waitOnly) return
     const timer = setTimeout(() => setReleased(true), STALL_MS)
     return () => clearTimeout(timer)
-  }, [settled, done, released])
+  }, [settled, done, released, waitOnly])
 
   const states = revealState(slots, settled, released)
   const track = (name: RevealTrack) =>

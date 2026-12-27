@@ -1,13 +1,11 @@
 import { Link, useParams } from 'react-router-dom'
-import type { ReactNode } from 'react'
 import { useAuth } from '@clerk/react'
 import { useShownQuery } from '../../shared/marks/usePendingMarks'
 import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { SectionIndex } from '../../shared/ui/SectionIndex'
-import { RevealRegion, type RevealSlot } from '../../shared/ui/skeleton/RevealRegion'
-import type { RevealTrack } from '../../shared/ui/skeleton/revealState'
-import { ChildDetailSkeleton, type SkeletonSlot } from '../childDetail/ChildDetailSkeleton'
+import { ChildDetailFrame } from '../childDetail/ChildDetailFrame'
+import { childDetailSlots } from '../childDetail/childDetailSlots'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { useLocalDay } from '../../shared/useLocalDay'
 import { AppShell } from '../home/AppShell'
@@ -149,98 +147,55 @@ export function ChildDetailPage() {
   )
   const corrected = child?.correctedAt && child.correctedBy ? { at: child.correctedAt, by: child.correctedBy } : null
 
-  // specs/110 (contracts/revelado.md): the page from top to bottom. The list is fixed; a part with nothing to say draws nothing.
-  // On the phone everything is one column.
-  const column = (track: RevealTrack) => (isDesktop ? track : 'main')
-  const part = (id: string, track: RevealTrack, shape: SkeletonSlot | null, content: ReactNode, more?: { optional?: boolean; settled?: boolean }): RevealSlot => ({
-    id,
-    track: column(track),
-    skeleton: shape && <ChildDetailSkeleton slot={shape} variant={variant} />,
-    content,
-    ...more,
-  })
+  // specs/110 (contracts/revelado.md): what goes in each part of the page; their order and shapes are `childDetailSlots`. A part
+  // with its own query reports by itself; `settled` is for what the page already knows.
   const accountAnswered = hasAnswered(accountQuery)
-  // First, so that nothing shows before the account says who the child is and what the session can do.
-  const account = part('cuenta', 'top', null, null, { optional: true, settled: accountAnswered })
-  const todayPart = part('hoy', 'top', 'hoy', <ChildTodayCard childId={childId} childName={childName} variant={variant} canManage={access.canAdd} />)
-  const asNeeded = part('en-caso-de', 'top', 'en-caso-de', <AsNeededBlock subject={{ kind: 'child', childId }} variant={variant} />, { optional: true })
-  const treatmentPart = part('tratamiento', 'side', 'lado', treatment && <TreatmentCard treatment={treatment} variant={variant} />, {
-    optional: true,
-    settled: hasAnswered(overviewQuery),
+  const slots = childDetailSlots(variant, {
+    cuenta: { content: null, settled: accountAnswered },
+    hoy: { content: <ChildTodayCard childId={childId} childName={childName} variant={variant} canManage={access.canAdd} /> },
+    'en-caso-de': { content: <AsNeededBlock subject={{ kind: 'child', childId }} variant={variant} /> },
+    unidos: { content: <MergedLine merges={child?.merges} />, settled: accountAnswered },
+    tratamiento: { content: treatment && <TreatmentCard treatment={treatment} variant={variant} />, settled: hasAnswered(overviewQuery) },
+    cita: { content: <NextAppointmentCompact childId={childId} variant={variant} /> },
+    resumen: { content: <DaySummaryCard childId={childId} /> },
+    indice: { content: <SectionIndex sections={SECTIONS} variant={variant} />, settled: true },
+    consultas: {
+      content: (
+        <ConsultationsSection
+          consultations={consultations}
+          status={listStatus}
+          childId={childId}
+          child={child}
+          free={access.isFree}
+          variant={variant}
+          onRetry={() => void query.refetch()}
+        />
+      ),
+      settled: hasAnswered(query),
+    },
+    suplementos: { content: <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} /> },
+    actividades: { content: <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} /> },
+    bitacora: { content: <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} /> },
+    documentos: { content: <DocumentsSection childId={childId} variant={variant} /> },
+    cartilla: { content: <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} /> },
+    crecimiento: { content: <GrowthSection childId={childId} variant={variant} /> },
+    ficha: { content: <ChildRecordSection childId={childId} variant={variant} /> },
+    mas: {
+      content: (
+        <MoreRows childId={childId} childName={childName} canAdd={access.canAdd} canLink={access.canManageLinks} free={access.isFree} variant={variant} corrected={corrected} />
+      ),
+    },
   })
-  // On the web its card holds the right column while it waits; on the phone it may not exist, so it draws nothing.
-  const appointment = part('cita', 'side', 'lado', <NextAppointmentCompact childId={childId} variant={variant} />, { optional: !isDesktop })
-  const sections = [
-    part('indice', 'main', 'indice', <SectionIndex sections={SECTIONS} variant={variant} />, { settled: true }),
-    part(
-      'consultas',
-      'main',
-      'consultas',
-      <ConsultationsSection
-        consultations={consultations}
-        status={listStatus}
-        childId={childId}
-        child={child}
-        free={access.isFree}
-        variant={variant}
-        onRetry={() => void query.refetch()}
-      />,
-      { settled: hasAnswered(query) },
-    ),
-    part('suplementos', 'main', 'suplementos', <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} />),
-    part('actividades', 'main', 'actividades', <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} />),
-    part('bitacora', 'main', 'bitacora', <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} />),
-    part('documentos', 'main', 'documentos', <DocumentsSection childId={childId} variant={variant} />),
-    part('cartilla', 'main', 'cartilla', <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} />),
-    part('crecimiento', 'main', 'crecimiento', <GrowthSection childId={childId} variant={variant} />),
-    part('ficha', 'main', 'ficha', <ChildRecordSection childId={childId} variant={variant} />),
-  ]
-  const more = part(
-    'mas',
-    'bottom',
-    'mas',
-    <MoreRows childId={childId} childName={childName} canAdd={access.canAdd} canLink={access.canManageLinks} free={access.isFree} variant={variant} corrected={corrected} />,
-  )
-  const merged = part('unidos', 'top', null, <MergedLine merges={child?.merges} />, { optional: true, settled: accountAnswered })
-  const slots = isDesktop
-    ? [account, todayPart, asNeeded, merged, ...sections, treatmentPart, appointment, part('resumen', 'side', 'lado', <DaySummaryCard childId={childId} />, { optional: true }), more]
-    : [account, todayPart, asNeeded, treatmentPart, appointment, ...sections, more, merged]
-
-  if (isDesktop) {
-    return (
-      <AppShell activeChildId={childId}>
-        <main className="min-w-0 bg-canvas px-6 pt-7 pb-14 leading-[normal] lg:px-12">
-          <div className="mx-auto flex max-w-[904px] flex-col gap-6">
-            {header}
-            <RevealRegion key={childId} label={CHILD.loading} slots={slots}>
-              {(tracks) => (
-                <>
-                  {tracks.top}
-                  <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
-                    <div className="flex min-w-0 flex-col gap-6">{tracks.main}</div>
-                    <aside className="sticky top-6 flex flex-col gap-4">{tracks.side}</aside>
-                  </div>
-                  {tracks.bottom}
-                </>
-              )}
-            </RevealRegion>
-          </div>
-        </main>
-      </AppShell>
-    )
-  }
 
   return (
     <AppShell activeChildId={childId}>
-      <main className="mx-auto min-h-screen w-full max-w-[430px] bg-canvas">
-        {header}
-        <div className="flex flex-col gap-5 px-5 leading-[normal]">
-          <RevealRegion key={childId} label={CHILD.loading} slots={slots}>
-            {(tracks) => tracks.main}
-          </RevealRegion>
-          {newConsultation ? <StickyActionBar variant="phone">{newConsultation}</StickyActionBar> : <div className="h-6" />}
-        </div>
-      </main>
+      <ChildDetailFrame
+        childId={childId}
+        variant={variant}
+        header={header}
+        slots={slots}
+        footer={newConsultation ? <StickyActionBar variant="phone">{newConsultation}</StickyActionBar> : <div className="h-6" />}
+      />
     </AppShell>
   )
 }

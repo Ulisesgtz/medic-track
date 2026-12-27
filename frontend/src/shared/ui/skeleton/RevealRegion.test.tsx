@@ -129,6 +129,18 @@ describe('RevealRegion', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('`waitOnly`: no clock, for a screen where nothing is going to answer', () => {
+    vi.useFakeTimers()
+    render(
+      <RevealRegion label="Cargando" slots={[slot('a', false), slot('o', false, { optional: true })]} waitOnly>
+        {(tracks) => tracks.main}
+      </RevealRegion>,
+    )
+    expect(vi.getTimerCount()).toBe(0)
+    tick(STALL_MS * 2)
+    expect(shape('o')).toBeNull()
+  })
+
   it('one announcement, outside the busy area, emptied when done (R7)', () => {
     function Page() {
       const [ready, setReady] = useState(false)
