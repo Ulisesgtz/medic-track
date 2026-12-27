@@ -31,7 +31,7 @@
 
 ## Notas
 
-- **Pendiente**: 2 preguntas para el dueño, FR-006 (orden en que aparece la ficha) y FR-009 («Resumen del día»). Sin
-  respuesta no se pasa a `/speckit-plan`.
+- **Pendiente**: 1 pregunta para el dueño, FR-009 («Resumen del día»). Sin respuesta no se pasa a `/speckit-plan`.
+- Respondida el 2026-12-27: FR-006, la ficha aparece de arriba hacia abajo.
 - La spec nombra piezas del proyecto (`design-tokens.md`, specs previas, rutas) como referencia. El detalle técnico está en
   `referencia/inventario.md`, no en la spec.

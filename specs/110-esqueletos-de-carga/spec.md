@@ -4,7 +4,7 @@
 
 **Creado**: 2026-12-27
 
-**Estado**: Borrador (2 preguntas para el dueño, marcadas abajo)
+**Estado**: Borrador (falta 1 respuesta del dueño: Pregunta 2)
 
 **Entrada**: Descripción del usuario: "Un solo esqueleto de carga por pantalla y espacio reservado (reglas 7 y 10 de la
 revisión de interfaz), empezando por la ficha del niño y después las listas de doctores y de ligas para el médico."
@@ -141,8 +141,8 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
 - **FR-004**: Un contenido que ya se ve NO DEBE cambiar de lugar porque llegue otro dato de la carga inicial.
 - **FR-005**: El encabezado DEBE ocupar el mismo alto cargando que cargado, incluida la inicial del niño (hoy la ficha
   sube 18 px en teléfono y 24 px en web cuando llega).
-- **FR-006**: La ficha DEBE revelar su contenido
-  [NEEDS CLARIFICATION: ¿de arriba hacia abajo conforme llega, o todo junto cuando esté completo? — Pregunta 1].
+- **FR-006**: La ficha DEBE revelar su contenido de arriba hacia abajo: una sección aparece cuando ya llegó y también todas
+  las que van antes en su columna, salvo lo que dice FR-008. «Hoy» DEBE aparecer en cuanto llega, sin esperar a las de abajo.
 - **FR-007**: Los bloques que pueden no existir («En caso de», tratamiento, próxima cita) NO DEBEN dejar hueco cuando no
   existen, ni aparecer empujando contenido cuando sí existen.
 - **FR-008**: Una sección sin respuesta a los 3 segundos de abrir la pantalla NO DEBE seguir deteniendo a las demás, y
@@ -187,7 +187,7 @@ Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Con
 - **SC-003**: En la ficha hay 1 aviso de carga a la vez, contra 6 hoy, y 1 solo anuncio para lectores de pantalla.
 - **SC-004**: Al terminar la Historia 3, 0 pantallas del inventario muestran un texto de carga visible.
 - **SC-005**: Con respuestas lentas, «Hoy» se puede usar en la ficha tan pronto como hoy: no se retrasa por las demás
-  secciones. *(Aplica si la Pregunta 1 se responde con A.)*
+  secciones.
 - **SC-006**: Las pantallas de las tres historias pasan la revisión automática de accesibilidad mientras cargan, en claro
   y en oscuro.
 
@@ -215,12 +215,10 @@ Se miden con respuestas lentas, a 390 px y a 1280 px, igual que la tabla del Con
 
 ## Preguntas para el dueño
 
-### Pregunta 1: ¿Cómo aparece el contenido de la ficha?
+### Pregunta 1: ¿Cómo aparece el contenido de la ficha? — Respondida (2026-12-27)
 
-| Opción | Respuesta | Implicaciones |
-|--------|-----------|---------------|
-| A (recomendada) | De arriba hacia abajo: primero «Hoy», luego lo que sigue en orden | «Hoy» se puede usar de inmediato. El esqueleto se va acortando en varios pasos, pero nada visible se mueve |
-| B | Todo junto, cuando ya llegó completo | Un solo cambio, más limpio a la vista. «Hoy» espera a la sección más lenta, hasta 3 segundos |
+**De arriba hacia abajo**: primero «Hoy» y luego lo que sigue, en orden (FR-006). Se descartó mostrar todo junto, porque
+«Hoy» tendría que esperar a la sección más lenta.
 
 ### Pregunta 2: ¿«Resumen del día» se queda en la ficha web?
 
