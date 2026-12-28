@@ -63,12 +63,29 @@ Tus recordatorios y el acceso de tu familia siguen funcionando.
 
 ¿No quieres aceptar?
 Descargar mis datos · Eliminar mi cuenta · Cerrar sesión
-Si tienes una suscripción, puedes cancelarla en Mercado Pago. Eliminar tu cuenta también la cancela.
+
+Tu suscripción                            (solo con una suscripción que se renueva)
+Vigente hasta 15 oct 2027. Se renovará el 15 oct 2027.
+Cancelar renovación
+Eliminar tu cuenta también la cancela.
 ```
 
 - Web: tarjeta de 600 px centrada. Teléfono: pantalla completa, con el botón fijo abajo.
 - **Error al guardar**: «No pudimos guardar tu aceptación. Revisa tu conexión e inténtalo de nuevo.»; las casillas siguen
   marcadas.
+- **«Tu suscripción»** usa lo que ya existe en «Planes» (spec 045), con los mismos textos, ventana y errores:
+  - **Quién la ve**: la cuenta con plan propio pagado cuya suscripción está activa o en días de gracia, la misma regla de
+    «Planes». Con plan gratis, plan de la familia o plan dado a mano no aparece nada, ni se consulta si el plan no es propio.
+  - **Botón**: «Cancelar renovación», como enlace subrayado, igual que en «Planes»; el único sólido sigue siendo «Aceptar y
+    continuar».
+  - **Confirmación**: la misma ventana, «¿Cancelar la renovación?», con «Cancelar renovación» y «Volver». Escape cierra esa
+    ventana, no la solicitud, y el foco regresa al botón.
+  - **Cancelando**: los botones se deshabilitan y dice «Cancelando…».
+  - **Error**: «No se pudo cancelar la renovación. No se cambió nada. Inténtalo de nuevo.», dentro de la ventana.
+  - **Cancelada**: el botón se cambia por «No se renovará; tu plan sigue hasta 15 oct 2027», que recibe el foco y se anuncia.
+    La solicitud y las casillas siguen como estaban.
+  - **Mientras se consulta**: un esqueleto al final de la solicitud, para no mover lo demás. **Si no se pudo consultar**: «No
+    pudimos revisar tu suscripción.», «Reintentar» y «También puedes cancelarla en Mercado Pago.»
 - «Eliminar mi cuenta» lleva a `/cuenta/eliminar`, donde la solicitud no aparece; al salir de ahí, vuelve.
 - **Orden**: cuenta en pausa → solicitud → «Antes de empezar» → guía de primer uso. Nunca dos a la vez.
 - Sin conexión no aparece; llega sola al volver la señal.

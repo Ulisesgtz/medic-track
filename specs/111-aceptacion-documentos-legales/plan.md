@@ -15,8 +15,8 @@ la misma versión, aunque la app y el API se publiquen en momentos distintos.
 - **Leer**: `/terminos` y `/aviso-de-privacidad` dentro de la app, sin sesión; en los formularios se abren en una ventana
   encima, para no perder lo escrito. «Mi cuenta» muestra qué se aceptó y cuándo.
 - **Volver a aceptar**: con la aceptación pendiente, el servidor responde 409 a todo lo que pide sesión, menos a una lista
-  corta (leer la cuenta, aceptar, descargar, eliminar, cerrar sesión), y la app muestra la solicitud encima de la pantalla.
-  Los recordatorios, el teléfono del hijo, la familia y la liga del médico no pasan por ahí, así que siguen igual.
+  corta (leer la cuenta, aceptar, descargar, cancelar la suscripción, eliminar, cerrar sesión), y la app muestra la solicitud
+  encima de la pantalla. Los recordatorios, el teléfono del hijo, la familia y la liga del médico no pasan por ahí, así que siguen igual.
 
 Paquete nuevo `internal/legal`, migración `0048`, carpeta `features/legal/`. Detalle en [research.md](research.md),
 [data-model.md](data-model.md) y [contracts/](contracts/).
@@ -89,6 +89,7 @@ técnica: es del abogado y tiene conducta provisional.
 | D9 | Detener tratamientos | Recordatorios, `/toma`, teléfono del hijo y liga del médico no pasan por la guarda | Prueba con la cuenta del padre pendiente |
 | D10 | Aceptar por otra cuenta | `ownsAccount` en las rutas nuevas | Router: 403 a otra sesión, 401 sin sesión |
 | D11 | Perder lo escrito | Documentos en ventana; la solicitud va encima sin desmontar | Componentes + E2E |
+| D12 | Que se le siga cobrando a quien no acepta | Leer y cancelar la suscripción están en la lista; contratar no | Router: leer y cancelar 200, contratar 409. Componentes: cada estado de la suscripción, carga, error y 404. E2E con el cobro simulado: paga, queda pendiente, cancela, y la solicitud sigue |
 
 ## Estructura del Proyecto
 
@@ -139,6 +140,8 @@ frontend/src/
 ├── features/account-signup/             # SignupPhone, SignupWeb, useSignupForm, CompleteGoogleSignupPage
 ├── features/family/InvitationPage.tsx   # quien crea su cuenta al aceptar una invitación
 ├── features/auth/LoginPage.tsx          # enlaces al pie
+├── features/plans/CancelRenewal.tsx     # sale de PlanActions; lo usan «Planes» y la solicitud
+├── features/plans/api.ts                # un 404 sin JSON cuenta como «no hay suscripción»
 ├── features/home/WelcomeDisclaimer.tsx  # espera a que no haya nada pendiente
 └── shared/accountPause.ts               # reconoce también el 409 de aceptación pendiente
 
@@ -159,7 +162,7 @@ site/src/content/legal.ts                # la fecha de Términos y Aviso sale de
 | FR-016, FR-021, FR-022 | data-model, «Versiones»; R1 a R3; D3, D4 |
 | FR-019 | data-model, «Borrado y descarga» |
 | **FR-020** | **Abierto (abogado)**; conducta provisional y R9 |
-| FR-023, FR-024, FR-029 | ui.md §4; R4 a R6; D6 a D9 |
+| FR-023, FR-024, FR-029 | ui.md §4; R4 a R6, R13; D6 a D9, D12 |
 | FR-025 | ui.md §5; R11 |
 | FR-026 | data-model; orden de ventanas en ui.md §4 |
 | FR-027 | R10; D5 |
@@ -172,7 +175,7 @@ site/src/content/legal.ts                # la fecha de Términos y Aviso sale de
 | Base | Textos y versiones, tabla, rutas de lectura, pantallas de los documentos | Sí, sin efecto visible |
 | Historia 1 | Casillas en los tres caminos, `POST /accounts`, frase del registro web fuera | Sí: toda cuenta nueva queda con evidencia |
 | Historia 2 | «Mi cuenta», enlaces en «Iniciar sesión», descarga con aceptaciones | Sí |
-| Historia 3 | Guarda del servidor, solicitud, aviso de cambio menor | Sí; desde aquí se les pide a las cuentas de prueba |
+| Historia 3 | Guarda del servidor, solicitud con cancelar la suscripción, aviso de cambio menor | Sí; desde aquí se les pide a las cuentas de prueba |
 
 ## Al publicar
 
@@ -189,6 +192,6 @@ site/src/content/legal.ts                # la fecha de Términos y Aviso sale de
 ## Para revisar con el dueño
 
 1. **Textos de las casillas y pantallas** ([contracts/ui.md](contracts/ui.md)): no hay mock; siguen el sistema visual.
-2. **Suscripción**: quien no acepta no puede entrar a «Planes» a cancelarla. La solicitud explica que puede cancelarla en
-   Mercado Pago y que eliminar la cuenta también la cancela. Si prefieres un botón ahí mismo, se agrega.
+2. **Cancelar la suscripción** (agregado a petición tuya): el botón dice «Cancelar renovación», igual que en «Planes», para
+   que la app use una sola frase.
 3. **Visto bueno del Principio II** antes de implementar.

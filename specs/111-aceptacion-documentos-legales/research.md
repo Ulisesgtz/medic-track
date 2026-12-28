@@ -45,6 +45,8 @@ Verificado contra `develop` en `50c12b3` (2026-12-28).
 | `POST /accounts/{id}/legal-acceptance` | Aceptar |
 | `POST /accounts/{id}/data-export` | Descargar sus datos |
 | `GET` y `POST /accounts/{id}/deletion`, `POST …/deletion/cancel` | Eliminar la cuenta y arrepentirse |
+| `GET /accounts/{id}/subscription` | Saber si hay una suscripción que cancelar (R13) |
+| `POST /accounts/{id}/subscription/cancel` | Cancelar la renovación (R13) |
 | `POST /accounts/{id}/reminder-devices/remove` | Cerrar sesión (R6) |
 
 - **Justificación**: la opción A es «no se usa la app hasta aceptar»; si solo lo hiciera la pantalla, una app vieja o abierta
@@ -134,3 +136,19 @@ a seguir. Qué dato identificaría a la persona en B lo define el abogado: el id
 - Las pruebas del backend que crean cuentas con `INSERT` no cambian: la guarda solo se registra si el router recibe el paquete
   `legal`, igual que la de cuentas en pausa. Las que llaman `POST /accounts` agregan la aceptación con un ayudante común.
 - En las E2E basta con tocar `helpers.ts`: `fillSignup` marca las casillas y `seedAccount` manda la aceptación vigente.
+  Para la Historia 3, un ayudante borra la aceptación en la base de pruebas, como ya se hace para cambiar el plan de una cuenta.
+
+## R13. Cancelar la suscripción desde la solicitud
+
+- **Decisión** (pedida por el dueño): botón en la solicitud, con el flujo que ya existe en «Planes». El botón y su ventana, que
+  hoy están dentro de `PlanActions.tsx`, se sacan a `CancelRenewal.tsx` y los usan las dos pantallas; «Planes» no cambia.
+- **Justificación**: los Términos §5 dicen «desde la app o desde Mercado Pago». Con la guarda puesta, quien no acepta no podría
+  hacerlo desde la app y se le seguiría cobrando.
+- **Quién la ve**: suscripción `active` o `grace`, los dos estados en que «Planes» ofrece cancelar. En los dos la cuenta es
+  `paid`, así que con `free` ni se consulta: no hay una petición de más para la mayoría.
+- **Solo se abren leer y cancelar**. Contratar sigue bloqueado: sería usar la app sin aceptar.
+- **Hallazgo**: donde el cobro no está configurado, las rutas de suscripción no se registran y el 404 no trae JSON; hoy eso hace
+  fallar `call` en `plans/api.ts` con un error sin clasificar. «Planes» lo tolera (muestra «Pronto»), pero la solicitud pediría
+  reintentar sin sentido. Ahí un 404 debe contar como «no hay suscripción».
+- **Dos ventanas a la vez**: mientras la confirmación está abierta, la solicitud suelta el teclado; si no, las dos se pelearían
+  por el foco.

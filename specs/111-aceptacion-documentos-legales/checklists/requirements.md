@@ -32,6 +32,7 @@
 ## Notas
 
 - 2026-12-28: el dueño eligió la opción A en las Preguntas 1 y 2 (FR-024, FR-029 y FR-011).
+- 2026-12-28: el dueño pidió poder cancelar la suscripción desde la solicitud (FR-024 y escenario 5 de la Historia 3).
 - Los tres ítems sin marcar dependen de un solo marcador: FR-020 (Pregunta 3), qué pasa con la evidencia al borrar la cuenta.
   Lo decide el abogado. El plan avanza con una conducta provisional señalada y la función no sale a producción sin esa
   respuesta.

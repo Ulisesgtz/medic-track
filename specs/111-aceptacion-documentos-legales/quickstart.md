@@ -12,8 +12,8 @@
 Las tres se pueden correr a la vez, cada una en su terminal:
 
 ```bash
-(cd backend && go test -p 1 ./internal/legal/... ./internal/account/... ./internal/server/... ./internal/accountdeletion/... ./internal/dataexport/... -cover)
-(cd frontend && npx vitest run src/features/legal src/features/account-signup src/features/family src/features/home --coverage.enabled=false)
+(cd backend && go test -p 1 ./internal/legal/... ./internal/account/... ./internal/server/... ./internal/accountdeletion/... ./internal/dataexport/... ./internal/payments/... -cover)
+(cd frontend && npx vitest run src/features/legal src/features/account-signup src/features/family src/features/home src/features/plans --coverage.enabled=false)
 (cd site && npx vitest run src/content)
 ```
 
@@ -45,6 +45,10 @@ Después, `scripts/e2e-local.sh e2e/aceptar-documentos.spec.ts`. Antes del push,
 11. Cuenta sin aceptación (`DELETE` de su fila en la base local): se pide completa, sin «Qué cambió».
 12. Con la solicitud abierta: descargar, eliminar (y cancelar la eliminación) y cerrar sesión funcionan. Tras cerrar sesión,
     ese dispositivo queda dado de baja en `reminder_devices`.
+    - **Suscripción** (API con `PAYMENTS_DRIVER=fake` y app con `VITE_PAYMENTS_FAKE=true`): con una cuenta que pagó, «Tu
+      suscripción» aparece; cancelar pide confirmar, dice hasta cuándo sigue el plan y la solicitud no se quita. Con una cuenta
+      gratis, con el plan de la familia y sin cobro configurado, no aparece nada.
+    - Con esa cuenta aún pendiente, `POST /accounts/{id}/subscription` responde 409.
 13. Con la aceptación del padre pendiente: llega un recordatorio y «Tomada» lo marca, el teléfono del hijo marca una toma, la
     liga del médico abre y otro Tutor usa la app.
 14. Escribir media consulta, publicar una versión importante y guardar: sale la solicitud; al aceptar, lo escrito sigue.

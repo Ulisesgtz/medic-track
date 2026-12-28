@@ -92,6 +92,10 @@ Marca como visto el aviso de cambio menor de las versiones vigentes. Sin cuerpo.
 En toda ruta con sesión, después de `account_deletion_pending`, si la cuenta está en `never` u `outdated`. No se escribe en
 `error_logs`. Rutas permitidas: las de [research.md](../research.md), R4. Una sesión sin cuenta pasa.
 
+Entre ellas están dos de la spec 045, **sin cambios en su contrato**: `GET /accounts/{accountId}/subscription` y
+`POST /accounts/{accountId}/subscription/cancel`. `POST /accounts/{accountId}/subscription` (contratar) sí responde 409. Donde el
+cobro no está configurado esas rutas no existen; la app toma ese 404 como «no hay suscripción».
+
 ## Configuración
 
 | Variable | Dónde | Efecto |

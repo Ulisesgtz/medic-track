@@ -109,7 +109,7 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 4. **Dada** una persona que ya aceptó en su teléfono, **Cuando** abre la app en su computadora, **Entonces** no se le pide
    otra vez.
 5. **Dada** una persona que no quiere aceptar, **Cuando** ve la solicitud, **Entonces** desde ahí puede descargar todos sus
-   datos, eliminar su cuenta o cerrar sesión.
+   datos, cancelar su suscripción si tiene una que se renueva, eliminar su cuenta o cerrar sesión.
 6. **Dada** una aceptación nueva, **Cuando** se guarda, **Entonces** la evidencia de la anterior sigue intacta.
 
 ### Casos Límite
@@ -141,6 +141,10 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 **Con la aceptación pendiente**
 
 - **Llega un recordatorio y se toca «Tomada»**: funciona, igual que la pantalla que abre el aviso.
+- **Cancelar la suscripción desde la solicitud**: funciona igual que en «Planes»: no se vuelve a cobrar y el plan sigue hasta
+  el fin de lo pagado, también para la familia. No cuenta como aceptación: la solicitud sigue ahí.
+- **Quien no tiene una suscripción que se renueva** (plan gratis, plan de la familia, ya cancelada): no ve el botón.
+- **Mercado Pago no responde al cancelar**: se avisa, no cambia nada y se puede reintentar.
 - **Cerrar sesión desde la solicitud**: ese dispositivo deja de recibir recordatorios, como hoy.
 - **La versión nueva se publica mientras alguien escribe una consulta**: la solicitud aparece encima y, al aceptar, lo
   escrito sigue ahí.
@@ -218,8 +222,9 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 - **FR-023**: Con la aceptación pendiente, al abrir la app con conexión la solicitud DEBE aparecer antes que cualquier otra
   ventana, con las mismas casillas del registro.
 - **FR-024**: Mientras la aceptación esté pendiente, la persona NO DEBE poder usar la app: ni ver ni registrar. Desde la
-  solicitud DEBE poder leer los documentos, descargar sus datos, eliminar su cuenta y cerrar sesión (Principio II: los datos
-  no se secuestran). La regla la aplica el servicio, no solo la pantalla.
+  solicitud DEBE poder leer los documentos, descargar sus datos, cancelar la renovación de su suscripción, eliminar su cuenta
+  y cerrar sesión (Principio II: los datos no se secuestran; Términos §5: se cancela desde la app o desde Mercado
+  Pago). La regla la aplica el servicio, no solo la pantalla.
 - **FR-029**: Una aceptación pendiente NO DEBE detener los recordatorios ya activados, el teléfono del hijo, el acceso de las
   demás personas de la familia ni las ligas para el médico.
 - **FR-025**: Un cambio que no es importante DEBE mostrarse una vez como aviso que se puede cerrar, sin pedir aceptación.
@@ -286,16 +291,17 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 - Hace falta un diseño de teléfono y otro de web para las casillas y para la solicitud. Si no hay mock, se sigue el sistema
   visual (spec 005) y el dueño lo aprueba en el plan.
 - **Dependencias**: textos finales de `legal/` revisados por el abogado, respuesta a la Pregunta 3 antes de producción, y
-  las specs 008 (cuentas), 010 («Antes de empezar»), 032 (familia), 047 (teléfono del hijo), 067 (sin conexión) y 070
-  (eliminar la cuenta y descargar datos).
+  las specs 008 (cuentas), 010 («Antes de empezar»), 032 (familia), 045 (suscripción), 047 (teléfono del hijo), 067
+  (sin conexión) y 070 (eliminar la cuenta y descargar datos).
 
 ## Preguntas para el dueño
 
 ### Pregunta 1: ¿Qué puede hacer alguien con la aceptación pendiente? — Respondida (2026-12-28)
 
-**No usa la app hasta aceptar** (FR-024). Puede leer los documentos, descargar sus datos, eliminar su cuenta o cerrar
-sesión; lo demás sigue funcionando (FR-029). Se descartó dejar ver y marcar tomas, porque seguiría usando datos de salud
-sin aceptar, y dar unos días de plazo, porque agrega algo más que explicar y vigilar.
+**No usa la app hasta aceptar** (FR-024). Puede leer los documentos, descargar sus datos, cancelar su suscripción
+(agregado por el dueño el mismo día), eliminar su cuenta o cerrar sesión; lo demás sigue funcionando (FR-029). Se descartó
+dejar ver y marcar tomas, porque seguiría usando datos de salud sin aceptar, y dar unos días de plazo, porque agrega algo más
+que explicar y vigilar.
 
 ### Pregunta 2: ¿Dónde se leen los documentos? — Respondida (2026-12-28)
 
