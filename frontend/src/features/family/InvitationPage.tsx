@@ -10,7 +10,10 @@ import { useIsDesktop } from '../../shared/ui/useIsDesktop'
 import { MeApiError } from '../auth/api'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { useLogout } from '../auth/useLogout'
-import { createAccount } from '../account-signup/api'
+import { createAccount, CreateAccountError } from '../account-signup/api'
+import { AcceptanceFields } from '../legal/AcceptanceFields'
+import type { LegalAcceptance } from '../legal/api'
+import { useAcceptance } from '../legal/useAcceptance'
 import { NAME_MAX_LENGTH, NAME_PATTERN } from '../account-signup/types'
 import { acceptInvitation, declineInvitation, FamilyApiError, previewInvitation } from './api'
 import { clearPendingInvitation, readPendingInvitation, savePendingInvitation, tokenFromHash } from './pendingInvitation'
@@ -166,6 +169,13 @@ function WithSession({ token }: { token: string }) {
   return <Offer token={token} offer={preview.data} account={account.data} />
 }
 
+/** What to say when the account was not created: the server's reason about the acceptance, or the connection. */
+function creationFailure(error: unknown) {
+  return error instanceof CreateAccountError && error.kind === 'legal_acceptance_rejected'
+    ? error.message
+    : 'No pudimos crear tu cuenta. Revisa tu conexión e inténtalo de nuevo.'
+}
+
 /** A person invited who has no PediTrack account yet: the minimum — their name — and an account with no children. */
 function CreateAccount({ offer }: { offer: InvitationPreview }) {
   const { getToken } = useAuth()
@@ -173,12 +183,16 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [touched, setTouched] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const acceptance = useAcceptance()
 
   const create = useMutation({
-    mutationFn: async () => createAccount({ firstName: firstName.trim(), lastName: lastName.trim(), children: [] }, await getToken()),
+    mutationFn: async (legalAcceptance: LegalAcceptance) =>
+      createAccount({ firstName: firstName.trim(), lastName: lastName.trim(), children: [], legalAcceptance }, await getToken()),
     onSuccess: (created) => queryClient.setQueryData(['accounts', 'me'], created),
-    onError: () => setFailed(true),
+    onError: (error) => {
+      if (!acceptance.rejected(error)) setFailure(creationFailure(error))
+    },
   })
 
   const problem = (value: string) =>
@@ -195,10 +209,15 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
   function submit(event: FormEvent) {
     event.preventDefault()
     setTouched(true)
-    setFailed(false)
-    if (firstName.trim() === '' || lastName.trim() === '') return
-    if (!NAME_PATTERN.test(firstName.trim()) || !NAME_PATTERN.test(lastName.trim())) return
-    create.mutate()
+    setFailure(null)
+    // specs/111: everything missing is pointed out at once; the focus goes to the first from the top.
+    const legalAcceptance = acceptance.check()
+    const invalid = [firstName, lastName].findIndex((value) => !NAME_PATTERN.test(value.trim()))
+    if (invalid >= 0) {
+      document.getElementById(['invitee-first-name', 'invitee-last-name'][invalid])?.focus()
+      return
+    }
+    if (legalAcceptance) create.mutate(legalAcceptance)
   }
 
   return (
@@ -215,7 +234,8 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
         <FormField id="invitee-last-name" text="Apellido" error={lastError}>
           <input id="invitee-last-name" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" aria-invalid={lastError ? true : undefined} className={`${fieldModal} ${fieldBorder(!!lastError)}`} />
         </FormField>
-        {failed && <Notice tone="error">No pudimos crear tu cuenta. Revisa tu conexión e inténtalo de nuevo.</Notice>}
+        {failure && <Notice tone="error">{failure}</Notice>}
+        <AcceptanceFields acceptance={acceptance} />
         <button type="submit" disabled={create.isPending} className={solid}>
           {create.isPending ? 'Creando…' : 'Continuar'}
         </button>

@@ -8,6 +8,8 @@ import { InvitationPage } from './InvitationPage'
 import { stubMatchMedia } from '../vaccinations/vaccinationsApi.test-utils'
 import { readPendingInvitation, savePendingInvitation } from './pendingInvitation'
 
+import { checkAllBoxes, legalAnswer, sentAcceptance } from '../legal/legal.test-utils'
+
 vi.mock('@clerk/react', () => ({ useAuth: vi.fn() }))
 
 type Reply = { status?: number; body?: unknown }
@@ -249,6 +251,8 @@ describe('InvitationPage', () => {
       vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = new URL(String(input)).pathname
         const method = init?.method ?? 'GET'
+        const legal = legalAnswer(input)
+        if (legal) return legal
         calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined })
         if (path === '/accounts/me' && !created) return { ok: false, status: 404, json: async () => ({ error: 'account_not_found_for_session' }) } as Response
         if (path === '/accounts/me') return { ok: true, status: 200, json: async () => account } as Response
@@ -269,16 +273,19 @@ describe('InvitationPage', () => {
     expect(screen.getByText(/Usa solo letras/)).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Apellido'))
     await user.type(screen.getByLabelText('Apellido'), 'Pérez')
+    await checkAllBoxes(user)
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     expect(await screen.findByRole('button', { name: 'Aceptar' })).toBeInTheDocument()
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/accounts')?.body).toEqual({ firstName: 'Luis', lastName: 'Pérez', children: [] })
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/accounts')?.body).toEqual({ firstName: 'Luis', lastName: 'Pérez', children: [], legalAcceptance: sentAcceptance() })
   })
 
   it('says so when the account cannot be created', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const legal = legalAnswer(input)
+        if (legal) return legal
         const path = new URL(String(input)).pathname
         if (path === '/accounts/me') return { ok: false, status: 404, json: async () => ({}) } as Response
         if (init?.method === 'POST' && path === '/accounts') return { ok: false, status: 500, json: async () => ({ message: 'boom' }) } as Response
@@ -289,8 +296,78 @@ describe('InvitationPage', () => {
     renderPage()
     await user.type(await screen.findByLabelText('Nombre'), 'Luis')
     await user.type(screen.getByLabelText('Apellido'), 'Pérez')
+    await checkAllBoxes(user)
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos crear tu cuenta/)
+  })
+
+  /** A person with no account; `POST /accounts` answers `rejection`. */
+  function newPerson(rejection: { status: number; error: string }) {
+    const posts: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const legal = legalAnswer(input)
+        if (legal) return legal
+        const path = new URL(String(input)).pathname
+        if (path === '/accounts/me') return { ok: false, status: 404, json: async () => ({}) } as Response
+        if (init?.method === 'POST' && path === '/accounts') {
+          posts.push(init.body)
+          return { ok: false, status: rejection.status, json: async () => ({ error: rejection.error }) } as Response
+        }
+        return { ok: true, status: 200, json: async () => preview } as Response
+      }),
+    )
+    return posts
+  }
+
+  it('asks for the three boxes between the last name and «Continuar»', async () => {
+    const posts = newPerson({ status: 500, error: '' })
+    const user = userEvent.setup()
+    renderPage()
+    const boxes = await screen.findAllByRole('checkbox')
+    const after = (x: Node, y: Node) => Boolean(x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(after(screen.getByLabelText('Apellido'), boxes[0])).toBe(true)
+    expect(after(boxes[2], screen.getByRole('button', { name: 'Continuar' }))).toBe(true)
+
+    await user.type(screen.getByLabelText('Nombre'), 'Luis')
+    await user.type(screen.getByLabelText('Apellido'), 'Pérez')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(boxes[0]).toHaveFocus()
+    expect(screen.getAllByText('Marca esta casilla para continuar.')).toHaveLength(3)
+    expect(posts).toHaveLength(0)
+  })
+
+  it('points at the names and the boxes at once, starting by the first name', async () => {
+    newPerson({ status: 500, error: '' })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findAllByRole('checkbox')
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getAllByText('Escribe tu nombre.')).toHaveLength(2)
+    expect(screen.getAllByText('Marca esta casilla para continuar.')).toHaveLength(3)
+    expect(screen.getByLabelText('Nombre')).toHaveFocus()
+  })
+
+  it.each([
+    [409, 'legal_version_outdated', /Los documentos cambiaron/],
+    [400, 'legal_acceptance_incomplete', /No pudimos registrar tu aceptación/],
+  ])('explains a %i %s and lets the person try again', async (status, error, message) => {
+    newPerson({ status, error })
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('Nombre'), 'Luis')
+    await user.type(screen.getByLabelText('Apellido'), 'Pérez')
+    await checkAllBoxes(user)
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.queryByText(/Revisa tu conexión e inténtalo/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled()
   })
 
   it('offers to try again when the account cannot be read', async () => {
