@@ -222,25 +222,32 @@ func (c *Catalog) loadFile(fsys fs.FS, list string, e entry) error {
 			return fmt.Errorf("%s: a final version needs its sha256 and the file must match it", name)
 		}
 	}
-	var published []string
-	if list == Consent {
-		var boxes ConsentTexts
-		if err := json.Unmarshal([]byte(text), &boxes); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		published = []string{boxes.Documents, boxes.HealthData, boxes.Declaration}
-		if slices.Contains(published, "") {
-			return fmt.Errorf("%s: needs the three texts", name)
-		}
-		c.consent = boxes
-	} else {
-		c.documents[list] = StripDocument(text)
-		published = []string{c.documents[list]}
+	published, err := c.keep(list, text)
+	if err != nil {
+		return fmt.Errorf("%s: %w", name, err)
 	}
 	if !e.Draft && slices.ContainsFunc(published, hasBrackets) {
 		return fmt.Errorf("%s: a final version cannot have text between brackets", name)
 	}
 	return nil
+}
+
+// keep remembers the content of a file and returns the texts a person reads from it.
+func (c *Catalog) keep(list, text string) ([]string, error) {
+	if list != Consent {
+		c.documents[list] = StripDocument(text)
+		return []string{c.documents[list]}, nil
+	}
+	var boxes ConsentTexts
+	if err := json.Unmarshal([]byte(text), &boxes); err != nil {
+		return nil, err
+	}
+	texts := []string{boxes.Documents, boxes.HealthData, boxes.Declaration}
+	if slices.Contains(texts, "") {
+		return nil, fmt.Errorf("needs the three texts")
+	}
+	c.consent = boxes
+	return texts, nil
 }
 
 var markdownLink = regexp.MustCompile(`\[[^\]]*\]\([^)]*\)`)
