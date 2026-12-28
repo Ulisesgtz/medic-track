@@ -7,7 +7,7 @@ Piezas internas del frontend. No hay cambios en la API.
 | Propiedad | Qué es |
 |---|---|
 | `label` | lo que se anuncia: «Cargando la ficha» |
-| `slots` | secciones en orden: `id`, `track`, `optional`, `skeleton`, `content` y `settled` (solo si la página ya sabe que respondió) |
+| `slots` | secciones en orden: `id`, `track`, `optional`, `holdsBelow`, `skeleton`, `holdingSkeleton`, `content` y `settled` (solo si la página ya sabe que respondió) |
 
 `track` es la columna: `top`, `main`, `side` o `bottom`. En teléfono todo va en `main`. `main` y `side` esperan a `top`; `bottom`
 espera a las dos.
@@ -25,6 +25,9 @@ Entrada: secciones en orden, cuáles respondieron, si venció el reloj. Salida, 
 | no | – | sí | forma |
 
 - Lo mostrado no se vuelve a ocultar.
+- Una sección con `holdsBelow` retiene lo de abajo: mientras no se muestra, nada de lo que sigue en la lista se dibuja (ni
+  forma ni contenido), y ella dibuja `holdingSkeleton`. Al vencer el reloj deja de retener: vuelve a `skeleton` y lo demás
+  sigue la tabla. En la ficha es «Hoy» en teléfono (decisión del dueño, 2026-12-27).
 - El reloj (`STALL_MS = 3000`) se reinicia con cada sección que responde y se detiene cuando todas respondieron.
 - Una sección que responde sin nada que dibujar no deja hueco ni separación.
 

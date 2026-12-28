@@ -26,19 +26,18 @@ bloque con `animate-pulse` de «Ficha» en la esquina (0, 0), así que su llegad
 Desplazamiento acumulado con la misma E2E, antes (ya con el lugar de la barra lateral) y después. Las cifras de arriba son de
 otra prueba y no se comparan una a una.
 
-| Ficha | Antes | Después | Con «Hoy» de 200 px (descartado) |
-|---|---|---|---|
-| Teléfono, niño lleno | 0.274 | **0.213** | 0.247 |
-| Teléfono, niño vacío | 0.364 | **0.119** | 0.092 |
-| Web, niño lleno | 0.123 | 0.066 | igual |
-| Web, niño vacío | 0.141 | 0.025 | igual |
+| Ficha | Antes | Final | «Hoy» de 240 px (descartado) | «Hoy» de 200 px (descartado) |
+|---|---|---|---|---|
+| Teléfono, niño lleno | 0.274 | **0.058** | 0.213 | 0.247 |
+| Teléfono, niño vacío | 0.364 | **0.039** | 0.119 | 0.092 |
+| Web, niño lleno | 0.123 | **0.066** | igual | igual |
+| Web, niño vacío | 0.141 | **0.025** | igual | igual |
 
 Contenidos ya mostrados que se movieron: 0 en los cuatro. Avisos a la vez: 3 → 1. «Cargando…» visibles: 3 → 0 (con la parte de
-`/children/:id` de T025: la ficha dibuja su forma mientras se confirma la sesión).
+`/children/:id` de T025: la ficha dibuja su forma mientras se confirma la sesión). Los cuatro casos cumplen 0.1 o menos.
 
-**Sin cumplir: el teléfono (> 0.1).** «Hoy» reserva los 240 px aprobados. Todo lo que se mueve es esqueleto: con el niño lleno
-«Hoy» crece a unos 523 px y empuja las formas de «índice», «Consultas» y «Suplementos»; con el vacío encoge a 126 px y luego
-entra «Agregar cita». Ningún alto fijo de «Hoy» cumple a la vez los dos casos.
+**Decisión del dueño, 2026-12-27: en teléfono, «Hoy» alta con renglones grises; sustituye los 240 px del dibujo aprobado.** Con un alto fijo, «Hoy» (de 126 a más de 500 px) empujaba las formas de abajo; ahora no hay nada debajo hasta que
+llega.
 
 Alto de cada sección de la ficha, cargando → lista (px):
 

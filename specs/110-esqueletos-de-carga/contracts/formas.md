@@ -15,7 +15,7 @@
 |---|---|---|
 | Barra lateral | no existe | 280 px, misma banda oscura |
 | Encabezado | círculo de 52 px y 2 barras | círculo de 60 px, 2 barras y botón de 52 px |
-| Hoy | tarjeta de 240 px, 2 bloques | tarjeta de 230 px, 3 columnas y 1 bloque |
+| Hoy | alta: toda la pantalla (`100dvh`) con renglones grises (ver abajo) | tarjeta de 230 px, 3 columnas y 1 bloque |
 | Columna derecha | no existe | 1 tarjeta de 100 px |
 | Índice | una fila de pastillas de 44 px | pastillas de 44 px en dos filas |
 | Consultas | título y 2 filas | igual |
@@ -27,6 +27,12 @@
 | Crecimiento | título y 1 fila | igual |
 | Ficha | título y tarjeta de 180 px con 3 barras y el botón (150x44) | igual |
 | Lo demás | 4 filas de 52 px | tira de 64 px |
+
+**Decisión del dueño, 2026-12-27: en teléfono, «Hoy» alta con renglones grises; sustituye los 240 px del dibujo aprobado.** Mientras «Hoy» no llega, en teléfono solo se dibuja su forma, sin nada debajo: la barra del título y
+renglones como los de una toma (60 px: cuadro de 36, dos barras y un botón de 96x44 a la derecha, línea `hint-edge`), 24
+renglones recortados por la tarjeta, que alcanzan para la pantalla más alta con diseño de teléfono. La tarjeta mide `100dvh`,
+así pasa del borde inferior sin tener que restar la cabecera. Al llegar «Hoy» aparecen debajo las formas de lo que falte. Si
+vencen los 3 s sin «Hoy», vuelve a su forma de 240 px (2 bloques) para que lo que ya llegó quede a la vista. Web no cambia.
 
 Fila: 68 px en teléfono y 64 px en web, con cuadro de 36 px y 2 barras. Título: renglón de 44 px.
 

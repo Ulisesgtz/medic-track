@@ -145,6 +145,7 @@ que ninguna muestra un texto de carga ni un cuerpo en blanco.
   sube 18 px en teléfono y 24 px en web cuando llega).
 - **FR-006**: La ficha DEBE revelar su contenido de arriba hacia abajo: una sección aparece cuando ya llegó y también todas
   las que van antes en su columna, salvo lo que dice FR-008. «Hoy» DEBE aparecer en cuanto llega, sin esperar a las de abajo.
+  En teléfono, mientras «Hoy» no llega solo se ve su esqueleto, alto, sin nada debajo (salvo FR-008). **Decisión del dueño, 2026-12-27: en teléfono, «Hoy» alta con renglones grises; sustituye los 240 px del dibujo aprobado.**
 - **FR-007**: Los bloques que pueden no existir («En caso de», tratamiento, próxima cita) NO DEBEN dejar hueco cuando no
   existen, ni aparecer empujando contenido cuando sí existen.
 - **FR-008**: Si pasan 3 segundos sin que llegue ninguna sección, las que faltan NO DEBEN seguir deteniendo a las demás, y
