@@ -63,7 +63,9 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 - Merge `develop → master` (es lo que despliega).
 
 **Legal**
-- Actualizar el aviso de privacidad con lo que dejaron pendiente las specs 046, 047, 058, 067, 069 (R2), 070, 072 y 082.
+- ~~Actualizar el aviso de privacidad con lo que dejaron pendiente las specs 046, 047, 058, 067, 069 (R2), 070, 072 y 082~~
+  **hecho en el borrador** (2026-12-28, junto con términos y «Privacidad y seguridad»: specs 001–107).
+- La app debe enlazar y pedir aceptar los términos y el aviso, con consentimiento expreso para datos de salud (spec propia).
 - Completar los corchetes `[ ]` de `legal/*.md` y la revisión del abogado (`legal/estado.json`).
 - Verificación de exención de COFEPRIS y registro de marca en el IMPI (ver «Producto / Legal»).
 - ~~Aprobar las desviaciones de los mocks~~ — **hecho** el 2026-12-08.
