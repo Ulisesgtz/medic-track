@@ -136,6 +136,9 @@ var purgeSteps = []purgeStep{
 
 	// 5. The account itself.
 	{"disclaimer_acceptances", `DELETE FROM disclaimer_acceptances WHERE account_id = $1`},
+	// specs/111, PROVISIONAL (FR-020): the evidence of the acceptance is deleted with the account. The lawyer decides whether
+	// something has to be kept and for how long; the options are in specs/111-aceptacion-documentos-legales/research.md, R9.
+	{"legal_acceptances", `DELETE FROM legal_acceptances WHERE account_id = $1`},
 	{"payment_events", `DELETE FROM payment_events WHERE subscription_id IN (` + ownSubscriptionIDs + `)`},
 	{"subscriptions", `DELETE FROM subscriptions WHERE account_id = $1`},
 	{"child_merges", `DELETE FROM child_merges WHERE family_account_id = $1`},
