@@ -4,6 +4,10 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { useCountries, useStates } from '../../shared/catalog/useCatalog'
+import { AcceptanceFields } from '../legal/AcceptanceFields'
+import { isOutdated } from '../legal/acceptance'
+import type { LegalAcceptance } from '../legal/api'
+import { useAcceptance } from '../legal/useAcceptance'
 import { FormField as Field } from '../../shared/ui/FormField'
 import { Logo } from '../../shared/ui/Logo'
 import { Notice } from '../../shared/ui/Notice'
@@ -20,8 +24,9 @@ const field = fieldAuth
 const childField = `${field} bg-hint`
 const border = fieldBorder
 
-function toPayload(values: FormValues): CreateAccountPayload {
+function toPayload(values: FormValues, legalAcceptance: LegalAcceptance): CreateAccountPayload {
   return {
+    legalAcceptance,
     firstName: values.firstName,
     lastName: values.lastName,
     countryCode: values.countryCode || undefined,
@@ -61,6 +66,7 @@ export function CompleteGoogleSignupPage() {
 
   const { getToken } = useAuth()
   const signup = useAccountSignup()
+  const acceptance = useAcceptance()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -69,18 +75,22 @@ export function CompleteGoogleSignupPage() {
     }
   }, [signup.isSuccess, navigate])
 
+  // specs/111: the boxes are checked too when other fields are wrong, so everything missing is pointed out at once.
   const onSubmit = handleSubmit(async (values) => {
+    const legalAcceptance = acceptance.check()
+    if (!legalAcceptance) return
     const token = await getToken()
     try {
       // Awaited, so `isSubmitting` covers the token fetch *and* the POST: a fast double click can't send twice.
-      await signup.mutateAsync({ payload: toPayload(values), token })
-    } catch {
-      // Shown through `signup.isError` below.
+      await signup.mutateAsync({ payload: toPayload(values, legalAcceptance), token })
+    } catch (error) {
+      // A changed version starts the boxes over; any other error is shown through `signup.isError` below.
+      acceptance.rejected(error)
     }
-  })
+  }, () => void acceptance.check())
 
   let serverError: string | null = null
-  if (signup.isError) {
+  if (signup.isError && !isOutdated(signup.error)) {
     serverError =
       signup.error instanceof CreateAccountError
         ? signup.error.message ?? 'Ocurrió un error al guardar la cuenta. Intenta de nuevo.'
@@ -227,6 +237,8 @@ export function CompleteGoogleSignupPage() {
           </fieldset>
 
           {serverError && <Notice tone="error">{serverError}</Notice>}
+
+          <AcceptanceFields acceptance={acceptance} />
 
           <button
             type="submit"

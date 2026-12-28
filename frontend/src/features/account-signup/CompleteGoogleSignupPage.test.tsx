@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CompleteGoogleSignupPage } from './CompleteGoogleSignupPage'
+import { checkAllBoxes, legalAnswer, legalCurrent, sentAcceptance } from '../legal/legal.test-utils'
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -27,6 +28,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   await user.type(byId('children.0.firstName'), 'Luis')
   await user.type(byId('children.0.lastName'), 'Gómez')
   await user.type(byId('children.0.birthDate'), '2020-01-15')
+  await checkAllBoxes(user)
 }
 
 const postCalls = () =>
@@ -34,7 +36,7 @@ const postCalls = () =>
 
 describe('CompleteGoogleSignupPage', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }))
+    vi.stubGlobal('fetch', vi.fn(async (input) => legalAnswer(input) ?? ({ ok: true, json: async () => [] } as Response)))
   })
 
   afterEach(() => {
@@ -50,7 +52,9 @@ describe('CompleteGoogleSignupPage', () => {
 
   it('creates the account with the already-active session token and navigates home', async () => {
     const user = userEvent.setup()
-    vi.mocked(fetch).mockImplementation(async (_input, init) => {
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input)
+      if (legal) return legal
       if (init?.method === 'POST') {
         return {
           ok: true,
@@ -75,18 +79,19 @@ describe('CompleteGoogleSignupPage', () => {
       firstName: 'Ana',
       lastName: 'Gómez',
       children: [{ firstName: 'Luis', lastName: 'Gómez', birthDate: '2020-01-15' }],
+      legalAcceptance: sentAcceptance(),
     })
   })
 
   it('sends a single POST /accounts even on a fast double click (isSubmitting covers the token fetch and the POST)', async () => {
     const user = userEvent.setup()
     let release: (r: Response) => void = () => {}
-    vi.mocked(fetch).mockImplementation((_input, init) =>
+    vi.mocked(fetch).mockImplementation((input, init) =>
       init?.method === 'POST'
         ? new Promise<Response>((resolve) => {
             release = resolve
           })
-        : Promise.resolve({ ok: true, json: async () => [] } as Response),
+        : Promise.resolve(legalAnswer(input) ?? ({ ok: true, json: async () => [] } as Response)),
     )
     renderPage()
     await fillRequired(user)
@@ -112,7 +117,9 @@ describe('CompleteGoogleSignupPage', () => {
 
   it('shows the server message when account creation fails', async () => {
     const user = userEvent.setup()
-    vi.mocked(fetch).mockImplementation(async (_input, init) => {
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input)
+      if (legal) return legal
       if (init?.method === 'POST') {
         return { ok: false, status: 409, json: async () => ({ message: 'Email is already in use' }) } as Response
       }
@@ -124,5 +131,38 @@ describe('CompleteGoogleSignupPage', () => {
     await user.click(screen.getByRole('button', { name: 'Terminar mi registro' }))
 
     expect(await screen.findByText('Email is already in use')).toBeInTheDocument()
+  })
+
+  it('does not create the account while a box is missing', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findAllByRole('checkbox')
+
+    await user.click(screen.getByRole('button', { name: 'Terminar mi registro' }))
+
+    expect(await screen.findByText('El nombre es obligatorio')).toBeInTheDocument()
+    expect(screen.getAllByText('Marca esta casilla para continuar.')).toHaveLength(3)
+    expect(postCalls()).toHaveLength(0)
+  })
+
+  it('unticks the boxes and keeps what was typed when the version changed', async () => {
+    const user = userEvent.setup()
+    let version = '2026-12-28'
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input, legalCurrent(version))
+      if (legal) return legal
+      if (init?.method !== 'POST') return { ok: true, json: async () => [] } as Response
+      version = '2027-01-01'
+      return { ok: false, status: 409, json: async () => ({ error: 'legal_version_outdated' }) } as Response
+    })
+    renderPage()
+    await fillRequired(user)
+
+    await user.click(screen.getByRole('button', { name: 'Terminar mi registro' }))
+
+    expect(await screen.findByText(/Los documentos cambiaron/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect((await screen.findAllByRole('checkbox')).map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, false])
+    expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana')
   })
 })
