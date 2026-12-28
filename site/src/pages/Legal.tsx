@@ -1,4 +1,4 @@
-import { readLegalDoc, readLegalStatus, updatedLine, type LegalDoc } from '../content/legal.ts'
+import { datedStatus, readLegalDoc, readLegalStatus, updatedLine, type LegalDoc } from '../content/legal.ts'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
 import { usePage, useSite } from '../site.ts'
 
@@ -17,7 +17,7 @@ export function Legal({ doc }: { doc: LegalDoc }) {
   const page = usePage()
   const { production } = useSite()
   const content = readLegalDoc(doc)
-  const status = readLegalStatus()
+  const status = datedStatus(doc, readLegalStatus())
   return (
     <div className="bg-canvas px-5 pt-4 pb-14 web:px-20 web:pt-8 web:pb-24">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-7 web:gap-11">

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BlogFormatError, blogDir, loadArticles, parseArticle, readyArticles } from './blog.ts'
-import { formatLongDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
+import { datedStatus, formatLongDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
 import { anchorId, createMarked, plainText, slugify } from './markdown.ts'
 
 const LEGAL = `# Título del documento
@@ -87,6 +87,28 @@ describe('parseLegal', () => {
     expect(readLegalStatus()).toEqual({ reviewedByLawyer: false, date: null })
     expect(updatedLine({ reviewedByLawyer: false, date: null })).toBe('Última actualización: [fecha de publicación]')
     expect(updatedLine({ reviewedByLawyer: true, date: '2026-12-01' })).toBe('Última actualización: 1 de diciembre de 2026')
+  })
+
+  it('la fecha de Términos y Aviso sale de la última versión publicada del API; con borrador, del estado legal', () => {
+    const status = { reviewedByLawyer: true, date: '2026-12-01' }
+    const dir = mkdtempSync(join(tmpdir(), 'versions-'))
+    const versions = join(dir, 'versions.json')
+    writeFileSync(
+      versions,
+      JSON.stringify({
+        terms: [{ version: '2027-01-05', draft: false }, { version: '2027-03-02-2', draft: false }],
+        privacy: [{ version: '2027-01-05', draft: false }, { version: '2027-04-09', draft: true }],
+      }),
+    )
+
+    expect(datedStatus('terminos-y-condiciones', status, versions)).toEqual({ reviewedByLawyer: true, date: '2027-03-02' })
+    expect(datedStatus('aviso-de-privacidad', status, versions)).toEqual(status)
+    expect(datedStatus('privacidad-y-seguridad', status, versions)).toEqual(status)
+  })
+
+  it('las versiones del repositorio se leen', () => {
+    const status = { reviewedByLawyer: false, date: null }
+    expect(datedStatus('terminos-y-condiciones', status)).toEqual(status)
   })
 
   it('formatLongDate escribe el mes con letra y devuelve igual lo que no es fecha', () => {

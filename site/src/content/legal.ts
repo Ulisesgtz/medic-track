@@ -5,7 +5,9 @@ import { anchorId, createMarked, plainText } from './markdown.ts'
 
 // Los tres documentos legales (legal/*.md, escritos por el dueño y revisados por un abogado) como datos de la página: una sección por
 // cada «##», con su ancla, y el índice «Contenido» sale de esas secciones (specs/080, T025). El título y el bloque «>» de borrador
-// no se publican; «**Última actualización:**» tampoco: la fecha sale de `legal/estado.json`.
+// no se publican; «**Última actualización:**» tampoco: la fecha de Términos y Aviso sale de la última versión publicada del API
+// (`backend/internal/legal/texts/versions.json`, specs/111), para que la app y el sitio digan lo mismo; con borrador, y siempre en
+// «Privacidad y seguridad», de `legal/estado.json`.
 
 export type LegalDoc = 'privacidad-y-seguridad' | 'aviso-de-privacidad' | 'terminos-y-condiciones'
 
@@ -28,6 +30,14 @@ export interface LegalStatus {
 
 /** `legal/` en la raíz del repositorio, resuelta desde la ubicación de este módulo (no del directorio donde se corre el proceso). */
 const LEGAL_DIR = `${resolve(import.meta.dirname, '..', '..', '..', 'legal')}/`
+
+const VERSIONS_FILE = resolve(import.meta.dirname, '..', '..', '..', 'backend', 'internal', 'legal', 'texts', 'versions.json')
+
+/** Qué lista de versiones del API corresponde a cada documento; «Privacidad y seguridad» no tiene versiones. */
+const VERSIONED: Partial<Record<LegalDoc, 'terms' | 'privacy'>> = {
+  'terminos-y-condiciones': 'terms',
+  'aviso-de-privacidad': 'privacy',
+}
 
 const isUpdatedLine = (token: Token): boolean => token.type === 'paragraph' && /^\*\*Última actualización:?\*\*/.test(token.raw.trim())
 
@@ -70,6 +80,15 @@ export function readLegalDoc(doc: LegalDoc, dir: string = LEGAL_DIR): LegalConte
 export function readLegalStatus(dir: string = LEGAL_DIR): LegalStatus {
   const status = JSON.parse(readFileSync(`${dir}estado.json`, 'utf8')) as Partial<LegalStatus>
   return { reviewedByLawyer: status.reviewedByLawyer === true, date: typeof status.date === 'string' ? status.date : null }
+}
+
+/** El estado con la fecha del documento: la de su última versión (el identificador empieza con ella) cuando no es borrador. */
+export function datedStatus(doc: LegalDoc, status: LegalStatus, versionsFile: string = VERSIONS_FILE): LegalStatus {
+  const list = VERSIONED[doc]
+  if (!list) return status
+  const versions = JSON.parse(readFileSync(versionsFile, 'utf8')) as Record<'terms' | 'privacy', Array<{ version: string; draft: boolean }>>
+  const current = versions[list].at(-1)
+  return current && !current.draft ? { ...status, date: current.version.slice(0, 10) } : status
 }
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
