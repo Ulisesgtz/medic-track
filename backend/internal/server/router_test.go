@@ -30,6 +30,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
 	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
 	"github.com/Ulisesgtz/medic-track/backend/internal/reminder"
@@ -167,6 +168,7 @@ func newWorld(t *testing.T) *world {
 		Responder:    responder,
 		Catalog:      catalog.NewHandler(catalog.NewRepository(pool), responder),
 		Account:      account.NewHandler(account.NewService(accountRepo), responder),
+		Legal:        legal.NewHandler(legal.Embedded(), responder),
 		Consultation: consultation.NewHandler(consultationSvc, responder),
 		Reminder: reminder.NewHandler(reminder.NewService(reminder.NewRepository(pool), nil, reminder.Config{
 			VAPIDPublicKey: "test-public", VAPIDPrivateKey: "test-private", VAPIDSubject: "test@example.com", ActionSecret: "test-secret",
@@ -795,4 +797,12 @@ func TestRouter_ATutorOfALapsedFamilyStillListsAndCutsLinks(t *testing.T) {
 		require.Equal(t, http.StatusForbidden, w.do(t, http.MethodPost, path+"/"+body.Link.ID+"/revoke", token, "").Code, who+" cuts")
 	}
 	require.Equal(t, http.StatusOK, w.do(t, http.MethodPost, path+"/"+body.Link.ID+"/revoke", tutor, "").Code)
+}
+
+// specs/111: the texts are read before there is an account, so before there is a session.
+func TestRouter_TheLegalTextsArePublic(t *testing.T) {
+	w := newWorld(t)
+	for _, path := range []string{"/legal/current", "/legal/documents/terms", "/legal/documents/privacy"} {
+		require.Equal(t, http.StatusOK, w.do(t, http.MethodGet, path, "", "").Code, path)
+	}
 }

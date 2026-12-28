@@ -35,6 +35,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/historyexport"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ops"
 	"github.com/Ulisesgtz/medic-track/backend/internal/ownership"
 	"github.com/Ulisesgtz/medic-track/backend/internal/payments"
@@ -99,6 +100,8 @@ type Deps struct {
 	// own (ClientErrorsLimit, nil = none). Nil handler = the route is not registered (CLIENT_ERRORS_PER_MINUTE=0).
 	ClientErrors      *clienterror.Handler
 	ClientErrorsLimit func(http.Handler) http.Handler
+	// Legal: the versions of the Terms and the privacy notice, public to read (specs/111). Nil = not registered.
+	Legal *legal.Handler
 	// Ops and OpsKey: the read-only queries over error_logs for the team that runs the service (specs/021). Without
 	// both the routes are not registered at all: there is no open door by default.
 	Ops    *ops.Handler
@@ -162,6 +165,12 @@ func NewRouter(d Deps) *chi.Mux {
 	r.Get("/catalog/symptoms", d.Catalog.ListSymptoms)
 	r.Get("/catalog/vaccines", d.Catalog.ListVaccines)
 	r.Get("/catalog/activity-types", d.Catalog.ListActivityTypes)
+
+	// The texts to read and to accept (specs/111): public, whoever is creating an account has no session yet.
+	if d.Legal != nil {
+		r.Get("/legal/current", d.Legal.Current)
+		r.Get("/legal/documents/{document}", d.Legal.Document)
+	}
 
 	// The app reports its own errors here (specs/072): public, under the general limit and a limit of its own that nothing
 	// else shares (a flood of reports must never use up "Tomada" or the invitations). Every rejection is unlogged.
