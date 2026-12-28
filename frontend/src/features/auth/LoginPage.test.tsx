@@ -208,4 +208,13 @@ describe('LoginPage', () => {
 
     expect(screen.getByText('Home page')).toBeInTheDocument()
   })
+
+  it.each([false, true])('says next to Google that the documents will be asked for, with a link to each page (web: %s)', (desktop) => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: desktop, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+    renderLogin()
+
+    expect(screen.getByText(/Antes de crear tu cuenta con Google/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Términos' })).toHaveAttribute('href', '/terminos')
+    expect(screen.getByRole('link', { name: 'Aviso de privacidad' })).toHaveAttribute('href', '/aviso-de-privacidad')
+  })
 })

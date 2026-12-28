@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSignIn } from '@clerk/react'
 import { clerkNotice, type ClerkNotice } from '../../shared/auth/clerkMessages'
 import { Notice } from '../../shared/ui/Notice'
+import { LegalLinks } from '../legal/LegalLinks'
 
 function GoogleIcon() {
   return (
@@ -21,8 +22,11 @@ function GoogleIcon() {
  * call) because Clerk decides whether this Google account is new or
  * returning — SsoCallbackPage (`/sso-callback`) is where that gets sorted
  * out (specs/008-autenticacion-cuenta, research.md punto 1).
+ *
+ * It asks for no box (specs/111): an account is only created afterwards, in «Ya casi terminas», which does. `legalAsPage` for a
+ * screen with nothing typed to lose.
  */
-export function GoogleSignupButton({ label = 'Registrarme con Google' }: { label?: string }) {
+export function GoogleSignupButton({ label = 'Registrarme con Google', legalAsPage = false }: { label?: string; legalAsPage?: boolean }) {
   const { signIn } = useSignIn()
   const [error, setError] = useState<ClerkNotice | null>(null)
 
@@ -59,6 +63,7 @@ export function GoogleSignupButton({ label = 'Registrarme con Google' }: { label
           <GoogleIcon />
           {label}
         </button>
+        <LegalLinks asPage={legalAsPage} />
         {error && (
           <Notice tone={error.tone} action={error.action}>
             {error.message}
