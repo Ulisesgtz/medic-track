@@ -37,6 +37,23 @@ describe('revealState (contracts/revelado.md)', () => {
     expect(state(columns, ['t', 'm', 's', 'end']).end).toBe('content')
   })
 
+  describe('a section that holds back what is below it', () => {
+    const held = [slot('a', 'main', true), { ...slot('hoy'), holdsBelow: true }, slot('o', 'main', true), slot('b')]
+
+    it('nothing below it is drawn until it is shown, answered or not', () => {
+      expect(state(held, ['a', 'b'])).toEqual({ a: 'content', hoy: 'skeleton', o: 'nothing', b: 'nothing' })
+      expect(state(held, ['hoy', 'b'])).toEqual({ a: 'nothing', hoy: 'skeleton', o: 'nothing', b: 'nothing' })
+    })
+
+    it('once shown, what is below follows the usual rule', () => {
+      expect(state(held, ['a', 'hoy'])).toEqual({ a: 'content', hoy: 'content', o: 'nothing', b: 'skeleton' })
+    })
+
+    it('the clock running out lets everything go', () => {
+      expect(state(held, ['b'], true)).toEqual({ a: 'skeleton', hoy: 'skeleton', o: 'skeleton', b: 'content' })
+    })
+  })
+
   it('what is shown stays shown as more sections answer or the clock runs out', () => {
     expect(state(columns, ['t', 'm']).m).toBe('content')
     expect(state(columns, ['t', 'm'], true).m).toBe('content')

@@ -129,6 +129,20 @@ describe('RevealRegion', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('draws `holdingSkeleton` while a section holds back the rest, and its usual shape once the clock runs out', () => {
+    vi.useFakeTimers()
+    render(<Region slots={[slot('a', false, { holdsBelow: true, holdingSkeleton: <span>tall a</span> }), slot('b', true)]} />)
+    expect(screen.getByText('tall a')).toBeInTheDocument()
+    expect(shape('a')).toBeNull()
+    expect(shape('b')).toBeNull()
+    expect(button('b')).toBeNull()
+
+    tick(STALL_MS)
+    expect(screen.queryByText('tall a')).toBeNull()
+    expect(shape('a')).not.toBeNull()
+    expect(button('b')).not.toBeNull()
+  })
+
   it('`waitOnly`: no clock, for a screen where nothing is going to answer', () => {
     vi.useFakeTimers()
     render(

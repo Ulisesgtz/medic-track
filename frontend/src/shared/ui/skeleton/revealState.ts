@@ -12,6 +12,11 @@ export interface RevealSlotInfo {
   track: RevealTrack
   /** May not exist (research R4): it draws no shape while it waits, only once the clock ran out. */
   optional?: boolean
+  /**
+   * Nothing below it is drawn until it is shown, because its height can't be guessed and whatever stood below would jump (the
+   * phone's «Hoy», specs/110). The clock running out lifts it, so that what is ready can be seen.
+   */
+  holdsBelow?: boolean
 }
 
 export type Revealed = 'content' | 'skeleton' | 'nothing'
@@ -30,6 +35,13 @@ function revealed(answered: boolean, inTurn: boolean, released: boolean, optiona
   return optional && !released ? 'nothing' : 'skeleton'
 }
 
+/** While the first section that holds back is not shown, nothing below it is drawn. */
+function holdBack(slots: RevealSlotInfo[], result: Record<string, Revealed>) {
+  const at = slots.findIndex((slot) => slot.holdsBelow)
+  if (at < 0 || result[slots[at].id] === 'content') return
+  for (const slot of slots.slice(at + 1)) result[slot.id] = 'nothing'
+}
+
 export function revealState(slots: RevealSlotInfo[], settled: ReadonlySet<string>, released: boolean): Record<string, Revealed> {
   const unfinished = new Set(slots.filter((slot) => !settled.has(slot.id)).map((slot) => slot.track))
   // Columns with a section still waiting above the one being looked at: within a column, each waits for every one before it.
@@ -41,5 +53,6 @@ export function revealState(slots: RevealSlotInfo[], settled: ReadonlySet<string
     if (!answered) waiting.add(slot.track)
     result[slot.id] = revealed(answered, inTurn, released, slot.optional)
   }
+  if (!released) holdBack(slots, result)
   return result
 }

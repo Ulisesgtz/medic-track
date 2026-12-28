@@ -7,6 +7,8 @@ import { RevealSlotReport, useReportSettled } from './useReportSettled'
 
 export interface RevealSlot extends RevealSlotInfo {
   skeleton: ReactNode
+  /** Drawn instead of `skeleton` while the section is holding back what is below it (`holdsBelow`). */
+  holdingSkeleton?: ReactNode
   content: ReactNode
   /** Only when the page already knows it answered; a section with its own query calls `useReportSettled`. */
   settled?: boolean
@@ -30,14 +32,15 @@ function PageSettled({ settled }: { settled: boolean }) {
   return null
 }
 
-function Slot({ slot, state, onSettled }: { slot: RevealSlot; state: Revealed; onSettled: (id: string) => void }) {
+function Slot({ slot, state, released, onSettled }: { slot: RevealSlot; state: Revealed; released: boolean; onSettled: (id: string) => void }) {
   const report = useCallback(() => onSettled(slot.id), [onSettled, slot.id])
   const shown = state === 'content'
+  const shape = slot.holdsBelow && !released ? (slot.holdingSkeleton ?? slot.skeleton) : slot.skeleton
   return (
     <>
       {state === 'skeleton' && (
         <div data-reveal="skeleton" data-slot={slot.id} className="scroll-mt-16">
-          {slot.skeleton}
+          {shape}
         </div>
       )}
       {/* The same element while it waits and once shown, so showing does not remount. `contents`: no box of its own, so an
@@ -68,7 +71,7 @@ export function RevealRegion({ label, slots, waitOnly = false, children }: Revea
 
   const states = revealState(slots, settled, released)
   const track = (name: RevealTrack) =>
-    slots.filter((slot) => slot.track === name).map((slot) => <Slot key={slot.id} slot={slot} state={states[slot.id]} onSettled={onSettled} />)
+    slots.filter((slot) => slot.track === name).map((slot) => <Slot key={slot.id} slot={slot} state={states[slot.id]} released={released} onSettled={onSettled} />)
 
   return (
     <>
