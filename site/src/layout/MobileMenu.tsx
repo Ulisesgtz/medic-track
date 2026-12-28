@@ -1,4 +1,6 @@
 import { appUrl, useSite } from '../site.ts'
+import { cn } from '../ui/cn.ts'
+import { OUTLINE_STATES } from '../ui/states.ts'
 import { APP_PATHS, NAV_ITEMS } from './nav.ts'
 
 /**
@@ -29,7 +31,10 @@ export function MobileMenu({ currentPath }: { currentPath: string }) {
       ))}
       <a
         href={appUrl(settings, APP_PATHS.login)}
-        className="mt-3.5 flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-action text-base font-extrabold text-action no-underline"
+        className={cn(
+          'mt-3.5 flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-action text-base font-extrabold text-action no-underline',
+          OUTLINE_STATES,
+        )}
       >
         Iniciar sesión
       </a>

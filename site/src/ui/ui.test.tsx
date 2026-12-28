@@ -74,6 +74,21 @@ describe('Button', () => {
   })
 })
 
+describe('Estados de los botones', () => {
+  it.each([
+    ['solid', 'hover:bg-confirmed-hover', 'active:bg-confirmed-hover'],
+    ['outline', 'hover:bg-hint', 'active:bg-hint-edge'],
+    ['link', 'hover:underline', 'active:text-ink-soft'],
+  ] as const)('%s responde al pasar el cursor y al presionar', (variant, hover, active) => {
+    render(
+      <Button href="/a" variant={variant}>
+        Botón
+      </Button>,
+    )
+    expect(screen.getByRole('link', { name: 'Botón' })).toHaveClass(hover, active)
+  })
+})
+
 describe('Card y SectionHeading', () => {
   it('la tarjeta marcada lleva borde de 2 px', () => {
     const { container } = render(

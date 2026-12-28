@@ -22,6 +22,8 @@ describe('Header', () => {
     const logins = screen.getAllByRole('link', { name: 'Iniciar sesión', hidden: true })
     expect(logins.length).toBeGreaterThan(0)
     for (const login of logins) expect(login).toHaveAttribute('href', 'https://app.pedi-track.com/login')
+    // El de la barra y el del menú del teléfono responden igual al cursor y al dedo.
+    for (const login of logins) expect(login).toHaveClass('hover:bg-hint', 'active:bg-hint-edge')
   })
 
   it('marca con aria-current la página actual y solo esa', () => {
