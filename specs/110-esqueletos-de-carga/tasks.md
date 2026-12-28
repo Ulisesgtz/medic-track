@@ -64,7 +64,7 @@ corren con `scripts/e2e-local.sh` antes de subir, nunca por primera vez en CI.
 - [X] T013 [P] [US1] Quitar `animate-pulse` de `F/childRecord/ChildRecordSection.tsx` y agregar `UI/skeleton/noLoadingAnimation.test.ts`, que rechaza `animate-pulse` sin `motion-safe:` en `frontend/src`
 - [X] T014 [US1] Comprobar que «Mi día» y el perfil compartido no cambiaron (FR-019): `F/profile/ProfilePage.test.tsx`, `F/profile/SharedProfilePage.test.tsx` y `e2e/mi-dia.spec.ts` en verde sin tocar sus afirmaciones
 - [X] T015 [US1] Medir con T008 y anotar el antes y el después en `specs/110-esqueletos-de-carga/referencia/inventario.md`. Si el niño vacío pasa de 0.1 solo por el esqueleto que se acomoda, ajustar el alto de «Hoy»; si no baja, decirlo al dueño. No cambiar la forma de medir
-- [ ] T016 [US1] Cierre: `crapper` (< 10) y `dryer` (≥ 0.8) sobre lo tocado, cobertura > 90 %, `scripts/e2e-local.sh` completo, comparar en pantalla con los dibujos aprobados a 390 y 1280 px (claro y oscuro) y abrir el PR 1
+- [X] T016 [US1] Cierre: `crapper` (< 10) y `dryer` (≥ 0.8) sobre lo tocado, cobertura > 90 %, `scripts/e2e-local.sh` completo, comparar en pantalla con los dibujos aprobados a 390 y 1280 px (claro y oscuro) y abrir el PR 1
 
 **Punto de control**: la ficha se puede entregar sola. El dueño la prueba en su teléfono con mala señal.
 
