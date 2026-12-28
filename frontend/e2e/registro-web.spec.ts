@@ -82,7 +82,7 @@ test.describe('Registro web (mock 11) — medidas del mock', () => {
       '✓Tu pediatra sigue siendo la única autoridad médica.',
       '✓El plan gratuito incluye un hijo.',
     ])
-    await expect(page.getByText('Al crear la cuenta aceptas que los datos se guardan para tu uso personal. No se comparten con terceros.')).toBeVisible()
+    await expect(page.getByText('No se comparten con terceros')).toHaveCount(0)
   })
 
   test('los campos de la cuenta y del hijo llevan sus bordes, placeholders y el foco del mock', async ({ page }) => {

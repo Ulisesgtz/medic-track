@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useAccountSignup } from './useAccountSignup'
 import { CreateAccountError } from './api'
+import { sentAcceptance } from '../legal/legal.test-utils'
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -37,6 +38,7 @@ describe('useAccountSignup', () => {
     act(() => {
       result.current.mutate({
         payload: {
+          legalAcceptance: sentAcceptance(),
           firstName: 'Carla',
           lastName: 'Ruiz',
           children: [
@@ -77,7 +79,7 @@ describe('useAccountSignup', () => {
 
     act(() => {
       result.current.mutate({
-        payload: { firstName: 'Ana', lastName: 'Gómez', children: [] },
+        payload: { firstName: 'Ana', lastName: 'Gómez', children: [], legalAcceptance: sentAcceptance() },
         token: 'test-token',
       })
     })
@@ -100,7 +102,7 @@ describe('useAccountSignup — account cache', () => {
     const { result } = renderHook(() => useAccountSignup(), { wrapper })
 
     act(() => {
-      result.current.mutate({ payload: { firstName: 'Ana', lastName: 'Gómez', children: [] }, token: 'tok' })
+      result.current.mutate({ payload: { firstName: 'Ana', lastName: 'Gómez', children: [], legalAcceptance: sentAcceptance() }, token: 'tok' })
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
