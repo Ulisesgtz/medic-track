@@ -17,7 +17,7 @@ const SECTIONS = {
   crecimiento: { title: 110, rows: 1 },
 } as const
 
-export type SkeletonSlot = keyof typeof SECTIONS | 'hoy' | 'lado' | 'indice' | 'ficha' | 'mas'
+export type SkeletonSlot = keyof typeof SECTIONS | 'hoy' | 'hoy-alto' | 'lado' | 'indice' | 'ficha' | 'mas'
 
 const BUTTONS = {
   button: { phone: 'h-12 w-full', desktop: 'h-12 w-[190px]' },
@@ -39,6 +39,43 @@ function Section({ slot, variant }: { slot: keyof typeof SECTIONS; variant: Vari
       {shape.after === 'note' && <Bar className="h-3 w-[315px] max-w-full" />}
       {shape.after && shape.after !== 'note' && <SkeletonButton className={BUTTONS[shape.after][variant]} />}
     </div>
+  )
+}
+
+/**
+ * How many rows the tall «Hoy» draws: 24 of 60 px are 1440 px, more than the tallest screen with the phone design (below
+ * 900 px wide, a tablet upright). What does not fit is cut off.
+ */
+const TALL_ROWS = 24
+
+/** A row like a dose of «Hoy»: the icon, two lines and the button at the right. */
+function DoseShape() {
+  return (
+    <span className="flex h-[60px] shrink-0 items-center gap-3 border-b border-hint-edge">
+      <span className="h-9 w-9 shrink-0 rounded-[10px] bg-skel" />
+      <span className="flex flex-1 flex-col gap-2">
+        <Bar className="h-3.5 w-[96px]" />
+        <Bar className="h-3 w-[60px]" />
+      </span>
+      <SkeletonButton className="h-11 w-24 shrink-0" />
+    </span>
+  )
+}
+
+/**
+ * The phone's «Hoy» while it stands alone: a card as tall as the screen (`100dvh`, so it reaches past the bottom edge whatever
+ * the header measures) with rows all the way down.
+ */
+function TallToday() {
+  return (
+    <SkeletonCard height="100dvh">
+      <Bar className="h-5 w-[60px] shrink-0" />
+      <span className="flex flex-col">
+        {Array.from({ length: TALL_ROWS }, (_, i) => (
+          <DoseShape key={i} />
+        ))}
+      </span>
+    </SkeletonCard>
   )
 }
 
@@ -130,6 +167,8 @@ export function ChildDetailSkeleton({ slot, variant }: { slot: SkeletonSlot; var
   switch (slot) {
     case 'hoy':
       return <Today variant={variant} />
+    case 'hoy-alto':
+      return <TallToday />
     case 'lado':
       return <Side />
     case 'indice':

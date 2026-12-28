@@ -461,7 +461,8 @@ describe('ChildDetailPage — while it loads', () => {
   const sectionIds = ['consultas', 'suplementos', 'actividades', 'bitacora', 'documentos', 'cartilla', 'crecimiento', 'ficha']
 
   it.each([
-    [false, ['hoy', 'indice', ...sectionIds, 'mas']],
+    // On the phone only «Hoy», tall, until it arrives.
+    [false, ['hoy']],
     [true, ['hoy', 'indice', ...sectionIds, 'cita', 'mas']],
   ])('draws the shapes in the order of the page, announced once (web: %s)', async (web, order) => {
     if (web) useWeb()
@@ -473,6 +474,16 @@ describe('ChildDetailPage — while it loads', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('Cargando la ficha')
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('on the phone, the shapes of the rest show up under «Hoy» once it arrives', async () => {
+    const api = stubApi()
+    const answer = api.getMockImplementation()!
+    api.mockImplementation((input: string, init?: RequestInit) => (/\/consultations$/.test(String(input)) ? new Promise(() => {}) : answer(input, init)))
+    const { container } = renderPage()
+
+    await screen.findByRole('region', { name: 'Hoy' })
+    expect(shapes(container)).toEqual(['indice', ...sectionIds, 'mas'].slice(1))
   })
 
   it('announces only the page while the account is still on its way, and says nothing once loaded', async () => {
@@ -525,7 +536,7 @@ describe('ChildDetailPage — while it loads', () => {
     await screen.findByRole('region', { name: 'Ficha' })
 
     await userEvent.click(screen.getByRole('button', { name: 'other child' }))
-    expect(shapes(container)).toContain('consultas')
+    expect(shapes(container)).toEqual(['hoy'])
     expect(screen.queryByRole('region', { name: 'Consultas' })).not.toBeInTheDocument()
     account.children.pop()
   })

@@ -34,6 +34,22 @@ describe('ChildDetailSkeleton (contracts/formas.md)', () => {
     }
   })
 
+  it('the tall «Hoy» of the phone: a card as tall as the screen, filled with rows like a dose’s, without animation', () => {
+    const c = draw('hoy-alto', 'phone')
+    const card = c.firstElementChild as HTMLElement
+    expect(card).toHaveAttribute('aria-hidden', 'true')
+    expect(card.style.height).toBe('100dvh')
+    expect(card).toHaveClass('overflow-hidden')
+    expect(c.textContent).toBe('')
+    expect(c.innerHTML).not.toContain('animate-')
+    const doses = card.querySelectorAll('.h-\\[60px\\]')
+    // Enough for the tallest screen that gets the phone design (below 900 px wide: a tablet upright).
+    expect(doses.length * 60).toBeGreaterThanOrEqual(1400)
+    // The icon, two lines and the button at the right.
+    expect(doses[0].querySelectorAll('.bg-skel')).toHaveLength(4)
+    expect(doses[0].lastElementChild).toHaveClass('h-11', 'w-24')
+  })
+
   it('the right column is one card of 100 px', () => {
     expect((draw('lado', 'desktop').firstElementChild as HTMLElement).style.height).toBe('100px')
   })

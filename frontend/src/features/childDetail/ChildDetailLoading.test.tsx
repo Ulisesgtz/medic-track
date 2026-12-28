@@ -34,7 +34,8 @@ afterEach(() => {
 
 describe('ChildDetailLoading', () => {
   it.each([
-    [false, ['hoy', 'indice', ...sections, 'mas']],
+    // On the phone only «Hoy», tall: nothing is drawn below until it arrives.
+    [false, ['hoy']],
     [true, ['hoy', 'indice', ...sections, 'cita', 'mas']],
   ])('the header and the shapes of the page, announced once and without asking for anything (web: %s)', (web, order) => {
     vi.useFakeTimers()

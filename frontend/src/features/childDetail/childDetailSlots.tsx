@@ -40,6 +40,12 @@ const ORDER: Record<Variant, PartId[]> = {
 
 export type ChildDetailContent = Partial<Record<PartId, { content: ReactNode; settled?: boolean }>>
 
+/**
+ * On the phone «Hoy» goes from 126 px to more than 500 and everything hangs from it: until it arrives it stands alone, tall,
+ * with nothing below to push (owner's decision, 2026-12-27). On the web its height is closer and the shapes stay below.
+ */
+const PHONE_TODAY = { holdsBelow: true, holdingSkeleton: <ChildDetailSkeleton slot="hoy-alto" variant="phone" /> }
+
 /** The slots of the region; a part without content draws only its shape. On the phone everything is one column. */
 export function childDetailSlots(variant: Variant, parts: ChildDetailContent = {}): RevealSlot[] {
   return ORDER[variant].map((id) => {
@@ -51,6 +57,7 @@ export function childDetailSlots(variant: Variant, parts: ChildDetailContent = {
       optional: id === 'cita' ? variant === 'phone' : part.optional,
       skeleton: part.shape && <ChildDetailSkeleton slot={part.shape} variant={variant} />,
       content: null,
+      ...(id === 'hoy' && variant === 'phone' && PHONE_TODAY),
       ...parts[id],
     }
   })

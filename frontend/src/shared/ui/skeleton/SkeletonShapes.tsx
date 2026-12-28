@@ -44,7 +44,7 @@ export function SkeletonRows({ variant, count }: { variant: Variant; count: numb
 }
 
 /** A card with a fixed height; `children` are the blocks inside it. */
-export function SkeletonCard({ height, children }: { height: number; children?: ReactNode }) {
+export function SkeletonCard({ height, children }: { height: number | string; children?: ReactNode }) {
   return (
     <div aria-hidden="true" className={`${card} flex flex-col gap-3.5 overflow-hidden p-[18px]`} style={{ height }}>
       {children ?? <Bar className="h-[18px] w-20" />}
