@@ -7,6 +7,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   '/signup',
   '/registro/completar',
   '/sso-callback',
+  '/terminos',
+  '/aviso-de-privacidad',
   '/login',
   '/recuperar-contrasena',
   '/home',
