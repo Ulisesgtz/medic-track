@@ -2,6 +2,9 @@
 
 **Rama**: `feature/111-aceptacion-documentos-legales` | **Fecha**: 2026-12-28 | **Especificación**: [spec.md](spec.md)
 
+**Estado**: plan, textos y cambio de privacidad (Principio II) **aprobados por el dueño el 2026-12-28**. Siguen abiertas para el
+abogado la Pregunta 3 (FR-020) y la redacción final de las casillas; sin ellas no se abre producción.
+
 **Entrada**: Especificación de la funcionalidad desde `/specs/111-aceptacion-documentos-legales/spec.md`
 
 ## Resumen
@@ -64,7 +67,7 @@ no desmonta la pantalla de abajo; con un documento en borrador el API de producc
 | Principio | Estado |
 |---|---|
 | I. Registra, nunca interpreta | Cumple: textos de consentimiento, sin datos ni juicios de salud; prueba de redacción `legalText.test.ts` |
-| II. Privacidad | Cumple y es el motivo de la spec. Se guarda lo mínimo (cuenta, versiones, fecha). Con la aceptación pendiente se puede descargar y eliminar: los datos no se secuestran. **Requiere el visto bueno explícito del dueño antes de implementar** |
+| II. Privacidad | Cumple y es el motivo de la spec. Se guarda lo mínimo (cuenta, versiones, fecha). Con la aceptación pendiente se puede descargar y eliminar: los datos no se secuestran. **Visto bueno explícito del dueño: 2026-12-28** |
 | III. Stack fijo | Cumple: Go, PostgreSQL, React PWA |
 | IV. Freemium | Cumple: igual en cualquier plan |
 | V. Simplicidad | Cumple: sin pantalla de administración ni comando para publicar versiones; se agrega un archivo y su renglón |
@@ -139,7 +142,7 @@ frontend/src/
 │   └── LegalCard.tsx                    # «Mi cuenta»
 ├── features/account-signup/             # SignupPhone, SignupWeb, useSignupForm, CompleteGoogleSignupPage
 ├── features/family/InvitationPage.tsx   # quien crea su cuenta al aceptar una invitación
-├── features/auth/LoginPage.tsx          # enlaces al pie
+├── features/auth/LoginPage.tsx          # frase y enlaces junto a Google
 ├── features/plans/CancelRenewal.tsx     # sale de PlanActions; lo usan «Planes» y la solicitud
 ├── features/plans/api.ts                # un 404 sin JSON cuenta como «no hay suscripción»
 ├── features/home/WelcomeDisclaimer.tsx  # espera a que no haya nada pendiente
@@ -173,8 +176,8 @@ site/src/content/legal.ts                # la fecha de Términos y Aviso sale de
 | Entrega | Qué incluye | Se puede publicar sola |
 |---|---|---|
 | Base | Textos y versiones, tabla, rutas de lectura, pantallas de los documentos | Sí, sin efecto visible |
-| Historia 1 | Casillas en los tres caminos, `POST /accounts`, frase del registro web fuera | Sí: toda cuenta nueva queda con evidencia |
-| Historia 2 | «Mi cuenta», enlaces en «Iniciar sesión», descarga con aceptaciones | Sí |
+| Historia 1 | Casillas en los tres caminos, `POST /accounts`, enlaces en «Iniciar sesión», frase del registro web fuera | Sí: toda cuenta nueva queda con evidencia |
+| Historia 2 | «Mi cuenta», descarga con aceptaciones | Sí |
 | Historia 3 | Guarda del servidor, solicitud con cancelar la suscripción, aviso de cambio menor | Sí; desde aquí se les pide a las cuentas de prueba |
 
 ## Al publicar
@@ -189,9 +192,10 @@ site/src/content/legal.ts                # la fecha de Términos y Aviso sale de
   `LANZAMIENTO.md` (Fase 11).
 - **Quitar los «Pendiente en la app» de `legal/`** es de la sesión de textos legales, cuando esto esté en `develop`.
 
-## Para revisar con el dueño
+## Decisiones del dueño (2026-12-28)
 
-1. **Textos de las casillas y pantallas** ([contracts/ui.md](contracts/ui.md)): no hay mock; siguen el sistema visual.
-2. **Cancelar la suscripción** (agregado a petición tuya): el botón dice «Cancelar renovación», igual que en «Planes», para
-   que la app use una sola frase.
-3. **Visto bueno del Principio II** antes de implementar.
+1. **Textos de las casillas y pantallas** ([contracts/ui.md](contracts/ui.md)): aprobados. La redacción final de las casillas la
+   da el abogado.
+2. **Cancelar la suscripción** desde la solicitud: agregado a petición suya. El botón se queda como «Cancelar renovación»,
+   igual que en «Planes».
+3. **Principio II**: visto bueno dado.

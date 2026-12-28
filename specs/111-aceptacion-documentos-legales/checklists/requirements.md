@@ -36,4 +36,4 @@
 - Los tres ítems sin marcar dependen de un solo marcador: FR-020 (Pregunta 3), qué pasa con la evidencia al borrar la cuenta.
   Lo decide el abogado. El plan avanza con una conducta provisional señalada y la función no sale a producción sin esa
   respuesta.
-- Toca el Principio II (privacidad): la constitución pide confirmación explícita del dueño antes de implementar.
+- Toca el Principio II (privacidad): el dueño dio su confirmación explícita el 2026-12-28, junto con el plan y los textos.
