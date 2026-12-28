@@ -23,6 +23,8 @@ describe('shouldPersist', () => {
     [['illness-log', 'person:a1', 'recent', 3]],
     [['child-device', 'overview', 'c1', 'x']],
     [['catalog', 'countries']],
+    [['legal', 'current']],
+    [['legal', 'document', 'terms']],
     [['catalog', 'activity-types']],
   ])('keeps %j', (key) => {
     expect(shouldPersist(key, 'success')).toBe(true)
