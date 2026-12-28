@@ -81,7 +81,8 @@ func (h *Handler) Document(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "document")
 	doc, ok := h.catalog.Document(name)
 	if !ok {
-		h.responder.WriteJSONError(r.Context(), w, http.StatusNotFound, "legal_document_not_found", "Ese documento no existe.", nil)
+		// Unlogged: anyone can ask for any name without a session.
+		h.responder.WriteJSONErrorUnlogged(w, http.StatusNotFound, "legal_document_not_found", "Ese documento no existe.")
 		return
 	}
 	h.responder.WriteJSON(r.Context(), w, http.StatusOK, documentResponse{Document: name, versionResponse: toVersionResponse(doc.Info), Markdown: doc.Markdown}, nil)
