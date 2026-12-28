@@ -196,10 +196,11 @@ Después de la Fase 3 (necesita el dominio del API).
 
 ## Fase 11 · Legal
 
-- [ ] **Aviso de privacidad** (`legal/aviso-de-privacidad.md`): quitar los corchetes `[ ]`, poner la fecha y agregar lo que
-  falta: el acceso del hijo en su teléfono (spec 047), los respaldos cifrados y las fotos en R2 (specs 069 y 084), el
-  monitoreo externo (Better Stack, spec 072), los errores del navegador (spec 072) y las estadísticas de visitas del sitio
-  sin cookies. Revisar que estén las specs 046, 058, 067, 070 y 082.
+- [ ] **Aviso de privacidad** (`legal/aviso-de-privacidad.md`): quitar los corchetes `[ ]` y poner la fecha. El texto ya está al
+  día con las specs 001–107 (2026-12-28); en corchetes queda lo que depende de activar algo: fotos y archivos en R2,
+  respaldos, Better Stack.
+- [ ] **La app pide aceptar los términos y el aviso (código)**: el registro los enlaza y pide el consentimiento expreso para
+  datos de salud, con versión y fecha. Los documentos ya lo dicen y **no se publican hasta que la app lo haga**.
 - [ ] **Términos y condiciones** (`legal/terminos-y-condiciones.md`): precio con IVA, reembolsos, facturación, titular y
   ciudad.
 - [ ] **Privacidad y seguridad** (`legal/privacidad-y-seguridad.md`): sus corchetes.
