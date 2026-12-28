@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -66,6 +67,9 @@ import { RenderErrorBoundary } from './shared/errorScreen/RenderErrorBoundary'
 import { ErrorTestPage } from './shared/errorScreen/ErrorTestPage'
 import { AppShell } from './features/home/AppShell'
 
+// specs/111: loaded on demand, so the Markdown reader does not weigh on the start.
+const LegalDocumentPage = lazy(() => import('./features/legal/LegalDocumentPage').then((m) => ({ default: m.LegalDocumentPage })))
+
 // specs/067: mutations never wait to be sent later, and the installed phone's copy is read back before the first screen.
 const queryClient = createQueryClient()
 installConnectivity()
@@ -111,6 +115,23 @@ function App() {
                   <RequireSession>
                     <CompleteGoogleSignupPage />
                   </RequireSession>
+                }
+              />
+              {/* specs/111: the Terms and the privacy notice, public, at the same addresses as the site's. */}
+              <Route
+                path="/terminos"
+                element={
+                  <Suspense fallback={null}>
+                    <LegalDocumentPage document="terms" />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/aviso-de-privacidad"
+                element={
+                  <Suspense fallback={null}>
+                    <LegalDocumentPage document="privacy" />
+                  </Suspense>
                 }
               />
               <Route path="/sso-callback" element={<SsoCallbackPage />} />

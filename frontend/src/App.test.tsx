@@ -24,4 +24,14 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Esta página no existe' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Volver a mi home' })).toBeInTheDocument()
   })
+
+  it.each([
+    ['/terminos', 'Términos y condiciones'],
+    ['/aviso-de-privacidad', 'Aviso de privacidad'],
+  ])('opens the public document at %s', async (path, title) => {
+    window.history.pushState({}, '', path)
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
 })
