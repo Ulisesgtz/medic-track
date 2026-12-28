@@ -92,7 +92,7 @@ func waitForNewErrorLogLine(t *testing.T, pool *pgxpool.Pool, baseline int) int 
 // Authorization header at all, for the 401 case).
 func doPost(t *testing.T, router http.Handler, token string, body map[string]any) *httptest.ResponseRecorder {
 	t.Helper()
-	b, err := json.Marshal(body)
+	b, err := json.Marshal(withAcceptance(body))
 	require.NoError(t, err)
 
 	req := httptest.NewRequest(http.MethodPost, "/accounts", bytes.NewReader(b))

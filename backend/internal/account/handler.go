@@ -16,6 +16,7 @@ import (
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/authmw"
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 )
 
 // Handler exposes the account HTTP endpoints.
@@ -43,6 +44,8 @@ type createAccountRequest struct {
 	CountryCode *string              `json:"countryCode" example:"MX"`
 	StateCode   *string              `json:"stateCode" example:"MX-JAL"`
 	Children    []createChildRequest `json:"children"`
+	// LegalAcceptance is required to create (or link) an account (specs/111).
+	LegalAcceptance *legal.Acceptance `json:"legalAcceptance"`
 }
 
 type ChildResponse struct {
@@ -131,6 +134,8 @@ type accountResponse struct {
 	Deletion *deletionInfo `json:"deletion"`
 	// FirstUseGuide is the state of the first-use guide of the home (specs/071-primer-uso-guiado).
 	FirstUseGuide *firstUseGuideResponse `json:"firstUseGuide"`
+	// Legal is where the account stands about the Terms and the privacy notice (specs/111).
+	Legal legalResponse `json:"legal"`
 }
 
 // firstUseGuideResponse is the first-use guide's server state: whether the account closed it and its oldest consultation.
@@ -232,6 +237,8 @@ const maxRequestBodyBytes = 1 << 20 // 1 MiB
 //	@Description	Idempotent: if the session already has an account linked, returns it with 200
 //	@Description	instead of creating a duplicate; an account created before authentication existed
 //	@Description	with the same verified email is linked and returned with 200 too.
+//	@Description	Creating or linking requires `legalAcceptance` with the three boxes and the versions of
+//	@Description	GET /legal/current, saved together with the account (specs/111).
 //	@Tags			accounts
 //	@Accept			json
 //	@Produce		json
@@ -239,10 +246,10 @@ const maxRequestBodyBytes = 1 << 20 // 1 MiB
 //	@Param			payload	body		createAccountRequest	true	"Account (and optional children) to create"
 //	@Success		200		{object}	accountResponse	"The session already had an account linked"
 //	@Success		201		{object}	accountResponse
-//	@Failure		400		{object}	validationErrorResponseDoc	"Missing/invalid field, e.g. a future birth date"
+//	@Failure		400		{object}	validationErrorResponseDoc	"Missing/invalid field, or legal_acceptance_required / legal_acceptance_incomplete"
 //	@Failure		401		{object}	errorResponseDoc	"No valid Clerk session"
 //	@Failure		403		{object}	errorResponseDoc	"The session's email address is not verified"
-//	@Failure		409		{object}	emailConflictResponseDoc	"Email already in use"
+//	@Failure		409		{object}	emailConflictResponseDoc	"email_already_exists, or legal_version_outdated"
 //	@Failure		422		{object}	freemiumLimitResponseDoc	"Free plan already has 1 child; upgrade required"
 //	@Failure		500		{object}	errorResponseDoc	"Unexpected server error"
 //	@Router			/accounts [post]
@@ -273,6 +280,14 @@ func (h *Handler) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Nothing is linked nor created without the acceptance of the documents in force (specs/111).
+	accepted, err := h.service.ValidateAcceptance(req.LegalAcceptance)
+	if err != nil {
+		status, code, message := legal.Problem(err)
+		h.responder.WriteJSONError(r.Context(), w, status, code, message, nil)
+		return
+	}
+
 	email, err := clerkPrimaryEmail(r.Context(), clerkUserID)
 	if err != nil {
 		if errors.Is(err, errEmailNotVerified) {
@@ -286,7 +301,7 @@ func (h *Handler) CreateAccount(w http.ResponseWriter, r *http.Request) {
 	// An account created before authentication existed, with this same
 	// verified email, is this tutor's account: link it instead of failing on
 	// the duplicate email (Historia 5).
-	if linked, err := h.service.LinkLegacyAccount(r.Context(), clerkUserID, email); err == nil {
+	if linked, err := h.service.LinkLegacyAccountAccepted(r.Context(), clerkUserID, email, accepted); err == nil {
 		h.responder.WriteJSON(r.Context(), w, http.StatusOK, toAccountResponse(linked), &linked.ID)
 		return
 	} else if !errors.Is(err, ErrAccountNotFound) {
@@ -301,6 +316,7 @@ func (h *Handler) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		ClerkUserID: clerkUserID,
 		CountryCode: req.CountryCode,
 		StateCode:   req.StateCode,
+		Accepted:    accepted,
 	}
 
 	for i, c := range req.Children {
@@ -893,5 +909,6 @@ func toAccountResponse(acc *Account) accountResponse {
 		SharedProfiles:      profiles,
 		Deletion:            deletion,
 		FirstUseGuide:       toFirstUseGuideResponse(acc.FirstUseGuide),
+		Legal:               toLegalResponse(acc.Legal),
 	}
 }
