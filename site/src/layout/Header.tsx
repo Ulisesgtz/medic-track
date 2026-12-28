@@ -1,5 +1,6 @@
 import { Logo } from '../ui/Logo.tsx'
 import { cn } from '../ui/cn.ts'
+import { OUTLINE_STATES } from '../ui/states.ts'
 import { appUrl, useSite } from '../site.ts'
 import { MobileMenu } from './MobileMenu.tsx'
 import { APP_PATHS, NAV_ITEMS } from './nav.ts'
@@ -50,7 +51,7 @@ export function Header({ currentPath }: { currentPath: string }) {
           })}
         </nav>
         <div className="flex items-center gap-2.5">
-          <a href={appUrl(settings, APP_PATHS.login)} className={cn(LOGIN, 'hidden md:inline-flex')}>
+          <a href={appUrl(settings, APP_PATHS.login)} className={cn(LOGIN, OUTLINE_STATES, 'hidden md:inline-flex')}>
             Iniciar sesión
           </a>
           <a
@@ -58,7 +59,7 @@ export function Header({ currentPath }: { currentPath: string }) {
             href="#menu"
             aria-label="Abrir menú"
             aria-controls="menu"
-            className="flex size-12 items-center justify-center rounded-[14px] border-[1.5px] border-hint-border bg-surface web:hidden"
+            className={cn('flex size-12 items-center justify-center rounded-[14px] border-[1.5px] border-hint-border bg-surface web:hidden', OUTLINE_STATES)}
           >
             <MenuIcons />
           </a>

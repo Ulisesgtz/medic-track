@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from './cn.ts'
+import { LINK_STATES, OUTLINE_STATES, SOLID_STATES } from './states.ts'
 
 export type ButtonVariant = 'solid' | 'outline' | 'link'
 
@@ -22,10 +23,13 @@ const VARIANTS: Record<ButtonVariant, string> = {
   link: 'min-h-11 text-base font-extrabold text-action',
 }
 
+/** Al pasar el cursor y al presionar (states.ts). */
+const STATES: Record<ButtonVariant, string> = { solid: SOLID_STATES, outline: OUTLINE_STATES, link: LINK_STATES }
+
 /** Un enlace con aspecto de botón: siempre un `<a>` real (navega), de 44 px o más de alto. */
 export function Button({ href, variant = 'solid', block = false, className, children }: ButtonProps) {
   return (
-    <a href={href} className={cn('inline-flex items-center no-underline', VARIANTS[variant], block && 'w-full', className)}>
+    <a href={href} className={cn('inline-flex items-center no-underline', VARIANTS[variant], STATES[variant], block && 'w-full', className)}>
       {children}
     </a>
   )
