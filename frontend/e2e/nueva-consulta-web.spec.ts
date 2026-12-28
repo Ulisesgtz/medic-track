@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
-import { test, expect, seedChild } from './helpers'
+import { test, expect, seedChild, childrenSidebar } from './helpers'
 
 // "Nueva consulta", web design (mock 14): the children sidebar, a header ("← Cancelar", the
 // title and "Para Mateo Morales · 5 años 6 meses"), the dark OCR panel, the "Sugerido por
@@ -46,7 +46,7 @@ test.describe('Nueva consulta — diseño web (mock 14)', () => {
     test(`a ${width} px: barra lateral, título, panel del OCR y la fila del medicamento (Primera toma ${sinceInRow ? 'en el mismo renglón' : 'debajo de frecuencia y duración'})`, async ({ page, browserName }) => {
       await open(page, width)
 
-      expect(await box(page.locator('aside').first())).toMatchObject({ x: 0, w: 280 })
+      expect(await box(childrenSidebar(page))).toMatchObject({ x: 0, w: 280 })
       expect(await box(page.getByRole('heading', { level: 1, name: 'Nueva consulta' }))).toMatchObject({ x: titleX })
       await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '34px')
       const ocr = await box(page.getByText('Foto de la receta', { exact: true }).locator('..').locator('..'))

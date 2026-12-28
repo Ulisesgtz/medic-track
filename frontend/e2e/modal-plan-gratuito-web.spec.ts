@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, seedChild } from './helpers'
+import { test, expect, seedChild, childrenSidebar } from './helpers'
 
 // Web design of the home (specs/055, `Inicio PediTrack.dc.html`: «Hola, Ana», the children in two columns with the dashed
 // «+ Agregar hijo» and its plan note, and the sidebar) and the free-plan pop-up opened by «+ Agregar hijo» — from the page or
@@ -31,7 +31,7 @@ test.describe('Home web y pop-up del plan gratuito (mock 15)', () => {
     test(`a ${width} px: la tarjeta y «+ Agregar hijo» en dos columnas y el pop-up centrado`, async ({ page }) => {
       await open(page, width)
 
-      expect(await box(page.locator('aside').first())).toMatchObject({ x: 0, w: 280 })
+      expect(await box(childrenSidebar(page))).toMatchObject({ x: 0, w: 280 })
       await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toHaveCSS('font-size', '34px')
       const card = await box(page.getByRole('main').locator('article').first())
       const tile = await box(pageButton(page))

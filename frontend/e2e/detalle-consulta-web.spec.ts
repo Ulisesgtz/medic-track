@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, apiPost, seedChild } from './helpers'
+import { test, expect, apiPost, seedChild, childrenSidebar } from './helpers'
 
 // Consultation detail, web design (specs/056, «Detalle de la consulta PediTrack.dc.html»): the children sidebar, the common header
 // (back link, date, doctor, «Editar consulta» and «Nueva consulta»), the treatment at the left — calendar, «Tomas de hoy» and a card
@@ -28,7 +28,7 @@ test.describe('Detalle de consulta — diseño web (specs/056)', () => {
       const ids = await seedChild(page)
       await open(page, width, ids)
 
-      expect(await box(page, page.locator('aside').first())).toMatchObject({ x: 0, w: 280 })
+      expect(await box(page, childrenSidebar(page))).toMatchObject({ x: 0, w: 280 })
       const main = page.getByRole('main')
       expect(await box(page, main.getByRole('heading', { level: 1 }))).toMatchObject({ x: colX })
       expect(await box(page, main.getByRole('region', { name: 'Tratamiento', exact: true }))).toMatchObject({ x: colX, w: colW })
@@ -50,7 +50,7 @@ test.describe('Detalle de consulta — diseño web (specs/056)', () => {
     const ids = await seedChild(page, { durationDays: 7 })
     await open(page, 1280, ids)
 
-    const sidebar = page.locator('aside').first()
+    const sidebar = childrenSidebar(page)
     await expect(sidebar.getByRole('link', { name: /^Mateo/ })).toHaveAttribute('aria-current', 'page')
     await expect(sidebar.getByText('Plan completo')).toBeVisible()
 
