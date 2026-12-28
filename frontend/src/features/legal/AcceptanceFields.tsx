@@ -79,8 +79,8 @@ function Placeholder() {
 
 /** The three boxes of specs/111 (ui.md §1), the same piece everywhere an account is created. Right above the button. */
 export function AcceptanceFields({ acceptance }: { acceptance: Acceptance }) {
-  const { show, dialog } = useLegalDialog()
   const { current, failed, changed } = acceptance
+  const { show, dialog } = useLegalDialog(current && { terms: current.terms.version, privacy: current.privacy.version })
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2 text-left">

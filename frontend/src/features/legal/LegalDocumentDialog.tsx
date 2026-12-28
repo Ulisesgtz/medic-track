@@ -14,16 +14,18 @@ interface Props {
   /** The link that opened it: the focus goes back there. */
   opener: RefObject<HTMLElement | null>
   onClose: () => void
+  /** Opened from the acceptance boxes: the versions that would be accepted, the only ones it shows. */
+  expected?: Record<LegalDocumentName, string>
 }
 
 const texts = LEGAL.documents
 
 /** A document over a form (specs/111, ui.md §3), so what was typed stays: the whole screen on the phone, 760 px on the web. */
-export function LegalDocumentDialog({ initial, opener, onClose }: Props) {
+export function LegalDocumentDialog({ initial, opener, onClose, expected }: Props) {
   const id = useId()
   const desktop = useIsDesktop()
   const [name, setName] = useState(initial)
-  const state = useDocumentState(name)
+  const state = useDocumentState(name, expected?.[name])
   const dialog = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   useBodyScrollLock()
