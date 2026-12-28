@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { formatTime } from '../../shared/date'
 import { DayIcon } from '../../shared/ui/DayRow'
 import { useLocalDay } from '../../shared/useLocalDay'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { groupByPeriod } from '../consultations/dayPeriods'
 import { canUnmarkDose, takenByText } from '../consultations/doseStatus'
 import type { OverviewDose } from '../consultations/types'
@@ -187,7 +188,8 @@ function Skeleton({ variant }: { variant: Variant }) {
  * both. The chips count only the server's `status` (never the phone's clock); nothing is evaluated (Principio I).
  */
 export function ChildTodayCard({ childId, childName, variant, canManage }: { childId: string; childName: string; variant: Variant; canManage: boolean }) {
-  const { day, overview, activities, isPending, isError, refetch } = useChildDay(childId)
+  const { day, overview, activities, isPending, isError, answered, refetch } = useChildDay(childId)
+  useReportSettled(answered)
   return (
     <TodayCardView
       variant={variant}

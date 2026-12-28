@@ -8,6 +8,7 @@ import { formatDateShort, formatDayMonth } from '../../shared/date'
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export const CHILD = {
+  loading: 'Cargando la ficha',
   today: 'Hoy',
   nothingToday: 'Hoy no hay tomas ni actividades',
   allMarked: '✓ Todo marcado hasta ahora',

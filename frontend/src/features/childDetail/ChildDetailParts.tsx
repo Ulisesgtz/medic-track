@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { CHILD_PROFILE, correctedLine } from '../childProfile/childProfileText'
 import { formatDateShort, formatTime } from '../../shared/date'
 import { DayIcon } from '../../shared/ui/DayRow'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { ChildAccessBlock } from '../childDevice/parent/ChildAccessBlock'
 import { useDeviceLinks } from '../childDevice/parent/parentHooks'
 import { DL } from '../doctorLink/doctorLinkText'
@@ -197,6 +199,7 @@ export function ConsultationsSection({
 export function CartillaSection({ childId, canAdd, variant }: { childId: string; canAdd: boolean; variant: Variant }) {
   const doses = useVaccinations(childId)
   const photos = usePhotos(childId)
+  useReportSettled(hasAnswered(doses) && hasAnswered(photos))
   const desktop = variant === 'desktop'
   const known = doses.isSuccess
   const count = doses.data?.length ?? 0
@@ -231,7 +234,8 @@ export function CartillaSection({ childId, canAdd, variant }: { childId: string;
 
 /** The web's «Resumen del día» (right column): only counts of the server's `status`. */
 export function DaySummaryCard({ childId }: { childId: string }) {
-  const { day, overview } = useChildDay(childId)
+  const { day, overview, answered } = useChildDay(childId)
+  useReportSettled(answered)
   if (!day || !overview) return null
   const doses = overview.doses.filter((d) => d.status !== 'canceled')
   const rows: { t: string; v: string }[] = [
@@ -284,8 +288,11 @@ export function MoreRows({
   corrected?: { at: string; by: string } | null
 }) {
   const [accessOpen, setAccessOpen] = useState(false)
-  const links = useDeviceLinks(childId).data?.links
-  const family = useFamily().data
+  const linksQuery = useDeviceLinks(childId)
+  const familyQuery = useFamily()
+  useReportSettled(hasAnswered(linksQuery) && hasAnswered(familyQuery))
+  const links = linksQuery.data?.links
+  const family = familyQuery.data
   const desktop = variant === 'desktop'
   const members = family && Array.isArray(family.members) ? family.members.length + 1 : null
   const row = desktop ? 'flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 hover:bg-hint' : 'flex min-h-[52px] items-center justify-between gap-3 border-b border-hint-edge'

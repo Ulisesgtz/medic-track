@@ -4,6 +4,8 @@ import { useShownQuery } from '../../shared/marks/usePendingMarks'
 import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { SectionIndex } from '../../shared/ui/SectionIndex'
+import { ChildDetailFrame } from '../childDetail/ChildDetailFrame'
+import { childDetailSlots } from '../childDetail/childDetailSlots'
 import { StickyActionBar } from '../../shared/ui/StickyActionBar'
 import { useLocalDay } from '../../shared/useLocalDay'
 import { AppShell } from '../home/AppShell'
@@ -30,7 +32,7 @@ import { NewConsultationEntry } from './NewConsultationEntry'
 import { DOSE_REFETCH_MS } from './doseStatus'
 import { useOfflineFallback } from '../../shared/offline/useOfflineFallback'
 import { OfflineMissing } from '../../shared/offline/OfflineMissing'
-import { needsConnection } from '../../shared/offline/queryView'
+import { hasAnswered, needsConnection } from '../../shared/offline/queryView'
 
 const SECTIONS = [
   { id: 'consultas', label: CHILD.consultations },
@@ -50,6 +52,8 @@ const SECTIONS = [
  * Suplementos, Actividades, Cartilla — and «Lo demás». «Nueva consulta» is the one solid button: pinned at the bottom on the phone,
  * at the header's right on the web; never for a Caregiver or a read-only Tutor. The web has two columns: the sections, and the
  * treatment, appointment and day summary at the right.
+ *
+ * While it loads (specs/110) there is one skeleton under the header, which gives way from top to bottom (`RevealRegion`).
  */
 export function ChildDetailPage() {
   const { childId = '' } = useParams<{ childId: string }>()
@@ -130,6 +134,10 @@ export function ChildDetailPage() {
       title={child?.firstName}
       subtitle={child ? childSubtitle(child.birthDate) : undefined}
       actions={isDesktop ? newConsultation || undefined : undefined}
+      // specs/110: loading, the header takes its final height; the region below announces that the page loads.
+      avatarSpace
+      actionSpace
+      announce={false}
       readOnly={access.readOnly}
       // The child comes from the account: if it can't be read (or the session has no such child), say so instead of a skeleton.
       state={child ? 'ready' : accountQuery.isPending ? 'loading' : 'error'}
@@ -137,70 +145,57 @@ export function ChildDetailPage() {
       onRetry={() => void accountQuery.refetch()}
     />
   )
-  const sections = (
-    <>
-      <SectionIndex sections={SECTIONS} variant={variant} />
-      <ConsultationsSection
-        consultations={consultations}
-        status={listStatus}
-        childId={childId}
-        child={child}
-        free={access.isFree}
-        variant={variant}
-        onRetry={() => void query.refetch()}
-      />
-      <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} />
-      <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} />
-      <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} />
-      <DocumentsSection childId={childId} variant={variant} />
-      <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} />
-      <GrowthSection childId={childId} variant={variant} />
-      <ChildRecordSection childId={childId} variant={variant} />
-    </>
-  )
-  const appointment = <NextAppointmentCompact childId={childId} variant={variant} />
   const corrected = child?.correctedAt && child.correctedBy ? { at: child.correctedAt, by: child.correctedBy } : null
-  const more = <MoreRows childId={childId} childName={childName} canAdd={access.canAdd} canLink={access.canManageLinks} free={access.isFree} variant={variant} corrected={corrected} />
 
-  if (isDesktop) {
-    return (
-      <AppShell activeChildId={childId}>
-        <main className="min-w-0 bg-canvas px-6 pt-7 pb-14 leading-[normal] lg:px-12">
-          <div className="mx-auto flex max-w-[904px] flex-col gap-6">
-            {header}
-            <ChildTodayCard childId={childId} childName={childName} variant="desktop" canManage={access.canAdd} />
-            <AsNeededBlock subject={{ kind: 'child', childId }} variant="desktop" />
-            <MergedLine merges={child?.merges} />
-            <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-7">
-              <div className="flex min-w-0 flex-col gap-6">{sections}</div>
-              <aside className="sticky top-6 flex flex-col gap-4">
-                {treatment && <TreatmentCard treatment={treatment} variant="desktop" />}
-                {appointment}
-                <DaySummaryCard childId={childId} />
-              </aside>
-            </div>
-            {more}
-          </div>
-        </main>
-      </AppShell>
-    )
-  }
+  // specs/110 (contracts/revelado.md): what goes in each part of the page; their order and shapes are `childDetailSlots`. A part
+  // with its own query reports by itself; `settled` is for what the page already knows.
+  const accountAnswered = hasAnswered(accountQuery)
+  const slots = childDetailSlots(variant, {
+    cuenta: { content: null, settled: accountAnswered },
+    hoy: { content: <ChildTodayCard childId={childId} childName={childName} variant={variant} canManage={access.canAdd} /> },
+    'en-caso-de': { content: <AsNeededBlock subject={{ kind: 'child', childId }} variant={variant} /> },
+    unidos: { content: <MergedLine merges={child?.merges} />, settled: accountAnswered },
+    tratamiento: { content: treatment && <TreatmentCard treatment={treatment} variant={variant} />, settled: hasAnswered(overviewQuery) },
+    cita: { content: <NextAppointmentCompact childId={childId} variant={variant} /> },
+    resumen: { content: <DaySummaryCard childId={childId} /> },
+    indice: { content: <SectionIndex sections={SECTIONS} variant={variant} />, settled: true },
+    consultas: {
+      content: (
+        <ConsultationsSection
+          consultations={consultations}
+          status={listStatus}
+          childId={childId}
+          child={child}
+          free={access.isFree}
+          variant={variant}
+          onRetry={() => void query.refetch()}
+        />
+      ),
+      settled: hasAnswered(query),
+    },
+    suplementos: { content: <RegistroCompacto kind="supplement" childId={childId} sectionId="suplementos" variant={variant} /> },
+    actividades: { content: <RegistroCompacto kind="activity" childId={childId} sectionId="actividades" variant={variant} /> },
+    bitacora: { content: <IllnessLogSection subject={{ kind: 'child', childId }} canWrite variant={variant} /> },
+    documentos: { content: <DocumentsSection childId={childId} variant={variant} /> },
+    cartilla: { content: <CartillaSection childId={childId} canAdd={access.canAdd} variant={variant} /> },
+    crecimiento: { content: <GrowthSection childId={childId} variant={variant} /> },
+    ficha: { content: <ChildRecordSection childId={childId} variant={variant} /> },
+    mas: {
+      content: (
+        <MoreRows childId={childId} childName={childName} canAdd={access.canAdd} canLink={access.canManageLinks} free={access.isFree} variant={variant} corrected={corrected} />
+      ),
+    },
+  })
 
   return (
     <AppShell activeChildId={childId}>
-      <main className="mx-auto min-h-screen w-full max-w-[430px] bg-canvas">
-        {header}
-        <div className="flex flex-col gap-5 px-5 leading-[normal]">
-          <ChildTodayCard childId={childId} childName={childName} variant="phone" canManage={access.canAdd} />
-          <AsNeededBlock subject={{ kind: 'child', childId }} variant="phone" />
-          {treatment && <TreatmentCard treatment={treatment} variant="phone" />}
-          {appointment}
-          {sections}
-          {more}
-          <MergedLine merges={child?.merges} />
-          {newConsultation ? <StickyActionBar variant="phone">{newConsultation}</StickyActionBar> : <div className="h-6" />}
-        </div>
-      </main>
+      <ChildDetailFrame
+        childId={childId}
+        variant={variant}
+        header={header}
+        slots={slots}
+        footer={newConsultation ? <StickyActionBar variant="phone">{newConsultation}</StickyActionBar> : <div className="h-6" />}
+      />
     </AppShell>
   )
 }

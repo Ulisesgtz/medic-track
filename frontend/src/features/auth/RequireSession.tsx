@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react'
+import type { PropsWithChildren, ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { OfflineGate } from '../../shared/offline/OfflineGate'
@@ -14,12 +14,14 @@ import { useOfflineSession } from '../../shared/offline/offlineSession'
  * Without a network (specs/067) Clerk can't confirm the session: the installed phone shows its copy of the last owner's data
  * (`offline`), and with no copy the app says it needs a connection (`gate`) — never the login, which can't work offline either.
  */
-export function RequireSession({ children }: PropsWithChildren) {
+export function RequireSession({ children, loading }: PropsWithChildren<{ loading?: ReactNode }>) {
   const { isSignedIn } = useAuth()
   const mode = useOfflineSession()
   if (mode === 'offline') return children
   if (mode === 'gate') return <OfflineGate />
   if (mode === 'loading') {
+    // specs/110: a route with its own shape draws it; the rest keep the plain notice until their turn (T025).
+    if (loading) return loading
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10">
         <p className="text-base font-semibold text-action">Cargando…</p>

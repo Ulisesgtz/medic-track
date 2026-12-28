@@ -6,7 +6,13 @@ import { fetchChildOverview } from '../consultations/api'
 import { DOSE_REFETCH_MS } from '../consultations/doseStatus'
 import { useRoutines } from '../supplements/hooks'
 import { childDay } from './daySummary'
+import { hasAnswered } from '../../shared/offline/queryView'
 import { useOfflineFallback } from '../../shared/offline/useOfflineFallback'
+
+/** specs/110: there is something to draw, the day or why not. One error is enough: the card says it failed. */
+function dayAnswered(overview: Parameters<typeof hasAnswered>[0], activities: Parameters<typeof hasAnswered>[0]): boolean {
+  return overview.isError || activities.isError || (hasAnswered(overview) && hasAnswered(activities))
+}
 
 /**
  * One child's day on the home (specs/055, research R1): the overview (medication and supplement doses) and the activities, with
@@ -33,6 +39,7 @@ export function useChildDay(childId: string) {
     activities: activities.data?.routines,
     isPending: overview.isPending || activities.isPending,
     isError: overview.isError || activities.isError,
+    answered: dayAnswered(overview, activities),
     refetch: () => {
       if (overview.isError) void overview.refetch()
       if (activities.isError) void activities.refetch()

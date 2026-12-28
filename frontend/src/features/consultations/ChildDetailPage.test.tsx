@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChildDetailPage } from './ChildDetailPage'
 import type { DoseStatus } from './types'
@@ -308,6 +308,8 @@ describe('ChildDetailPage — phone (design A)', () => {
     stubApi()
     renderPage()
     const link = await screen.findByRole('link', { name: 'Nueva consulta' })
+    // The bar's `-mx-5` needs the column's own margins: out of it, the button touches the edges of the screen.
+    expect(link.closest('.sticky')?.parentElement).toHaveClass('px-5')
     expect(link).toHaveAttribute('href', '/children/child-1/consultations/new')
     expect(link.parentElement).toHaveClass('sticky')
   })
@@ -444,3 +446,108 @@ describe('ChildDetailPage — web (design A)', () => {
     expect(within(summary).getByText('Amoxicilina · 20:00')).toBeInTheDocument()
   })
 })
+
+// specs/110: one skeleton for the whole page, giving way from top to bottom.
+describe('ChildDetailPage — while it loads', () => {
+  const shapes = (c: HTMLElement) => [...c.querySelectorAll('[data-reveal="skeleton"]')].map((e) => e.getAttribute('data-slot'))
+  /** The account answers; everything else waits forever. */
+  const onlyAccount = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string) =>
+        String(url).includes('/accounts/') ? Promise.resolve({ ok: true, status: 200, json: async () => account }) : new Promise(() => {}),
+      ),
+    )
+  const sectionIds = ['consultas', 'suplementos', 'actividades', 'bitacora', 'documentos', 'cartilla', 'crecimiento', 'ficha']
+
+  it.each([
+    // On the phone only «Hoy», tall, until it arrives.
+    [false, ['hoy']],
+    [true, ['hoy', 'indice', ...sectionIds, 'cita', 'mas']],
+  ])('draws the shapes in the order of the page, announced once (web: %s)', async (web, order) => {
+    if (web) useWeb()
+    onlyAccount()
+    const { container } = renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Mateo' })
+
+    expect(shapes(container)).toEqual(order)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando la ficha')
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('on the phone, the shapes of the rest show up under «Hoy» once it arrives', async () => {
+    const api = stubApi()
+    const answer = api.getMockImplementation()!
+    api.mockImplementation((input: string, init?: RequestInit) => (/\/consultations$/.test(String(input)) ? new Promise(() => {}) : answer(input, init)))
+    const { container } = renderPage()
+
+    await screen.findByRole('region', { name: 'Hoy' })
+    expect(shapes(container)).toEqual(['indice', ...sectionIds, 'mas'].slice(1))
+  })
+
+  it('announces only the page while the account is still on its way, and says nothing once loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
+    const pending = renderPage()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    pending.unmount()
+
+    stubApi()
+    const { container } = renderPage()
+    await screen.findByRole('region', { name: 'Ficha' })
+    await waitFor(() => expect(container.querySelector('[data-reveal="skeleton"]')).toBeNull())
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+  })
+
+  it('a section that fails does not hold back the others', async () => {
+    const api = stubApi()
+    const answer = api.getMockImplementation()!
+    api.mockImplementation(async (input: string, init?: RequestInit) =>
+      String(input).includes('/growth-measurements') ? { ok: false, status: 500, json: async () => ({}) } : answer(input, init),
+    )
+    const { container } = renderPage()
+
+    expect(await screen.findByRole('region', { name: 'Ficha' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Crecimiento' })).toBeInTheDocument()
+    expect(container.querySelector('[data-reveal="skeleton"]')).toBeNull()
+  })
+
+  it('another child starts over with the shapes', async () => {
+    const account2 = { ...own, id: 'child-2', firstName: 'Lucía' }
+    account.children.push(account2)
+    const api = stubApi()
+    const answer = api.getMockImplementation()!
+    api.mockImplementation((input: string, init?: RequestInit) => (String(input).includes('child-2') ? new Promise(() => {}) : answer(input, init)))
+    function Switch() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate('/children/child-2')}>other child</button>
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/children/child-1']}>
+          <Switch />
+          <Routes>
+            <Route path="/children/:childId" element={<ChildDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('region', { name: 'Ficha' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'other child' }))
+    expect(shapes(container)).toEqual(['hoy'])
+    expect(screen.queryByRole('region', { name: 'Consultas' })).not.toBeInTheDocument()
+    account.children.pop()
+  })
+
+  it('a Caregiver gets no button where its place was kept', async () => {
+    useWeb()
+    share({ role: 'caregiver' })
+    stubApi()
+    renderPage()
+    await screen.findByRole('region', { name: 'Ficha' })
+    expect(screen.queryByRole('link', { name: 'Nueva consulta' })).not.toBeInTheDocument()
+  })
+})
+

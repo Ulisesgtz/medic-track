@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import type { Subject } from '../../shared/subject'
+import { hasAnswered } from '../../shared/offline/queryView'
+import { useReportSettled } from '../../shared/ui/skeleton/useReportSettled'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { Chevron, PlusIcon } from './DocTypeIcon'
 import { DocRow, rowsCard } from './DocRows'
@@ -121,6 +123,7 @@ export function DocumentsSection({ childId, subject, note }: DocumentsSectionPro
   const account = useCurrentAccount().data
   const whose: Subject = subject ?? { kind: 'child', childId: childId ?? '' }
   const query = useDocuments(whose)
+  useReportSettled(hasAnswered(query))
   const navigate = useNavigate()
   const [planOpen, setPlanOpen] = useState(false)
   const data = query.data

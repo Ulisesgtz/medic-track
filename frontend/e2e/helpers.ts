@@ -513,3 +513,10 @@ export async function vaccinationViaApi(
 export async function vaccinePhotoViaApi(request: APIRequestContext, token: string, childId: string): Promise<{ id: string }> {
   return apiPost(request, token, `/children/${childId}/vaccine-card-photos`, { photoBase64: PNG_BASE64 })
 }
+
+/**
+ * The web's sidebar once it is there. While the account loads an empty `aside` holds its place (specs/110), so a plain
+ * `aside` may be measured just as it is replaced.
+ */
+export const childrenSidebar = (page: Page) =>
+  page.locator('aside').filter({ has: page.getByRole('navigation', { name: 'Tus hijos' }) })

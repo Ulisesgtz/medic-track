@@ -7,6 +7,7 @@ import { PullIndicator } from '../../shared/pullToRefresh/PullIndicator'
 import { usePullToRefresh } from '../../shared/pullToRefresh/usePullToRefresh'
 import { useIsDesktop } from '../../shared/ui/useIsDesktop'
 import { ChildrenSidebar } from './ChildrenSidebar'
+import { SidebarPlaceholder } from './SidebarPlaceholder'
 import { useSidebarSession } from './useSidebarSession'
 
 interface AppShellProps {
@@ -18,7 +19,8 @@ interface AppShellProps {
  * Wraps a signed-in screen: below 900px it's just the screen (mobile
  * column); from 900px up it adds the persistent children sidebar next to
  * it (FR-012). Without a saved account there's no children list to show,
- * so it never renders the sidebar.
+ * so it never renders the sidebar; while the account is on its way an empty
+ * one holds its place, so the screen does not move sideways (specs/110).
  *
  * The screen keeps the same place in the tree whether or not the sidebar is there: the account
  * arrives after the screen has mounted, and if the sidebar's arrival changed the screen's parent,
@@ -29,12 +31,13 @@ interface AppShellProps {
  * connection (specs/067) a strip on top says so and the hour of the data shown.
  */
 export function AppShell({ activeChildId, children }: AppShellProps) {
-  const { accountId, hasSidebar } = useSidebarSession()
+  const { accountId, hasSidebar, sidebarPending } = useSidebarSession()
 
   const isDesktop = useIsDesktop()
   const pull = usePullToRefresh(!isDesktop)
 
   const sidebar = hasSidebar && accountId !== null
+  const column = sidebar || sidebarPending
 
   return (
     <>
@@ -42,10 +45,10 @@ export function AppShell({ activeChildId, children }: AppShellProps) {
       <div className="sticky top-0 z-30">
         <OfflineBanner />
       </div>
-      <div className={sidebar ? 'flex min-h-screen' : undefined}>
-        {sidebar && <ChildrenSidebar activeChildId={activeChildId} />}
+      <div className={column ? 'flex min-h-screen' : undefined}>
+        {sidebar ? <ChildrenSidebar activeChildId={activeChildId} /> : sidebarPending && <SidebarPlaceholder />}
         {/* specs/072: a screen that breaks shows the error screen here (A) while the sidebar stays. */}
-        <div className={sidebar ? 'min-w-0 flex-1' : undefined}>
+        <div className={column ? 'min-w-0 flex-1' : undefined}>
           <RenderErrorBoundary frame="shell">{children}</RenderErrorBoundary>
         </div>
       </div>

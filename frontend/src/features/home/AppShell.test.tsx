@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppShell } from './AppShell'
 import { resetNewVersion } from '../../shared/appVersion/useNewVersion'
 
@@ -180,6 +180,54 @@ describe('AppShell', () => {
     stubWidth(1024)
     renderShell()
     expect(await screen.findByRole('navigation', { name: 'Tus hijos' })).toBeInTheDocument()
+  })
+
+  describe('the place of the sidebar while the account loads (specs/110, R5)', () => {
+    const placeholder = (container: HTMLElement) => container.querySelector('aside[aria-hidden="true"]')
+    const never = () => vi.fn().mockReturnValue(new Promise<Response>(() => {}))
+
+    it('on the web from 1024px an empty 280px band holds the place, and leaves when the account arrives', async () => {
+      stubWidth(1280)
+      let resolveAccount: (value: Response) => void = () => {}
+      vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>((resolve) => (resolveAccount = resolve))))
+      const { container } = renderShell()
+
+      expect(placeholder(container)).toHaveClass('w-[280px]', 'h-screen', 'bg-band', 'sticky')
+      expect(placeholder(container)!.textContent).toBe('')
+      const screenContent = screen.getByText('SCREEN CONTENT')
+
+      resolveAccount({ ok: true, json: async () => account } as Response)
+      expect(await screen.findByRole('navigation', { name: 'Tus hijos' })).toBeInTheDocument()
+      expect(placeholder(container)).toBeNull()
+      expect(screen.getByText('SCREEN CONTENT')).toBe(screenContent)
+    })
+
+    it.each([390, 900, 1023])('is not drawn %ipx wide', (width) => {
+      stubWidth(width)
+      vi.stubGlobal('fetch', never())
+      const { container } = renderShell()
+      expect(placeholder(container)).toBeNull()
+    })
+
+    it('leaves when the account can’t be read', async () => {
+      stubWidth(1280)
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }))
+      const { container } = renderShell()
+      await waitFor(() => expect(placeholder(container)).toBeNull())
+      expect(screen.queryByRole('navigation', { name: 'Tus hijos' })).not.toBeInTheDocument()
+    })
+
+    it('leaves without a connection, when the account is not coming', async () => {
+      stubWidth(1280)
+      vi.stubGlobal('fetch', never())
+      onlineManager.setOnline(false)
+      try {
+        const { container } = renderShell()
+        await waitFor(() => expect(placeholder(container)).toBeNull())
+      } finally {
+        onlineManager.setOnline(true)
+      }
+    })
   })
 
   describe('shared by every signed-in screen (specs/017)', () => {

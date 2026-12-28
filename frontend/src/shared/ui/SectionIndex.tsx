@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 export interface IndexedSection {
   id: string
@@ -11,8 +11,46 @@ export interface IndexedSection {
  * screen carries `aria-current` for screen readers.
  * Only the sections given are shown (a page passes only those that exist: never an empty section).
  */
+/**
+ * specs/110 (R8): runs `adjust` once, when the section that was still loading is shown, unless the person moves the screen
+ * first. Returns how to stop waiting.
+ */
+function whenShown(target: Element, adjust: () => void): () => void {
+  const moves = ['wheel', 'touchmove', 'keydown']
+  const observer = new MutationObserver(() => {
+    if (target.closest('[hidden]')) return
+    stop()
+    adjust()
+  })
+  const stop = () => {
+    observer.disconnect()
+    for (const type of moves) window.removeEventListener(type, stop)
+  }
+  observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
+  for (const type of moves) window.addEventListener(type, stop, { passive: true })
+  return stop
+}
+
+/**
+ * Scrolls to the section (no motion when asked). While it loads (specs/110) it is hidden and its shape stands in its place:
+ * goes there, and to the section once it appears. Returns how to stop waiting for that.
+ */
+function scrollToSection(target: Element, id: string): (() => void) | undefined {
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const scrollTo = (element: Element) => element.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  const shape = target.closest('[hidden]') && document.querySelector(`[data-slot="${id}"]`)
+  if (!shape) {
+    scrollTo(target)
+    return undefined
+  }
+  scrollTo(shape)
+  return whenShown(target, () => scrollTo(target))
+}
+
 export function SectionIndex({ sections, variant }: { sections: IndexedSection[]; variant: 'phone' | 'desktop' }) {
   const [current, setCurrent] = useState(sections[0]?.id)
+  const stopWaiting = useRef<() => void>(undefined)
+  useEffect(() => () => stopWaiting.current?.(), [])
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -34,8 +72,8 @@ export function SectionIndex({ sections, variant }: { sections: IndexedSection[]
     const target = document.getElementById(id)
     if (!target) return
     event.preventDefault()
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    stopWaiting.current?.()
+    stopWaiting.current = scrollToSection(target, id)
     setCurrent(id)
   }
 

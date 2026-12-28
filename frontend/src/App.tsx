@@ -29,6 +29,7 @@ import { EditConsultationPage } from './features/consultations/EditConsultationP
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { RequireSession } from './features/auth/RequireSession'
+import { ChildDetailLoading } from './features/childDetail/ChildDetailLoading'
 import { DoseNoticePage } from './features/doseNotice/DoseNoticePage'
 import { DoctorLinksPage } from './features/doctorLink/manage/DoctorLinksPage'
 import { DoctorViewPage } from './features/doctorLink/viewer/DoctorViewPage'
@@ -119,7 +120,7 @@ function App() {
               <Route
                 path="/children/:childId"
                 element={
-                  <RequireSession>
+                  <RequireSession loading={<ChildDetailLoading />}>
                     <ChildDetailPage />
                   </RequireSession>
                 }
