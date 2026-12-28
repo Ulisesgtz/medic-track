@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { buildAcceptance, firstMissing, isOutdated, NONE_CHECKED, versionKey, type Checks, type ConsentKey } from './acceptance'
+import { buildAcceptance, checksFor, firstMissing, isOutdated, isStale, NOTHING_TICKED, versionKey, type ConsentKey, type Ticked } from './acceptance'
 import { useLegalCurrent } from './useLegal'
 import type { LegalAcceptance } from './api'
 
@@ -12,13 +12,13 @@ export function useAcceptance() {
   const query = useLegalCurrent()
   const queryClient = useQueryClient()
   const current = query.data
-  const key = current ? versionKey(current) : ''
-  const [ticked, setTicked] = useState<{ key: string; checks: Checks }>({ key: '', checks: NONE_CHECKED })
+  const key = versionKey(current)
+  const [ticked, setTicked] = useState<Ticked>(NOTHING_TICKED)
   const [showMissing, setShowMissing] = useState(false)
   const [outdated, setOutdated] = useState(false)
   const inputs = useRef<Partial<Record<ConsentKey, HTMLInputElement | null>>>({})
 
-  const checks = ticked.key === key ? ticked.checks : NONE_CHECKED
+  const checks = checksFor(ticked, key)
 
   /** At submit: the acceptance to send, or `null` after pointing at what is missing. */
   function check(): LegalAcceptance | null {
@@ -37,20 +37,20 @@ export function useAcceptance() {
   const rejected = useCallback(
     (error: unknown) => {
       if (!isOutdated(error)) return false
-      setTicked({ key: '', checks: NONE_CHECKED })
+      setTicked(NOTHING_TICKED)
       setShowMissing(false)
       setOutdated(true)
       void queryClient.resetQueries({ queryKey: ['legal'] })
       return true
     },
-    [queryClient],
+    [queryClient, setTicked],
   )
 
   return {
     current,
     checks,
     showMissing,
-    changed: outdated || (ticked.key !== '' && key !== '' && ticked.key !== key),
+    changed: outdated || isStale(ticked, key),
     failed: !current && (query.isError || query.fetchStatus === 'paused'),
     retry: () => void query.refetch(),
     set: (name: ConsentKey, value: boolean) => setTicked({ key, checks: { ...checks, [name]: value } }),

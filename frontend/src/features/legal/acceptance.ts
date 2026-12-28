@@ -25,7 +25,23 @@ export function buildAcceptance(current: LegalCurrent, checks: Checks): LegalAcc
   }
 }
 
-export const versionKey = (current: LegalCurrent) => `${current.terms.version}|${current.privacy.version}|${current.consent.version}`
+/** The versions on screen, or `''` while there are none. */
+export const versionKey = (current: LegalCurrent | undefined) =>
+  current ? `${current.terms.version}|${current.privacy.version}|${current.consent.version}` : ''
+
+/** The ticks and the versions they were made against. */
+export interface Ticked {
+  key: string
+  checks: Checks
+}
+
+export const NOTHING_TICKED: Ticked = { key: '', checks: NONE_CHECKED }
+
+/** A tick only counts for the versions that were on screen: nothing unread is ever accepted. */
+export const checksFor = (ticked: Ticked, key: string): Checks => (ticked.key === key ? ticked.checks : NONE_CHECKED)
+
+/** Something was ticked against versions that are no longer the ones on screen. */
+export const isStale = (ticked: Ticked, key: string) => ticked.key !== '' && key !== '' && ticked.key !== key
 
 export const isOutdated = (error: unknown) => (error as { kind?: unknown } | null)?.kind === 'legal_version_outdated'
 

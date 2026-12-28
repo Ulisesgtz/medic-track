@@ -6,12 +6,12 @@ import { useAuth } from '@clerk/react'
 import { useCountries, useStates } from '../../shared/catalog/useCatalog'
 import { AcceptanceFields } from '../legal/AcceptanceFields'
 import { isOutdated } from '../legal/acceptance'
-import type { LegalAcceptance } from '../legal/api'
 import { useAcceptance } from '../legal/useAcceptance'
 import { FormField as Field } from '../../shared/ui/FormField'
 import { Logo } from '../../shared/ui/Logo'
 import { Notice } from '../../shared/ui/Notice'
-import { CreateAccountError, type CreateAccountPayload } from './api'
+import { CreateAccountError } from './api'
+import { toSignupPayload } from './payload'
 import { useAccountSignup } from './useAccountSignup'
 import { emptyChild, type AccountSignupFormValues } from './types'
 import { BIRTH_DATE_MESSAGE, CHILD_NAME_MESSAGE, nameError, nameValidation, positiveNumberValidation } from './validation'
@@ -23,23 +23,6 @@ type FormValues = Omit<AccountSignupFormValues, 'email' | 'password'>
 const field = fieldAuth
 const childField = `${field} bg-hint`
 const border = fieldBorder
-
-function toPayload(values: FormValues, legalAcceptance: LegalAcceptance): CreateAccountPayload {
-  return {
-    legalAcceptance,
-    firstName: values.firstName,
-    lastName: values.lastName,
-    countryCode: values.countryCode || undefined,
-    stateCode: values.stateCode || undefined,
-    children: values.children.map((c) => ({
-      firstName: c.firstName,
-      lastName: c.lastName,
-      birthDate: c.birthDate,
-      height: c.height ? Number(c.height) : undefined,
-      weight: c.weight ? Number(c.weight) : undefined,
-    })),
-  }
-}
 
 /**
  * `/registro/completar` — where a brand-new Google sign-up lands
@@ -82,7 +65,7 @@ export function CompleteGoogleSignupPage() {
     const token = await getToken()
     try {
       // Awaited, so `isSubmitting` covers the token fetch *and* the POST: a fast double click can't send twice.
-      await signup.mutateAsync({ payload: toPayload(values, legalAcceptance), token })
+      await signup.mutateAsync({ payload: toSignupPayload(values, legalAcceptance), token })
     } catch (error) {
       // A changed version starts the boxes over; any other error is shown through `signup.isError` below.
       acceptance.rejected(error)

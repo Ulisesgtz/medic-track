@@ -169,6 +169,13 @@ function WithSession({ token }: { token: string }) {
   return <Offer token={token} offer={preview.data} account={account.data} />
 }
 
+/** Why a name of the invitee's form is not accepted, or nothing. */
+function nameProblem(value: string) {
+  if (value.trim() === '') return 'Escribe tu nombre.'
+  if (!NAME_PATTERN.test(value.trim()) || value.trim().length > NAME_MAX_LENGTH) return 'Usa solo letras, espacios, guiones o apóstrofes.'
+  return undefined
+}
+
 /** What to say when the account was not created: the server's reason about the acceptance, or the connection. */
 function creationFailure(error: unknown) {
   return error instanceof CreateAccountError && error.kind === 'legal_acceptance_rejected'
@@ -195,16 +202,8 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
     },
   })
 
-  const problem = (value: string) =>
-    !touched
-      ? undefined
-      : value.trim() === ''
-        ? 'Escribe tu nombre.'
-        : !NAME_PATTERN.test(value.trim()) || value.trim().length > NAME_MAX_LENGTH
-          ? 'Usa solo letras, espacios, guiones o apóstrofes.'
-          : undefined
-  const firstError = problem(firstName)
-  const lastError = problem(lastName)
+  const firstError = touched ? nameProblem(firstName) : undefined
+  const lastError = touched ? nameProblem(lastName) : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -212,7 +211,7 @@ function CreateAccount({ offer }: { offer: InvitationPreview }) {
     setFailure(null)
     // specs/111: everything missing is pointed out at once; the focus goes to the first from the top.
     const legalAcceptance = acceptance.check()
-    const invalid = [firstName, lastName].findIndex((value) => !NAME_PATTERN.test(value.trim()))
+    const invalid = [firstName, lastName].findIndex((value) => nameProblem(value))
     if (invalid >= 0) {
       document.getElementById(['invitee-first-name', 'invitee-last-name'][invalid])?.focus()
       return

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import './LegalDocumentDialog' // already loaded, so the lazy one answers at once even on a busy machine
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AcceptanceFields } from './AcceptanceFields'
 import { useAcceptance } from './useAcceptance'
