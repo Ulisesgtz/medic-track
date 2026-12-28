@@ -206,7 +206,8 @@ describe('Documentos legales', () => {
 
   it('privacidad dice dónde se descarga y se elimina, y la analítica sin cookies', () => {
     const all = text(doc('/privacidad').querySelector('main'))
-    expect(all).toContain('«Mi cuenta» descargas todos tus datos')
+    expect(all).toContain('En «Mi cuenta» lo descargas en un archivo')
+    expect(all).toContain('Los datos de tu perfil, tu suscripción y tu familia nos los puedes pedir por correo')
     expect(all).toContain('estadísticas de visitas agregadas que calcula Cloudflare en su servidor, sin cookies ni identificarte')
     expect(text(doc('/aviso-de-privacidad').querySelector('main'))).toContain('estadísticas de visitas agregadas que calcula Cloudflare en su servidor, sin cookies ni identificarte')
     expect(text(doc('/aviso-de-privacidad').querySelector('main'))).toContain('app.pedi-track.com')
