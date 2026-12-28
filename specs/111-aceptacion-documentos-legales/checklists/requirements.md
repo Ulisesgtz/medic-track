@@ -31,8 +31,8 @@
 
 ## Notas
 
-- Los tres ítems sin marcar dependen solo de los marcadores de FR-011 (Pregunta 2, dueño), FR-020 (Pregunta 3, abogado) y
-  FR-024 (Pregunta 1, dueño). Los demás requisitos ya son comprobables.
-- FR-011 y FR-024 se resuelven con el dueño antes de `/speckit-plan`. FR-020 no se decide sin el abogado: el plan puede
-  avanzar dejando las opciones abiertas, pero la función no sale a producción sin esa respuesta.
+- 2026-12-28: el dueño eligió la opción A en las Preguntas 1 y 2 (FR-024, FR-029 y FR-011).
+- Los tres ítems sin marcar dependen de un solo marcador: FR-020 (Pregunta 3), qué pasa con la evidencia al borrar la cuenta.
+  Lo decide el abogado. El plan avanza con una conducta provisional señalada y la función no sale a producción sin esa
+  respuesta.
 - Toca el Principio II (privacidad): la constitución pide confirmación explícita del dueño antes de implementar.

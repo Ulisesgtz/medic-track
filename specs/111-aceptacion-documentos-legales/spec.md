@@ -4,20 +4,21 @@
 
 **Creado**: 2026-12-28
 
-**Estado**: Borrador, con 3 preguntas abiertas (2 para el dueño, 1 para el abogado); falta la revisión del dueño
+**Estado**: Borrador. El dueño respondió sus dos preguntas (2026-12-28); la Pregunta 3 sigue abierta para el abogado
 
 **Entrada**: Descripción del usuario: "La app enlaza y pide aceptar los Términos y el Aviso de privacidad, con
 consentimiento expreso para datos de salud, y guarda qué versión se aceptó y cuándo."
 
 ## Contexto
 
-Los borradores de `legal/` prometen una aceptación que la app no pide:
+Los borradores de `legal/` prometen una aceptación que la app no pide. Desde el 2026-12-28 lo señalan ellos mismos entre
+corchetes («Pendiente en la app»), y esos puntos no se publican hasta que la app lo haga:
 
 | Lo que dicen los documentos | Lo que hace la app hoy (2026-12-28) |
 |---|---|
 | Al crear la cuenta se aceptan los Términos y el Aviso (Términos §1) | Ninguna pantalla los menciona ni los enlaza |
-| Se pide consentimiento expreso para los datos de salud antes de tratarlos (Aviso §4) | No se pide |
-| «Antes de empezar» registra la versión aceptada y la fecha (Aviso §4) | Registra un «Entendido» de un texto que no habla de consentimiento ni de los documentos |
+| Se pide consentimiento expreso para los datos de salud antes de tratarlos, al crear la cuenta (Aviso §4) | No se pide |
+| Se registra qué versión del Aviso se aceptó y cuándo (Aviso §4) | No. «Antes de empezar» solo guarda que se leyó su propio texto |
 | La persona es mayor de edad y tiene facultad sobre los menores (Términos §3, Aviso §2) | No se declara |
 | Los cambios se muestran en la app y, si son importantes, se vuelven a aceptar (Aviso §10, Términos §12) | No existe |
 
@@ -134,8 +135,15 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 
 - **Teléfono del hijo**: nunca se le pide aceptar nada ni declarar su edad. Ese acceso lo cubre la aceptación del padre o
   tutor que lo dio.
-- **El padre tiene la aceptación pendiente**: el hijo sigue viendo y marcando sus tomas (sujeto a la Pregunta 1).
+- **El padre tiene la aceptación pendiente**: el hijo sigue viendo y marcando sus tomas, y la liga del médico sigue abriendo.
 - **Médico que abre una liga**: no se le pide aceptar; la liga la creó quien ya aceptó.
+
+**Con la aceptación pendiente**
+
+- **Llega un recordatorio y se toca «Tomada»**: funciona, igual que la pantalla que abre el aviso.
+- **Cerrar sesión desde la solicitud**: ese dispositivo deja de recibir recordatorios, como hoy.
+- **La versión nueva se publica mientras alguien escribe una consulta**: la solicitud aparece encima y, al aceptar, lo
+  escrito sigue ahí.
 
 **Versiones y sesiones**
 
@@ -181,8 +189,8 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 
 - **FR-010**: Los dos documentos DEBEN poder abrirse en cualquier momento: con sesión desde «Mi cuenta», y sin sesión desde
   el registro y el inicio de sesión. También DEBEN poder leerse desde la solicitud de aceptación.
-- **FR-011**: Los documentos se leen en [NEEDS CLARIFICATION: ¿dentro de la app o en el sitio público? Ver la Pregunta 2].
-  En ambos casos, abrirlos NO DEBE perder lo escrito en un formulario.
+- **FR-011**: Los documentos DEBEN leerse dentro de la app, con el mismo texto que publica el sitio. Abrirlos NO DEBE perder
+  lo escrito en un formulario.
 - **FR-012**: El texto que la persona puede leer al aceptar DEBE ser el mismo que identifica la versión guardada, y cada
   documento DEBE mostrar su versión o fecha.
 - **FR-013**: «Mi cuenta» DEBE mostrar cuándo se aceptaron los documentos y cómo retirar el consentimiento.
@@ -209,9 +217,11 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
   cambio importante de los documentos o del texto de las casillas. Siempre acepta la versión vigente.
 - **FR-023**: Con la aceptación pendiente, al abrir la app con conexión la solicitud DEBE aparecer antes que cualquier otra
   ventana, con las mismas casillas del registro.
-- **FR-024**: Mientras la aceptación esté pendiente, la persona [NEEDS CLARIFICATION: ¿no puede usar la app, o puede ver
-  sin registrar nada nuevo? Ver la Pregunta 1]. En todo caso DEBE poder descargar sus datos, eliminar su cuenta y cerrar
-  sesión (Principio II: los datos no se secuestran).
+- **FR-024**: Mientras la aceptación esté pendiente, la persona NO DEBE poder usar la app: ni ver ni registrar. Desde la
+  solicitud DEBE poder leer los documentos, descargar sus datos, eliminar su cuenta y cerrar sesión (Principio II: los datos
+  no se secuestran). La regla la aplica el servicio, no solo la pantalla.
+- **FR-029**: Una aceptación pendiente NO DEBE detener los recordatorios ya activados, el teléfono del hijo, el acceso de las
+  demás personas de la familia ni las ligas para el médico.
 - **FR-025**: Un cambio que no es importante DEBE mostrarse una vez como aviso que se puede cerrar, sin pedir aceptación.
 
 **Relación con lo que existe**
@@ -281,20 +291,16 @@ importante y otra que no lo es, y ver qué se le pide a cada una.
 
 ## Preguntas para el dueño
 
-### Pregunta 1: ¿Qué puede hacer alguien con la aceptación pendiente? (FR-024)
+### Pregunta 1: ¿Qué puede hacer alguien con la aceptación pendiente? — Respondida (2026-12-28)
 
-| Opción | Respuesta | Implicaciones |
-|---|---|---|
-| **A (recomendada)** | No usa la app hasta aceptar. Desde la solicitud puede leer los documentos, descargar sus datos, eliminar su cuenta o cerrar sesión. Los recordatorios, el teléfono del hijo, la familia y las ligas para el médico siguen funcionando | Simple y clara. Aceptar toma segundos y ningún tratamiento se queda sin avisos |
-| B | Puede ver todo y marcar tomas, pero no registrar nada nuevo | Más amable, pero hay que distinguir en cada pantalla qué se permite, y seguiría viendo y marcando datos de salud sin aceptar |
-| C | Puede posponerla unos días y después se aplica A | Da tiempo de leer; agrega un plazo que explicar y vigilar |
+**No usa la app hasta aceptar** (FR-024). Puede leer los documentos, descargar sus datos, eliminar su cuenta o cerrar
+sesión; lo demás sigue funcionando (FR-029). Se descartó dejar ver y marcar tomas, porque seguiría usando datos de salud
+sin aceptar, y dar unos días de plazo, porque agrega algo más que explicar y vigilar.
 
-### Pregunta 2: ¿Dónde se leen los documentos? (FR-011)
+### Pregunta 2: ¿Dónde se leen los documentos? — Respondida (2026-12-28)
 
-| Opción | Respuesta | Implicaciones |
-|---|---|---|
-| **A (recomendada)** | Dentro de la app, con el mismo texto que publica el sitio | No se sale del registro, funciona antes de lanzar el sitio y siempre muestra la versión que se acepta |
-| B | En el sitio público, en otra pestaña | Menos trabajo, pero depende de que el sitio esté publicado y con la misma versión; en la app instalada saca a la persona de la app |
+**Dentro de la app, con el mismo texto que publica el sitio** (FR-011). Se descartó abrir el sitio en otra pestaña: depende
+de que esté publicado con la misma versión y saca a la persona de la app instalada.
 
 ## Preguntas para el abogado
 
@@ -304,8 +310,9 @@ o datos guardados.
 ### Pregunta 3: ¿Qué pasa con la evidencia al borrar la cuenta? (FR-020)
 
 Hoy, 30 días después de pedir la eliminación, se borra todo, incluidos los «Entendido» guardados, y el Aviso §7 promete que
-la cuenta «se borra por completo». Pero sin la evidencia no se podría demostrar que hubo consentimiento si alguien
-reclama después.
+la cuenta «se borra por completo» y que solo queda constancia de que se cumplió: un identificador interno y las fechas. Sin
+la evidencia no se podría demostrar que hubo consentimiento si alguien reclama después. El borrador del Aviso ya le hace esta
+misma pregunta al abogado.
 
 | Opción | Respuesta | Implicaciones |
 |---|---|---|
