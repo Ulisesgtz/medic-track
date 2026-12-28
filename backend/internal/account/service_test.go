@@ -125,7 +125,7 @@ func TestService_CreateAccount_NameFormatAccepted(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+				Accepted:    currentVersions(),
 				FirstName:   tt.firstName,
 				LastName:    tt.lastName,
 				Email:       uniqueEmail("name-format-ok"),
@@ -196,7 +196,7 @@ func TestService_CreateAccount_ChildValidation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			input := account.CreateAccountInput{
-				Accepted: currentVersions(),
+				Accepted:    currentVersions(),
 				FirstName:   "Ana",
 				LastName:    "Gómez",
 				Email:       uniqueEmail("ana-" + tt.name),
@@ -228,7 +228,7 @@ func TestService_CreateAccount_FreemiumLimit(t *testing.T) {
 	svc := account.NewService(account.NewRepository(pool))
 
 	input := account.CreateAccountInput{
-				Accepted: currentVersions(),
+		Accepted:    currentVersions(),
 		FirstName:   "Carla",
 		LastName:    "Ruiz",
 		Email:       uniqueEmail("carla.freemium.test"),
@@ -268,7 +268,7 @@ func TestService_GetAccountByClerkUserID(t *testing.T) {
 	require.ErrorIs(t, err, account.ErrAccountNotFound)
 
 	created, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+		Accepted:  currentVersions(),
 		FirstName: "Ana", LastName: "Gómez", Email: uniqueEmail("getbyclerk"),
 		ClerkUserID: clerkUserID,
 	})
@@ -286,7 +286,7 @@ func TestService_AddChild_Success(t *testing.T) {
 	svc := account.NewService(account.NewRepository(pool))
 
 	acc, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+		Accepted:  currentVersions(),
 		FirstName: "Ana", LastName: "Gómez", Email: uniqueEmail("addchild.success"),
 		ClerkUserID: uniqueClerkUserID("addchild.success"),
 	})
@@ -308,7 +308,7 @@ func TestService_AddChild_FreemiumLimit(t *testing.T) {
 	svc := account.NewService(account.NewRepository(pool))
 
 	acc, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+		Accepted:  currentVersions(),
 		FirstName: "Carla", LastName: "Ruiz", Email: uniqueEmail("addchild.freemium"),
 		ClerkUserID: uniqueClerkUserID("addchild.freemium"),
 		Children: []account.CreateChildInput{
@@ -348,7 +348,7 @@ func TestService_AddChild_FieldValidation(t *testing.T) {
 	svc := account.NewService(account.NewRepository(pool))
 
 	acc, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+		Accepted:  currentVersions(),
 		FirstName: "Ana", LastName: "Gómez", Email: uniqueEmail("addchild.validation"),
 		ClerkUserID: uniqueClerkUserID("addchild.validation"),
 	})
@@ -380,7 +380,7 @@ func TestService_CreateAccount_ConcurrentTwinRequestsForOneSessionAllSucceed(t *
 		go func(i int) {
 			defer wg.Done()
 			acc, err := svc.CreateAccount(context.Background(), account.CreateAccountInput{
-				Accepted: currentVersions(),
+				Accepted:  currentVersions(),
 				FirstName: "Ana", LastName: "Gómez", Email: uniqueEmail(fmt.Sprintf("service.race%d", i)), ClerkUserID: clerkID,
 			})
 			results[i] = err

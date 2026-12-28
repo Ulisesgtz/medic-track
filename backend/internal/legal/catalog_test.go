@@ -189,8 +189,11 @@ func TestLoad_Errors(t *testing.T) {
 			s.files["consent/2027-01-01.json"].Data = []byte(body)
 			s.lists[Consent][0]["sha256"] = hash(body)
 		}, "three texts"},
-		"broken box file": {func(s *sample) { s.files["consent/2027-01-01.json"].Data = []byte("{") ; s.lists[Consent][0]["sha256"] = hash("{") }, "consent/2027-01-01.json"},
-		"empty list":      {func(s *sample) { s.lists[Terms] = nil }, "no versions"},
+		"broken box file": {func(s *sample) {
+			s.files["consent/2027-01-01.json"].Data = []byte("{")
+			s.lists[Consent][0]["sha256"] = hash("{")
+		}, "consent/2027-01-01.json"},
+		"empty list": {func(s *sample) { s.lists[Terms] = nil }, "no versions"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
