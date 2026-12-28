@@ -356,3 +356,17 @@ No mock: built from the visual system, two designs by `useIsDesktop`. **Stores a
 | `shared/links/` (`safeLink.ts`, `ExternalLink.tsx`) | The one place that decides whether a link is shown as a link; `noUnsafeRender.test.ts` fails if a document component renders a stored link another way |
 
 **Offline (spec 067)**: `documents` is in `PERSISTED_ROOTS` (the list and the detail, **never the files**); opening a file or writing says «necesita conexión». E2E `documentos.spec.ts` (390 and 1280 px, Chromium and WebKit: a PDF and a photo come back byte for byte; a link shows «Se abre en:» and **nobody visits its domain**; `javascript:` and `https://a:b@x` are refused by the screen and by the API; an edit conflict between two people; delete; the free plan sees and opens but is shown the plan notice; a Caregiver sees and opens but can't write; the person's own documents don't appear in a child).
+
+## `src/features/legal/` — Términos, Aviso y aceptación (spec 111)
+
+No mock: visual system, `specs/111-aceptacion-documentos-legales/contracts/ui.md`. Texts in `legalText.ts` (its test forbids interpreting words and «no se comparten con terceros»); the three checkbox sentences come from the server with their version. **`marked` only reaches the app through `LegalMarkdown`, loaded on demand**: never import `LegalMarkdown`, `LegalDocumentPage` or `LegalDocumentDialog` statically from anywhere else.
+
+| File | Role |
+|---|---|
+| `api.ts`, `useLegal.ts`, `paths.ts` | Public `GET /legal/current` and `/legal/documents/{terms,privacy}` (no session header, shape checked at the edge); keys `['legal','current']` and `['legal','document',name]`, root `legal` in `PERSISTED_ROOTS` |
+| `AcceptanceFields.tsx`, `useAcceptance.ts`, `acceptance.ts` | **The one piece** of the three boxes, used by both signups, «Ya casi terminas» and the invitation. `check()` at submit gives the `legalAcceptance` or points at what is missing; `rejected(error)` handles `legal_version_outdated` (untick, warn, ask again). A tick belongs to the versions on screen. Nothing is ever pre-ticked, the button is never disabled for it |
+| `LegalMarkdown.tsx` | `marked`'s lexer → React elements, no HTML inserted; tables as lists; other schemes stay text. (Not `LegalText.tsx`: it would collide with `legalText.ts` on Windows) |
+| `LegalDocumentPage.tsx`, `LegalDocumentDialog.tsx`, `LegalDocumentBody.tsx`, `useDocumentState.ts`, `useLegalDialog.tsx`, `LazyLegalDocumentDialog.tsx` | The public pages (same addresses as the site's) and the window opened over a form, so what was typed stays |
+| `LegalLinks.tsx` | The sentence next to Google (window on the signups, pages on «Iniciar sesión») and `DocumentLink` |
+| `legal.test-utils.ts` | The `/legal/current` answer and `checkAllBoxes` for the tests of every form that creates an account |
+
