@@ -62,3 +62,23 @@ describe('the failures', () => {
     expect((await failure(409, { error: 'other' })).kind).toBe('unknown')
   })
 })
+
+describe('where the charge is not configured (specs/111, R13)', () => {
+  const notJson = (status: number) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: status < 300, status, json: async () => JSON.parse('404 page not found') }),
+    )
+
+  it('a 404 without JSON is «not found», not an unclassified failure', async () => {
+    notJson(404)
+    await expect(fetchSubscription('a1', null)).rejects.toMatchObject({ kind: 'not_found' })
+  })
+
+  it('any other answer without JSON keeps failing as it did', async () => {
+    notJson(500)
+    await expect(fetchSubscription('a1', null)).rejects.toBeInstanceOf(SyntaxError)
+    notJson(200)
+    await expect(fetchSubscription('a1', null)).rejects.toBeInstanceOf(SyntaxError)
+  })
+})

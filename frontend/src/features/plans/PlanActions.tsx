@@ -1,9 +1,8 @@
-import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { SubscriptionApiError } from './api'
-import { useCancelSubscription, useStartSubscription } from './hooks'
-import { ACTION_LABEL, CANCEL_ERROR, cancelDialog, subscribeErrorText, type PlanAction, type PlanStateCopy } from './subscriptionText'
+import { CancelRenewal } from './CancelRenewal'
+import { useStartSubscription } from './hooks'
+import { ACTION_LABEL, subscribeErrorText, type PlanAction, type PlanStateCopy } from './subscriptionText'
 import type { SubscriptionState } from './types'
 
 const solid =
@@ -24,10 +23,6 @@ interface PlanActionsProps {
  */
 export function PlanActions({ accountId, state, copy }: PlanActionsProps) {
   const start = useStartSubscription(accountId)
-  const cancel = useCancelSubscription(accountId)
-  const [confirming, setConfirming] = useState(false)
-  const cancelRef = useRef<HTMLButtonElement>(null)
-  const closeDialog = useCallback(() => setConfirming(false), [])
   const sub = state.subscription
 
   const startError = start.error instanceof SubscriptionApiError ? subscribeErrorText(start.error.kind, start.error.reason, start.error.coveredBy) : start.isError ? subscribeErrorText('unknown') : null
@@ -54,21 +49,10 @@ export function PlanActions({ accountId, state, copy }: PlanActionsProps) {
           </Link>
         )
       case 'cancel':
-        return (
-          <button
-            key={action}
-            ref={cancelRef}
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="min-h-11 cursor-pointer self-start rounded-2xl px-3.5 text-[15px] font-extrabold text-action underline hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
-          >
-            {ACTION_LABEL[action]}
-          </button>
-        )
+        return <CancelRenewal key={action} accountId={accountId} paidThrough={sub?.paidThrough ?? null} />
     }
   }
 
-  const dialog = cancelDialog(sub?.paidThrough ?? null)
   return (
     <div className="flex flex-col gap-3">
       {copy.title && <p className="text-[17px] leading-snug font-extrabold text-ink">{copy.title}</p>}
@@ -82,21 +66,6 @@ export function PlanActions({ accountId, state, copy }: PlanActionsProps) {
         <p role="alert" className="text-[15px] leading-normal font-semibold text-body">
           {startError}
         </p>
-      )}
-      {confirming && (
-        <ConfirmDialog
-          title={dialog.title}
-          rows={dialog.rows}
-          confirmLabel={dialog.confirmLabel}
-          cancelLabel={dialog.cancelLabel}
-          busyLabel={dialog.busyLabel}
-          tone="ink"
-          busy={cancel.isPending}
-          error={cancel.isError ? CANCEL_ERROR : null}
-          onConfirm={() => cancel.mutate(undefined, { onSuccess: closeDialog })}
-          onCancel={closeDialog}
-          opener={cancelRef}
-        />
       )}
     </div>
   )
