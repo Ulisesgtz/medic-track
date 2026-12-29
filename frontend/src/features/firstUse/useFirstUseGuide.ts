@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@clerk/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Account, Child, FirstUseGuideState } from '../home/types'
+import { isAcceptancePending } from '../legal/pending'
 import type { useReminders } from '../reminders/useReminders'
 import { guardMutation } from '../../shared/offline/offlineGuard'
 import { isRunningInstalled, platform as detectPlatform, type Platform } from '../../shared/install/platform'
@@ -97,7 +98,8 @@ export function useFirstUseGuide(account: Account, reminders: ReturnType<typeof 
   const visibility = guideVisibility({
     ownChildren: server ? ownChildren.length : 0,
     paused: !!account.deletion,
-    disclaimerAccepted: account.disclaimerAccepted !== false,
+    // The guide comes after the two windows: the documents of specs/111, while pending, and «Antes de empezar».
+    disclaimerAccepted: account.disclaimerAccepted !== false && !isAcceptancePending(account),
     dismissed: server?.dismissed ?? false,
     allDone,
     deviceDone: storedDone,

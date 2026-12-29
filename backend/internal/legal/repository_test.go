@@ -163,3 +163,18 @@ func TestRepository_UnknownAccount(t *testing.T) {
 	r := NewRepository(pool, twoRounds(t))
 	require.Equal(t, StatusNever, state(t, r, uuid.New()).Status)
 }
+
+// The closed notice could not be read: an error, never the list as if nothing had been closed. An account that is gone has
+// closed nothing.
+func TestRepository_Unseen_AFailedReadIsAnError(t *testing.T) {
+	down := testPool(t)
+	down.Close()
+	changes := []Change{{Document: Terms, Version: "2027-03-01"}}
+
+	_, err := NewRepository(down, twoRounds(t)).unseen(context.Background(), uuid.New(), changes)
+	require.Error(t, err)
+
+	left, err := NewRepository(testPool(t), twoRounds(t)).unseen(context.Background(), uuid.New(), changes)
+	require.NoError(t, err)
+	require.Equal(t, changes, left)
+}

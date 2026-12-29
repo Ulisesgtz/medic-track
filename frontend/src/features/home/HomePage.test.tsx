@@ -536,3 +536,32 @@ describe('HomePage, family (specs/032)', () => {
     })
   })
 })
+
+describe('HomePage, a minor change in the documents (specs/111)', () => {
+  it.each([
+    ['phone', false],
+    ['web', true],
+  ])('says it above «Tu día» (%s)', async (_, desktop) => {
+    vi.mocked(useAuth).mockReturnValue({ isLoaded: true, isSignedIn: true, getToken: vi.fn().mockResolvedValue('tok') } as unknown as ReturnType<typeof useAuth>)
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: desktop && query.includes('900'), media: query, addEventListener() {}, removeEventListener() {} }))
+    const changes = [{ document: 'privacy', version: '2026-12-28', material: false, summary: 'Corregimos el correo.' }]
+    stubApi({
+      id: 'acc-1', firstName: 'Ana', lastName: 'Gómez', email: 'ana@example.com', countryCode: null, stateCode: null, plan: 'free',
+      disclaimerAccepted: true, disclaimerVersion: '1', reminderDetail: null,
+      children: [{ id: 'child-1', firstName: 'Mateo', lastName: 'Gómez', birthDate: '2022-01-15', height: null, weight: null }],
+      legal: { status: 'accepted', acceptedAt: '2026-12-01T10:00:00Z', termsVersion: '1', privacyVersion: '1', changes },
+    })
+    // «Tu día» needs something of the person's own to be titled.
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/routines')
+        ? ({ ok: true, json: async () => ({ ...PERSONAL_NONE, routines: [{ id: 'r1', kind: 'supplement', name: 'Vitamina D', status: 'active', doses: [{ id: 'd1', scheduledAt: '2026-12-28T09:00:00', taken: false, status: 'due' }] }] }) } as Response)
+        : answer(input, init),
+    ))
+    renderHome()
+
+    const notice = await screen.findByRole('region', { name: 'Cambios en los documentos' })
+    const day = await screen.findByRole('heading', { name: 'Tu día' })
+    expect(notice.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

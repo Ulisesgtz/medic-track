@@ -78,13 +78,16 @@ function Placeholder() {
 }
 
 /** The three boxes of specs/111 (ui.md §1), the same piece everywhere an account is created. Right above the button. */
-export function AcceptanceFields({ acceptance }: { acceptance: Acceptance }) {
+export function AcceptanceFields({ acceptance, hideTitle = false }: { acceptance: Acceptance; hideTitle?: boolean }) {
   const { current, failed, changed } = acceptance
   const { show, dialog } = useLegalDialog(current && { terms: current.terms.version, privacy: current.privacy.version })
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2 text-left">
-      <legend className="mb-2 text-base font-extrabold text-ink">{texts.title}</legend>
+      {/* Where the heading doesn't apply (the acceptance request) the group keeps a name for screen readers. */}
+      <legend className={hideTitle ? 'sr-only' : 'mb-2 text-base font-extrabold text-ink'}>
+        {hideTitle ? texts.groupName : texts.title}
+      </legend>
       {changed && <Notice tone="info">{texts.changed}</Notice>}
       {current ? (
         CONSENT_KEYS.map((name) => (

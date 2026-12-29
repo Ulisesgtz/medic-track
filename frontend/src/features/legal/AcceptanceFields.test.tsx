@@ -168,3 +168,29 @@ describe('AcceptanceFields', () => {
     expect(screen.queryByText(/Los documentos cambiaron/)).not.toBeInTheDocument()
   })
 })
+
+describe('AcceptanceFields, what it says and when', () => {
+  const changed = () => screen.queryByText(/Los documentos cambiaron/)
+  const missing = () => screen.queryAllByText('Marca esta casilla para continuar.')
+
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async (input) => legalAnswer(input))))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('nothing is pointed out at the start; after a change it warns without blaming the boxes, until the next send', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await loaded()
+    expect(changed()).not.toBeInTheDocument()
+    expect(missing()).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(missing()).toHaveLength(3)
+    await user.click(screen.getByRole('button', { name: 'rechazar' }))
+    expect(changed()).toBeInTheDocument()
+    expect(missing()).toHaveLength(0)
+
+    for (const box of await loaded()) await user.click(box)
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(changed()).not.toBeInTheDocument()
+  })
+})

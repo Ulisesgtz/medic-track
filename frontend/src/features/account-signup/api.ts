@@ -45,6 +45,7 @@ export class CreateAccountError extends ApiError<
   | 'email_already_exists'
   | 'legal_version_outdated'
   | 'legal_acceptance_rejected'
+  | 'legal_acceptance_pending'
   | 'freemium_child_limit_exceeded'
   | 'unknown'
 > {}
@@ -85,6 +86,8 @@ const LEGAL_FAILURES: Record<string, { kind: Kind; message: (body: ErrorBody) =>
   // The server's own words ask to update the app.
   legal_acceptance_required: { kind: 'legal_acceptance_rejected', message: (body) => body.message ?? LEGAL.fields.rejected },
   legal_acceptance_incomplete: { kind: 'legal_acceptance_rejected', message: () => LEGAL.fields.rejected },
+  // The session already had an account, and it owes an acceptance.
+  legal_acceptance_pending: { kind: 'legal_acceptance_pending', message: (body) => body.message ?? LEGAL.fields.rejected },
 }
 
 const FAILURES: Record<number, [Kind, string]> = {

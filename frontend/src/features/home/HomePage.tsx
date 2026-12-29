@@ -10,6 +10,7 @@ import { AppShell } from './AppShell'
 import { useSidebarSession } from './useSidebarSession'
 import { Logo } from '../../shared/ui/Logo'
 import { WelcomeDisclaimer } from './WelcomeDisclaimer'
+import { UpdatedNotice } from '../legal/UpdatedNotice'
 import { FamilyDeletionNotice } from '../account/FamilyDeletionNotice'
 import { readPendingInvitation } from '../family/pendingInvitation'
 import { Greeting } from './Greeting'
@@ -195,6 +196,7 @@ export function HomePage() {
                 <FamilyDeletionNotice account={account} variant="desktop" />
                 <Greeting account={account} variant="desktop" />
                 <FirstUseGuide guide={guide} variant="desktop" />
+                <UpdatedNotice account={account} />
                 <TuDia account={account} variant="desktop" />
                 {childrenSection('desktop')}
                 <CabinetEntry account={account} />
@@ -229,6 +231,7 @@ export function HomePage() {
               <FamilyDeletionNotice account={account} variant="phone" />
               <Greeting account={account} variant="phone" accountSlot={<AccountMenu account={account} variant="phone" />} />
               <FirstUseGuide guide={guide} variant="phone" />
+              <UpdatedNotice account={account} />
               <TuDia account={account} variant="phone" />
               {childrenSection('phone')}
               <CabinetEntry account={account} />

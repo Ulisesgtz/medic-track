@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsDesktop } from './useIsDesktop'
 import { useBodyScrollLock } from './useBodyScrollLock'
+import { useDialogHost } from './dialogHost'
 
 interface ConfirmDialogProps {
   title: string
@@ -74,6 +75,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
 
   const confirmClass = { danger: 'bg-error text-on-error', ink: 'bg-band text-white', confirmed: 'bg-confirmed text-white' }[tone] + ' hover:opacity-90'
   useBodyScrollLock()
+  const host = useDialogHost()
 
   return createPortal(
     <div
@@ -121,6 +123,7 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
           <button
             ref={cancelRef}
             type="button"
+            data-escape
             onClick={onCancel}
             disabled={busy}
             className={`min-h-12 cursor-pointer rounded-2xl border-2 border-action text-base font-extrabold text-action transition-colors duration-200 hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-confirmed focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${desktop ? 'px-6' : ''}`}
@@ -138,6 +141,6 @@ export function ConfirmDialog({ title, rows = [], body, confirmLabel, cancelLabe
         </div>
       </div>
     </div>,
-    document.body,
+    host,
   )
 }

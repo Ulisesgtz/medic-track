@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expectNoA11yViolations } from './a11y'
 import { createClerkUser } from './clerkApi'
+import { asInstalledApp, IPHONE, keptKeys, serviceWorkerReady } from './offlineHelpers'
 import {
   allowClerkOn,
   currentAcceptance,
@@ -10,10 +11,16 @@ import {
   finishEmailVerificationIfAsked,
   invitationUrl,
   inviteViaApi,
+  localToday,
+  makeAcceptancePending,
+  PNG_BASE64,
   queryDb,
   secondPerson,
+  seedAccount,
+  seedActiveSubscription,
   seedChild,
   signInAs,
+  stubBrowserPush,
   test,
   tickAcceptance,
   uniqueEmail,
@@ -21,7 +28,7 @@ import {
 
 // specs/111, history 1 (T027): no account is created without accepting the Terms and the privacy notice, by any of the three paths,
 // and what was accepted stays on record. History 2 (T030): «Mi cuenta» says when and opens both documents. At 390 and 1280 px,
-// with the real Clerk development instance. The download with the acceptances is covered by the Go tests (dataexport/legal_test.go).
+// with the real Clerk development instance. History 3 (T041), further down: an account that owes an acceptance. The download with the acceptances is covered by the Go tests (dataexport/legal_test.go).
 
 const MISSING = 'Marca esta casilla para continuar.'
 const TITLES = { terms: 'Términos y condiciones', privacy: 'Aviso de privacidad' }
@@ -283,3 +290,291 @@ for (const design of designs) {
     })
   })
 }
+
+// ---- History 3 (T041): an account that owes an acceptance is asked over the app (contracts/ui.md §4).
+
+const HEADINGS = { never: 'Antes de seguir usando PediTrack', outdated: 'Actualizamos nuestros documentos' }
+const ACCEPT = 'Aceptar y continuar'
+const CHILD = [{ firstName: 'Mateo', lastName: 'Morales', birthDate: '2021-03-14' }]
+
+const request = (page: Page, kind: keyof typeof HEADINGS = 'never') => page.getByRole('dialog', { name: HEADINGS[kind] })
+
+async function tickRequest(page: Page) {
+  const inside = page.getByRole('group', { name: 'Tu aceptación' }).getByRole('checkbox')
+  await expect(inside).toHaveCount(3)
+  for (const box of await inside.all()) await box.check()
+}
+
+async function accept(page: Page, kind: keyof typeof HEADINGS = 'never') {
+  await tickRequest(page)
+  await page.getByRole('button', { name: ACCEPT }).click()
+  await expect(request(page, kind)).toHaveCount(0)
+}
+
+/** Whether `locator`'s element can take the focus: nothing inside something `inert` can. */
+const takesFocus = (locator: Locator) =>
+  locator.evaluate((element: HTMLElement) => {
+    element.focus()
+    return document.activeElement === element
+  })
+
+/** Nothing scrolls sideways: not the page, nor any of the boxes of the request that scroll on their own. */
+async function expectRequestFits(page: Page) {
+  await expectNoHorizontalScroll(page)
+  const wider = await page.getByRole('dialog').evaluate((dialog) =>
+    [dialog, dialog.parentElement!, ...dialog.querySelectorAll('*')]
+      .filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.className),
+  )
+  expect(wider, 'something scrolls sideways').toEqual([])
+}
+
+for (const design of designs) {
+  test.describe(`Aceptar de nuevo, ${design.name}`, () => {
+    test.use({ viewport: design.viewport })
+
+    test.beforeEach(async ({ page }) => {
+      await allowClerkOn(page)
+    })
+
+    test('sin haber aceptado: nada de atrás se usa, al aceptar se sigue y en otro navegador ya no se pregunta', async ({ page, browser }) => {
+      const { account, email } = await seedAccount(page, CHILD, { acknowledgeDisclaimer: false, plan: 'free' })
+      await makeAcceptancePending(account.id, 'never')
+      await page.goto('/home')
+
+      const dialog = request(page)
+      await expect(dialog.getByRole('heading', { level: 1 })).toBeFocused()
+      await expect(page.getByRole('dialog', { name: 'Antes de empezar' })).toHaveCount(0)
+      await expect(page.getByRole('region', { name: 'Primeros pasos' })).toHaveCount(0)
+      await expect(page.getByText('Qué cambió')).toHaveCount(0)
+
+      // What is behind stays mounted but can't be used: no focus, no click, no Tab, no Escape.
+      const behind = page.locator('#root a[href]').first()
+      await expect(behind).toBeAttached()
+      expect(await takesFocus(behind)).toBe(false)
+      const spot = (await behind.boundingBox())!
+      const onTop = await page.evaluate(
+        ([x, y]) => !document.getElementById('root')!.contains(document.elementFromPoint(x, y)),
+        [spot.x + spot.width / 2, spot.y + spot.height / 2],
+      )
+      expect(onTop, 'a click would reach the app').toBe(true)
+      for (let i = 0; i < 24; i++) {
+        await page.keyboard.press(i < 16 ? 'Tab' : 'Shift+Tab')
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab ${i} left the request`).toBe(true)
+      }
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeVisible()
+      await expect(page).toHaveURL(/\/home$/)
+
+      await page.getByRole('button', { name: ACCEPT }).click()
+      await expect(page.getByText(MISSING)).toHaveCount(3)
+      await expect(page.getByRole('group', { name: 'Tu aceptación' }).getByRole('checkbox').first()).toBeFocused()
+      expect(await acceptances(email)).toEqual([])
+
+      await accept(page)
+      await expectOnRecord(page, email)
+      // Now the two windows of the home, one after the other.
+      const notice = page.getByRole('dialog', { name: 'Antes de empezar' })
+      await notice.getByRole('button', { name: 'Entendido' }).click()
+      await expect(notice).toHaveCount(0)
+      await expect(page.getByRole('region', { name: 'Primeros pasos' })).toBeVisible()
+      expect(await takesFocus(page.locator('#root a[href]').first())).toBe(true)
+
+      const other = await browser.newContext({ viewport: design.viewport })
+      const second = await other.newPage()
+      await allowClerkOn(second)
+      await signInAs(second, email)
+      await second.goto('/home')
+      await expect(second.getByRole('main').getByRole('link', { name: 'Ver detalle de Mateo' })).toBeVisible()
+      await expect(second.getByRole('dialog')).toHaveCount(0)
+      await other.close()
+    })
+
+    test('una consulta a medio escribir sigue escrita: el guardado se rechaza, se acepta y se guarda', async ({ page }) => {
+      const { accountId, childId } = await seedChild(page, { withConsultation: false })
+      await page.goto(`/children/${childId}/consultations/new`)
+      await page.getByLabel('Doctor').fill('Dra. Laura Cázares')
+      await page.getByLabel('Fecha', { exact: true }).fill(localToday().day)
+      await page.getByLabel('Foto de la receta').setInputFiles({ name: 'receta.png', mimeType: 'image/png', buffer: Buffer.from(PNG_BASE64, 'base64') })
+      await page.locator('#medications\\.0\\.name').fill('Amoxicilina 250 mg')
+      await page.locator('#medications\\.0\\.frequencyHours').fill('c/8 h')
+      await page.locator('#medications\\.0\\.durationDays').fill('7 días')
+      await page.locator('#medications\\.0\\.startTime').fill('08:00')
+      await page.getByLabel('Notas previas a la consulta').fill('Comió poco desde el domingo')
+
+      // The version is published while the form is open: the save gets the 409.
+      await makeAcceptancePending(accountId, 'outdated')
+      const refused = page.waitForResponse((r) => r.url().endsWith(`/children/${childId}/consultations`) && r.request().method() === 'POST')
+      await page.getByRole('button', { name: 'Guardar consulta' }).click()
+      expect((await refused).status()).toBe(409)
+
+      await expect(request(page, 'outdated')).toBeVisible()
+      // There is no change to tell with today's versions, so no «Qué cambió».
+      await expect(page.getByText('Qué cambió')).toHaveCount(0)
+      await accept(page, 'outdated')
+
+      await expect(page).toHaveURL(new RegExp(`/children/${childId}/consultations/new$`))
+      await expect(page.getByLabel('Doctor')).toHaveValue('Dra. Laura Cázares')
+      await expect(page.getByLabel('Notas previas a la consulta')).toHaveValue('Comió poco desde el domingo')
+      await expect(page.locator('#medications\\.0\\.name')).toHaveValue('Amoxicilina 250 mg')
+      await page.getByRole('button', { name: 'Guardar consulta' }).click()
+      await expect(page).toHaveURL(/\/consultations\/[0-9a-f-]{36}$/, { timeout: 15_000 })
+    })
+
+    test('sin aceptar se pueden descargar los datos, y eliminar la cuenta y arrepentirse', async ({ page }) => {
+      const { accountId } = await seedChild(page)
+      await makeAcceptancePending(accountId, 'never')
+      await page.goto('/home')
+
+      const download = page.waitForEvent('download')
+      await request(page).getByRole('button', { name: 'Descargar mis datos' }).click()
+      expect((await download).suggestedFilename()).toMatch(/\.zip$/)
+
+      await request(page).getByRole('link', { name: 'Eliminar mi cuenta' }).click()
+      await expect(page).toHaveURL(/\/cuenta\/eliminar$/)
+      await expect(request(page)).toHaveCount(0)
+      // Leaving without deleting brings it back.
+      await page.goBack()
+      await expect(request(page)).toBeVisible()
+      await request(page).getByRole('link', { name: 'Eliminar mi cuenta' }).click()
+
+      await page.getByLabel('Escribe ELIMINAR para confirmar').fill('ELIMINAR')
+      await page.getByRole('button', { name: 'Eliminar mi cuenta' }).click()
+      const paused = page.getByRole('heading', { level: 1, name: /Tu cuenta se borrará el/ })
+      await expect(paused).toBeVisible({ timeout: 20_000 })
+      // The paused account goes first: no request over it.
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Cancelar la eliminación' }).click()
+      await expect(paused).toHaveCount(0, { timeout: 20_000 })
+      await expect(request(page)).toBeVisible()
+      await accept(page)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Ver detalle de Mateo' })).toBeVisible()
+    })
+
+    test('cerrar sesión sin aceptar da de baja los avisos de este dispositivo', async ({ page }) => {
+      await stubBrowserPush(page)
+      const { account } = await seedAccount(page, CHILD)
+      // Turning a device off keeps its row (`active = false`).
+      const devices = () => queryDb('SELECT 1 FROM reminder_devices WHERE account_id = $1 AND active', [account.id])
+      await page.goto('/home')
+      await page.getByRole('navigation', { name: 'Más opciones' }).getByRole('button', { name: /^Recordatorios/ }).click()
+      const card = page.getByRole('region', { name: 'Recordatorios de tomas' })
+      await card.getByRole('button', { name: 'Activar recordatorios' }).click()
+      await page.getByRole('dialog', { name: '¿Qué muestran los avisos?' }).getByRole('button', { name: /Texto genérico/ }).click()
+      await expect(card).toContainText('Activos en este dispositivo.')
+      expect(await devices()).toHaveLength(1)
+
+      await makeAcceptancePending(account.id, 'never')
+      // No reload (the stubbed subscription lives in the page): coming back to the tab asks again and gets the 409.
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      const removed = page.waitForResponse((r) => r.url().endsWith('/reminder-devices/remove'))
+      await request(page).getByRole('button', { name: 'Cerrar sesión' }).click()
+      expect((await removed).status()).toBe(204)
+      await expect(page).toHaveURL(/\/login/)
+      await expect.poll(async () => (await devices()).length).toBe(0)
+    })
+
+    test('quien paga puede cancelar la renovación sin aceptar, y la solicitud sigue', async ({ page }) => {
+      const { accountId } = await seedChild(page, { withConsultation: false, plan: 'free' })
+      await seedActiveSubscription(accountId)
+      await makeAcceptancePending(accountId, 'never')
+      await page.goto('/home')
+      const dialog = request(page)
+      await tickRequest(page)
+      await expect(dialog.getByRole('heading', { name: 'Tu suscripción' })).toBeVisible()
+      await expect(dialog.getByText(/^Vigente hasta /)).toBeVisible()
+
+      const cancel = dialog.getByRole('button', { name: 'Cancelar renovación' })
+      const confirm = page.getByRole('dialog', { name: '¿Cancelar la renovación?' })
+      await cancel.click()
+      await expectNoA11yViolations(page, 'la confirmación sobre la solicitud')
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab')
+        expect(await confirm.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+      }
+      await page.keyboard.press('Escape')
+      await expect(confirm).toHaveCount(0)
+      await expect(cancel).toBeFocused()
+
+      await cancel.click()
+      // A real click: it only lands if the window is on top of the request.
+      await confirm.getByRole('button', { name: 'Cancelar renovación' }).click()
+      await expect(confirm).toHaveCount(0)
+      await expect(dialog.getByText(/No se renovará; tu plan sigue hasta/)).toBeFocused()
+      await expect(cancel).toHaveCount(0)
+      for (const box of await dialog.getByRole('checkbox').all()) await expect(box).toBeChecked()
+      expect(await queryDb('SELECT status FROM subscriptions WHERE account_id = $1', [accountId])).toEqual([{ status: 'canceled' }])
+    })
+
+    test('se lee en claro y en oscuro, con la letra al 200 % y sin que el botón tape nada', async ({ page }) => {
+      const { accountId } = await seedChild(page, { withConsultation: false, plan: 'free' })
+      await seedActiveSubscription(accountId)
+      await makeAcceptancePending(accountId, 'outdated')
+      await page.goto('/home')
+      const dialog = request(page, 'outdated')
+      await expect(dialog.getByRole('button', { name: 'Cancelar renovación' })).toBeVisible()
+      await expect(dialog.getByRole('checkbox')).toHaveCount(3)
+      await expectNoA11yViolations(page, 'la solicitud en claro')
+      await expectRequestFits(page)
+
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await page.getByRole('button', { name: ACCEPT }).click()
+      await expect(page.getByText(MISSING)).toHaveCount(3)
+      await expectNoA11yViolations(page, 'la solicitud en oscuro, con las casillas señaladas')
+
+      await page.addStyleTag({ content: 'html { font-size: 200% }' })
+      await expectRequestFits(page)
+      for (const target of [
+        dialog.getByRole('button', { name: 'Descargar mis datos' }),
+        dialog.getByRole('link', { name: 'Eliminar mi cuenta' }),
+        dialog.getByRole('button', { name: 'Cerrar sesión' }),
+        dialog.getByRole('button', { name: 'Cancelar renovación' }),
+      ]) {
+        await target.scrollIntoViewIfNeeded()
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        // A trial click fails if something (the pinned button) is in the way.
+        await target.click({ trial: true })
+      }
+      const button = page.getByRole('button', { name: ACCEPT })
+      await button.scrollIntoViewIfNeeded()
+      await expect(button).toBeInViewport()
+      if (!design.isWeb) {
+        const end = dialog.getByText('Eliminar tu cuenta también la cancela.')
+        await end.scrollIntoViewIfNeeded()
+        const [last, pinned] = [(await end.boundingBox())!, (await button.boundingBox())!]
+        expect(last.y + last.height).toBeLessThanOrEqual(pinned.y)
+      }
+    })
+  })
+}
+
+// The saved copy and the service worker only exist on the installed phone and the built app (specs/067; see sin-conexion.spec.ts).
+test.describe('Aceptar de nuevo, sin conexión (app instalada, 390 px)', () => {
+  test.use({ viewport: designs[0].viewport, userAgent: IPHONE, serviceWorkers: 'allow' })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'offline with a service worker is checked in Chromium')
+
+  test('sin señal no se pide y se ve lo guardado; al volver la señal, aparece', async ({ page, context, request: api }) => {
+    const sw = await api.get('/sw.js')
+    test.skip(!sw.ok() || !(await sw.text()).includes('"url":"index.html"'), 'needs the built app (scripts/e2e-local.sh)')
+    await asInstalledApp(context)
+    const { accountId } = await seedChild(page)
+    await page.goto('/home')
+    await serviceWorkerReady(page)
+    await expect(page.getByText('Mateo').first()).toBeVisible()
+    await expect.poll(async () => (await keptKeys(page)).length).toBeGreaterThan(0)
+
+    await makeAcceptancePending(accountId, 'never')
+    await page.reload()
+    await expect(request(page)).toBeVisible()
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.locator('[data-offline-banner]')).toBeVisible()
+    await expect(page.getByText('Mateo').first()).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await context.setOffline(false)
+    await expect(request(page)).toBeVisible({ timeout: 30_000 })
+  })
+})

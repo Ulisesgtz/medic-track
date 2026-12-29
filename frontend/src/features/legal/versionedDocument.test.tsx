@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AcceptanceFields } from './AcceptanceFields'
@@ -111,5 +111,40 @@ describe('a document opened from the acceptance boxes', () => {
     expect(await within(dialog).findByRole('heading', { name: `Texto ${NEW}` })).toBeInTheDocument()
     expect(screen.getByText(/Los documentos cambiaron/)).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox').map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, false])
+  })
+})
+
+describe('when the current versions are not asked again', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    onlineManager.setOnline(true)
+  })
+
+  function open(client: QueryClient, expected?: string) {
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    renderDialog(client, expected)
+    return invalidate
+  }
+
+  it('a document opened on its own, whatever version it brings', async () => {
+    vi.mocked(fetch).mockResolvedValue(answer(versioned(NEW)))
+    const invalidate = open(new QueryClient())
+    expect(await screen.findByRole('heading', { name: `Texto ${NEW}` })).toBeInTheDocument()
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('the read of the expected version failed: there is nothing fresh to compare', async () => {
+    vi.mocked(fetch).mockResolvedValue(answer({}, false))
+    const invalidate = open(clientWithCopy(OLD), NEW)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('the read is waiting for a connection, with an older copy here', async () => {
+    onlineManager.setOnline(false)
+    const invalidate = open(clientWithCopy(OLD), NEW)
+    await act(async () => {})
+    expect(invalidate).not.toHaveBeenCalled()
   })
 })

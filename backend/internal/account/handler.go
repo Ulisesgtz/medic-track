@@ -135,7 +135,7 @@ type accountResponse struct {
 	// FirstUseGuide is the state of the first-use guide of the home (specs/071-primer-uso-guiado).
 	FirstUseGuide *firstUseGuideResponse `json:"firstUseGuide"`
 	// Legal is where the account stands about the Terms and the privacy notice (specs/111).
-	Legal legalResponse `json:"legal"`
+	Legal legal.StateResponse `json:"legal"`
 }
 
 // firstUseGuideResponse is the first-use guide's server state: whether the account closed it and its oldest consultation.
@@ -909,6 +909,6 @@ func toAccountResponse(acc *Account) accountResponse {
 		SharedProfiles:      profiles,
 		Deletion:            deletion,
 		FirstUseGuide:       toFirstUseGuideResponse(acc.FirstUseGuide),
-		Legal:               toLegalResponse(acc.Legal),
+		Legal:               acc.Legal.Response(),
 	}
 }

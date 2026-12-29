@@ -35,7 +35,11 @@ function errorFor(status: number, body: ErrorBody, fallback: string): Subscripti
 /** One call to the subscription API. Nothing the person typed travels here: the ids are the only thing in an address. */
 async function call<T>(method: string, path: string, token: string | null, fallback: string): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, { method, headers: withAuthHeader(token) })
-  const json = await res.json()
+  // specs/111, R13: where the charge is not configured the routes don't exist and their 404 carries no JSON.
+  const json = await res.json().catch((error) => {
+    if (res.status === 404) return {}
+    throw error
+  })
   if (res.ok) return json as T
   throw errorFor(res.status, json, fallback)
 }

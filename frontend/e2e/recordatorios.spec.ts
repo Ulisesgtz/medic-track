@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, allowClerkOn, designs, seedAccount, sessionToken, signInAs } from './helpers'
+import { test, expect, allowClerkOn, designs, seedAccount, sessionToken, signInAs, stubBrowserPush } from './helpers'
 
 // specs/011-recordatorios-push: turning dose reminders on and off from the home, at 390 and 1280 px.
 // Playwright's browsers can't receive real pushes (research.md R12), so the browser's notification
@@ -7,50 +7,6 @@ import { test, expect, allowClerkOn, designs, seedAccount, sessionToken, signInA
 // backend. Sending the reminder itself is covered by the backend's integration test.
 
 const API = 'http://localhost:8080'
-
-/**
- * Stubs the permission prompt (always granted), the service worker registration and the push
- * subscription of this page. Service workers are blocked in every E2E (playwright.config.ts: with one
- * controlling the page, WebKit's page.route misses Clerk's requests and sign-in fails), so the
- * registration the app waits for is a stand-in too.
- */
-async function stubBrowserPush(page: Page) {
-  await page.addInitScript(() => {
-    if (typeof PushManager === 'undefined' || typeof Notification === 'undefined') return
-    const registration = { pushManager: PushManager.prototype } as unknown as ServiceWorkerRegistration
-    const container = navigator.serviceWorker ?? ({} as ServiceWorkerContainer)
-    Object.defineProperty(container, 'ready', { configurable: true, get: () => Promise.resolve(registration) })
-    container.getRegistration = async () => registration
-    if (!('serviceWorker' in navigator)) {
-      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container })
-    }
-    let permission: NotificationPermission = 'default'
-    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => permission })
-    Notification.requestPermission = async () => {
-      permission = 'granted'
-      return permission
-    }
-    const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-${Math.random().toString(36).slice(2)}`
-    let current: PushSubscription | null = null
-    const make = () =>
-      ({
-        endpoint,
-        expirationTime: null,
-        toJSON: () => ({ endpoint, expirationTime: null, keys: { p256dh: 'e2e-p256dh', auth: 'e2e-auth' } }),
-        unsubscribe: async () => {
-          current = null
-          return true
-        },
-      }) as unknown as PushSubscription
-    PushManager.prototype.subscribe = async function () {
-      current = make()
-      return current
-    }
-    PushManager.prototype.getSubscription = async function () {
-      return current
-    }
-  })
-}
 
 async function reminderDetailOf(page: Page) {
   const token = await sessionToken(page)

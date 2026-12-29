@@ -7,6 +7,7 @@ import type { Account } from './types'
 import { useBodyScrollLock } from '../../shared/ui/useBodyScrollLock'
 import { useConnectivity } from '../../shared/offline/connectivity'
 import { useIsDesktop } from '../../shared/ui/useIsDesktop'
+import { isAcceptancePending } from '../legal/pending'
 
 const para = 'm-0 text-[15px] leading-[1.55] text-body'
 
@@ -23,7 +24,8 @@ const para = 'm-0 text-[15px] leading-[1.55] text-body'
  *
  * Since specs/071 it is a window over the home (a sheet from the bottom on the phone, a 600 px dialog on the web), and it only
  * closes with «Entendido» — that is the confirmation that gets saved —: Escape and the backdrop do nothing; the focus starts on
- * the title and Tab stays inside. Without a connection it isn't shown (it could not be closed).
+ * the title and Tab stays inside. Without a connection it isn't shown (it could not be closed). While the documents of specs/111
+ * are pending it waits: that request goes first and the two are never up at once; «Entendido» is not an acceptance of them.
  *
  * The photo line says what really happens — the text is read in the phone and only when it is
  * printed, not handwritten (otherwise nothing is read or autofilled: PediTrack never interprets),
@@ -33,7 +35,7 @@ export function WelcomeDisclaimer({ account }: { account: Account | undefined })
   // Without a connection «Entendido» can't be saved and nothing else closes the window: it would cover the phone's saved home with
   // no way out (specs/067). It is not shown then and comes back on its own when the connection does.
   const connectivity = useConnectivity()
-  if (!account || account.disclaimerAccepted !== false || connectivity === 'offline') return null
+  if (!account || account.disclaimerAccepted !== false || connectivity === 'offline' || isAcceptancePending(account)) return null
   return <DisclaimerDialog account={account} />
 }
 

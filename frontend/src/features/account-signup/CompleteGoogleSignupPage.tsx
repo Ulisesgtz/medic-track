@@ -52,11 +52,13 @@ export function CompleteGoogleSignupPage() {
   const acceptance = useAcceptance()
   const navigate = useNavigate()
 
+  // specs/111: the session already had an account that owes an acceptance; the request is not drawn here, it is on the home.
+  const owesAcceptance = signup.error instanceof CreateAccountError && signup.error.kind === 'legal_acceptance_pending'
+
   useEffect(() => {
-    if (signup.isSuccess) {
-      navigate('/home')
-    }
-  }, [signup.isSuccess, navigate])
+    if (signup.isSuccess) navigate('/home')
+    if (owesAcceptance) navigate('/home', { replace: true })
+  }, [signup.isSuccess, owesAcceptance, navigate])
 
   // specs/111: the boxes are checked too when other fields are wrong, so everything missing is pointed out at once.
   const onSubmit = handleSubmit(async (values) => {

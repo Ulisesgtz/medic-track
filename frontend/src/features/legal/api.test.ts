@@ -26,6 +26,18 @@ describe('legal api', () => {
     await expect(fetchDocument('terms')).rejects.toThrow()
   })
 
+  const { terms, privacy, consent } = legalCurrent()
+
+  it.each([
+    ['the Terms', { privacy, consent }],
+    ['the notice', { terms, consent }],
+    ['the boxes', { terms, privacy }],
+    ['the text of the boxes', { terms, privacy, consent: { version: consent.version } }],
+  ])('fails when the current versions come without %s', async (_, body) => {
+    vi.mocked(fetch).mockResolvedValue(answer(body))
+    await expect(fetchCurrent()).rejects.toThrow()
+  })
+
   it('fails on an answer that does not have the shape', async () => {
     vi.mocked(fetch).mockResolvedValue(answer([]))
     await expect(fetchCurrent()).rejects.toThrow()
