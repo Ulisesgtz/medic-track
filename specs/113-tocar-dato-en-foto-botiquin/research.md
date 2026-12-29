@@ -155,7 +155,7 @@ Mismas 10 fotos, mismos textos y mismas zonas; el código de `beeabe9`, medido u
 
 **SC-001 y SC-002 se cumplen en estas fotos, justo en el mínimo, y eso todavía no basta**:
 
-- El ajuste se eligió probando variantes sobre estas mismas 10 fotos (4 corridas de exploración más, fuera del código), así que el
+- El ajuste se eligió probando variantes sobre estas mismas 10 fotos (3 corridas de exploración más, fuera del código), así que el
   resultado es optimista.
 - Con cada zona en 5 posiciones (la original y las 4 movidas), el nombre sale bien en 33 de 50 (Chromium) y 32 de 50 (WebKit): cerca de
   2 de cada 3, por debajo de la meta. La concentración, en 30 y 31 de 40: arriba de la meta.
