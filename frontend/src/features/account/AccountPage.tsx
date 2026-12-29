@@ -8,9 +8,11 @@ import { downloadMyData } from './api'
 import { AppearanceCard } from './AppearanceCard'
 import { DownloadCard, cardClass } from './DownloadCard'
 import { HiddenChildren } from '../family/merge/HiddenChildren'
+import { LegalCard } from '../legal/LegalCard'
 
 /**
- * `/cuenta` (specs/070, contracts/ui.md): the session's e-mail, plan and family, «Descargar todos mis datos» (any plan) and the
+ * `/cuenta` (specs/070, contracts/ui.md): the session's e-mail, plan and family, «Descargar todos mis datos» (any plan), the
+ * legal documents (spec 111) and the
  * way to «Eliminar mi cuenta». No solid button here: deleting is reached on purpose, on its own page.
  */
 export function AccountPage() {
@@ -44,6 +46,8 @@ export function AccountPage() {
       {account && (
         <DownloadCard variant={variant} fetchFile={(token) => downloadMyData(account.id, token)} />
       )}
+      {/* Spec 111: what was accepted and when, the two documents and how to withdraw the consent. Any plan, any role. */}
+      <LegalCard acceptedAt={account?.legal?.acceptedAt} />
       <section className={cardClass} aria-labelledby="delete-title">
         <h2 id="delete-title" className="text-[17px] font-black text-ink">
           {ACCOUNT.deleteTitle}

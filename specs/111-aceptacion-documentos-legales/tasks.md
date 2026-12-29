@@ -98,7 +98,7 @@ casillas. Ninguna tarea los decide; T044 los deja como requisito para producció
 
 **Prueba independiente**: con una cuenta que ya aceptó, abrir los dos desde «Mi cuenta»; sin sesión, desde el registro y el inicio de sesión; la descarga trae la misma versión y fecha.
 
-- [ ] T028 [P] [US2] `frontend/src/features/legal/LegalCard.tsx` con prueba (ui.md §6), en `frontend/src/features/account/AccountPage.tsx` entre la descarga y «Eliminar mi cuenta»: fecha, un toque a cada documento (SC-004) y cómo retirar el consentimiento; sin aceptación no inventa fecha.
+- [X] T028 [P] [US2] `frontend/src/features/legal/LegalCard.tsx` con prueba (ui.md §6), en `frontend/src/features/account/AccountPage.tsx` entre la descarga y «Eliminar mi cuenta»: fecha, un toque a cada documento (SC-004) y cómo retirar el consentimiento; sin aceptación no inventa fecha.
 - [X] T029 [P] [US2] Tabla `aceptaciones` (`terminos_version`, `aviso_version`, `casillas_version`, `aceptado_el`) en `backend/internal/dataexport/collect.go`, solo en la descarga propia, y su renglón en el `LEEME.txt` de `write.go`. Pruebas en `legal_test.go`: está en la propia y no en la de los hijos de una familia (FR-019).
 - [ ] T030 [US2] Ampliar `frontend/e2e/aceptar-documentos.spec.ts`: leer desde «Mi cuenta» y sin sesión, y seguir un enlace entre documentos; accesibilidad.
 

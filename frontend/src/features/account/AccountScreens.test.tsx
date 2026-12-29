@@ -85,6 +85,36 @@ describe('AccountPage', () => {
   })
 })
 
+describe('AccountPage, «Términos y privacidad» (spec 111)', () => {
+  const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+
+  it('sits between the download and the deletion, with the date of the account, on the free plan and in a family', async () => {
+    stubApi({
+      'GET /accounts/me': {
+        body: account({
+          plan: 'free',
+          family: { ownerName: 'Luis', role: 'caregiver' },
+          legal: { status: 'accepted', acceptedAt: '2027-02-03T18:04:05Z' },
+        }),
+      },
+    })
+    renderAt('/cuenta/x', <AccountPage />, '/cuenta/x')
+    expect(await screen.findByText('Los aceptaste el 3 de febrero de 2027.')).toBeInTheDocument()
+    const titles = headings()
+    const card = titles.indexOf('Términos y privacidad')
+    expect(card).toBe(titles.indexOf('Descargar todos mis datos') + 1)
+    expect(card).toBe(titles.indexOf('Eliminar mi cuenta') - 1)
+  })
+
+  it('shows no date for an account without the legal section', async () => {
+    stubApi({ 'GET /accounts/me': { body: account() } })
+    renderAt('/cuenta/x', <AccountPage />, '/cuenta/x')
+    expect(await screen.findByText('ana@example.com · Plan completo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Aviso de privacidad' })).toBeInTheDocument()
+    expect(screen.queryByText(/aceptaste/)).not.toBeInTheDocument()
+  })
+})
+
 describe('DeleteAccountPage', () => {
   const typeWord = async (word: string) =>
     userEvent.type(await screen.findByLabelText('Escribe ELIMINAR para confirmar'), word)

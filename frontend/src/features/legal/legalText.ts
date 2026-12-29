@@ -1,5 +1,7 @@
 // The texts of specs/111 (contracts/ui.md). The three checkbox sentences are not here: they come from the server, with their version.
 
+export const PRIVACY_EMAIL = 'privacidad@pedi-track.com'
+
 export const LEGAL = {
   fields: {
     title: 'Antes de crear tu cuenta',
@@ -29,7 +31,7 @@ export const LEGAL = {
     backToAccount: '← Mi cuenta',
     backToLogin: '← Iniciar sesión',
   },
-  // Spec 111, history 2 and 3 (not drawn yet).
+  // Spec 111, history 3 (not drawn yet).
   request: {
     titleNever: 'Antes de seguir usando PediTrack',
     titleOutdated: 'Actualizamos nuestros documentos',
@@ -55,6 +57,6 @@ export const LEGAL = {
   card: {
     title: 'Términos y privacidad',
     acceptedOn: (date: string) => `Los aceptaste el ${date}.`,
-    withdraw: 'Para retirar tu consentimiento, elimina tu cuenta o escríbenos a privacidad@pedi-track.com.',
+    withdraw: `Para retirar tu consentimiento, elimina tu cuenta o escríbenos a ${PRIVACY_EMAIL}.`,
   },
 } as const
