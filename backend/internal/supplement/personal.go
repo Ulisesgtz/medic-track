@@ -37,7 +37,7 @@ func (r *Repository) CreatePersonal(ctx context.Context, accountID uuid.UUID, in
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var paid bool
-	err = tx.QueryRow(ctx, `SELECT `+PersonalPlanSQL+` FROM accounts a WHERE a.id = $1 FOR UPDATE OF a`, accountID).Scan(&paid)
+	err = tx.QueryRow(ctx, `SELECT `+PersonalPlanSQL+` FROM accounts a WHERE a.id = $1 FOR NO KEY UPDATE OF a`, accountID).Scan(&paid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrAccountNotFound
 	}

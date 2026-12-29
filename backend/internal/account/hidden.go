@@ -111,7 +111,8 @@ func (r *Repository) SetHiddenChildren(ctx context.Context, accountID uuid.UUID,
 	defer tx.Rollback(ctx) //nolint:errcheck // rollback is a no-op after a successful commit
 
 	var locked uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, accountID).Scan(&locked); err != nil {
+	// NO KEY: see supplement.lockRoutine (FOR UPDATE would deadlock with a write that names the account).
+	if err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, accountID).Scan(&locked); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrAccountNotFound
 		}
@@ -125,14 +126,17 @@ func (r *Repository) SetHiddenChildren(ctx context.Context, accountID uuid.UUID,
 		return ErrInvalidChildIDs
 	}
 	if len(strs) > 0 {
-		var member bool
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active' AND role IN ('tutor', 'caregiver'))
-		`, accountID).Scan(&member); err != nil {
-			return fmt.Errorf("checking the family: %w", err)
-		}
-		if !member {
+		// The membership stays locked until the commit: leaving the family shows the hidden children again, so hiding must
+		// wait for a leave in progress and then find the membership over.
+		var member int
+		err := tx.QueryRow(ctx, `
+			SELECT 1 FROM family_members WHERE account_id = $1 AND status = 'active' AND role IN ('tutor', 'caregiver') FOR SHARE
+		`, accountID).Scan(&member)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoFamilyToHideIn
+		}
+		if err != nil {
+			return fmt.Errorf("checking the family: %w", err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `

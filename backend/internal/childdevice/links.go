@@ -56,8 +56,9 @@ func (r *Repository) Create(ctx context.Context, childID, actor uuid.UUID, name 
 
 	var accountID uuid.UUID
 	var plan string
+	// NO KEY: see supplement.lockRoutine (FOR UPDATE would deadlock with a write that names the account).
 	err = tx.QueryRow(ctx, `
-		SELECT a.id, a.plan FROM children c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1 FOR UPDATE OF a, c`, childID).Scan(&accountID, &plan)
+		SELECT a.id, a.plan FROM children c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1 FOR NO KEY UPDATE OF a, c`, childID).Scan(&accountID, &plan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", ErrChildNotFound
 	}

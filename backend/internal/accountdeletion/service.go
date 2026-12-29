@@ -132,7 +132,8 @@ func (s *Service) Request(ctx context.Context, accountID uuid.UUID, confirm stri
 
 	var clerkUserID *string
 	var email, firstName string
-	err = tx.QueryRow(ctx, `SELECT clerk_user_id, email, first_name FROM accounts WHERE id = $1 FOR UPDATE`, accountID).
+	// NO KEY: see supplement.lockRoutine (FOR UPDATE would deadlock with a write that names the account).
+	err = tx.QueryRow(ctx, `SELECT clerk_user_id, email, first_name FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, accountID).
 		Scan(&clerkUserID, &email, &firstName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrAccountNotFound
