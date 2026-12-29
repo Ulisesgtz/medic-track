@@ -54,7 +54,7 @@ El detalle que antes vivía en `frontend/CLAUDE.md` (se movió el 2026-12-08 par
 | `api.ts` | `createAccount()`, `CreateAccountError extends ApiError<...>` (`validation_error` \| `email_already_exists` \| `freemium_child_limit_exceeded` \| `unknown`) |
 | `useAccountSignup.ts` | `useMutation` wrapper around `createAccount` |
 
-- On success `useAccountSignup` seeds the `['accounts','me']` cache with the new account and the form navigates to `/home`. If Clerk finished but `POST /accounts` failed, submitting again only repeats the POST (`sessionReady`); `HomePage`'s "Terminar registro" (→ `/registro/completar`) is the fallback after a reload.
+- On success `useAccountSignup` seeds the `['accounts','me']` cache with the new account and the form navigates to `/home`. If Clerk finished but `POST /accounts` failed, submitting again (the form or «Verificar código») only repeats the POST (`sessionReady`), with the token asked for again; only what the form can fix (`FIXED_IN_THE_FORM`: the acceptance, `validation_error`, the plan limit) brings the form back, and an email already in use offers «Cerrar sesión» (`useLogout`, a `Notice` button action); `HomePage`'s "Terminar registro" (→ `/registro/completar`) is the fallback after a reload.
 - Changing the país `<select>` clears `stateCode` via `register('countryCode', { onChange })` — don't drop it, or a stale estado from a previous país can be submitted silently.
 - Name validation (`NAME_PATTERN`/`NAME_MAX_LENGTH`) must stay in sync with `backend/internal/account/service.go`'s `namePattern`.
 

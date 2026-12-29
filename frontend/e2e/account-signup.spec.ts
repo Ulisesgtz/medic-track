@@ -45,6 +45,33 @@ for (const design of designs) {
       await expect(page.getByRole('main').getByRole('link', { name: 'Ver detalle de Luis' })).toBeVisible()
     })
 
+    test('si guardar la cuenta falla después de verificar el correo, el segundo intento la crea', async ({ page }) => {
+      let posts = 0
+      await page.route('**/accounts', async (route) => {
+        const request = route.request()
+        if (request.method() !== 'POST') return route.continue()
+        posts += 1
+        if (posts > 1) return route.continue()
+        await route.fulfill({
+          status: 500,
+          headers: { 'access-control-allow-origin': (await request.headerValue('origin')) ?? '*' },
+          json: { error: 'internal_error', message: 'boom' },
+        })
+      })
+      await page.goto('/signup')
+      await fillSignup(page)
+      await page.getByRole('button', { name: 'Crear cuenta' }).click()
+      await finishEmailVerificationIfAsked(page)
+      await expect(page.getByRole('alert')).toBeVisible()
+
+      // The code step, or the form when Clerk asked for no code.
+      await page.getByRole('button', { name: /^(Verificar código|Crear cuenta)$/ }).click()
+
+      await expect(page).toHaveURL(/\/home/)
+      await expect(page.getByRole('main').getByRole('link', { name: 'Ver detalle de Luis' })).toBeVisible()
+      expect(posts).toBe(2)
+    })
+
     test('la cuenta nueva ve el aviso "Antes de empezar"; "Entendido" queda registrado y no vuelve, ni al reiniciar sesión', async ({ page }) => {
       const email = uniqueEmail('aviso')
       await page.goto('/signup')
