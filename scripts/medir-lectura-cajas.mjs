@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// specs/113 T008 (research R6): compares, on photos of real boxes, how the cabinet reads today against reading the place
-// the parent would point at. It runs the app's own modules in Chromium and WebKit; the photos never leave the computer
+// specs/113 T008 (research R6): compares, on photos of real boxes, how the cabinet reads today against reading what the
+// parent would point at, both ways: marking the zone, and tapping the detected words (those whose center is inside the
+// zone; name and strength only). It runs the app's own modules in Chromium and WebKit; the photos never leave the computer
 // (the browser only downloads the OCR engine, as the app does).
 //
 //   node scripts/medir-lectura-cajas.mjs [carpeta]      (by default fotos-cajas/)
@@ -22,6 +23,8 @@ const ROOT = resolve(fileURLToPath(import.meta.url), '../..')
 const FRONTEND = join(ROOT, 'frontend')
 const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif' }
 const TARGETS = ['name', 'strength', 'expires']
+/** The data also measured by tapping the detected words. */
+const TAPPED = ['name', 'strength']
 const BROWSERS = ['chromium', 'webkit']
 const PHOTO_TIMEOUT_MS = 90_000
 
@@ -126,16 +129,33 @@ async function pointed(file, zones) {
   })
   if (!found) throw new Error('este navegador no puede abrir la foto')
   const { photo, words } = found
+  const read = async (target, selection) => {
+    const [text, ms] = await timed(() => readSelection(photo, words, selection, { render: renderCopy, recognize: reader.recognize }))
+    return { text, ms, value: parseReading(target, text) }
+  }
   const readings = {}
+  const taps = {}
   for (const [target, { zone }] of Object.entries(zones)) {
     const box = { left: zone[0] * photo.width, top: zone[1] * photo.height, width: zone[2] * photo.width, height: zone[3] * photo.height }
-    const [text, ms] = await timed(() => readSelection(photo, words, { kind: 'region', box }, { render: renderCopy, recognize: reader.recognize }))
-    readings[target] = { text, ms, value: parseReading(target, text) }
+    readings[target] = await read(target, { kind: 'region', box })
+    if (!tapped.includes(target)) continue
+    const ids = words.filter((w) => inside(box, w.box)).map((w) => w.id)
+    // With no detected word there is nothing to tap.
+    if (ids.length > 0) taps[target] = await read(target, { kind: 'words', ids })
   }
-  return { words: words.map((w) => w.text), detectMs, readings }
+  return { words: words.map((w) => w.text), detectMs, readings, taps }
 }
 
-window.measure = async ({ name, type, base64, zones }) => {
+/** Whether the word's center falls inside the box. */
+function inside(box, word) {
+  const x = word.left + word.width / 2
+  const y = word.top + word.height / 2
+  return x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height
+}
+
+let tapped
+window.measure = async ({ name, type, base64, zones, tapTargets }) => {
+  tapped = tapTargets
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   const file = new File([bytes], name, { type })
   // One after the other: each time is measured with no other reading running in the page.
@@ -206,7 +226,7 @@ function nameAmong(name, words) {
 }
 
 function score(zones, { current, next }) {
-  const row = { current: {}, next: {}, zoneMs: {}, currentMs: current.ms, detectMs: next.detectMs }
+  const row = { current: {}, next: {}, tap: {}, zoneMs: {}, currentMs: current.ms, detectMs: next.detectMs }
   for (const target of TARGETS) {
     const expected = zones[target]
     if (!expected) continue
@@ -214,6 +234,8 @@ function score(zones, { current, next }) {
     row.current[target] = isRight(target, expected, current.proposal[target])
     row.next[target] = isRight(target, expected, target === 'expires' ? reading.value?.expires : reading.value?.text)
     row.zoneMs[target] = reading.ms
+    const tap = next.taps[target]
+    if (tap) row.tap[target] = isRight(target, expected, tap.value?.text)
   }
   if (zones.name) row.detected = nameAmong(zones.name.text, next.words)
   return row
@@ -226,7 +248,7 @@ async function measureBrowser(type, url, folder, photos) {
     page.on('pageerror', (error) => console.error(`[${type.name()}] ${error.message}`))
     await page.goto(url)
     await page.waitForFunction(() => window.ready, null, { timeout: PHOTO_TIMEOUT_MS })
-    const input = ({ file, zones }) => ({ name: file, type: MIME[extname(file).toLowerCase()], base64: readFileSync(join(folder, file)).toString('base64'), zones })
+    const input = ({ file, zones }) => ({ name: file, type: MIME[extname(file).toLowerCase()], base64: readFileSync(join(folder, file)).toString('base64'), zones, tapTargets: TAPPED })
     const run = (photo) => withTimeout(page.evaluate((data) => window.measure(data), input(photo)), photo.file)
     // Downloading the engine and the language is not part of any time.
     await run(photos[0]).catch(() => undefined)
@@ -247,7 +269,8 @@ async function measureBrowser(type, url, folder, photos) {
 }
 
 const mark = (value) => (value === undefined ? '-' : value ? 'sí' : 'no')
-const pair = (row, target) => `${mark(row.current[target])}/${mark(row.next[target])}`
+/** current/zone, and /tap for the data that can be tapped («-»: not annotated, or nothing to tap). */
+const cell = (row, target) => [row.current, row.next, ...(TAPPED.includes(target) ? [row.tap] : [])].map((way) => mark(way[target])).join('/')
 const median = (values) => (values.length ? [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] : '-')
 
 function table(rows) {
@@ -261,27 +284,30 @@ function photoRows(browsers) {
     results.map(({ file, row, error }) =>
       error
         ? [file, name, `ERROR: ${error}`, '', '', '', '', '', '']
-        : [file, name, pair(row, 'name'), pair(row, 'strength'), pair(row, 'expires'), mark(row.detected), row.currentMs, row.detectMs, TARGETS.map((t) => row.zoneMs[t] ?? '-').join('/')],
+        : [file, name, cell(row, 'name'), cell(row, 'strength'), cell(row, 'expires'), mark(row.detected), row.currentMs, row.detectMs, TARGETS.map((t) => row.zoneMs[t] ?? '-').join('/')],
     ),
   )
   return [header, ...rows.sort((a, b) => a[0].localeCompare(b[0]))]
 }
 
 function totalRows(browsers, photos) {
-  const header = ['navegador', 'dato', 'actual', 'nueva']
+  const header = ['navegador', 'dato', 'actual', 'zona', 'toque', 'había qué tocar']
   return [
     header,
     ...browsers.flatMap(({ name, results }) => {
       const rows = results.filter((r) => r.row).map((r) => r.row)
       const annotated = (target) => photos.filter((p) => p.zones[target]).length
       const count = (kind, target) => `${rows.filter((r) => r[kind][target]).length} de ${annotated(target)}`
+      // Right taps are counted over the boxes that had something to tap; the last column says how many had.
+      const tappable = (target) => rows.filter((r) => r.tap[target] !== undefined).length
+      const data = (label, target) => [name, label, count('current', target), count('next', target), `${rows.filter((r) => r.tap[target]).length} de ${tappable(target)}`, `${tappable(target)} de ${annotated(target)}`]
       return [
-        [name, 'nombre', count('current', 'name'), count('next', 'name')],
-        [name, 'concentración', count('current', 'strength'), count('next', 'strength')],
-        [name, 'caducidad', count('current', 'expires'), count('next', 'expires')],
-        [name, 'nombre detectado', '-', `${rows.filter((r) => r.detected).length} de ${annotated('name')}`],
-        [name, 'mediana: toda la foto (ms)', median(rows.map((r) => r.currentMs)), median(rows.map((r) => r.detectMs))],
-        [name, 'mediana: una zona (ms)', '-', median(rows.flatMap((r) => Object.values(r.zoneMs)))],
+        data('nombre', 'name'),
+        data('concentración', 'strength'),
+        [name, 'caducidad', count('current', 'expires'), count('next', 'expires'), '-', '-'],
+        [name, 'nombre detectado', '-', `${rows.filter((r) => r.detected).length} de ${annotated('name')}`, '-', '-'],
+        [name, 'mediana: toda la foto (ms)', median(rows.map((r) => r.currentMs)), median(rows.map((r) => r.detectMs)), '-', '-'],
+        [name, 'mediana: una zona (ms)', '-', median(rows.flatMap((r) => Object.values(r.zoneMs))), '-', '-'],
       ]
     }),
   ]
@@ -309,7 +335,7 @@ async function main() {
     await server.close()
   }
   writeFileSync(join(folder, 'resultados.json'), JSON.stringify(browsers, null, 2))
-  console.log(`${photos.length} fotos. Cada dato: forma actual / forma nueva.\n`)
+  console.log(`${photos.length} fotos. Nombre y concentración: actual/zona/toque. Caducidad: actual/zona.\n`)
   console.log(table(photoRows(browsers)))
   console.log(`\nTotales\n${table(totalRows(browsers, photos))}`)
   console.log(`\nDuración: ${Math.round((Date.now() - started) / 1000)} s. Textos leídos en ${join(folder, 'resultados.json')}.`)
