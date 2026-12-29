@@ -1,11 +1,11 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 import { test, expect, seedAccount, seedChild, apiPost, allowClerkOn } from './helpers'
+import { asInstalledApp, IPHONE, keptKeys, serviceWorkerReady } from './offlineHelpers'
 
 // specs/067: the app installed on a phone opens without a signal and shows what it already saw — read only, with the hour of the
 // data; a computer keeps nothing. Needs the BUILT app (the service worker precaches only there): CI runs `vite preview`; locally,
 // `npm run build && npx vite preview --port 5173 --strictPort` before `npx playwright test e2e/sin-conexion.spec.ts`.
 
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 const PHONE = { width: 390, height: 844 }
 const COMPUTER = { width: 1280, height: 800 }
 
@@ -21,42 +21,6 @@ test.beforeAll(async ({ request }) => {
 test.beforeEach(() => {
   test.skip(!built, 'needs the built app: npm run build && npx vite preview --port 5173 --strictPort')
 })
-
-/** The page runs as the app installed on the home screen (there is no real «display-mode» to emulate). */
-async function asInstalledApp(context: BrowserContext) {
-  await context.addInitScript(() => {
-    const original = window.matchMedia.bind(window)
-    window.matchMedia = (query: string) =>
-      query.includes('display-mode: standalone') ? ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList) : original(query)
-  })
-}
-
-/** The service worker is active (its precache done) and controls the page. */
-async function serviceWorkerReady(page: Page) {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-  })
-  if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload()
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
-}
-
-/** The answers the phone kept (keys only). */
-async function keptKeys(page: Page): Promise<string[]> {
-  return page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const req = indexedDB.open('peditrack-offline')
-        req.onerror = () => resolve([])
-        req.onsuccess = () => {
-          const db = req.result
-          if (!db.objectStoreNames.contains('queries')) return resolve([])
-          const keys = db.transaction('queries').objectStore('queries').getAllKeys()
-          keys.onsuccess = () => resolve((keys.result as string[]).filter((k) => k !== '__meta__'))
-          keys.onerror = () => resolve([])
-        }
-      }),
-  )
-}
 
 async function databaseExists(page: Page): Promise<boolean> {
   return page.evaluate(async () => ((await indexedDB.databases()) ?? []).some((db) => db.name === 'peditrack-offline'))
