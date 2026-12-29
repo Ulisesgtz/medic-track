@@ -27,7 +27,7 @@ corren con `scripts/e2e-local.sh` antes de subir, nunca por primera vez en CI.
 
 ## Fase 1: Configuración
 
-- [ ] T001 Agregar `fotos-cajas/` a `.gitignore` y comprobar con `git check-ignore fotos-cajas/x.jpg` que se ignora. **Va antes de copiar cualquier foto**
+- [X] T001 Agregar `fotos-cajas/` a `.gitignore` y comprobar con `git check-ignore fotos-cajas/x.jpg` que se ignora. **Va antes de copiar cualquier foto**
 
 ---
 
