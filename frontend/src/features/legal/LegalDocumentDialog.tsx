@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { formatDateWritten } from '../../shared/date'
+import { useDialogHost } from '../../shared/ui/dialogHost'
 import { useBodyScrollLock } from '../../shared/ui/useBodyScrollLock'
 import { useDialogKeyboard } from '../../shared/ui/useDialogKeyboard'
 import { useIsDesktop } from '../../shared/ui/useIsDesktop'
@@ -29,6 +30,7 @@ export function LegalDocumentDialog({ initial, opener, onClose, expected }: Prop
   const dialog = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   useBodyScrollLock()
+  const host = useDialogHost()
   useDialogKeyboard(dialog, close, opener, false, onClose)
 
   return createPortal(
@@ -54,6 +56,7 @@ export function LegalDocumentDialog({ initial, opener, onClose, expected }: Prop
           <button
             ref={close}
             type="button"
+            data-escape
             onClick={onClose}
             className={`min-h-12 cursor-pointer rounded-2xl border-2 border-action px-6 text-base font-extrabold text-action hover:bg-hint focus:outline-none focus-visible:ring-2 focus-visible:ring-action ${desktop ? '' : 'w-full'}`}
           >
@@ -62,6 +65,6 @@ export function LegalDocumentDialog({ initial, opener, onClose, expected }: Prop
         </div>
       </div>
     </div>,
-    document.body,
+    host,
   )
 }
