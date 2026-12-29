@@ -1,6 +1,7 @@
 import { appHost, faqByTopic, faqText, topicId } from '../../content/faq.ts'
 import { useSite } from '../site.ts'
-import { Accordion, PageIntro, PageShell, Pill } from '../ui/Page.tsx'
+import { PageIntro, PageShell, Pill } from '../ui/Page.tsx'
+import { Accordion } from '../ui/Accordion.tsx'
 
 // «Fq» de «Sitio publico - Paginas»: 15 preguntas en 5 temas. En el teléfono los temas son píldoras que se desplazan; en la web una
 // tarjeta fija a la izquierda («Temas»). Es la única página con el JSON-LD FAQPage (seo.tsx).

@@ -4,7 +4,8 @@ import { APP_PATHS } from '../layout/nav.ts'
 import { appUrl, useSite } from '../site.ts'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
-import { Accordion, GroupTitle, PageIntro, PageShell } from '../ui/Page.tsx'
+import { GroupTitle, PageIntro, PageShell } from '../ui/Page.tsx'
+import { Accordion } from '../ui/Accordion.tsx'
 import { PlanTable } from '../ui/PlanTable.tsx'
 
 // «Pl» de «Sitio publico - Paginas»: los dos planes, la tabla «Qué incluye cada plan» y tres preguntas del cobro. Sin botón sólido:

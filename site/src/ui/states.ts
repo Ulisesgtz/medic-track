@@ -4,7 +4,11 @@
  */
 const PRESS = 'transition duration-200 motion-safe:active:scale-[0.98]'
 
-export const SOLID_STATES = `${PRESS} hover:bg-confirmed-hover active:bg-confirmed-hover`
+/** Sobre fondo claro o cian. */
+export const SOLID_STATES = `${PRESS} hover:bg-ink-soft active:bg-ink-soft`
 export const OUTLINE_STATES = `${PRESS} hover:bg-hint active:bg-hint-edge`
-/** Un enlace no es una superficie: se subraya, y al presionarlo se oscurece. */
-export const LINK_STATES = 'transition-colors duration-200 hover:underline active:text-ink-soft active:underline underline-offset-4'
+/** Sobre tinta. */
+export const INK_SOLID_STATES = `${PRESS} hover:bg-bright-soft active:bg-bright-soft`
+export const INK_OUTLINE_STATES = `${PRESS} hover:bg-ink-soft active:bg-ink-soft`
+/** Un enlace no es una superficie: cambia su subrayado, y al presionarlo se oscurece. */
+export const LINK_STATES = 'transition-colors duration-200 hover:underline active:text-ink-soft active:underline underline-offset-[5px]'

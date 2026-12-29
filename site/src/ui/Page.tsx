@@ -4,7 +4,7 @@ import { usePage } from '../site.ts'
 import { cn } from './cn.ts'
 
 // Las piezas que comparten las páginas interiores de «Sitio publico - Paginas»: la caja de la página, su encabezado (migas, H1 y una
-// línea de apoyo), las píldoras de las anclas, la etiqueta de plan y los acordeones. Teléfono por debajo de 1200 px y web desde
+// línea de apoyo), las píldoras de las anclas y la etiqueta de plan. Teléfono por debajo de 1200 px y web desde
 // 1200 (`web:`): las interiores no tienen tableta (desviaciones.md, decisión 4).
 
 /** La caja de toda página interior: fondo `canvas`, 1200 px como máximo y el espacio entre bloques del mock. */
@@ -55,18 +55,6 @@ export function Tag({ children }: { children: ReactNode }) {
     <span className="inline-flex min-h-7 items-center self-start rounded-full border border-hint-border bg-hint px-2.5 text-[13px] font-extrabold text-ink">
       {children}
     </span>
-  )
-}
-
-/** Un acordeón nativo (`<details>`): el «+» y el «–» son del resumen (styles.css). */
-export function Accordion({ question, open = false, id, children }: { question: string; open?: boolean; id?: string; children: ReactNode }) {
-  return (
-    <details id={id} open={open} className="rounded-2xl border border-line bg-surface">
-      <summary className="flex min-h-[60px] cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-[17px] font-extrabold text-ink web:text-[19px]">
-        <span>{question}</span>
-      </summary>
-      <div className="px-5 pb-[18px] text-base leading-[1.6] text-pretty text-body web:text-[17px]">{children}</div>
-    </details>
   )
 }
 

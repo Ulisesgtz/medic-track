@@ -1,7 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Accordion } from './Accordion.tsx'
 import { Button } from './Button.tsx'
+import { Heading } from './Heading.tsx'
+import { Tag as PlanTag } from './Tag.tsx'
+import { LOGO, WORDMARK } from './logoShape.ts'
 import { Card } from './Card.tsx'
 import { Logo, LogoMark } from './Logo.tsx'
 import { DesktopFrame, PhoneFrame, ScreenCrop } from './PhoneFrame.tsx'
@@ -26,12 +30,15 @@ describe('cn', () => {
 })
 
 describe('Logo', () => {
-  it('el enlace dice PediTrack y lleva a su página', () => {
+  it('el enlace se anuncia «PediTrack» una sola vez y lleva a su página', () => {
     render(<Logo href="/" />)
-    expect(screen.getByRole('link', { name: 'PediTrack' })).toHaveAttribute('href', '/')
+    const link = screen.getByRole('link', { name: 'PediTrack' })
+    expect(link).toHaveAttribute('href', '/')
+    expect(link).toHaveTextContent(/^$/)
+    for (const svg of link.querySelectorAll('svg')) expect(svg).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('la cápsula es decorativa, sin clipPath ni ids que se repitan', () => {
+  it('la cápsula con cara es decorativa, sin clipPath ni ids que se repitan', () => {
     const { container } = render(
       <>
         <LogoMark />
@@ -40,16 +47,40 @@ describe('Logo', () => {
     )
     const svgs = container.querySelectorAll('svg')
     expect(svgs).toHaveLength(2)
-    for (const svg of svgs) expect(svg).toHaveAttribute('aria-hidden', 'true')
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute('aria-hidden', 'true')
+      expect(svg.querySelectorAll('circle')).toHaveLength(2)
+      expect(svg.querySelector(`path[d="${LOGO.smile.d}"]`)).not.toBeNull()
+    }
     expect(container.querySelector('[id]')).toBeNull()
     expect(container.querySelector('clipPath')).toBeNull()
     expect(svgs[1]).toHaveAttribute('width', '38')
   })
 
-  it('sobre fondo oscuro y en tamaño grande usa las clases del pie', () => {
-    const { container } = render(<Logo href="/" onDark large />)
-    expect(container.querySelector('svg')?.getAttribute('class')).toContain('web:size-[38px]')
-    expect(container.querySelector('rect')?.getAttribute('class')).toContain('fill-bright')
+  it.each([
+    ['fondo claro', false, 'fill-brand-tile', 'fill-brand-half', 'fill-current', 'text-ink'],
+    ['fondo oscuro', true, 'fill-bright', 'fill-confirmed', 'fill-current', 'text-surface'],
+  ])('en %s usa sus colores y el nombre va como trazo del color del texto', (_, onDark, tile, half, name, text) => {
+    render(<Logo href="/" onDark={onDark} />)
+    const [mark, wordmark] = screen.getByRole('link').querySelectorAll('svg')
+    expect(mark.querySelector('rect')).toHaveClass(tile)
+    expect(mark.querySelector(`path[d="${LOGO.bottom}"]`)).toHaveClass(half)
+    expect(mark.querySelector('circle')).toHaveClass('fill-on-bright')
+    expect(wordmark).toHaveClass(name)
+    expect(wordmark.querySelector('path')).toHaveAttribute('d', WORDMARK.d)
+    expect(screen.getByRole('link')).toHaveClass(text)
+  })
+
+  it('en el encabezado mide 44 px y en el pie 40, con el nombre de 26 y 24 px de letra', () => {
+    const sizes = (footer: boolean) => {
+      const { container, unmount } = render(<Logo href="/" footer={footer} />)
+      const [mark, wordmark] = container.querySelectorAll('svg')
+      const found = [mark.getAttribute('width'), wordmark.getAttribute('height')]
+      unmount()
+      return found
+    }
+    expect(sizes(false)).toEqual(['44', '22.83'])
+    expect(sizes(true)).toEqual(['40', '21.07'])
   })
 })
 
@@ -66,17 +97,17 @@ describe('Button', () => {
         </Button>
       </>,
     )
-    expect(screen.getByRole('link', { name: 'Sólido' }).className).toMatch(/min-h-\[52px\]/)
-    expect(screen.getByRole('link', { name: 'Borde' }).className).toMatch(/min-h-12/)
+    expect(screen.getByRole('link', { name: 'Sólido' })).toHaveClass('min-h-14', 'bg-ink', 'text-surface')
+    expect(screen.getByRole('link', { name: 'Borde' })).toHaveClass('min-h-14', 'border-2', 'border-ink', 'text-ink')
     expect(screen.getByRole('link', { name: 'Borde' }).className).toContain('w-full')
-    expect(screen.getByRole('link', { name: 'Enlace' }).className).toMatch(/min-h-11/)
+    expect(screen.getByRole('link', { name: 'Enlace' })).toHaveClass('min-h-12')
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
 
 describe('Estados de los botones', () => {
   it.each([
-    ['solid', 'hover:bg-confirmed-hover', 'active:bg-confirmed-hover'],
+    ['solid', 'hover:bg-ink-soft', 'active:bg-ink-soft'],
     ['outline', 'hover:bg-hint', 'active:bg-hint-edge'],
     ['link', 'hover:underline', 'active:text-ink-soft'],
   ] as const)('%s responde al pasar el cursor y al presionar', (variant, hover, active) => {
@@ -86,6 +117,73 @@ describe('Estados de los botones', () => {
       </Button>,
     )
     expect(screen.getByRole('link', { name: 'Botón' })).toHaveClass(hover, active)
+  })
+})
+
+describe('Button sobre tinta', () => {
+  it('el relleno va en cian con texto tinta y el de borde en blanco', () => {
+    render(
+      <>
+        <Button href="/a" onInk>
+          Relleno
+        </Button>
+        <Button href="/b" variant="outline" onInk>
+          Borde
+        </Button>
+      </>,
+    )
+    expect(screen.getByRole('link', { name: 'Relleno' })).toHaveClass('bg-bright', 'text-ink', 'hover:bg-bright-soft')
+    expect(screen.getByRole('link', { name: 'Borde' })).toHaveClass('border-surface', 'text-surface', 'hover:bg-ink-soft')
+  })
+})
+
+describe('Accordion', () => {
+  it('es un <details> con su id, cerrado salvo que se pida abierto', () => {
+    const { container } = render(
+      <>
+        <Accordion question="¿Uno?" id="uno" open>
+          Sí.
+        </Accordion>
+        <Accordion question="¿Dos?">No.</Accordion>
+      </>,
+    )
+    const [one, two] = container.querySelectorAll('details')
+    expect(one).toHaveAttribute('id', 'uno')
+    expect(one.open).toBe(true)
+    expect(two.open).toBe(false)
+    expect(one.querySelector('summary')).toHaveTextContent('¿Uno?')
+    expect(one).toHaveTextContent('Sí.')
+  })
+})
+
+describe('Heading', () => {
+  it('H2 con la letra de títulos en la medida de la portada o de las interiores, y H3', () => {
+    render(
+      <>
+        <Heading>Portada</Heading>
+        <Heading inner id="x">
+          Interior
+        </Heading>
+        <Heading level={3}>Tercero</Heading>
+      </>,
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Portada' })).toHaveClass('font-display', 'text-[38px]', 'tab:text-[46px]', 'web:text-[58px]')
+    expect(screen.getByRole('heading', { level: 2, name: 'Interior' })).toHaveClass('text-[36px]', 'tab:text-[42px]', 'web:text-[52px]')
+    expect(screen.getByRole('heading', { level: 2, name: 'Interior' })).toHaveAttribute('id', 'x')
+    expect(screen.getByRole('heading', { level: 3, name: 'Tercero' })).toHaveClass('font-display', 'text-[28px]')
+  })
+})
+
+describe('Tag', () => {
+  it('«Plan gratis» va con borde y «Plan completo» (o lo que lo pide) relleno', () => {
+    render(
+      <>
+        <PlanTag>Plan gratis</PlanTag>
+        <PlanTag filled>Plan completo</PlanTag>
+      </>,
+    )
+    expect(screen.getByText('Plan gratis')).toHaveClass('border-2', 'border-ink', 'bg-transparent')
+    expect(screen.getByText('Plan completo')).toHaveClass('bg-ink', 'text-surface')
   })
 })
 
