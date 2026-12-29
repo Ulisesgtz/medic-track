@@ -29,7 +29,7 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 - [X] T001 Actualizar la rama con `origin/develop` y correr `npm ci` en `site/` y en `frontend/`. Confirmar que las unitarias del sitio pasan antes de cambiar nada.
 - [X] T002 Tomar la copia de control del sitio de hoy en `site/src/__fixtures__/seo-antes.json`, con `site/src/seoFreeze.test.ts` que la compara con el HTML armado: por página, dirección, `title`, descripción, `canonical`, `robots`, tipos y contenido de los datos estructurados, `og:image` y lista de anclas (`id`); además `sitemap.xml`, `robots.txt` y `_redirects`. La única diferencia admitida es el `h1` de `/`, escrita como excepción en la prueba (FR-023, SC-007).
 - [X] T003 [P] Agregar la letra de títulos: `site/public/fonts/bagel-fat-one.woff2` (el archivo latino de `@fontsource/bagel-fat-one`, sin modificar, ~24 KB) y `site/public/fonts/OFL-BagelFatOne.txt` con su licencia. No se agrega el paquete a `site/package.json`.
-- [ ] T004 [P] Crear `specs/112-rediseno-sitio/referencia/desviaciones.md` con las ya decididas: aviso médico, Preguntas y contactos en el pie (R15); «Saltar al contenido»; botón «Abrir todas» (R10); color del foco (R12); «Un expediente médico familiar» en la portada (R16); nombre en texto en el correo (R4).
+- [X] T004 [P] Crear `specs/112-rediseno-sitio/referencia/desviaciones.md` con las ya decididas: aviso médico, Preguntas y contactos en el pie (R15); «Saltar al contenido»; botón «Abrir todas» (R10); color del foco (R12); «Un expediente médico familiar» en la portada (R16); nombre en texto en el correo (R4).
 
 ---
 
