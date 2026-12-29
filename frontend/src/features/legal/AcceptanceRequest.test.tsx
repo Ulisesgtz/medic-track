@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver, useQuery } from '@tanstack/react-query'
 import { account, callsOf, stubApi, type Reply } from '../account/account.test-utils'
 import type { Account, AccountLegal } from '../home/types'
 import type { SubscriptionInfo, SubscriptionState } from '../plans/types'
@@ -87,6 +87,7 @@ describe.each([
     setup({ desktop })
     const dialog = screen.getByRole('dialog', { name: 'Antes de seguir usando PediTrack' })
     expect(within(dialog).getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(within(dialog).getByText('Para seguir usando PediTrack, revísalos y acéptalos.')).toBeInTheDocument()
     expect(await within(dialog).findAllByRole('checkbox')).toHaveLength(3)
     expect(within(dialog).getByRole('group', { name: 'Tu aceptación' })).toBeInTheDocument()
@@ -239,6 +240,16 @@ describe('AcceptanceRequest, «Tu suscripción»', () => {
     expect(await screen.findByRole('button', { name: 'Cancelar renovación' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['is gone (a plan now given by hand)', subscription(null)],
+    ['ended', subscription({ status: 'ended' })],
+  ])('goes away when the subscription it offered to cancel %s', async (_, next) => {
+    const { queryClient } = withState(subscription())
+    await screen.findByRole('button', { name: 'Cancelar renovación' })
+    act(() => void queryClient.setQueryData(['subscription', 'a1'], next))
+    await waitFor(() => expect(screen.queryByText('Tu suscripción')).not.toBeInTheDocument())
+  })
+
   it('canceling leaves the date focused, with the boxes as they were', async () => {
     const { user } = setup({
       over: paid,
@@ -253,8 +264,35 @@ describe('AcceptanceRequest, «Tu suscripción»', () => {
     await act(() => user.click(within(confirm).getByRole('button', { name: 'Cancelar renovación' })))
     const done = await screen.findByText('No se renovará; tu plan sigue hasta 15 oct 2027')
     await waitFor(() => expect(done).toHaveFocus())
+    // Focused by the app, never a stop of its own for Tab.
+    expect(done).toHaveAttribute('tabindex', '-1')
     expect(screen.queryByRole('button', { name: 'Cancelar renovación' })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: '¿Cancelar la renovación?' })).not.toBeInTheDocument()
     for (const box of screen.getAllByRole('checkbox')) expect(box).toBeChecked()
+  })
+})
+
+describe('AcceptanceRequest, what is asked again after accepting', () => {
+  it('what had failed or is still retrying, and not what was fine', async () => {
+    const { queryClient, user } = setup()
+    const fine = vi.fn(async () => 'ok')
+    const refused = vi.fn<() => Promise<string>>().mockRejectedValue(new Error('409'))
+    const retrying = vi.fn<() => Promise<string>>().mockRejectedValue(new Error('409'))
+    const watch = (key: string, queryFn: () => Promise<string>, retry: number) =>
+      new QueryObserver(queryClient, { queryKey: [key], queryFn, retry, retryDelay: 60_000, staleTime: Infinity }).subscribe(() => {})
+    // It already had data (a refetch that is being retried): without it, the retries go on by themselves.
+    queryClient.setQueryData(['retrying'], 'before')
+    const stop = [watch('fine', fine, 0), watch('refused', refused, 0), watch('retrying', retrying, 1)]
+    void queryClient.refetchQueries({ queryKey: ['retrying'] })
+    await waitFor(() => expect(queryClient.getQueryState(['retrying'])?.fetchFailureCount).toBe(1))
+    await waitFor(() => expect(queryClient.getQueryState(['refused'])?.status).toBe('error'))
+
+    await checkAllBoxes(user)
+    await user.click(acceptButton())
+
+    await waitFor(() => expect(refused).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(retrying).toHaveBeenCalledTimes(2))
+    expect(fine).toHaveBeenCalledTimes(1)
+    stop.forEach((unsubscribe) => unsubscribe())
   })
 })

@@ -46,7 +46,12 @@ describe('LegalMarkdown', () => {
     const { container } = renderText('| Encargado | Servicio |\n|---|---|\n| Clerk | **Autenticación** |')
 
     expect(container.querySelector('table')).not.toBeInTheDocument()
-    expect(screen.getByRole('listitem')).toHaveTextContent('Clerk — Autenticación')
+    expect(screen.getByRole('listitem').textContent).toBe('Clerk — Autenticación')
+  })
+
+  it('keeps the number a list starts at', () => {
+    const { container } = renderText('3. tercero\n4. cuarto')
+    expect(container.querySelector('ol')).toHaveAttribute('start', '3')
   })
 
   it('paints raw HTML as text and never inserts it', () => {

@@ -19,4 +19,14 @@ describe('useLegal', () => {
     expect(client.getQueryData(['legal', 'current'])).toBeDefined()
     expect(client.getQueryData(['legal', 'document', 'terms'])).toMatchObject({ document: 'terms' })
   })
+
+  it('says it failed at once, without trying again on its own', async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({}) } as Response)
+    const client = new QueryClient()
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const { result } = renderHook(() => ({ current: useLegalCurrent(), terms: useLegalDocument('terms') }), { wrapper })
+
+    await waitFor(() => expect(result.current.current.isError && result.current.terms.isError).toBe(true))
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
 })

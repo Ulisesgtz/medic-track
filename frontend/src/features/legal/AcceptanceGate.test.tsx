@@ -102,6 +102,7 @@ afterEach(() => {
 describe('AcceptanceGate', () => {
   it('never asks for the account on its own, and `legal` absent is not pending', async () => {
     const first = setup()
+    await act(async () => {})
     expect(callsOf(first.mock)).not.toContain(ME)
     first.unmount()
     const second = setup({ cached: value(undefined) })
@@ -115,6 +116,28 @@ describe('AcceptanceGate', () => {
       for (let i = 0; i < 5; i++) window.dispatchEvent(new Event(LEGAL_PENDING_EVENT))
     })
     expect(await appears()).toBeInTheDocument()
+    expect(callsOf(mock).filter((call) => call === ME)).toHaveLength(1)
+  })
+
+  it('409s that arrive while it is reading the account don’t start the read again', async () => {
+    let answer: () => void = () => {}
+    const { mock } = setup({ cached: value(accepted), routes: { [ME]: { body: value(outdated) } } })
+    const reply = mock.getMockImplementation()!
+    mock.mockImplementation(async (input: string, init?: RequestInit) => {
+      if (String(input).endsWith('/accounts/me')) await new Promise<void>((resolve) => (answer = resolve))
+      return reply(input, init)
+    })
+    for (let i = 0; i < 3; i++) await serverSays409()
+    expect(callsOf(mock).filter((call) => call === ME)).toHaveLength(1)
+    await act(async () => answer())
+    expect(await appears()).toBeInTheDocument()
+  })
+
+  it('a read of the account that fails is not repeated on its own', async () => {
+    const { mock } = setup({ routes: { [ME]: { status: 500, body: {} } } })
+    await serverSays409()
+    // Longer than the first retry would wait (1 s).
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1200)))
     expect(callsOf(mock).filter((call) => call === ME)).toHaveLength(1)
   })
 
