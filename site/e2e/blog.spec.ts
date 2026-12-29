@@ -21,9 +21,9 @@ for (const size of SIZES) {
       await expect(page.getByText('No son consejos médicos')).toBeVisible()
     })
 
-    test('el pie enlaza a «Blog y guías» y la 404 también', async ({ page }) => {
+    test('el pie enlaza a «Blog» y la 404 a «Blog y guías»', async ({ page }) => {
       await open(page, '/')
-      await expect(page.locator('footer').getByRole('link', { name: 'Blog y guías' })).toHaveAttribute('href', '/blog')
+      await expect(page.locator('footer').getByRole('link', { name: 'Blog', exact: true })).toHaveAttribute('href', '/blog')
       await page.goto('/no-existe')
       await expect(page.getByRole('link', { name: 'Blog y guías' }).first()).toBeVisible()
     })

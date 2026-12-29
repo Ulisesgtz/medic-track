@@ -42,13 +42,13 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/privacidad$/)
       await page.locator('footer').getByRole('link', { name: 'Aviso de privacidad' }).click()
       await expect(page).toHaveURL(/\/aviso-de-privacidad$/)
-      await page.locator('footer').getByRole('link', { name: 'Términos y condiciones' }).click()
+      await page.locator('footer').getByRole('link', { name: 'Términos' }).click()
       await expect(page).toHaveURL(/\/terminos$/)
     })
 
     test('el menú lleva a Privacidad', async ({ page }) => {
       await open(page, '/funciones')
-      if (size.width < 1200) {
+      if (size.width < 1161) {
         await page.locator('#menu-toggle').click()
         await page.locator('#menu').getByRole('link', { name: 'Privacidad' }).click()
       } else {
