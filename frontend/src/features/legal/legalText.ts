@@ -55,6 +55,7 @@ export const LEGAL = {
     cancelElsewhere: 'También puedes cancelarla en Mercado Pago.',
   },
   notice: {
+    label: 'Cambios en los documentos',
     updated: {
       terms: 'Actualizamos los Términos y condiciones: ',
       privacy: 'Actualizamos el Aviso de privacidad: ',
