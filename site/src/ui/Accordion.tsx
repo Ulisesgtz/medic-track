@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from './cn.ts'
 
-/** Una pregunta que se abre: `<details>` nativo, con la flecha del navegador (como el mock). */
 interface AccordionProps {
   question: string
   open?: boolean
@@ -11,6 +10,7 @@ interface AccordionProps {
   children: ReactNode
 }
 
+/** Una pregunta que se abre: `<details>` nativo, con la flecha del navegador (como el mock). */
 export function Accordion({ question, open = false, id, compact = false, children }: AccordionProps) {
   return (
     <details id={id} open={open} className="border-b-2 border-hint-border">

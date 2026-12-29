@@ -32,7 +32,7 @@ Lo que el sitio construido tiene distinto del mock aprobado, con su motivo. **De
 
 ## Encabezados y títulos de las páginas interiores (2026-12-29)
 
-A petición del dueño se adelantaron los encabezados y la letra de títulos de todas las páginas. Los cuerpos siguen con su diseño anterior hasta las fases 4 a 7.
+A petición del dueño se adelantaron los encabezados y la letra de títulos de todas las páginas. Los cuerpos siguen con su diseño anterior hasta su fase (Funciones, Planes y Preguntas ya se hicieron en la 4).
 
 | # | Dónde | El mock | El sitio | Motivo |
 |---|---|---|---|---|
@@ -41,4 +41,16 @@ A petición del dueño se adelantaron los encabezados y la letra de títulos de 
 | 19 | Artículo, línea de datos | Solo la fecha | Autor, fecha y minutos de lectura | Datos que ya mostraba |
 | 20 | Privacidad y seguridad, encabezado | Sin fecha | «Última actualización: …»; el encabezado crece un renglón | La fecha ya se mostraba y no se quita sin decisión del dueño |
 | 21 | Todas las interiores | Sin migas de pan | Dejan de dibujarse, pero siguen en los datos para buscadores | Como el mock, sin perder el SEO |
-| 22 | Aviso, términos y encabezado de Planes, en teléfono | El título empieza unos 14 px más abajo | A la misma altura que en las demás páginas | Todas las páginas alineadas igual |
+| 22 | Aviso y términos, en teléfono | El título empieza unos 14 px más abajo | A la misma altura que en las demás páginas | Todas las páginas alineadas igual |
+
+## Funciones, Planes y Preguntas (fase 4, 2026-12-29)
+
+| # | Dónde | El mock | El sitio | Motivo |
+|---|---|---|---|---|
+| 23 | Funciones y Preguntas, anclas de grupos y temas | `#consultas`, `#cada-hijo`, `#sobre`… | Las de siempre: `#grupo-consultas`, `#grupo-hijo`, `#sobre-peditrack`… | Las direcciones publicadas no cambian (contracts/sitio.md) |
+| 24 | Funciones, etiqueta de Crecimiento | «Gráfica: plan completo» | «Gráfica: Plan completo» | El texto de `content/features.ts`; el plan se escribe igual en todo el sitio |
+| 25 | Planes, título en tableta y web | Sin ajuste entre letras (7 a 9 px más ancho) | El ajuste de las demás interiores; mismos renglones | Todos los títulos iguales |
+| 26 | Planes, los personajes entre 391 y 820 px | Siguen creciendo y se les corta la cabeza | Con tope en el tamaño de la web | FR-002: ninguna figura cortada |
+| 27 | Planes y Funciones con la letra al 200 % | No lo define | Las tomas dibujadas pasan de renglón y las palabras largas de la tabla pueden partirse | FR-025: nada se corta |
+
+**Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px): fuera de esta lista y del pie, todas las secciones miden y dicen lo mismo que el mock.
