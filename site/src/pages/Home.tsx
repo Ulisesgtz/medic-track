@@ -21,8 +21,8 @@ import { cn } from '../ui/cn.ts'
 const BOX = 'mx-auto max-w-[1360px] px-5 tab:px-10'
 /** El aire de una sección. */
 const SECTION = cn(BOX, 'py-[52px] tab:py-[110px]')
-/** Dos columnas desde 821 px. */
-const TWO = 'grid grid-cols-1 gap-[30px] tab:grid-cols-2 tab:gap-11 web:gap-[72px]'
+/** Dos columnas desde 821 px. La separación en teléfono la pone cada sección: no es la misma en todas. */
+const TWO = 'grid grid-cols-1 tab:grid-cols-2 tab:gap-11 web:gap-[72px]'
 
 function Hero() {
   const { settings } = useSite()
@@ -138,7 +138,7 @@ function Privacy() {
   return (
     <section id="privacidad" className="tone-ink bg-ink text-surface">
       <div className={cn(SECTION, 'flex flex-col gap-7 tab:gap-12')}>
-        <div className={cn(TWO, 'items-end')}>
+        <div className={cn(TWO, 'items-end gap-[30px]')}>
           <Heading className="text-bright">
             La app anota.
             <br />
@@ -200,7 +200,7 @@ function Questions() {
   const { settings } = useSite()
   const host = appHost(settings.appOrigin)
   return (
-    <section id="preguntas" className={cn(BOX, TWO, 'items-start pb-[60px] tab:pb-[110px]')}>
+    <section id="preguntas" className={cn(BOX, TWO, 'items-start gap-[30px] pb-[60px] tab:pb-[110px]')}>
       <Heading>Antes de crear tu cuenta</Heading>
       <div>
         {homeFaq().map((item, at) => (

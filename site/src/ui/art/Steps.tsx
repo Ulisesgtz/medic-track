@@ -46,12 +46,12 @@ export function DoseCapsules() {
   return (
     <div className="flex w-full items-end justify-center gap-2.5 px-3">
       {CAPSULES.map(({ time, taken }) => (
-        <div key={time} className="flex min-h-[176px] w-[78px] min-w-0 flex-[0_1_78px] flex-col overflow-hidden rounded-[39px] bg-surface [overflow-wrap:anywhere]">
-          <span className="flex flex-1 items-center justify-center text-[19px] font-black">{time}</span>
+        <div key={time} className="grid min-h-[176px] w-[78px] min-w-0 flex-[0_1_78px] grid-rows-2 overflow-hidden rounded-[39px] bg-surface [overflow-wrap:anywhere]">
+          <span className="flex items-center justify-center text-[19px] font-black">{time}</span>
           {taken ? (
-            <span className="flex flex-1 items-center justify-center bg-confirmed text-sm font-extrabold text-surface">Tomada</span>
+            <span className="flex items-center justify-center bg-confirmed text-sm font-extrabold text-surface">Tomada</span>
           ) : (
-            <span className="flex flex-1 items-center justify-center border-t-[3px] border-dashed border-ink text-center text-sm leading-[1.15] font-extrabold">
+            <span className="flex items-center justify-center border-t-[3px] border-dashed border-ink text-center text-sm leading-[1.15] font-extrabold">
               Sin marcar
             </span>
           )}
