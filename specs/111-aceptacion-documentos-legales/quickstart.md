@@ -83,4 +83,5 @@ a media sesión reiniciando el API (nada de eso se guardó en git). El navegador
 
 Los escenarios 12 (descargar, eliminar, cancelar la eliminación, cerrar sesión) y 15 los cubre
 `frontend/e2e/aceptar-documentos.spec.ts`; el 13, las pruebas de Go (`internal/server/legal_router_test.go` e
-`internal/reminder/legal_pending_test.go`). 1 a 5 y 7 a 9 se recorrieron en las dos primeras entregas.
+`internal/reminder/legal_pending_test.go`). 1 a 5 y 7 a 9, las
+pruebas automáticas de las dos primeras entregas.
