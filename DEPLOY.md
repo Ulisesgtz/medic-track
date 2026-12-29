@@ -371,6 +371,28 @@ El padre elimina su cuenta desde «Mi cuenta» (`/cuenta/eliminar`): **30 días 
 4. **Después de restaurar un respaldo**, correr `go run ./cmd/accounts reconcile-deleted` (con `DATABASE_URL` y `CLERK_SECRET_KEY`): **por omisión solo lista** (cuántas cuentas y sus ids, sin borrar nada); revisa que sean las que se eliminaron después del respaldo y repite con `--apply` para borrarlas de nuevo. Si hay más de `--max N` cuentas (por omisión el 20 % de las vinculadas a Clerk) se detiene sin borrar nada: casi seguro la `CLERK_SECRET_KEY` es de otra instancia; revísala antes de subir el límite.
 5. **Pendientes del dueño**: actualizar el aviso de privacidad (borrado, plazo de 30 días, descarga) y revisar con su contador cuánto se conserva (p. ej. la facturación).
 
+## Cómo publicar una versión de los documentos (spec 111)
+
+La app guarda **qué versión** de los Términos, del Aviso de privacidad y del texto de las casillas aceptó cada cuenta. Los textos viajan dentro del API (`backend/internal/legal/texts/`) y el sitio lee los de `legal/`; una prueba falla si no dicen lo mismo. **Cambiar una palabra de `legal/terminos-y-condiciones.md` o de `legal/aviso-de-privacidad.md` obliga a seguir estos pasos**, en una rama y un PR como cualquier cambio («Privacidad y seguridad» no tiene versiones: se edita y ya).
+
+1. **Edita el texto** en `legal/`. Para el texto de las casillas no hay archivo en `legal/`: vive en `backend/internal/legal/texts/consent/`.
+2. **¿La versión vigente es borrador?** Es el último renglón de su lista en `backend/internal/legal/texts/versions.json`; dice `"draft": true`.
+   - **Sí, y sigue siendo borrador**: copia el archivo encima (`terms/<versión>.md` o `privacy/<versión>.md`). No hay que hacer nada más, y a nadie se le vuelve a pedir que acepte.
+   - **Sí, y ya va a ser la final** (la primera publicación): renombra el archivo a la fecha de publicación (`AAAA-MM-DD`; la copia lleva el texto final de `legal/`) y cambia su renglón: la versión nueva, sin `draft`, con `"material": true` y su `sha256`. Quien haya aceptado el borrador en DEV verá la solicitud otra vez: es lo correcto.
+   - **No, es final**: **nunca la edites** (es la prueba de lo que aceptó cada quien). Crea un archivo nuevo con la fecha de publicación (si ya hay una de ese día, `AAAA-MM-DD-2`) y agrega un renglón **al final** de su lista.
+3. **El renglón** de una versión final: `{ "version": "2027-06-10", "material": true, "summary": "Agregamos un proveedor de…", "sha256": "…" }`.
+   - `material` — **¿obliga a aceptar de nuevo?** `true`: datos nuevos, finalidades nuevas, un proveedor nuevo que recibe datos, precio o condiciones distintas; toda cuenta deja de poder usar la app hasta que acepte (los recordatorios, el teléfono del hijo y la liga del médico siguen). `false`: una corrección que no cambia lo que se aceptó; solo sale un aviso en el inicio. **Ante la duda, `true`**, y pregúntale al abogado.
+   - `summary`: qué cambió, en una frase clara de hasta 300 caracteres; es lo que lee el padre en «Qué cambió». La primera versión de la lista no lo lleva.
+   - `sha256`: la huella del archivo. Desde la raíz del repositorio (con la ruta de tu archivo):
+     ```bash
+     node -e "const c=require('crypto'),f=require('fs');console.log(c.createHash('sha256').update(f.readFileSync(process.argv[1],'utf8').replace(/\r\n/g,'\n')).digest('hex'))" backend/internal/legal/texts/terms/2027-06-10.md
+     ```
+4. **La revisión del abogado**: una versión final exige `"reviewedByLawyer": true` en `legal/estado.json` y que no quede ningún corchete `[ ]` en el texto.
+5. **Comprueba**: `cd backend && go test ./internal/legal/...` (dice qué falta: el texto, la huella, el resumen o la revisión) y `cd site && npx vitest run src/content`.
+6. **Fusiona.** El API y el sitio se publican solos: Cloudflare compila el sitio en cada commit, también cuando solo cambia `versions.json`. Comprueba con `curl -s https://api-dev.pedi-track.com/legal/current` que la versión sea la nueva y, si es importante, entra con una cuenta: debe salir la solicitud. `master` lo lleva a producción.
+
+En producción el API **no arranca** con un texto en borrador, y ahí nunca se pone `LEGAL_ALLOW_DRAFTS` (ver «Seguridad»).
+
 ## Sitio público y producción (spec 080)
 
 El sitio público (`pedi-track.com`: inicio, funciones, planes, privacidad, preguntas frecuentes, instalar, blog y los documentos legales) vive en `site/`, aparte de la app. Es HTML estático (React + Vite, armado al compilar, sin React en el navegador) y no llama a ningún servicio. **Mientras no lances, DEV no cambia**: la app sigue en `dev.pedi-track.com` y el sitio solo se revisa en su vista previa de Pages. En producción la app **nace** en `app.pedi-track.com` (nunca ha estado publicada, no hay usuarios que mudar).

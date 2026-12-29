@@ -136,9 +136,9 @@ casillas. Ninguna tarea los decide; T044 los deja como requisito para producció
 
 ## Fase 6: Pulido
 
-- [ ] T042 [P] `DEPLOY.md`: «Cómo publicar una versión de los documentos», paso a paso: editar `legal/`, copiar, renglón en `versions.json`, importante o no, resumen, huella y `reviewedByLawyer`. Comprobar que Cloudflare publique el sitio también cuando solo cambia `versions.json`.
-- [ ] T043 [P] `FEATURES.md` (entrada de la spec con los pasos pendientes del dueño), `backend/CLAUDE.md`, `backend/MAP.md` (paquete y variable), `frontend/CLAUDE.md` y `site/CLAUDE.md`. En `backend/CLAUDE.md`, la regla nueva: una ruta que deba funcionar con la aceptación pendiente va en `AllowedWhilePending`.
-- [ ] T044 [P] `LANZAMIENTO.md`, Fase 11: marcar «La app pide aceptar…» y agregar como **requisitos para abrir producción** la respuesta del abogado a FR-020 (hoy se borra con la cuenta, provisional), la redacción final de las casillas, publicar las tres primeras versiones finales y comprobar que producción no tenga `LEGAL_ALLOW_DRAFTS`.
+- [x] T042 [P] `DEPLOY.md`: «Cómo publicar una versión de los documentos», paso a paso: editar `legal/`, copiar, renglón en `versions.json`, importante o no, resumen, huella y `reviewedByLawyer`. Comprobar que Cloudflare publique el sitio también cuando solo cambia `versions.json`.
+- [x] T043 [P] `FEATURES.md` (entrada de la spec con los pasos pendientes del dueño), `backend/CLAUDE.md`, `backend/MAP.md` (paquete y variable), `frontend/CLAUDE.md` y `site/CLAUDE.md`. En `backend/CLAUDE.md`, la regla nueva: una ruta que deba funcionar con la aceptación pendiente va en `AllowedWhilePending`.
+- [x] T044 [P] `LANZAMIENTO.md`, Fase 11: marcar «La app pide aceptar…» y agregar como **requisitos para abrir producción** la respuesta del abogado a FR-020 (hoy se borra con la cuenta, provisional), la redacción final de las casillas, publicar las tres primeras versiones finales y comprobar que producción no tenga `LEGAL_ALLOW_DRAFTS`.
 - [ ] T045 Recorrer a mano `quickstart.md` en local, a 390 y 1280 px, incluidos los candados 17 a 19 y publicar una versión de prueba importante y otra que no lo es (sin guardarlas en git); medir SC-003 (menos de 30 segundos). Anotar los resultados en `specs/111-aceptacion-documentos-legales/quickstart.md`.
 - [ ] T046 Suites completas (`go test ./... -cover`, `npx vitest run --coverage`, pruebas de `site/`, `scripts/e2e-local.sh`), `govulncheck`, Swagger al día y `mutator` una vez sobre `backend/internal/legal/` y `frontend/src/features/legal/`; corregir lo que salga.
 

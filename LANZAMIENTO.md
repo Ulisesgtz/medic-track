@@ -199,8 +199,20 @@ Después de la Fase 3 (necesita el dominio del API).
 - [ ] **Aviso de privacidad** (`legal/aviso-de-privacidad.md`): quitar los corchetes `[ ]` y poner la fecha. El texto ya está al
   día con las specs 001–107 (2026-12-28); en corchetes queda lo que depende de activar algo: fotos y archivos en R2,
   respaldos, Better Stack.
-- [ ] **La app pide aceptar los términos y el aviso (código)**: el registro los enlaza y pide el consentimiento expreso para
-  datos de salud, con versión y fecha. Los documentos ya lo dicen y **no se publican hasta que la app lo haga**.
+- [x] **La app pide aceptar los términos y el aviso (código)**: el registro los enlaza y pide el consentimiento expreso para
+  datos de salud, con versión y fecha; a las cuentas que ya existían, y cuando un documento cambia, se lo pide al abrir la
+  app (spec 111).
+
+**Requisitos para abrir producción** (spec 111; sin las versiones finales, el API de producción ni siquiera arranca):
+
+- [ ] **El abogado contesta si la prueba de la aceptación se conserva cuando alguien borra su cuenta** (FR-020 de la spec
+  111). Hoy **se borra junto con la cuenta, de forma provisional**. Si hay que conservarla: qué datos, cuánto tiempo y qué
+  dice el aviso de privacidad **(código)**.
+- [ ] **Redacción final de las tres casillas**, revisada por el abogado: `backend/internal/legal/texts/consent/`.
+- [ ] **Publicar las tres primeras versiones finales** (Términos, Aviso y casillas), después de completar los corchetes y de la
+  revisión: `DEPLOY.md`, «Cómo publicar una versión de los documentos» **(código)**.
+- [ ] **Railway de producción sin `LEGAL_ALLOW_DRAFTS`**: solo existe en DEV.
+
 - [ ] **Términos y condiciones** (`legal/terminos-y-condiciones.md`): precio con IVA, reembolsos, facturación, titular y
   ciudad.
 - [ ] **Privacidad y seguridad** (`legal/privacidad-y-seguridad.md`): sus corchetes.
