@@ -48,7 +48,7 @@ lienzos de 3000 px de lado como máximo, por el límite de iOS.
 | V. Simplicidad | Quita reglas de adivinar. Gestos con lo que ya trae el navegador. | ✅ |
 | VI. Cobertura | Unidad para lector, texto, geometría y pantalla; E2E en los dos tamaños. | ✅ |
 | Convención: web y móvil separados | `BoxPhotoPicker` dibuja uno u otro con `useIsDesktop`. | ✅ |
-| Convención: mocks | No hay mock. El dueño aprueba el diseño de teléfono y web antes de construir la pantalla. | ⏳ compuerta 2 |
+| Convención: mocks | El dueño aprobó el diseño de teléfono y web el 2026-12-29 (`referencia/pantalla-foto.html`). | ✅ compuerta 2 |
 
 Sin violaciones que justificar. **Re-verificación tras el diseño (Fase 1)**: sin cambios; el
 [contrato](contracts/ui-foto-datos.md) no agrega peticiones ni guarda datos.

@@ -62,7 +62,7 @@ corren con `scripts/e2e-local.sh` antes de subir, nunca por primera vez en CI.
 **Puede avanzar en paralelo con las fases 2 y 3.**
 
 - [X] T012 Dibujar la pantalla de la foto en `specs/113-tocar-dato-en-foto-botiquin/referencia/pantalla-foto.html`, a 390 y 1280 px, con los tokens de `specs/005-identidad-visual-front-end/design-tokens.md` y los textos del contrato: buscando, nombre con palabras marcadas, palabra elegida con lectura, zona marcada, no se leyó, sin palabras, caducidad, nombre conocido, y el formulario con «Leer de la foto». Incluir una caja con mucha letra chica. **Si el dueño entrega un mock, se guarda ahí y esta tarea se omite**
-- [ ] T013 ⛔ **PAUSA**: el dueño aprueba el diseño de teléfono y el de web. Anotar la fecha y los cambios pedidos en `specs/113-tocar-dato-en-foto-botiquin/contracts/ui-foto-datos.md`
+- [X] T013 ⛔ **PAUSA**: el dueño aprueba el diseño de teléfono y el de web. Anotar la fecha y los cambios pedidos en `specs/113-tocar-dato-en-foto-botiquin/contracts/ui-foto-datos.md`
 
 ---
 
