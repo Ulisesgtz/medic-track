@@ -61,6 +61,18 @@ export interface Account {
   firstUseGuide?: FirstUseGuideState
   // Specs/074: the children the person hid while using the family's records (they are not in `children`).
   hiddenChildren?: { id: string; firstName: string }[]
+  // Specs/111: where the account stands about the legal documents. Optional: an account kept on the phone, or a backend that
+  // predates it, doesn't have it.
+  legal?: AccountLegal
+}
+
+/** The acceptance of the Terms and the privacy notice; `acceptedAt` (a UTC instant) and the versions are those of the last one. */
+export interface AccountLegal {
+  status: 'never' | 'outdated' | 'accepted'
+  acceptedAt: string | null
+  termsVersion: string | null
+  privacyVersion: string | null
+  changes: { document: 'terms' | 'privacy' | 'consent'; version: string; material: boolean; summary: string }[]
 }
 
 /** What the server knows for the first-use guide: whether the account closed it and its oldest consultation (specs/071). */

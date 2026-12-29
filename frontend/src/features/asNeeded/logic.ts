@@ -1,16 +1,11 @@
-import { formatDateShortNoPad, formatTime } from '../../shared/date'
+import { formatDateShortNoPad, formatTime, localDay } from '../../shared/date'
 import { AS_NEEDED } from './asNeededText'
 import type { AsNeededInfo, GivenDose } from './types'
 
 // specs/095: pure functions over what was registered. Nothing here works out when a medication could be given again
 // (Principio I): they only say when it was, who registered it and group the list by day.
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** The local calendar day of an instant as `YYYY-MM-DD`. */
-export function localDay(instant: Date): string {
-  return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}`
-}
+export { localDay }
 
 /** «Hoy», «Ayer» or «1 dic» for the local day of `at`, read against `now`. */
 export function dayLabel(at: string | Date, now: Date): string {

@@ -20,7 +20,8 @@ import {
 } from './helpers'
 
 // specs/111, history 1 (T027): no account is created without accepting the Terms and the privacy notice, by any of the three paths,
-// and what was accepted stays on record. At 390 and 1280 px, with the real Clerk development instance.
+// and what was accepted stays on record. History 2 (T030): «Mi cuenta» says when and opens both documents. At 390 and 1280 px,
+// with the real Clerk development instance. The download with the acceptances is covered by the Go tests (dataexport/legal_test.go).
 
 const MISSING = 'Marca esta casilla para continuar.'
 const TITLES = { terms: 'Términos y condiciones', privacy: 'Aviso de privacidad' }
@@ -91,6 +92,17 @@ async function expectLinksDoNotOverlap(page: Page) {
   expect(covered, 'a link is covered by its neighbour').toEqual([])
 }
 
+/** The day of the account's acceptance as «Mi cuenta» writes it: the browser's (and this process's) zone is Mexico City. */
+async function acceptedDay(email: string) {
+  const [row] = await queryDb<{ accepted_at: Date }>(
+    `SELECT l.accepted_at FROM legal_acceptances l JOIN accounts a ON a.id = l.account_id WHERE a.email = $1`,
+    [email],
+  )
+  return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' }).format(
+    row.accepted_at,
+  )
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
@@ -122,8 +134,13 @@ for (const design of designs) {
       await expect(boxes(page).first()).not.toBeChecked()
 
       await tickAcceptance(page)
+      const created = page.waitForResponse(
+        (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/accounts',
+      )
       await page.getByRole('button', { name: 'Crear cuenta' }).click()
       await finishEmailVerificationIfAsked(page)
+      // The answer the app keeps as «my account» already says when, so «Mi cuenta» needs no reload.
+      expect((await (await created).json()).legal.acceptedAt).not.toBeNull()
       await expect(page).toHaveURL(/\/home/, { timeout: 15_000 })
       await expectOnRecord(page, email)
     })
@@ -189,6 +206,53 @@ for (const design of designs) {
       await expectNoA11yViolations(page, 'la página del Aviso')
       await page.getByRole('link', { name: '← Iniciar sesión' }).click()
       await expect(page).toHaveURL(/\/login$/)
+    })
+
+    test('«Mi cuenta» dice cuándo se aceptaron, abre cada documento con un toque y cómo retirar el consentimiento', async ({ page }) => {
+      const { email } = await seedChild(page, { withConsultation: false, plan: 'free' })
+      // An acceptance at night in Mexico City: in UTC it is already the next day.
+      await queryDb(
+        `UPDATE legal_acceptances SET accepted_at = '2027-02-03T01:04:05Z' WHERE account_id = (SELECT id FROM accounts WHERE email = $1)`,
+        [email],
+      )
+      expect(await acceptedDay(email)).toBe('2 de febrero de 2027')
+
+      await page.goto('/cuenta')
+      const card = page.getByRole('region', { name: 'Términos y privacidad' })
+      await expect(card.getByText(`Los aceptaste el ${await acceptedDay(email)}.`)).toBeVisible()
+      await expect(card).toContainText(
+        'Para retirar tu consentimiento, elimina tu cuenta o escríbenos a privacidad@pedi-track.com.',
+      )
+      await expect(card.getByRole('link', { name: 'privacidad@pedi-track.com' })).toHaveAttribute(
+        'href',
+        'mailto:privacidad@pedi-track.com',
+      )
+      await expectNoA11yViolations(page, '«Mi cuenta» con los documentos')
+
+      for (const [title, address] of [
+        [TITLES.terms, /\/terminos$/],
+        [TITLES.privacy, /\/aviso-de-privacidad$/],
+      ] as const) {
+        const link = card.getByRole('link', { name: title })
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        await link.click()
+        await expect(page).toHaveURL(address)
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+        await expectNoA11yViolations(page, `la página de ${title} con sesión`)
+        await page.getByRole('link', { name: '← Mi cuenta' }).click()
+        await expect(page).toHaveURL(/\/cuenta$/)
+      }
+
+      // The link inside the Terms leads to the notice, and from there too the way back is «Mi cuenta».
+      await card.getByRole('link', { name: TITLES.terms }).click()
+      await expect(page.getByRole('heading', { level: 1, name: TITLES.terms })).toBeVisible()
+      await page.getByRole('main').getByRole('link', { name: TITLES.privacy }).first().click()
+      await expect(page).toHaveURL(/\/aviso-de-privacidad$/)
+      await page.getByRole('link', { name: '← Mi cuenta' }).click()
+      await expect(card).toBeVisible()
+
+      await page.addStyleTag({ content: 'html { font-size: 200% }' })
+      await expectNoHorizontalScroll(page)
     })
 
     test('en oscuro y con la letra al 200 % las casillas, la ventana y las páginas siguen legibles', async ({ page }) => {

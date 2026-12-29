@@ -29,6 +29,11 @@ export function formatTime(instant: string | Date): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** The local calendar day of an instant as `YYYY-MM-DD`. */
+export function localDay(instant: Date): string {
+  return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}`
+}
+
 /** Local day and month of an instant as "19 sep". */
 export function formatDayMonth(instant: string | Date): string {
   const d = new Date(instant)
