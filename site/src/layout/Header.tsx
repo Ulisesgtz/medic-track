@@ -25,7 +25,7 @@ export function Header({ currentPath }: { currentPath: string }) {
   const { header, text, button } = TONES[tone]
   return (
     <header className={header}>
-      <div className="mx-auto max-w-[1360px] px-5 pt-[22px] tab:px-10">
+      <div className="mx-auto max-w-[1360px] px-5 py-[22px] tab:px-10">
         <div className="flex items-center gap-8">
           <Logo href="/" onDark={tone === 'ink'} />
           <nav aria-label="Principal" className="hidden gap-7 text-[17px] font-bold web:flex">

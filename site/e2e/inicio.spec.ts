@@ -127,6 +127,10 @@ test('a 390 px con la letra al 200 % no se corta ningún texto', async ({ page }
       const range = document.createRange()
       range.selectNodeContents(node)
       const box = range.getBoundingClientRect()
+      if (box.right > window.innerWidth + 1 || box.left < -1) {
+        found.push(node.textContent.trim())
+        continue
+      }
       for (let up: Element | null = parent; up && up !== document.body; up = up.parentElement) {
         if (getComputedStyle(up).overflow === 'visible') continue
         const frame = up.getBoundingClientRect()

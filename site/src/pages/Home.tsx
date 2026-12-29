@@ -28,7 +28,7 @@ function Hero() {
   const { settings } = useSite()
   return (
     <section className="overflow-hidden bg-bright">
-      <div className={cn(BOX, 'grid grid-cols-1 gap-x-11 pt-[30px] tab:grid-cols-[minmax(0,1fr)_348px] tab:pt-[52px]')}>
+      <div className={cn(BOX, 'grid grid-cols-1 gap-x-11 pt-2 tab:grid-cols-[minmax(0,1fr)_348px] tab:pt-[30px]')}>
         <div className="flex flex-col items-start gap-4 tab:col-start-1 tab:row-start-1 tab:gap-[22px]">
           <h1 className="font-display text-[48px] leading-[0.98] tracking-[-0.01em] text-balance tab:text-[62px] web:text-[84px]">
             Lo que dijo el pediatra, siempre a la mano
@@ -165,7 +165,7 @@ function PlanCard({ at, className, children }: { at: 0 | 1; className: string; c
     <article className={cn('flex flex-col gap-6 rounded-[36px] px-[26px] py-[30px] tab:rounded-[44px] tab:px-9 tab:py-10', className)}>
       <h3 className="font-display text-[32px] leading-none">{plan.name}</h3>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-display text-[64px] leading-none">{plan.price}</span>
+        <span className="min-w-0 font-display text-[64px] leading-none [overflow-wrap:anywhere]">{plan.price}</span>
         <span className="text-lg font-semibold">{period}</span>
       </p>
       <CheckList items={plan.includes} className="flex flex-1 flex-col gap-[11px] text-lg leading-[1.4]" />
