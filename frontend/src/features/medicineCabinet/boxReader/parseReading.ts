@@ -45,6 +45,13 @@ function matchAt(pattern: RegExp, text: string, from: number) {
   return pattern.exec(text)
 }
 
+/** What was read, to be corrected: a cut number («,5 mg») keeps the mark that shows it is cut. */
+function asRead(text: string): string {
+  const trimmed = trimToken(text)
+  const before = text.slice(0, text.indexOf(trimmed))
+  return /^\d/.test(trimmed) && /[.,]$/.test(before) ? before.slice(-1) + trimmed : trimmed
+}
+
 /** The first strength and the ones printed right after it, as many whole ones as fit in the field. */
 function withFollowing(text: string, first: RegExpMatchArray): string {
   let all = tidyStrength(first)
@@ -53,7 +60,9 @@ function withFollowing(text: string, first: RegExpMatchArray): string {
     const separator = matchAt(NEXT_SEPARATOR, text, end)
     if (!separator) return all
     const next = matchAt(NEXT_STRENGTH, text, end + separator[0].length)
-    if (!next || hasZeroAmount(next)) return all
+    if (!next) return all
+    // A misread second strength: the first one alone would be incomplete.
+    if (hasZeroAmount(next)) return asRead(text)
     const longer = all + JOINED[separator[1].toLowerCase()] + tidyStrength(next)
     if (longer.length > STRENGTH_MAX) return all
     all = longer
@@ -64,7 +73,7 @@ function withFollowing(text: string, first: RegExpMatchArray): string {
 function strengthOf(text: string): string {
   const fixed = fixStrengthNumbers(text).replace(MISREAD_ML, '$1ml')
   const found = firstStrength(fixed)
-  return (found ? withFollowing(fixed, found) : trimToken(fixed)).slice(0, STRENGTH_MAX)
+  return (found ? withFollowing(fixed, found) : asRead(fixed)).slice(0, STRENGTH_MAX)
 }
 
 /** The field's value for what was read, or null when there is nothing useful: then nothing is proposed. */

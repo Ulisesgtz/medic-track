@@ -60,7 +60,6 @@ describe('parseReading: strength', () => {
     ['O.5 mg, 2.5 mg/2.5 ml', '0.5 mg, 2.5 mg/2.5 ml'],
     ['10 mg, 2O mg', '10 mg, 20 mg'],
     ['10 mg y5 mg', '10 mg y 5 mg'],
-    ['10 mg, 0 mg', '10 mg'],
   ])('repairs a misread zero: %s -> %s', (read, expected) => {
     expect(parseReading('strength', read)?.text).toBe(expected)
   })
@@ -111,5 +110,25 @@ describe('parseReading: nothing useful', () => {
   it.each(['name', 'strength', 'expires'] as const)('%s: empty or only symbols', (target) => {
     expect(parseReading(target, '')).toBeNull()
     expect(parseReading(target, ' «®» -- ')).toBeNull()
+  })
+})
+
+describe('parseReading: a number that lost its beginning', () => {
+  it.each([
+    ['(.5 mg)', '0.5 mg'],
+    ['«.5 mg»', '0.5 mg'],
+    ['..... 10 mg', '10 mg'],
+    ['Ketorolaco .....10 mg', '10 mg'],
+    ['10 mg ,20 mg', '10 mg, 20 mg'],
+  ])('%s → %s', (read, expected) => {
+    expect(parseReading('strength', read)?.text).toBe(expected)
+  })
+
+  it('a comma before the number: the text as read, never the cut number alone', () => {
+    expect(parseReading('strength', ',5 mg')?.text).toBe(',5 mg')
+  })
+
+  it('a second strength of zero: the text as read, not only the first one', () => {
+    expect(parseReading('strength', '10 mg, 0 mg')?.text).toBe('10 mg, 0 mg')
   })
 })

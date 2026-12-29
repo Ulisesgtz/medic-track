@@ -28,10 +28,10 @@ export const STRENGTH = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|g|ml|ui|%)(?:\s*\/\s*(\
 /** A zero read as a letter: «O.5», or one stuck to a number («1O mg», «5Omg»). */
 const LONE_ZERO = /(?<![\p{L}\p{N}])[OoQ](?=[.,]\d)/gu
 const ZEROS_AFTER_DIGIT = /(?<=\d)[Oo]+(?=\d|\s*(?:mg|mcg|µg|ml|mi|m1|g|ui|%)(?![a-z]))/gi
-/** A decimal printed without its zero («.5 mg»). */
-const BARE_POINT = /(?<=^|\s)\.(?=\d)/g
-/** What stands before a number that lost its beginning («D.5», «l0»). */
-const CUT_START = /\p{L}[.,]?$/u
+/** A decimal printed without its zero («.5 mg», «(.5 mg)»); a row of dots is a leader, not a decimal point. */
+const BARE_POINT = /(?<![\p{L}\p{N}.])\.(?=\d)/gu
+/** What stands before a number that lost its beginning («D.5», «l0», «,5»). */
+const CUT_START = /(?:\p{L}[.,]?|(?<![.,])[.,])$/u
 
 /** The text with the numbers of a strength repaired where the mix-up is certain. */
 export function fixStrengthNumbers(text: string): string {
