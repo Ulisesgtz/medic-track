@@ -13,7 +13,7 @@
 
 ## Completitud de los Requisitos
 
-- [ ] No quedan marcadores [NEEDS CLARIFICATION]
+- [x] No quedan marcadores [NEEDS CLARIFICATION]
 - [x] Los requisitos son comprobables y no ambiguos
 - [x] Los criterios de éxito son medibles
 - [x] Los criterios de éxito son independientes de la tecnología (sin detalles de implementación)
@@ -31,5 +31,5 @@
 
 ## Notas
 
-- Queda **un** marcador, en FR-008: el H1 de la portada. Lo decide el dueño (en `BACKLOG.md` estaba apuntado para resolverse en esta spec).
+- FR-008 (H1 de la portada) lo resolvió el dueño el 2026-12-29: el del mock. No quedan marcadores.
 - Los nombres de archivo de `referencia/` y de `legal/` se citan porque son la fuente del diseño y de los textos, no como detalle de implementación.

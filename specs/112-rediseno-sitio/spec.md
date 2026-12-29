@@ -4,7 +4,7 @@
 
 **Creado**: 2026-12-29
 
-**Estado**: Borrador
+**Estado**: Lista para planificar
 
 **Entrada**: Descripción del usuario: "haz la spec del rediseño del sitio". Rediseño de pedi-track.com según el mock aprobado: todas las páginas, con la paleta de la app, y la cápsula con cara como logo único de la app y del sitio.
 
@@ -152,7 +152,7 @@ La persona sigue los pasos para instalar la app, lee una guía de organización 
 
 **Contenido**
 
-- **FR-008**: El H1 de la portada DEBE ser [NEEDS CLARIFICATION: ¿el nuevo del mock, «Lo que dijo el pediatra, siempre a la mano», o el actual, «App para registrar los medicamentos y el historial médico de tus hijos», que lleva las palabras con que la gente busca?]. Los H1 de las demás páginas no cambian.
+- **FR-008**: El H1 de la portada DEBE ser «Lo que dijo el pediatra, siempre a la mano», el del mock (decisión del dueño, 2026-12-29). Sustituye a «App para registrar los medicamentos y el historial médico de tus hijos», cuyas palabras de búsqueda pasan al primer párrafo (FR-009). Los H1 de las demás páginas no cambian.
 - **FR-009**: Las seis frases de búsqueda de la spec 080 DEBEN seguir presentes en el texto visible del sitio, y las que dejan de estar en un encabezado de la portada («app para registrar los medicamentos», «historial médico», «expediente médico familiar») DEBEN aparecer en sus primeros párrafos o en la sección de familia. Los títulos y las descripciones que ve Google no cambian.
 - **FR-010**: Precios, funciones por plan, preguntas y respuestas DEBEN seguir teniendo un solo origen, comprobado contra la app; el rediseño no los copia a otro lugar.
 - **FR-011**: El texto de los documentos legales NO DEBE cambiar con el rediseño: el aviso y los términos se muestran completos y literales. «Privacidad y seguridad» puede acomodar sus frases en título y explicación, como el mock, sin quitar ni agregar compromisos.
@@ -185,6 +185,7 @@ La persona sigue los pasos para instalar la app, lee una guía de organización 
 |---|---|
 | Los mocks de `specs/080-sitio-publico/referencia/` mandan | Mandan los de `specs/112-rediseno-sitio/referencia/`. Los anteriores quedan como historia. |
 | FR-005: migas de pan visibles en las páginas interiores | No se dibujan, como en el mock; siguen en los datos para buscadores. El artículo conserva el enlace «Todas las guías». |
+| FR-014: H1 de la portada según la tabla de SEO | El del mock nuevo (FR-008); el título y la descripción que ve Google no cambian. |
 | FR-015: cada frase de búsqueda en un encabezado concreto | Se conservan en el texto (FR-009). |
 | SC-005: crear cuenta a un toque desde cualquier página | Un toque desde el inicio, Planes, Preguntas, el blog y los artículos; dos como máximo desde las demás, a través de Planes o del inicio, como en el mock. |
 | Tableta con mock propio solo en el inicio | Todas se comparan con el mock abierto a ese ancho (FR-002). |
