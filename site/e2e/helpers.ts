@@ -92,9 +92,9 @@ export async function cutFigures(page: Page): Promise<string[]> {
 }
 
 /** En cada ancho: sin desbordes, un solo menú a la vista (la barra o «Menú») y ninguna figura cortada. Carga la página una vez. */
-export async function checkWidths(page: Page, path: string) {
+export async function checkWidths(page: Page, path: string, extra: number[] = []) {
   await open(page, path)
-  for (const width of WIDTHS) {
+  for (const width of [...WIDTHS, ...extra]) {
     await page.setViewportSize({ width, height: 900 })
     await expectNoHorizontalOverflow(page)
     const menus = [page.getByRole('navigation', { name: 'Principal' }), page.locator('#menu-toggle')]
