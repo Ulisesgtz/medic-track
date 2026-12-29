@@ -109,3 +109,11 @@ describe('lectura de planCopy.ts', () => {
     expect(FULL_ITEMS.length).toBeGreaterThan(3)
   })
 })
+
+describe('logo único (spec 112, R5)', () => {
+  it('el sitio y la app dibujan con la misma definición, byte a byte', () => {
+    expect(readFileSync(resolve(process.cwd(), 'src/ui/logoShape.ts'))).toEqual(
+      readFileSync(resolve(process.cwd(), '../frontend/src/shared/ui/logoShape.ts')),
+    )
+  })
+})
