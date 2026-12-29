@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -154,6 +155,76 @@ func TestDelete_RacesWithAMark(t *testing.T) {
 			require.Equal(t, 1, countWhere(t, pool, `SELECT count(*) FROM supplement_doses WHERE routine_id = $1 AND taken`, id))
 		}
 	}
+}
+
+// The same moment, forced: a mark already holds the dose when the change arrives, and only then writes who marked it — which
+// asks FOR KEY SHARE of the owner account that the change has locked. Neither side may be a deadlock victim (40P01).
+func TestMarkInFlight_DoesNotDeadlockWithAChangeOfTheRoutine(t *testing.T) {
+	cases := []struct {
+		name    string
+		change  func(context.Context, *supplement.Repository, uuid.UUID) error
+		wantErr error
+	}{
+		{"delete", func(ctx context.Context, repo *supplement.Repository, id uuid.UUID) error {
+			return repo.Delete(ctx, id)
+		}, supplement.ErrRoutineHasMarks},
+		{"pause", func(ctx context.Context, repo *supplement.Repository, id uuid.UUID) error { return repo.Pause(ctx, id) }, nil},
+		{"finish", func(ctx context.Context, repo *supplement.Repository, id uuid.UUID) error {
+			return repo.Finish(ctx, id)
+		}, nil},
+		{"update", func(ctx context.Context, repo *supplement.Repository, id uuid.UUID) error {
+			return repo.Update(ctx, id, daily("Vitamina D3"))
+		}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, f, id, pool := setup(t)
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			t.Cleanup(cancel)
+			// A future dose: the only ones a pause, a finish or an edit may delete.
+			var dose uuid.UUID
+			require.NoError(t, pool.QueryRow(ctx, `SELECT id FROM supplement_doses WHERE routine_id = $1 AND scheduled_at > $2 ORDER BY scheduled_at LIMIT 1`, id, fixedNow).Scan(&dose))
+
+			marker, err := pool.Begin(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = marker.Rollback(context.Background()) })
+			// The row lock the UPDATE of a mark takes.
+			_, err = marker.Exec(ctx, `SELECT 1 FROM supplement_doses WHERE id = $1 FOR NO KEY UPDATE`, dose)
+			require.NoError(t, err)
+
+			done := make(chan error, 1)
+			go func() { done <- tc.change(ctx, repo, id) }()
+			require.Eventually(t, func() bool {
+				var blocked bool
+				err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid)))`,
+					int32(marker.Conn().PgConn().PID())).Scan(&blocked)
+				return err == nil && blocked
+			}, 5*time.Second, 10*time.Millisecond, "the change never waited for the mark")
+
+			_, err = marker.Exec(ctx, `UPDATE supplement_doses SET taken = true, taken_by_account_id = $2, taken_at = now() WHERE id = $1`, dose, f.accountID)
+			require.NoError(t, err)
+			require.NoError(t, marker.Commit(ctx))
+
+			changeErr := <-done
+			if tc.wantErr == nil {
+				require.NoError(t, changeErr)
+			} else {
+				require.ErrorIs(t, changeErr, tc.wantErr)
+				require.Equal(t, 1, countWhere(t, pool, `SELECT count(*) FROM supplement_routines WHERE id = $1`, id))
+			}
+			require.Equal(t, 1, countWhere(t, pool, `SELECT count(*) FROM supplement_doses WHERE id = $1 AND taken`, dose), "the mark is never lost")
+		})
+	}
+}
+
+// The other order: the delete wins and the mark that comes after finds no dose.
+func TestDelete_AMarkAfterTheDeleteFindsNoDose(t *testing.T) {
+	repo, f, id, _ := setup(t)
+	ctx := context.Background()
+	dose := dosesOf(t, repo, id)[0].ID
+	require.NoError(t, repo.Delete(ctx, id))
+	_, err := repo.UpdateDoseStatus(ctx, id, dose, true, supplement.Actor{AccountID: f.accountID})
+	require.ErrorIs(t, err, supplement.ErrDoseNotFound)
 }
 
 func TestDeleteHandler(t *testing.T) {

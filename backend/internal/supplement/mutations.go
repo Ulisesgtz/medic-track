@@ -11,8 +11,10 @@ import (
 )
 
 // lockRoutine starts a transaction in which the routine's OWNER ACCOUNT row and then the routine's row are locked, in that
-// order (the same account lock Create takes, so a creation, a resume and the cap are checked one after the other). It
+// order (the account row Create locks too, so a creation, a resume and the cap are checked one after the other). It
 // returns the routine as it is, with the owner's plan in View.PaidPlan. ErrRoutineNotFound if there is none.
+// The account is locked FOR NO KEY UPDATE, not FOR UPDATE: a mark holds its dose and then asks FOR KEY SHARE of the account
+// (the taken_by_account_id foreign key), and FOR UPDATE would deadlock with it (40P01).
 func (r *Repository) lockRoutine(ctx context.Context, routineID uuid.UUID) (pgx.Tx, scanned, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -21,7 +23,7 @@ func (r *Repository) lockRoutine(ctx context.Context, routineID uuid.UUID) (pgx.
 	var owner uuid.UUID
 	err = tx.QueryRow(ctx, `
 		SELECT a.id FROM accounts a JOIN supplement_routines sr ON sr.account_id = a.id
-		WHERE sr.id = $1 FOR UPDATE OF a`, routineID).Scan(&owner)
+		WHERE sr.id = $1 FOR NO KEY UPDATE OF a`, routineID).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_ = tx.Rollback(ctx)
 		return nil, scanned{}, ErrRoutineNotFound
