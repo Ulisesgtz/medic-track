@@ -57,3 +57,12 @@ export const ARTICLE_FIGURES = (
     <Paper width={180} className="mt-10 -ml-[100px] rotate-5" />
   </div>
 )
+
+/** El cierre de Preguntas: papá, Leo y Mateo. */
+export const CLOSE_FIGURES = (
+  <>
+    <Peg who="papa" className="-mb-[90px] w-[120px] min-w-0" />
+    <Peg who="leo" className="-mb-[26px] w-[104px] min-w-0" />
+    <Peg who="mateo" className="-mb-10 w-[112px] min-w-0" />
+  </>
+)
