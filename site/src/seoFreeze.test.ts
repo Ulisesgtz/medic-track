@@ -12,8 +12,8 @@ import { ASSETS, site } from './test-utils.tsx'
 // ANTES de tocarlo y no se regenera: si esta prueba falla, lo que está mal es el cambio.
 
 const BEFORE = JSON.parse(readFileSync(resolve(process.cwd(), 'src/__fixtures__/seo-antes.json'), 'utf8')) as Snapshot
-/** La única diferencia admitida: el H1 de la portada (FR-008). Cuando T022 lo cambie, esto pasa a ser solo el nuevo. */
-const HOME_H1 = [BEFORE.pages['/'].h1, 'Lo que dijo el pediatra, siempre a la mano']
+/** La única diferencia admitida: el H1 de la portada (spec 112, FR-008). */
+const HOME_H1 = 'Lo que dijo el pediatra, siempre a la mano'
 
 interface PageSnapshot {
   title: string
@@ -88,7 +88,7 @@ describe('lo que leen los buscadores no cambia con el rediseño', () => {
   })
 
   it.each(Object.keys(BEFORE.pages))('%s: el mismo H1 (salvo el de la portada)', (path) => {
-    expect(path === '/' ? HOME_H1 : [BEFORE.pages[path].h1]).toContain(now.pages[path].h1)
+    expect(now.pages[path].h1).toBe(path === '/' ? HOME_H1 : BEFORE.pages[path].h1)
   })
 
   // Subconjunto, no igualdad: el diseño nuevo agrega ids, pero ninguna ancla publicada puede desaparecer. No lo son los ids de la

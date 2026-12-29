@@ -61,7 +61,7 @@ export const PAGES: Page[] = [
     title: 'PediTrack: app para registrar los medicamentos de tus hijos',
     description:
       'Bitácora médica de la familia: guarda consultas, recetas, horario de tomas, cartilla de vacunación y crecimiento de tus hijos. Gratis para 1 hijo.',
-    h1: 'App para registrar los medicamentos y el historial médico de tus hijos',
+    h1: 'Lo que dijo el pediatra, siempre a la mano',
     schema: ['Organization', 'WebSite', 'SoftwareApplication'],
     index: true,
     ogImage: '/og/inicio.png',

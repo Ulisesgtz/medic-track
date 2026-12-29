@@ -5,7 +5,7 @@ export function Accordion({ question, open = false, id, children }: { question: 
   return (
     <details id={id} open={open} className="border-b-2 border-hint-border">
       <summary className="min-h-16 cursor-pointer py-[18px] text-xl leading-[1.35] font-extrabold text-ink">{question}</summary>
-      <div className="pb-[22px] text-lg leading-[1.55] text-pretty text-copy">{children}</div>
+      <div className="pb-[22px] text-lg leading-[1.55] text-copy">{children}</div>
     </details>
   )
 }

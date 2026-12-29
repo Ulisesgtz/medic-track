@@ -1,4 +1,4 @@
-// Las 15 preguntas frecuentes (5 temas), con el texto del diseño. Un solo origen para /preguntas-frecuentes, las 6 del inicio y el
+// Las 15 preguntas frecuentes (5 temas), con el texto del diseño. Un solo origen para /preguntas-frecuentes, las 4 del inicio y el
 // JSON-LD FAQPage: cambiar una respuesta cambia las tres (specs/080, R3). Las respuestas son texto plano.
 //
 // «{app}» en una respuesta es la dirección de la app (app.pedi-track.com): las instrucciones de instalación abren la app, no el sitio.
@@ -12,7 +12,7 @@ export interface FaqItem {
   topic: FaqTopic
   question: string
   answer: string
-  /** Sale en el inicio (6 de las 15). */
+  /** Sale en el inicio (4 de las 15). */
   home: boolean
 }
 
@@ -23,7 +23,7 @@ export const FAQ: FaqItem[] = [
     question: '¿Qué es PediTrack?',
     answer:
       'Es una bitácora médica de la familia: una app web que guarda las consultas del pediatra, la receta, los medicamentos con su horario, la cartilla de vacunación y el crecimiento de cada hijo, y te avisa cuándo toca cada toma.',
-    home: true,
+    home: false,
   },
   {
     id: 'sustituye-al-pediatra',
@@ -39,7 +39,7 @@ export const FAQ: FaqItem[] = [
     question: '¿Cómo se leen las recetas?',
     answer:
       'Tomas una foto de la receta y el texto se lee en tu teléfono. PediTrack propone los medicamentos y tú los revisas y corriges antes de guardarlos.',
-    home: false,
+    home: true,
   },
   {
     id: 'es-gratis',
@@ -47,14 +47,14 @@ export const FAQ: FaqItem[] = [
     question: '¿PediTrack es gratis?',
     answer:
       'Hay un plan gratis (MX$0) para 1 hijo, con consultas con receta, recordatorios, un tratamiento activo a la vez, cartilla de vacunación, ficha y medidas de crecimiento. El Plan completo cuesta MX$499 al año para toda la familia.',
-    home: true,
+    home: false,
   },
   {
     id: 'cuantos-hijos',
     topic: 'Planes y pagos',
     question: '¿Cuántos hijos puedo registrar?',
     answer: 'El plan gratis permite 1 hijo; el Plan completo permite hasta 10 hijos con una sola suscripción.',
-    home: false,
+    home: true,
   },
   {
     id: 'como-pago',
@@ -76,7 +76,7 @@ export const FAQ: FaqItem[] = [
     question: '¿Cómo instalo PediTrack en iPhone?',
     answer:
       'Abre {app} en Safari, toca el botón Compartir y elige «Agregar a pantalla de inicio». No necesitas tienda de aplicaciones. Los pasos con imágenes están en la página Instalar la app.',
-    home: true,
+    home: false,
   },
   {
     id: 'instalar-android',
@@ -115,7 +115,7 @@ export const FAQ: FaqItem[] = [
     question: '¿Venden mis datos o muestran anuncios?',
     answer:
       'No. PediTrack no tiene anuncios ni vende datos. La lectura del texto de la receta se hace en tu propio teléfono y la foto de la receta no sale de tu cuenta.',
-    home: true,
+    home: false,
   },
   {
     id: 'descargar-datos',
@@ -135,8 +135,8 @@ export const FAQ: FaqItem[] = [
   },
 ]
 
-/** El orden de las 6 del inicio es el del diseño, no el de la página de preguntas. */
-const HOME_ORDER = ['que-es', 'es-gratis', 'sustituye-al-pediatra', 'venden-datos', 'instalar-iphone', 'dejo-de-pagar']
+/** El orden de las 4 del inicio es el del diseño (spec 112), no el de la página de preguntas. */
+const HOME_ORDER = ['sustituye-al-pediatra', 'como-se-leen-las-recetas', 'cuantos-hijos', 'dejo-de-pagar']
 
 function rank(id: string): number {
   const at = HOME_ORDER.indexOf(id)
