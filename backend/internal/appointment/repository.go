@@ -101,7 +101,7 @@ func (r *Repository) Create(ctx context.Context, consultationID uuid.UUID, n Nor
 		SELECT a.id, CASE WHEN co.child_id IS NULL THEN `+supplement.PersonalPlanSQL+` ELSE a.plan = 'paid' END, co.child_id
 		FROM consultations co JOIN accounts a ON a.id = co.account_id
 		WHERE co.id = $1
-		FOR UPDATE OF a`, consultationID).Scan(&accountID, &paid, &childID)
+		FOR NO KEY UPDATE OF a`, consultationID).Scan(&accountID, &paid, &childID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrConsultationNotFound
 	}
@@ -136,7 +136,7 @@ func (r *Repository) CreateForChild(ctx context.Context, childID uuid.UUID, n No
 	err = tx.QueryRow(ctx, `
 		SELECT a.id, a.plan::text FROM children ch JOIN accounts a ON a.id = ch.account_id
 		WHERE ch.id = $1
-		FOR UPDATE OF a`, childID).Scan(&accountID, &plan)
+		FOR NO KEY UPDATE OF a`, childID).Scan(&accountID, &plan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrChildNotFound
 	}
@@ -159,7 +159,7 @@ func (r *Repository) CreateOwn(ctx context.Context, accountID uuid.UUID, n Norma
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var paid bool
-	err = tx.QueryRow(ctx, `SELECT `+supplement.PersonalPlanSQL+` FROM accounts a WHERE a.id = $1 FOR UPDATE OF a`, accountID).Scan(&paid)
+	err = tx.QueryRow(ctx, `SELECT `+supplement.PersonalPlanSQL+` FROM accounts a WHERE a.id = $1 FOR NO KEY UPDATE OF a`, accountID).Scan(&paid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrAccountNotFound
 	}
@@ -384,7 +384,8 @@ func (r *Repository) split(ctx context.Context, where string, arg uuid.UUID) (ne
 	return next, history, nil
 }
 
-// lock starts a transaction with the owner account's row and then the appointment's locked, in that order.
+// lock starts a transaction with the owner account's row and then the appointment's locked, in that order. The account is
+// FOR NO KEY UPDATE: see supplement.lockRoutine.
 func (r *Repository) lock(ctx context.Context, id uuid.UUID) (pgx.Tx, Appointment, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -395,7 +396,7 @@ func (r *Repository) lock(ctx context.Context, id uuid.UUID) (pgx.Tx, Appointmen
 		return nil, Appointment{}, e
 	}
 	var owner uuid.UUID
-	err = tx.QueryRow(ctx, `SELECT a.id FROM accounts a JOIN consultation_appointments ap ON ap.account_id = a.id WHERE ap.id = $1 FOR UPDATE OF a`, id).Scan(&owner)
+	err = tx.QueryRow(ctx, `SELECT a.id FROM accounts a JOIN consultation_appointments ap ON ap.account_id = a.id WHERE ap.id = $1 FOR NO KEY UPDATE OF a`, id).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fail(ErrNotFound)
 	}
@@ -431,6 +432,10 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, n Normalized) err
 	moved := !a.StartsAt.Equal(n.StartsAt) || a.UtcOffsetMinutes != n.UtcOffsetMinutes
 	if err := updateAppointmentRow(ctx, tx, id, a.AccountID, n, now); err != nil {
 		return err
+	}
+	// A notice being sent right now finishes first: what it wrote is then deleted with its notice instead of breaking it.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM appointment_notices WHERE appointment_id = $1 ORDER BY fire_at, id FOR UPDATE`, id); err != nil {
+		return fmt.Errorf("locking the notices: %w", err)
 	}
 	olds, err := listNotices(ctx, tx, id)
 	if err != nil {

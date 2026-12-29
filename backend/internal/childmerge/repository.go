@@ -296,7 +296,8 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// The family is the account of the target child (read before locking: the account row is what serializes).
+	// The family is the account of the target child (read before locking: the account row is what serializes, FOR NO KEY
+	// UPDATE as in supplement.lockRoutine).
 	var familyID uuid.UUID
 	err = tx.QueryRow(ctx, `SELECT account_id FROM children WHERE id = $1`, p.FamilyChildID).Scan(&familyID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -305,7 +306,7 @@ func (r *Repository) Merge(ctx context.Context, actor uuid.UUID, p PairInput) (*
 	if err != nil {
 		return nil, fmt.Errorf("reading the target child: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, familyID); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, familyID); err != nil {
 		return nil, fmt.Errorf("locking the family's account: %w", err)
 	}
 	ids := []string{p.OwnChildID.String(), p.FamilyChildID.String()}

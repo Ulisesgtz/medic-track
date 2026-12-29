@@ -111,7 +111,7 @@ func (r *Repository) Create(ctx context.Context, childID uuid.UUID, in Routine, 
 		SELECT a.id, a.plan::text
 		FROM accounts a JOIN children ch ON ch.account_id = a.id
 		WHERE ch.id = $1
-		FOR UPDATE OF a`, childID).Scan(&accountID, &plan)
+		FOR NO KEY UPDATE OF a`, childID).Scan(&accountID, &plan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrChildNotFound
 	}

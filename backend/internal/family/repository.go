@@ -131,10 +131,11 @@ func (r *Repository) ListInvitations(ctx context.Context, familyID uuid.UUID) ([
 }
 
 // lockOwner takes the owner account's row (so the requests of one family are handled one after the other, as in the child
-// limit) and returns its plan.
+// limit) and returns its plan. FOR NO KEY UPDATE, here and in lockAccounts: see supplement.lockRoutine. The order is always
+// accounts first and then the invitation (Create, Resend and Accept).
 func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) (string, error) {
 	var plan string
-	err := tx.QueryRow(ctx, `SELECT plan::text FROM accounts WHERE id = $1 FOR UPDATE`, ownerID).Scan(&plan)
+	err := tx.QueryRow(ctx, `SELECT plan::text FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, ownerID).Scan(&plan)
 	if err != nil {
 		return "", fmt.Errorf("locking the owner: %w", err)
 	}
@@ -145,7 +146,7 @@ func lockOwner(ctx context.Context, tx pgx.Tx, ownerID uuid.UUID) (string, error
 // (two owners accepting each other's invitations) always queue in the same order and never deadlock (specs/096 research R3).
 // It returns the plan of each.
 func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...uuid.UUID) (map[uuid.UUID]string, error) {
-	rows, err := tx.Query(ctx, `SELECT id, plan::text FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids)
+	rows, err := tx.Query(ctx, `SELECT id, plan::text FROM accounts WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("locking the accounts: %w", err)
 	}
@@ -479,6 +480,20 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// The accounts before the invitation, the order Resend takes them in. Which family it is, is read without a lock; the
+	// invitation is then looked up again by its token, which a resend in between would have changed.
+	var familyID uuid.UUID
+	err = tx.QueryRow(ctx, `SELECT family_account_id FROM family_invitations WHERE token_hash = $1`, tokenHash).Scan(&familyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrInvitationNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("finding the invitation: %w", err)
+	}
+	plans, err := lockAccounts(ctx, tx, familyID, accountID)
+	if err != nil {
+		return nil, err
+	}
 	inv, err := lockInvitation(ctx, tx, tokenHash)
 	if err != nil {
 		return nil, err
@@ -492,7 +507,7 @@ func (r *Repository) Accept(ctx context.Context, tokenHash []byte, accountID uui
 	if inv.status != string(StatusPending) || inv.expired {
 		return nil, ErrInvitationNotFound
 	}
-	if err := checkMayJoin(ctx, tx, inv, accountID); err != nil {
+	if err := checkMayJoin(ctx, tx, inv, accountID, plans); err != nil {
 		return nil, err
 	}
 
@@ -537,14 +552,10 @@ func replayAcceptance(ctx context.Context, tx pgx.Tx, inv *invitationRow, accoun
 	return nil, ErrInvitationNotFound
 }
 
-// checkMayJoin locks the family's owner and the person together (in id order, see lockAccounts) and then decides whether the
+// checkMayJoin decides, with the family's owner and the person already locked (see lockAccounts) and their plans, whether the
 // person can join: the owner is still on the paid plan, it isn't the owner's own family, the person isn't in a family already
 // (one at a time) and their own family has nobody in it (specs/096). Nothing is written.
-func checkMayJoin(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID) error {
-	plans, err := lockAccounts(ctx, tx, inv.familyID, accountID)
-	if err != nil {
-		return err
-	}
+func checkMayJoin(ctx context.Context, tx pgx.Tx, inv *invitationRow, accountID uuid.UUID, plans map[uuid.UUID]string) error {
 	if plans[inv.familyID] != planPaid {
 		return ErrPlanRequired
 	}

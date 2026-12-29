@@ -135,7 +135,8 @@ func (r *Repository) Create(ctx context.Context, ownerID, actor uuid.UUID, in In
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var locked uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, ownerID).Scan(&locked); err != nil {
+	// NO KEY: see supplement.lockRoutine (FOR UPDATE would deadlock with a write that names the account).
+	if err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, ownerID).Scan(&locked); err != nil {
 		return Doctor{}, Linked{}, fmt.Errorf("locking the account: %w", err)
 	}
 	var kept int

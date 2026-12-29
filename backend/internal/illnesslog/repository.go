@@ -129,7 +129,8 @@ func lockSubject(ctx context.Context, tx pgx.Tx, s Subject) (uuid.UUID, *time.Ti
 		return accountID, &birth, nil
 	}
 	var id uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`, s.AccountID).Scan(&id)
+	// NO KEY: see supplement.lockRoutine (FOR UPDATE would deadlock with a write that names the account).
+	err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, s.AccountID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, nil, ErrSubjectNotFound
 	}
