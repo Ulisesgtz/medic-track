@@ -4,6 +4,25 @@ import { useConnectivity } from '../../shared/offline/connectivity'
 import { useLegalDocument } from './useLegal'
 import type { LegalDocumentName } from './api'
 
+type DocumentQuery = ReturnType<typeof useLegalDocument>
+
+/** What may be shown of what is here: with `expected`, only that version. */
+const usable = (query: DocumentQuery, expected: string | undefined) =>
+  expected && query.data?.version !== expected ? undefined : query.data
+
+/** What to draw while there is nothing to show: a copy of another version with nothing else on its way counts as a failure. */
+function documentStatus(query: DocumentQuery, data: DocumentQuery['data'], offline: boolean) {
+  if (data) return 'ready'
+  if (offline) return 'offline'
+  return query.isError || (query.data && !query.isFetching) ? 'error' : 'loading'
+}
+
+/** The version a fresh answer brought when it is not the expected one. */
+function otherVersion(query: DocumentQuery, expected: string | undefined) {
+  if (!expected || !query.isFetchedAfterMount || query.isFetching || query.isError) return undefined
+  return query.data?.version === expected ? undefined : query.data?.version
+}
+
 /**
  * One document and what to draw while it is not here: the copy the phone kept wins over being offline.
  *
@@ -13,16 +32,11 @@ import type { LegalDocumentName } from './api'
 export function useDocumentState(name: LegalDocumentName, expected?: string) {
   const query = useLegalDocument(name)
   const offline = useConnectivity() === 'offline'
-  const data = expected && query.data?.version !== expected ? undefined : query.data
-  // Failed, or answered with another version and nothing else on its way.
-  const failed = query.isError || (!!query.data && !query.isFetching)
-  const status = data ? 'ready' : offline ? 'offline' : failed ? 'error' : 'loading'
-
-  const fresh = query.isFetchedAfterMount && !query.isFetching && !query.isError
-  const other = expected && fresh && query.data?.version !== expected ? query.data?.version : undefined
+  const data = usable(query, expected)
+  const other = otherVersion(query, expected)
   useAskForCurrentVersions(other && `${name}|${expected}|${other}`)
 
-  return { status, data, retry: () => void query.refetch() } as const
+  return { status: documentStatus(query, data, offline), data, retry: () => void query.refetch() } as const
 }
 
 /** Asks `/legal/current` again, only once for each mismatch seen, so it can never loop. */
