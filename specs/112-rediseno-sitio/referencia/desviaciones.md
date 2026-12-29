@@ -21,3 +21,11 @@ Lo que el sitio construido tiene distinto del mock aprobado, con su motivo. **De
 | 8 | Pie | El logo es solo un dibujo | El logo lleva al inicio | Igual que en el encabezado y que en el sitio de hoy |
 | 9 | Pie | No dibuja el aviso (ver 1) | El aviso va en un renglón propio bajo los enlaces, 14 px, en celeste muy claro | Lugar discreto y legible para lo que pide la 1 |
 | 10 | Panel del menú | No marca la página actual | La subraya, como la barra de la web | FR-003 |
+| 11 | Portada, «Antes de crear tu cuenta» | Respuestas resumidas | Las respuestas de `content/faq.ts`, las mismas de la página de Preguntas; la sección queda entre 28 y 55 px más alta | Un solo origen, FR-010 |
+| 12 | Portada, sección de familia | Párrafo de 3 renglones (1440) | Con la frase del punto 6 suma un renglón a 390 y a 900 (unos 30 px); a 1440, ninguno | FR-009 |
+| 13 | Portada, la familia junto al teléfono, de 821 a unos 880 px y de 1161 a unos 1285 px | Las figuras se enciman con el teléfono (hasta 123 px) | Encogen juntas hasta caber; a 390, 900 y 1440 miden lo del mock | FR-002: ninguna figura cortada ni tapada |
+| 14 | Portada, botones | «Crear cuenta gratis» abre Planes | Abre el registro de la app | SC-005 de la spec 080; el mock no tenía a dónde ir |
+| 15 | Portada, ficha por hijo | Botones | Botones de opción, con el nombre «Hijo del ejemplo» solo para lectores de pantalla. Se ven igual | Funciona sin scripts y con flechas (R9) |
+| 16 | Portada con la letra al 200 % | No lo define | Las tarjetas crecen y pasan de renglón; una palabra muy larga de un título puede partirse | FR-025: nada se corta |
+
+**Medido el 2026-12-29** (portada, texto por texto contra el mock a 390, 900 y 1440 px): fuera de esta lista, mismos textos, tamaños, pesos, colores, renglones y posiciones, y secciones de la misma altura.
