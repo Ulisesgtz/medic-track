@@ -51,8 +51,8 @@ corren con `scripts/e2e-local.sh` antes de subir, nunca por primera vez en CI.
 **Necesita del dueño**: de 5 a 10 fotos de cajas reales variadas, en `fotos-cajas/`.
 
 - [X] T008 Crear `scripts/medir-lectura-cajas.mjs` (R6): recibe la carpeta (por omisión, `fotos-cajas/`), levanta el servidor de desarrollo de `frontend/`, abre Chromium y WebKit con el Playwright de `frontend/` y corre los módulos reales de la app. Compara, por caja, la forma actual (`useOcrSuggestion` con `words` y `parseMedicineText`) con la nueva, para nombre, concentración y caducidad, e informa también si el nombre quedó entre las palabras detectadas y cuánto tardó cada lectura. Imprime la tabla y los totales, no guarda textos fuera de `fotos-cajas/` y detiene lo que inició
-- [ ] T009 Anotar en `fotos-cajas/zonas.json`, por foto, el texto correcto y la zona de cada dato visible, con la holgura normal de un dedo. El dueño confirma los textos correctos. Las zonas se marcan **antes** de ver resultados y no se retocan para que salgan mejor
-- [ ] T010 Correr T008 y anotar en `specs/113-tocar-dato-en-foto-botiquin/research.md` solo los conteos. Si hace falta, ajustar los valores de R1 y R2 y decir cuáles cambiaron y cuántas veces se midió
+- [X] T009 Anotar en `fotos-cajas/zonas.json`, por foto, el texto correcto y la zona de cada dato visible, con la holgura normal de un dedo. El dueño confirma los textos correctos. Las zonas se marcan **antes** de ver resultados y no se retocan para que salgan mejor
+- [X] T010 Correr T008 y anotar en `specs/113-tocar-dato-en-foto-botiquin/research.md` solo los conteos. Si hace falta, ajustar los valores de R1 y R2 y decir cuáles cambiaron y cuántas veces se midió
 - [ ] T011 ⛔ **PAUSA**: presentar los resultados al dueño y anotar su decisión en `specs/113-tocar-dato-en-foto-botiquin/research.md`. Se sigue solo si el nombre sale correcto en al menos 7 de cada 10 cajas y en más que hoy (SC-001). Si la concentración no llega a 7 de cada 10 (SC-002), también se le dice
 
 ---

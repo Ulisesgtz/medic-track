@@ -106,3 +106,33 @@ Lo que se aprendió:
 
 - **Decisión**: si la foto no se puede abrir como imagen (HEIC fuera de Safari), la pantalla de la foto no se abre; el formulario
   dice que se capture a mano y la foto se guarda como hoy (FR-020).
+
+## Medición con fotos reales (T010, 2026-12-29)
+
+10 fotos del dueño, con textos confirmados por él y zonas marcadas antes de medir. Solo conteos; los textos leídos no se suben.
+Antes de medir se corrigió R4: las concentraciones de dos principios activos se proponen completas (`14098ce`).
+
+| Dato | Navegador | Hoy | Marcando la zona | Tocando palabras |
+|---|---|---|---|---|
+| Nombre | Chromium | 0 de 10 | 5 de 10 | 0 de 5 (en las otras 5 no había qué tocar) |
+| Nombre | WebKit | 0 de 10 | 6 de 10 | 0 de 6 (en las otras 4 no había qué tocar) |
+| Concentración | Chromium | 1 de 8 | 5 de 8 | 2 de 3 |
+| Concentración | WebKit | 0 de 8 | 5 de 8 | 1 de 4 |
+
+- **SC-001 no se cumple** (pide 7 de 10): supera a la forma actual, pero no llega. **SC-002 tampoco** (5 de 8; hacían falta 6).
+- El nombre completo se detecta en 2 (Chromium) y 3 (WebKit) de 10 fotos: tocar palabras no sirve como gesto principal para el nombre.
+- La caducidad no se ve en ninguna foto; queda sin medir con cajas reales.
+- Tiempo, en computadora: leer una zona, 81 ms (Chromium) y 246 ms (WebKit) de mediana. Sin medir en teléfonos.
+
+**Valores de R1 y R2: ninguno cambió.** La app se midió una vez. Aparte, fuera del código, se exploraron 12 combinaciones de tamaño de
+letra y contraste sobre las mismas fotos. La mejor para el nombre (letra a 96 px) dio 9 y 8 de 10, pero al repetir con cada zona movida
+de 4 formas no ganó a 64 px: 20 contra 22 de 40 en Chromium y 19 contra 23 de 40 en WebKit. Era ajuste a estas fotos y se descartó.
+
+**Lo que sí influye es qué tan justa es la zona** (nombre, letra a 64 px, misma prueba de zonas movidas, iguales en los dos
+navegadores): 8 de 10 con la zona pegada al texto y 4 de 10 con la zona holgada, que deja entrar renglones vecinos. Es una pista, no una
+prueba: habría que ajustar la zona al renglón automáticamente y medirlo con fotos nuevas.
+
+**Fallo pendiente en R4**: si el lector toma el cero de «0.5 mg» por una letra «O», se propone «5 mg». El formulario actual tiene el
+mismo fallo. Hay que corregirlo si se sigue.
+
+**Decisión del dueño (T011)**: pendiente.
