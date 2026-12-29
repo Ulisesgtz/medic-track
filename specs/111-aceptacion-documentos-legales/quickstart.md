@@ -61,3 +61,26 @@ Después, `scripts/e2e-local.sh e2e/aceptar-documentos.spec.ts`. Antes del push,
 18. Arrancar el API con `FRONTEND_ORIGIN=https://app.pedi-track.com` y un borrador vigente: no arranca y lo explica.
 19. Eliminar una cuenta de prueba y vencer su plazo: hoy se borra también su evidencia. **Provisional**: repetir cuando
     conteste el abogado (FR-020).
+
+## Resultados del recorrido (2026-12-28, tercera entrega)
+
+En una copia del repositorio, con el API y la app compilados, base propia y tres juegos de textos de prueba que se publicaron
+a media sesión reiniciando el API (nada de eso se guardó en git). El navegador fue Chromium, manejado por un guion, a 390 y
+1280 px; las pantallas se revisaron a la vista en claro, en oscuro y con la letra al 200 %.
+
+| Escenario | Resultado |
+|---|---|
+| 6 — cambia la versión con el registro abierto (se notó al verificar el código) | Regresa al formulario, conserva lo escrito y las casillas empiezan de nuevo |
+| 10 — versión importante | Sale la solicitud con «Qué cambió»; aceptada en un navegador, en el otro ya no sale; quedan dos filas en `legal_acceptances` |
+| 11 — cuenta sin aceptación | Solicitud completa, sin «Qué cambió»; sin marcar, se señalan las tres casillas |
+| 12 — suscripción | «Tu suscripción» aparece; el diálogo de cancelar va encima y Escape lo cierra sin quitar la solicitud |
+| 14 — media consulta y versión nueva | Al guardar sale la solicitud; aceptada, todo lo escrito sigue y la consulta se guarda |
+| 16 — versión menor | Aviso en el inicio, sin solicitud; «Leer» abre el documento; cerrado, no vuelve en el otro navegador |
+| 17 — una palabra cambiada en los Términos | La prueba falla y dice qué archivo copiar |
+| 18 — producción con borradores | El API no arranca y nombra los tres textos; con textos finales sí arranca |
+| 19 — borrar la cuenta y vencer su plazo | Se borra también su evidencia. **Provisional** (FR-020, abogado) |
+| SC-003 — aceptar en menos de 30 s | El guion tarda de 1 a 2 s: la app no agrega espera. Falta medirlo con una persona que lea |
+
+Los escenarios 12 (descargar, eliminar, cancelar la eliminación, cerrar sesión) y 15 los cubre
+`frontend/e2e/aceptar-documentos.spec.ts`; el 13, las pruebas de Go (`internal/server/legal_router_test.go` e
+`internal/reminder/legal_pending_test.go`). 1 a 5 y 7 a 9 se recorrieron en las dos primeras entregas.
