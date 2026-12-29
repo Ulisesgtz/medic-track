@@ -538,6 +538,18 @@ Principio I (la app guarda lo que el padre escribe; nunca evalúa ni sugiere).
   complementa los avisos push.
 - **«Repetir tratamiento» desde una consulta anterior** — precarga «Nueva consulta» con los medicamentos de una
   consulta previa; el padre confirma todo, la app no sugiere nada.
+- **Lista de dudas para la próxima cita** (anotado 2026-12-29; idea vista en el sitio de PediaTrack, de Argentina) — la
+  familia anota sus preguntas conforme le surgen y las ve juntas al llegar a la cita, para irlas marcando. Hoy hay «Notas
+  previas a la consulta» (spec 012) y la nota de una cita (spec 044), las dos de texto libre; no hay una lista. Principio I:
+  las dudas las escribe la familia; la app no sugiere qué preguntar ni las contesta. A decidir en su spec: si cuelgan del
+  hijo o de la cita (una duda puede surgir sin cita agendada), si también las tiene el titular, qué pasa con las que no se
+  preguntaron, quién las escribe y quién solo las ve, el plan, y si salen en el PDF y en la liga del pediatra (spec 105).
+- **Notas de voz** (anotado 2026-12-29; misma fuente) — grabar un audio corto (p. ej. la tos de la madrugada) y guardarlo con
+  su hora para que lo oiga el pediatra. Principio I: se guarda y se reproduce, nunca se analiza ni se clasifica. Es dato de
+  salud y lleva la voz de un menor: cifrado en R2 como las fotos y los documentos (specs 084 y 103), en la descarga de
+  datos, en el borrado de la cuenta y en el aviso de privacidad. A decidir en su spec: dónde se anota (la bitácora de la spec
+  082 parece el lugar natural), duración y tope por hijo, plan, si se oye en la liga del pediatra, y qué formato graba y
+  reproduce cada teléfono (probarlo en un iPhone real con la app instalada).
 - ~~**Primer uso guiado**~~ — **hecho** en `specs/071-primer-uso-guiado/` (2026-11-16, mock de Claude Design en su
   `referencia/`). Texto original: tras el registro el inicio queda vacío. Tres pasos (foto de una receta, activar
   recordatorios, instalar en la pantalla de inicio; en iPhone sin instalar no hay avisos). Necesita diseño.
