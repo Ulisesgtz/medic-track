@@ -67,6 +67,16 @@ describe('WelcomeDisclaimer', () => {
     expect(screen.getByRole('dialog', { name: 'Antes de empezar' })).toBeInTheDocument()
   })
 
+  it('waits while an acceptance is pending, and «Entendido» is not asked before it (specs/111)', () => {
+    renderBanner({ ...account, legal: { status: 'never', acceptedAt: null, termsVersion: null, privacyVersion: null, changes: [] } })
+    expect(screen.queryByRole('dialog', { name: 'Antes de empezar' })).not.toBeInTheDocument()
+  })
+
+  it('is shown once the documents are accepted: accepting them is not «Entendido» (FR-026)', () => {
+    renderBanner({ ...account, legal: { status: 'accepted', acceptedAt: '2026-12-28T10:00:00Z', termsVersion: '1', privacyVersion: '1', changes: [] } })
+    expect(screen.getByRole('dialog', { name: 'Antes de empezar' })).toBeInTheDocument()
+  })
+
   it('shows the informative-only notice to an account that has not acknowledged it', () => {
     renderBanner()
 

@@ -631,3 +631,17 @@ function ReadyFlow({ variant }: { variant: 'phone' | 'desktop' }) {
   return <FirstUseGuide guide={guide} variant={variant} />
 }
 
+
+describe('the guide waits for a pending acceptance (specs/111)', () => {
+  const legal = (status: 'never' | 'outdated' | 'accepted') => ({ status, acceptedAt: null, termsVersion: null, privacyVersion: null, changes: [] })
+
+  it.each(['never', 'outdated'] as const)('is not there while it is «%s»', (status) => {
+    renderGuide({ account: accountWith({ legal: legal(status) }) })
+    expect(screen.queryByRole('region', { name: 'Primeros pasos' })).not.toBeInTheDocument()
+  })
+
+  it('is there once accepted', () => {
+    renderGuide({ account: accountWith({ legal: legal('accepted') }) })
+    expect(screen.getByRole('region', { name: 'Primeros pasos' })).toBeInTheDocument()
+  })
+})
