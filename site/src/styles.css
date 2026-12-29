@@ -20,6 +20,12 @@
   a {
     @apply text-action;
   }
+  /* Con la letra al 200 % en un teléfono, una palabra larga de un título se parte en vez de salirse. */
+  h1,
+  h2 {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
   /*
    * Foco visible de 4 px (spec 112, R12): en tinta sobre fondos claros y en cian dentro de una sección marcada `tone-ink`
    * (el `#0e7490` del mock no llega a 3:1 sobre cian). `tone-light` lo devuelve a tinta en un panel blanco dentro de ella.

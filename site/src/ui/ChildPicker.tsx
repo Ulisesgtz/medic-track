@@ -13,7 +13,7 @@ const STYLES: Record<SampleChild['id'], { option: string; card: string }> = {
 }
 
 const OPTION =
-  'relative flex min-h-[172px] min-w-0 flex-1 cursor-pointer flex-col items-center gap-3 overflow-hidden rounded-[32px] border-4 border-transparent bg-surface px-1.5 pt-[18px] has-checked:border-ink has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink tab:min-h-[190px]'
+  'relative flex min-h-[172px] min-w-min flex-1 basis-0 cursor-pointer flex-col items-center gap-3 overflow-hidden rounded-[32px] border-4 border-transparent bg-surface px-1.5 pt-[18px] has-checked:border-ink has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink tab:min-h-[190px]'
 
 /** La tarjeta del hijo. Se recorta por abajo: el personaje asoma, y con la letra grande la caja crece en vez de cortar. */
 function Option({ child }: { child: SampleChild }) {
@@ -62,7 +62,7 @@ export function ChildPicker({ intro, className }: { intro: ReactNode; className?
     <div className={cn('group/picker', className)}>
       <div className="flex flex-col gap-[26px]">
         {intro}
-        <fieldset className="flex min-w-0 gap-3">
+        <fieldset className="flex min-w-0 flex-wrap gap-3">
           <legend className="sr-only">Hijo del ejemplo</legend>
           {SAMPLE_CHILDREN.map((child) => (
             <Option key={child.id} child={child} />

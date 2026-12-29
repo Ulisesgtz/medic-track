@@ -13,10 +13,10 @@ const CARD = 'rounded-2xl bg-surface px-3.5 py-[13px]'
 
 function Dose({ time, by, taken }: (typeof DOSES)[number]) {
   return (
-    <div className={cn('flex items-center gap-3 rounded-[18px] px-3.5 py-[15px]', taken ? 'bg-surface' : 'bg-pending-soft')}>
+    <div className={cn('flex flex-wrap items-center gap-3 rounded-[18px] px-3.5 py-[15px]', taken ? 'bg-surface' : 'bg-pending-soft')}>
       <span className="text-[17px] font-black tabular-nums">{time}</span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[15px] font-extrabold whitespace-nowrap">Amoxicilina</span>
+      <span className="flex min-w-0 flex-auto flex-col">
+        <span className="text-[15px] font-extrabold">Amoxicilina</span>
         <span className="text-[13px] text-copy">{by}</span>
       </span>
       {taken ? (

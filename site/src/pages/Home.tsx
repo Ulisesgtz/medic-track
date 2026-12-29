@@ -45,7 +45,7 @@ function Hero() {
           </div>
           <p className="text-base font-semibold">Gratis para 1 hijo. Se instala en tu teléfono, sin tiendas.</p>
         </div>
-        <div className="mt-[34px] w-full max-w-[348px] justify-self-center tab:col-start-2 tab:row-span-2 tab:row-start-1 tab:mt-0 tab:-mb-[60px] tab:self-end tab:justify-self-end">
+        <div className="mt-[34px] w-full min-w-0 max-w-[348px] justify-self-center tab:col-start-2 tab:row-span-2 tab:row-start-1 tab:mt-0 tab:-mb-[60px] tab:self-end tab:justify-self-end">
           <PhoneToday />
         </div>
         <FamilyRow className="tab:col-start-1 tab:row-start-2" />

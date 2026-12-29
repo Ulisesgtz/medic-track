@@ -46,7 +46,7 @@ export function DoseCapsules() {
   return (
     <div className="flex w-full items-end justify-center gap-2.5 px-3">
       {CAPSULES.map(({ time, taken }) => (
-        <div key={time} className="flex min-h-[176px] w-[78px] min-w-0 flex-[0_1_78px] flex-col overflow-hidden rounded-[39px] bg-surface">
+        <div key={time} className="flex min-h-[176px] w-[78px] min-w-0 flex-[0_1_78px] flex-col overflow-hidden rounded-[39px] bg-surface [overflow-wrap:anywhere]">
           <span className="flex flex-1 items-center justify-center text-[19px] font-black">{time}</span>
           {taken ? (
             <span className="flex flex-1 items-center justify-center bg-confirmed text-sm font-extrabold text-surface">Tomada</span>
@@ -65,7 +65,7 @@ export function DoseCapsules() {
 export function Notice() {
   return (
     <div className="flex w-[82%] max-w-[310px] flex-col gap-2.5">
-      <div className="text-center font-display text-[62px] leading-none">14:00</div>
+      <div className="text-center font-display text-[62px] leading-none [overflow-wrap:anywhere]">14:00</div>
       <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3.5">
         <Avatar who="mateo" size="notice" />
         <span className="flex flex-col">
