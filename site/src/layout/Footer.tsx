@@ -32,7 +32,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-9">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-5 web:grid-cols-[1.4fr_repeat(4,1fr)] web:gap-8">
           <div className="order-last col-span-full mt-7 flex flex-col gap-3 md:col-span-full md:mt-4 web:order-first web:col-span-1 web:mt-0">
-            <Logo href="/" onDark large />
+            <Logo href="/" onDark footer />
             <p className="hidden text-[15px] leading-[1.55] text-hint-edge web:block">Bitácora médica de la familia, hecha en México.</p>
           </div>
           <Column title="Producto">

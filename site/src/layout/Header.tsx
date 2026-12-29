@@ -31,7 +31,7 @@ export function Header({ currentPath }: { currentPath: string }) {
   return (
     <header className="border-b border-line bg-surface px-5 py-2.5 md:px-8 web:px-20 web:py-3.5">
       <div className="flex items-center justify-between gap-3 web:mx-auto web:max-w-[1200px] web:justify-start web:gap-8">
-        <Logo href="/" large />
+        <Logo href="/" />
         <nav aria-label="Principal" className="ml-3 hidden flex-1 gap-1.5 web:flex">
           {NAV_ITEMS.map((item) => {
             const current = item.path === currentPath
