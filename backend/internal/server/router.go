@@ -278,8 +278,10 @@ func NewRouter(d Deps) *chi.Mux {
 		if d.DeletionRepo != nil {
 			r.Use(accountdeletion.RequireNotPending(d.Responder, d.DeletionRepo))
 		}
-		// Accepting the documents and closing the notice of a minor change (specs/111).
+		// An account that has not accepted the documents in force can only accept, leave or take its things (specs/111,
+		// research R4). It comes with d.Legal on purpose: whoever publishes the texts also demands them.
 		if d.Legal != nil {
+			r.Use(legal.RequireAccepted(d.Responder, d.Legal.Repository()))
 			r.With(ownsAccount).Post("/accounts/{accountId}/legal-acceptance", d.Legal.Accept)
 			r.With(ownsAccount).Put("/accounts/{accountId}/legal-notice", d.Legal.CloseNotice)
 		}
