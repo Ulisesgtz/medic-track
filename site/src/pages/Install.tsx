@@ -3,7 +3,10 @@ import { appHost } from '../../content/faq.ts'
 import { useSite } from '../site.ts'
 import { Button } from '../ui/Button.tsx'
 import { LogoMark } from '../ui/Logo.tsx'
-import { GroupTitle, PageIntro, PageShell, Panel } from '../ui/Page.tsx'
+import { Heading } from '../ui/Heading.tsx'
+import { PageShell, Panel } from '../ui/Page.tsx'
+import { PageHead } from '../ui/PageHead.tsx'
+import { INSTALL_FIGURES } from '../ui/art/Figures.tsx'
 import { cn } from '../ui/cn.ts'
 
 // «In» de «Sitio publico - Paginas»: iPhone (Safari) y Android (Chrome), cuatro pasos cada uno en una lista ordenada con su dibujo. El
@@ -95,9 +98,11 @@ function Steps({ steps }: { steps: Step[] }) {
             <span className="flex size-[34px] flex-none items-center justify-center rounded-full bg-ink text-base font-black text-surface" aria-hidden="true">
               {at + 1}
             </span>
-            <h3 className="text-lg leading-tight font-extrabold tracking-[-0.01em] text-ink">{step.title}</h3>
+            <Heading level={3} size="install">
+              {step.title}
+            </Heading>
           </div>
-          <p className="text-[15px] leading-[1.6] text-pretty text-body">{step.text}</p>
+          <p className="text-[15px] leading-[1.6] text-pretty text-copy">{step.text}</p>
           {step.art}
         </Panel>
       ))}
@@ -133,31 +138,43 @@ export function Install() {
     { title: 'Ábrela', text: 'Encuentra el icono de PediTrack en tu pantalla de inicio.', art: <HomeScreen /> },
   ]
   return (
-    <PageShell>
-      <PageIntro lead="PediTrack se instala como app desde el navegador, sin tiendas de aplicaciones. Elige tu teléfono." />
-      <section className="flex flex-col gap-4">
+    <>
+      <PageHead
+        lead="PediTrack se instala como app desde el navegador, sin tiendas de aplicaciones. Elige tu teléfono."
+        anchors={[
+          { href: '#iphone', label: 'iPhone (Safari)' },
+          { href: '#android', label: 'Android (Chrome)' },
+        ]}
+        anchorsLabel="Elige tu teléfono"
+        figures={INSTALL_FIGURES}
+      />
+      <PageShell>
+      <section id="iphone" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <GroupTitle>iPhone (Safari)</GroupTitle>
-          <p className="text-base leading-[1.6] text-pretty text-body">Usa Safari para que aparezca la opción de agregar a la pantalla de inicio.</p>
+          <Heading size="inner">iPhone (Safari)</Heading>
+          <p className="text-base leading-[1.6] text-pretty text-copy">Usa Safari para que aparezca la opción de agregar a la pantalla de inicio.</p>
         </div>
         <Steps steps={iphone} />
       </section>
-      <section className="flex flex-col gap-4">
+      <section id="android" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <GroupTitle>Android (Chrome)</GroupTitle>
-          <p className="text-base leading-[1.6] text-pretty text-body">Usa Chrome para ver la opción de instalar.</p>
+          <Heading size="inner">Android (Chrome)</Heading>
+          <p className="text-base leading-[1.6] text-pretty text-copy">Usa Chrome para ver la opción de instalar.</p>
         </div>
         <Steps steps={android} />
       </section>
       <Panel className="flex flex-col gap-2 p-6">
-        <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.01em] text-ink">Después de instalarla</h3>
-        <p className="text-base leading-[1.6] text-pretty text-body">
+        <Heading level={3} size="feature">
+          Después de instalarla
+        </Heading>
+        <p className="text-base leading-[1.6] text-pretty text-copy">
           Sin conexión se ve lo último que viste. Los avisos de cada toma llegan al teléfono aunque la app esté cerrada.
         </p>
         <Button href="/preguntas-frecuentes#instalacion-y-uso" variant="link">
           Ver preguntas sobre la instalación →
         </Button>
       </Panel>
-    </PageShell>
+      </PageShell>
+    </>
   )
 }

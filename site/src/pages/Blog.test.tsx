@@ -91,7 +91,7 @@ describe('con artículos listos', () => {
     it('un solo H1 (el de la tabla de SEO), la fecha real y los minutos', () => {
       expect(doc.querySelectorAll('h1')).toHaveLength(1)
       expect(text(doc.querySelector('h1'))).toBe('Cómo organizar las recetas de tus hijos')
-      expect(text(doc.querySelector('main article'))).toContain('Por el equipo de PediTrack · 1 de diciembre de 2026 · 1 min de lectura')
+      expect(text(doc.querySelector('main'))).toContain('Por el equipo de PediTrack · 1 de diciembre de 2026 · 1 min de lectura')
       expect(doc.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-01')
     })
 
@@ -127,7 +127,8 @@ describe('con artículos listos', () => {
   it('un artículo que no está en la tabla de SEO arma su página con lo que dice el archivo', () => {
     const doc = render('/blog/guia-nueva', READY)
     expect(text(doc.querySelector('h1'))).toBe('Guía guia-nueva')
-    expect([...doc.querySelectorAll('nav[aria-label="Migas de pan"] a')].map((link) => link.getAttribute('href'))).toEqual(['/', '/blog'])
+    const back = [...doc.querySelectorAll('main a')].find((link) => text(link) === 'Todas las guías')
+    expect(back?.getAttribute('href')).toBe('/blog')
     expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain('/og/blog-guia-nueva.png')
   })
 

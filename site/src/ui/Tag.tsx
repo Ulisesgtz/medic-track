@@ -6,7 +6,7 @@ export function Tag({ filled = false, children }: { filled?: boolean; children: 
   return (
     <span
       className={cn(
-        'flex-none self-start rounded-2xl border-2 border-ink px-[13px] py-1.5 text-sm font-extrabold whitespace-nowrap',
+        'flex-none self-start rounded-2xl border-2 border-ink px-[13px] py-1.5 text-sm font-extrabold',
         filled ? 'bg-ink text-surface' : 'bg-transparent text-ink',
       )}
     >

@@ -1,10 +1,12 @@
 import type { ComponentType } from 'react'
 import type { BlogArticle } from '../content/blog.ts'
 import { formatLongDate } from '../content/legal.ts'
-import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
-import { usePage } from '../site.ts'
 import { Button } from '../ui/Button.tsx'
-import { PageIntro, PageShell, Panel, Tag } from '../ui/Page.tsx'
+import { Heading } from '../ui/Heading.tsx'
+import { PageShell, Panel } from '../ui/Page.tsx'
+import { BOX, PageHead } from '../ui/PageHead.tsx'
+import { Tag } from '../ui/Tag.tsx'
+import { ARTICLE_FIGURES, BLOG_FIGURES } from '../ui/art/Figures.tsx'
 import { cn } from '../ui/cn.ts'
 import { VaccineCardScreen, PrescriptionScreen, DosesScreen } from '../ui/screens/screens.tsx'
 
@@ -32,22 +34,25 @@ export function Cover({ article, className }: { article: Pick<BlogArticle, 'slug
   )
 }
 
+const CARD_FOCUS = 'has-[h2_a:focus-visible]:outline-4 has-[h2_a:focus-visible]:outline-offset-[3px] has-[h2_a:focus-visible]:outline-ink'
+
 export const minutesLabel = (article: Pick<BlogArticle, 'readMinutes'>) => `${article.readMinutes} min de lectura`
 
 function GuideCard({ article, featured }: { article: BlogArticle; featured: boolean }) {
   return (
-    <Panel as="article" className={cn('flex flex-col overflow-hidden', featured && 'web:flex-row')}>
+    <Panel as="article" className={cn('relative flex flex-col overflow-hidden', CARD_FOCUS, featured && 'web:flex-row')}>
       <Cover article={article} className={cn('h-[190px]', featured ? 'web:h-[320px] web:w-[520px]' : 'web:h-[220px]')} />
       <div className="flex flex-col justify-center gap-2.5 p-5 web:p-7">
         <Tag>Guía</Tag>
-        <h2 className={cn('leading-[1.2] font-black tracking-[-0.02em] text-ink', featured ? 'text-2xl web:text-[32px]' : 'text-[22px]')}>
-          <a href={`/blog/${article.slug}`} className="text-ink no-underline">
+        <Heading size={featured ? 'featured' : 'guide'}>
+          {/* El enlace del título cubre la tarjeta (zona de toque de sobra); el foco se ve en la tarjeta. */}
+          <a href={`/blog/${article.slug}`} className="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none">
             {article.title.replace(/ \| PediTrack$/, '')}
           </a>
-        </h2>
-        <p className="text-base leading-[1.6] text-pretty text-body">{article.description}</p>
+        </Heading>
+        <p className="text-base leading-[1.6] text-pretty text-copy">{article.description}</p>
         <span className="text-sm font-semibold text-muted">{minutesLabel(article)}</span>
-        <Button href={`/blog/${article.slug}`} variant="link">
+        <Button href={`/blog/${article.slug}`} variant="link" className="relative self-start">
           Leer la guía →
         </Button>
       </div>
@@ -58,8 +63,12 @@ function GuideCard({ article, featured }: { article: BlogArticle; featured: bool
 export function Blog({ articles }: { articles: BlogArticle[] }) {
   const [first, ...rest] = articles
   return (
-    <PageShell>
-      <PageIntro lead="Guías de organización para mamás y papás. No son consejos médicos: para cualquier duda de salud, consulta a tu médico." />
+    <>
+      <PageHead
+        lead="Guías de organización para mamás y papás. No son consejos médicos: para cualquier duda de salud, consulta a tu médico."
+        figures={BLOG_FIGURES}
+      />
+      <PageShell>
       {first && <GuideCard article={first} featured />}
       {rest.length > 0 && (
         <div className="grid grid-cols-1 gap-5 web:grid-cols-2">
@@ -68,7 +77,8 @@ export function Blog({ articles }: { articles: BlogArticle[] }) {
           ))}
         </div>
       )}
-    </PageShell>
+      </PageShell>
+    </>
   )
 }
 
@@ -76,20 +86,25 @@ export const ARTICLE_NOTICE =
   'Esta guía habla de organización, no de salud. PediTrack es una herramienta de registro y recordatorio; no sustituye la consulta ni el criterio de tu médico.'
 
 export function ArticlePage({ article, others }: { article: BlogArticle; others: BlogArticle[] }) {
-  const page = usePage()
   return (
-    <div className="bg-canvas px-5 pt-4 pb-14 web:px-20 web:pt-8 web:pb-24">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-7 web:gap-11">
-        <Breadcrumbs crumbs={page.breadcrumbs} />
-        <div className="grid grid-cols-1 items-start web:grid-cols-[1fr_300px] web:gap-16">
+    <>
+      <PageHead
+        back={
+          <a href="/blog" className="inline-flex min-h-11 items-center text-[17px] font-extrabold text-ink underline underline-offset-[5px]">
+            Todas las guías
+          </a>
+        }
+        note={
+          <>
+            Por el equipo de PediTrack · <time dateTime={article.datePublished}>{formatLongDate(article.datePublished)}</time> ·{' '}
+            {minutesLabel(article)}
+          </>
+        }
+        figures={ARTICLE_FIGURES}
+      />
+      <div className="bg-canvas pt-7 pb-14 web:pt-14 web:pb-24">
+        <div className={cn(BOX, 'grid grid-cols-1 items-start web:grid-cols-[1fr_300px] web:gap-16')}>
           <article className="flex max-w-[720px] flex-col gap-6 web:gap-8">
-            <div className="flex flex-col gap-3">
-              <Tag>Guía</Tag>
-              <h1 className="text-[30px] leading-[1.08] font-black tracking-[-0.035em] text-balance text-ink web:text-[46px]">{page.h1}</h1>
-              <span className="text-[15px] font-semibold text-muted">
-                Por el equipo de PediTrack · <time dateTime={article.datePublished}>{formatLongDate(article.datePublished)}</time> · {minutesLabel(article)}
-              </span>
-            </div>
             {article.introHtml && (
               <div className="flex flex-col gap-3" dangerouslySetInnerHTML={{ __html: article.introHtml }} />
             )}
@@ -98,13 +113,15 @@ export function ArticlePage({ article, others }: { article: BlogArticle; others:
             </div>
             {article.sections.map((section) => (
               <section key={section.id} id={section.id} className="flex scroll-mt-4 flex-col gap-2.5">
-                <h2 className="text-2xl leading-[1.2] font-black tracking-[-0.02em] text-ink web:text-[30px]">{section.title}</h2>
+                <Heading size="group">{section.title}</Heading>
                 <div className="flex flex-col gap-2.5" dangerouslySetInnerHTML={{ __html: section.html }} />
               </section>
             ))}
             <Panel className="flex flex-col gap-3 bg-canvas p-6">
-              <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.01em] text-ink">Prueba PediTrack con tu primer hijo</h3>
-              <p className="text-base leading-[1.6] text-pretty text-body">El plan gratis incluye consultas con receta, recordatorios y cartilla para 1 hijo.</p>
+              <Heading level={3} size="guide">
+                Prueba PediTrack con tu primer hijo
+              </Heading>
+              <p className="text-base leading-[1.6] text-pretty text-copy">El plan gratis incluye consultas con receta, recordatorios y cartilla para 1 hijo.</p>
               <Button href="/planes" variant="outline" className="self-start">
                 Ver planes
               </Button>
@@ -112,7 +129,7 @@ export function ArticlePage({ article, others }: { article: BlogArticle; others:
             <div className="flex flex-col gap-0.5">
               {others.length > 0 && (
                 <>
-                  <span className="text-[13px] font-extrabold tracking-[0.1em] text-muted uppercase">Sigue leyendo</span>
+                  <span className="text-[19px] font-extrabold text-ink">Sigue leyendo</span>
                   {others.map((other) => (
                     <a key={other.slug} href={`/blog/${other.slug}`} className="flex min-h-12 items-center text-[17px] font-extrabold text-action no-underline">
                       {other.title.replace(/ \| PediTrack$/, '')} →
@@ -129,7 +146,7 @@ export function ArticlePage({ article, others }: { article: BlogArticle; others:
             aria-label="Contenido"
             className="hidden self-start web:sticky web:top-4 web:flex web:flex-col web:gap-0.5 web:rounded-[20px] web:border web:border-line web:bg-surface web:p-4"
           >
-            <span className="pb-1.5 text-[13px] font-extrabold tracking-[0.1em] text-muted uppercase">En esta guía</span>
+            <span className="pb-2 text-[19px] font-extrabold text-ink">En esta guía</span>
             {article.sections.map((section) => (
               <a key={section.id} href={`#${section.id}`} className="flex min-h-11 items-center text-[15px] font-bold text-action no-underline">
                 {section.title}
@@ -138,6 +155,6 @@ export function ArticlePage({ article, others }: { article: BlogArticle; others:
           </nav>
         </div>
       </div>
-    </div>
+    </>
   )
 }

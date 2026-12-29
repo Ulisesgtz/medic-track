@@ -30,7 +30,7 @@ function Cell({ value }: { value: PlanCell }) {
     )
   }
   return (
-    <span role="cell" className="text-center text-[13px] font-extrabold text-ink web:text-[15px]">
+    <span role="cell" className="text-center text-sm font-extrabold text-ink web:text-[15px]">
       {value}
     </span>
   )
@@ -54,7 +54,7 @@ export function PlanTable({
 }) {
   return (
     <div role="table" aria-label={label} className="overflow-hidden rounded-[20px] border border-line bg-surface">
-      <div role="row" className={cn(ROW, 'border-b border-hint-border bg-hint py-3.5 text-[13px] font-black text-ink web:text-[15px]')}>
+      <div role="row" className={cn(ROW, 'border-b border-hint-border bg-hint py-3.5 text-sm font-black text-ink web:text-[15px]')}>
         <span role="columnheader">Función</span>
         <span role="columnheader" className="text-center">
           Gratis

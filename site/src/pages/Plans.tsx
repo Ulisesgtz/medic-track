@@ -4,7 +4,9 @@ import { APP_PATHS } from '../layout/nav.ts'
 import { appUrl, useSite } from '../site.ts'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
-import { GroupTitle, PageIntro, PageShell } from '../ui/Page.tsx'
+import { Heading } from '../ui/Heading.tsx'
+import { PageShell } from '../ui/Page.tsx'
+import { PageHead } from '../ui/PageHead.tsx'
 import { Accordion } from '../ui/Accordion.tsx'
 import { PlanTable } from '../ui/PlanTable.tsx'
 
@@ -16,17 +18,18 @@ export function Plans() {
   const host = appHost(settings.appOrigin)
   const questions = PLAN_FAQ_IDS.map((id) => FAQ.find((item) => item.id === id)).filter((item) => item !== undefined)
   return (
-    <PageShell>
-      <PageIntro lead="Empieza gratis con 1 hijo. El Plan completo es una sola suscripción para toda la familia. Lo registrado nunca se borra si dejas de pagar." />
+    <>
+      <PageHead lead="Empieza gratis con 1 hijo. El Plan completo es una sola suscripción para toda la familia. Lo registrado nunca se borra si dejas de pagar." />
+      <PageShell>
       <div className="grid grid-cols-1 gap-5 web:grid-cols-2">
         {PLAN_CARDS.map(({ plan, period, summary }, at) => (
           <Card key={plan.name} as="article" highlighted={at === 1} className="flex flex-col gap-3 p-6">
-            <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.01em] text-ink">{plan.name}</h2>
+            <Heading size="card">{plan.name}</Heading>
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-[44px] font-black tracking-[-0.03em] text-ink">{plan.price}</span>
-              <span className="text-base text-body">{period}</span>
+              <span className="min-w-0 font-display text-[68px] leading-none [overflow-wrap:anywhere]">{plan.price}</span>
+              <span className="text-base text-copy">{period}</span>
             </div>
-            <p className="flex-1 text-base leading-[1.6] text-pretty text-body">{summary}</p>
+            <p className="flex-1 text-base leading-[1.6] text-pretty text-copy">{summary}</p>
             <Button href={at === 0 ? appUrl(settings, APP_PATHS.signup) : appUrl(settings, APP_PATHS.plans)} variant="outline" block>
               {at === 0 ? 'Empezar gratis' : 'Elegir Plan completo'}
             </Button>
@@ -34,11 +37,11 @@ export function Plans() {
         ))}
       </div>
       <section className="flex flex-col gap-4">
-        <GroupTitle>Qué incluye cada plan</GroupTitle>
+        <Heading size="inner">Qué incluye cada plan</Heading>
         <PlanTable rows={PLAN_TABLE_ROWS} price={PLAN_TABLE_PRICE} />
       </section>
       <section className="flex max-w-[860px] flex-col gap-4">
-        <GroupTitle>Preguntas sobre el cobro</GroupTitle>
+        <Heading size="inner">Preguntas sobre el cobro</Heading>
         <div className="flex flex-col gap-2.5">
           {questions.map((item, at) => (
             <Accordion key={item.id} question={item.question} open={at === 0}>
@@ -50,6 +53,7 @@ export function Plans() {
           Ver todas las preguntas frecuentes →
         </Button>
       </section>
-    </PageShell>
+      </PageShell>
+    </>
   )
 }

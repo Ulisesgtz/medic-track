@@ -152,7 +152,7 @@ describe('Heading', () => {
     render(
       <>
         <Heading>Portada</Heading>
-        <Heading inner id="x">
+        <Heading size="inner" id="x">
           Interior
         </Heading>
         <Heading level={3}>Tercero</Heading>

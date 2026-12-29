@@ -169,7 +169,7 @@ describe('404', () => {
     const root = renderDoc(page('/404'), { production: true }).doc
     expect(root.querySelectorAll('h1')).toHaveLength(1)
     expect(text(root.querySelector('h1'))).toBe('No encontramos esta página')
-    expect([...root.querySelectorAll('main nav a')].map(text)).toEqual(['Inicio', 'Funciones', 'Planes', 'Preguntas frecuentes'])
+    expect([...root.querySelectorAll('main nav a')].map(text)).toEqual(['Funciones', 'Planes', 'Preguntas frecuentes'])
     expect(text([...root.querySelectorAll('main a')].at(-1))).toBe('Ir al inicio')
     expect(root.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
     expect(root.querySelector('link[rel="canonical"]')).toBeNull()
@@ -186,9 +186,8 @@ describe('Documentos legales', () => {
     describe(path, () => {
       const root = oneH1(path)
 
-      it('migas, fecha, secciones con ancla e índice «Contenido» que las enlaza', () => {
-        expect(root.querySelector('nav[aria-label="Migas de pan"] [aria-current="page"]')).not.toBeNull()
-        expect(text(root.querySelector('main article'))).toContain('Última actualización:')
+      it('fecha en el encabezado, secciones con ancla e índice «Contenido» que las enlaza', () => {
+        expect(text(root.querySelector('main'))).toContain('Última actualización:')
         const sections = [...root.querySelectorAll('main article section')]
         expect(sections.length).toBeGreaterThan(4)
         const links = [...root.querySelectorAll('nav[aria-label="Contenido"] a')]

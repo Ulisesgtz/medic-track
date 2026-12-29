@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { SiteContext, loadSettings, type SiteContextValue } from '../site.ts'
-import { Breadcrumbs } from './Breadcrumbs.tsx'
 import { FOOTER_NOTICE, Footer } from './Footer.tsx'
 import { Header } from './Header.tsx'
 import { Layout } from './Layout.tsx'
@@ -112,28 +111,6 @@ describe('Footer', () => {
     const settings = { ...loadSettings({}), contactEmail: '', social: { instagram: 'https://instagram.com/peditrack' } }
     render(withSite(<Footer />, { settings }))
     expect(footerLinks()).toEqual([...BASE, ...LEGAL, 'Instagram'])
-  })
-})
-
-describe('Breadcrumbs', () => {
-  it('enlaza todas las migas menos la última, que lleva aria-current', () => {
-    render(
-      <Breadcrumbs
-        crumbs={[
-          { name: 'Inicio', path: '/' },
-          { name: 'Blog y guías', path: '/blog' },
-          { name: 'Una guía', path: '/blog/una-guia' },
-        ]}
-      />,
-    )
-    const nav = screen.getByRole('navigation', { name: 'Migas de pan' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/blog'])
-    expect(within(nav).getByText('Una guía')).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('sin migas no dibuja nada', () => {
-    const { container } = render(<Breadcrumbs crumbs={[]} />)
-    expect(container).toBeEmptyDOMElement()
   })
 })
 

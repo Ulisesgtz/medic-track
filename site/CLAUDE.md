@@ -21,7 +21,8 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 | `<head>`: meta, Open Graph, JSON-LD | `src/seo.tsx` |
 | Documento HTML completo | `src/render.tsx` |
 | Páginas (un componente por ruta) | `src/pages/` (`Home`, `Funciones`, `Planes`, `Faq`, `Instalar`, `Legal`, `Blog`, `NotFound`, `Og`) |
-| Encabezado, menú, pie, migas | `src/layout/` |
+| Encabezado, menú y pie (las migas ya no se dibujan: solo van en los datos estructurados) | `src/layout/` |
+| Encabezado de cada interior y la caja común (`BOX`), títulos con la letra de marca | `src/ui/PageHead.tsx`, `src/ui/Heading.tsx`, dibujos en `src/ui/art/` |
 | Piezas: botón, tarjeta, logo, marcos de teléfono, tabla de planes | `src/ui/` (pantallas dibujadas en `src/ui/screens/`) |
 | Tokens y fuentes | `src/theme.css` (copia del `@theme` de la app), `public/fonts/` |
 | Contenido editable | `content/site.json`, `content/faq.ts`, `content/features.ts`, `content/plans.ts`, `content/blog/*.md`, `../legal/*.md` + `../legal/estado.json`. La fecha de Términos y Aviso sale de `../backend/internal/legal/texts/versions.json` (`datedStatus`, spec 111) cuando su última versión no es borrador; con borrador, y en «Privacidad y seguridad», de `estado.json` |
@@ -31,7 +32,7 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 ## Cómo agregar una página
 
 1. Una fila en `PAGES` de `src/pages.ts` con el title, la descripción, el H1, el schema, la `ogImage` (`/og/<nombre>.png`) y las migas **tal cual la tabla de SEO del mock** (o agregando su fila ahí primero), y su `component`.
-2. El componente en `src/pages/` (`PageShell`, `PageIntro`, tokens de `@theme`; ningún color literal: `noColorLiterals.test.ts` lo vigila; sin lenguaje médico: `wording.test.ts`).
+2. El componente en `src/pages/` (`PageHead`, `PageShell`, `Heading` para todo H1 y H2, tokens de `@theme`; ningún color literal: `noColorLiterals.test.ts` lo vigila; sin lenguaje médico: `wording.test.ts`).
 3. Enlázala en `src/layout/nav.ts` si va en el menú o el pie.
 4. Su imagen: `npm run build && npm run og` (agrega el título en `TEMPLATE_TEXT` de `src/ogCards.ts`); `src/og.test.ts` falla si falta el PNG.
 5. Pruebas: unitaria de la página, E2E en `e2e/` (teléfono 390 y web 1440, axe sin violaciones, sin desbordes) y, si cambia el sitemap, `scripts/build-scripts.test.tsx`. `src/links.test.ts` revisa que sus enlaces existan.
