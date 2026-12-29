@@ -15,6 +15,58 @@ const PAGES = [
   '/no-existe',
 ]
 
+/** El blog vive en el segundo servidor (artículos de muestra): sus dos plantillas cumplen lo mismo. */
+const BLOG_PAGES = ['http://localhost:4175/blog', 'http://localhost:4175/blog/guia-de-muestra']
+
+for (const path of [...PAGES, ...BLOG_PAGES]) {
+  test(`${path}: letra de títulos, aire bajo el encabezado y contenido alineado con el logo`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await open(page, path)
+    const fonts = await page.locator('main h1, main h2').evaluateAll((titles) => titles.map((title) => getComputedStyle(title).fontFamily))
+    expect(fonts.length).toBeGreaterThan(0)
+    for (const family of fonts) expect(family).toMatch(/^"?Bagel Fat One/)
+    expect(await page.evaluate(() => document.fonts.check("40px 'Bagel Fat One'"))).toBe(true)
+    // La 404 va centrada; las demás empiezan donde empieza el logo.
+    if (path !== '/no-existe') {
+      const logo = (await page.getByRole('banner').getByRole('link', { name: 'PediTrack' }).boundingBox())!.x
+      const title = (await page.locator('main h1').boundingBox())!.x
+      expect(Math.abs(title - logo)).toBeLessThanOrEqual(1)
+      const starts = await page.locator('main h2').evaluateAll((titles) => titles.map((node) => node.getBoundingClientRect().left))
+      expect(Math.min(...starts, title)).toBeGreaterThanOrEqual(logo - 1)
+    }
+    for (const width of [390, 900, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const gap = await page.evaluate(() => {
+        const bar = document.querySelector('header')!
+        const toggle = bar.querySelector<HTMLElement>('#menu-toggle')!
+        const button = toggle.checkVisibility() ? toggle : bar.querySelector<HTMLElement>('a[href*="/login"]')!
+        return bar.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom
+      })
+      expect(gap, `aire bajo el botón a ${width} px`).toBeGreaterThanOrEqual(20)
+    }
+  })
+}
+
+for (const path of BLOG_PAGES) {
+  test(`${path}: cabe en los ocho anchos con un solo menú`, async ({ page }) => {
+    await checkWidths(page, path)
+  })
+}
+
+test('/blog: toda la tarjeta de una guía se puede tocar y el foco se ve en ella', async ({ page }) => {
+  await open(page, 'http://localhost:4175/blog')
+  const card = page.locator('main article').first()
+  const link = card.getByRole('heading', { level: 2 }).getByRole('link')
+  await link.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await link.focus()
+  await card.scrollIntoViewIfNeeded()
+  const box = (await card.boundingBox())!
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('href'), [box.x + 20, box.y + 20])
+  expect(hit).toBe(await link.getAttribute('href'))
+})
+
 for (const path of PAGES) {
   test(`${path}: cabe en los ocho anchos, con un solo menú, sin terceros ni cookies`, async ({ page }) => {
     await expectOnlyOwnRequests(page, path)

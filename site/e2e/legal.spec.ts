@@ -22,7 +22,7 @@ for (const size of SIZES) {
           await expect(page.getByText('Última actualización:')).toBeVisible()
           await expect(page.getByRole('heading', { level: 2, name: doc.first })).toBeVisible()
           await expect(page.getByRole('note')).toContainText('Borrador para revisión legal')
-          await expect(page.getByRole('navigation', { name: 'Migas de pan' }).locator('[aria-current="page"]')).toBeVisible()
+          await expect(page.getByRole('navigation', { name: 'Migas de pan' })).toHaveCount(0)
         })
 
         test('axe, sin desbordes y sin terceros', async ({ page }) => {

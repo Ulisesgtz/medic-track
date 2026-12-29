@@ -45,7 +45,7 @@ for (const size of SIZES) {
       await expect(page).toHaveTitle('Página no encontrada | PediTrack')
       await expectOneH1(page, 'No encontramos esta página')
       const destinos = page.getByRole('navigation', { name: 'Páginas que te pueden servir' }).getByRole('link')
-      await expect(destinos).toHaveText(['Inicio', 'Funciones', 'Planes', 'Preguntas frecuentes'])
+      await expect(destinos).toHaveText(['Funciones', 'Planes', 'Preguntas frecuentes'])
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
     })

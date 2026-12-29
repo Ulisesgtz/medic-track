@@ -69,6 +69,8 @@ export async function cutFigures(page: Page): Promise<string[]> {
       face.scrollIntoView({ block: 'center', behavior: 'instant' })
       const box = face.getBoundingClientRect()
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      // `scrollIntoView` también desplaza las cajas `overflow: hidden`: se regresan para no falsear la siguiente medida.
+      for (const up of clippers(figure)) up.scrollTop = 0
       return !(figure.closest('svg') ?? figure).contains(hit)
     }
     const problem = (figure: Element): string | null => {

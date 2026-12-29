@@ -41,7 +41,7 @@ for (const size of SIZES) {
       await page.getByRole('link', { name: 'Leer la guía →' }).first().click()
       await expect(page).toHaveURL(/\/blog\/guia-de-muestra$/)
       await expectOneH1(page, 'Guía de muestra para las pruebas')
-      await expect(page.locator('main article')).toContainText('1 de diciembre de 2026')
+      await expect(page.locator('main')).toContainText('1 de diciembre de 2026')
       await expect(page.getByRole('note')).toContainText('Esta guía habla de organización, no de salud.')
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Primera parte de la muestra', 'Segunda parte de la muestra'])
       await expect(page.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/planes')
