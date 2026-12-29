@@ -125,14 +125,19 @@ test.describe('Registro web (mock 11) — medidas del mock', () => {
 
     await page.getByLabel('Correo').focus()
     const order: string[] = []
-    for (let i = 0; i < 17; i++) {
-      const current = await page.evaluate(() => (document.activeElement as HTMLElement).id || (document.activeElement as HTMLElement).textContent || '')
+    for (let i = 0; i < 22; i++) {
+      // The three boxes of specs/111 have no id of their own to name them by: their number.
+      const current = await page.evaluate(() => {
+        const focused = document.activeElement as HTMLElement
+        const box = Array.from(document.querySelectorAll('input[type="checkbox"]')).indexOf(focused)
+        return box >= 0 ? `casilla ${box + 1}` : focused.id || focused.textContent || ''
+      })
       // A date input has one Tab stop per segment (day, month, year): count it once.
       if (order[order.length - 1] !== current) order.push(current)
       await page.keyboard.press('Tab')
     }
 
-    expect(order.slice(0, 13)).toEqual([
+    expect(order.slice(0, 18)).toEqual([
       'email',
       'password',
       'password-toggle',
@@ -144,6 +149,11 @@ test.describe('Registro web (mock 11) — medidas del mock', () => {
       'children.0.birthDate',
       'children.0.height',
       'children.0.weight',
+      'casilla 1',
+      'Términos y condiciones',
+      'Aviso de privacidad',
+      'casilla 2',
+      'casilla 3',
       'Crear cuenta',
       'Registrarme con Google',
     ])

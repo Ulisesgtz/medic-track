@@ -97,7 +97,34 @@ interface SignupData {
   child?: { firstName: string; lastName: string; birthDate: string }
 }
 
-/** Fills the signup form (the same fields in both designs) without submitting it. */
+/** Ticks the three boxes of specs/111, in whichever form that creates an account is on screen. */
+export async function tickAcceptance(page: Page) {
+  const boxes = page.getByRole('group', { name: 'Antes de crear tu cuenta' }).getByRole('checkbox')
+  await expect(boxes).toHaveCount(3)
+  for (const box of await boxes.all()) await box.check()
+}
+
+/** The `legalAcceptance` of `POST /accounts` (specs/111), with the versions the API says are current. */
+export async function currentAcceptance(request: APIRequestContext) {
+  const res = await request.get(`${API}/legal/current`)
+  expect(res.ok(), `GET /legal/current -> ${res.status()}`).toBeTruthy()
+  const { terms, privacy, consent } = await res.json()
+  return {
+    termsVersion: terms.version as string,
+    privacyVersion: privacy.version as string,
+    consentVersion: consent.version as string,
+    acceptsDocuments: true,
+    consentsHealthData: true,
+    declaresAdultAndAuthority: true,
+  }
+}
+
+/** Creates the account of the tutor whose token this is, accepting the current documents. */
+async function createAccountViaApi(request: APIRequestContext, token: string, account: Record<string, unknown>) {
+  return apiPost(request, token, '/accounts', { ...account, legalAcceptance: await currentAcceptance(request) })
+}
+
+/** Fills the signup form (the same fields in both designs), with its three boxes ticked, without submitting it. */
 export async function fillSignup(page: Page, data: SignupData = {}) {
   await page.getByLabel('Tu nombre').fill(data.firstName ?? 'Ana')
   await page.getByLabel('Tu apellido').fill(data.lastName ?? 'Gómez')
@@ -107,6 +134,7 @@ export async function fillSignup(page: Page, data: SignupData = {}) {
   await page.locator('#children\\.0\\.firstName').fill(child.firstName)
   await page.locator('#children\\.0\\.lastName').fill(child.lastName)
   await page.locator('#children\\.0\\.birthDate').fill(child.birthDate)
+  await tickAcceptance(page)
 }
 
 /**
@@ -199,7 +227,7 @@ export async function seedAccount(
   await createClerkUser(email)
   await signInAs(page, email)
   const token = await sessionToken(page)
-  const account = await apiPost(page.context().request, token, '/accounts', { firstName: 'Ana', lastName: 'Morales', children })
+  const account = await createAccountViaApi(page.context().request, token, { firstName: 'Ana', lastName: 'Morales', children })
   // A new account is always free; `seedAccount` changes it before anything else reads it.
   if (plan !== 'free') await setAccountPlan(account.id, plan)
   if (acknowledgeDisclaimer) {
@@ -282,7 +310,7 @@ export async function secondPerson(
   const token = await sessionToken(page)
   let accountId: string | undefined
   if (account) {
-    const created = await apiPost(context.request, token, '/accounts', { firstName, lastName: 'Pérez', children: [] })
+    const created = await createAccountViaApi(context.request, token, { firstName, lastName: 'Pérez', children: [] })
     accountId = created.id
     // So the "Antes de empezar" notice doesn't sit on top of the screens a test is about.
     await apiPost(context.request, token, `/accounts/${created.id}/disclaimer-acceptance`, { version: created.disclaimerVersion })
