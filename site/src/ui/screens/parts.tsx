@@ -48,10 +48,6 @@ export function MiniButton({ children, solid = false }: { children: ReactNode; s
   )
 }
 
-export function Tag({ children }: { children: ReactNode }) {
-  return <span className="text-[11px] font-extrabold text-action">{children}</span>
-}
-
 export function Chip({ children, selected = false }: { children: ReactNode; selected?: boolean }) {
   return (
     <span

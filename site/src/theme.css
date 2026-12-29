@@ -135,11 +135,9 @@
   --color-brand-half: #22d3ee;
 }
 
-/* Solo del sitio (spec 080): las sombras del marco de teléfono, de la ventana de computadora y del aviso dibujados. */
+/* Solo del sitio (spec 080): la sombra del marco de teléfono dibujado. */
 @theme {
   --shadow-frame: 0 18px 40px rgb(4 37 43 / 0.22);
-  --shadow-frame-desktop: 0 18px 40px rgb(4 37 43 / 0.18);
-  --shadow-notice: 0 6px 18px rgb(4 37 43 / 0.12);
 }
 
 /* Solo del sitio (spec 080): los grises de las ilustraciones de «Instalar la app» (la barra del navegador, las filas del menú y los

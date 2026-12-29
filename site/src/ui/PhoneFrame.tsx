@@ -24,28 +24,3 @@ export function PhoneFrame({ label, scale, children }: FrameProps) {
     </div>
   )
 }
-
-/** La ventana de computadora dibujada (640×400), escalada con `--s` como el teléfono. */
-export function DesktopFrame({ label, scale, children }: FrameProps) {
-  return (
-    <div role="img" aria-label={label} className={cn('h-[calc(400px*var(--s))] w-[calc(640px*var(--s))] shrink-0', scale)}>
-      <div className="h-[400px] w-[640px] origin-top-left [transform:scale(var(--s))]">{children}</div>
-    </div>
-  )
-}
-
-interface CropProps {
-  label: string
-  /** Alto y ancho máximo en cada diseño. */
-  className: string
-  children: ReactNode
-}
-
-/** El recorte de una pantalla (los tres pasos de «Cómo funciona»): la parte de arriba de la pantalla, al 80 %. */
-export function ScreenCrop({ label, className, children }: CropProps) {
-  return (
-    <div role="img" aria-label={label} className={cn('relative w-full overflow-hidden rounded-[16px] border border-line bg-canvas', className)}>
-      <div className="absolute top-0 left-1/2 -ml-[140px] origin-top scale-[.8]">{children}</div>
-    </div>
-  )
-}

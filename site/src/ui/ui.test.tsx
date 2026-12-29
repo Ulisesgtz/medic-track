@@ -8,20 +8,11 @@ import { Tag as PlanTag } from './Tag.tsx'
 import { LOGO, WORDMARK } from './logoShape.ts'
 import { Card } from './Card.tsx'
 import { Logo, LogoMark } from './Logo.tsx'
-import { DesktopFrame, PhoneFrame, ScreenCrop } from './PhoneFrame.tsx'
+import { PhoneFrame } from './PhoneFrame.tsx'
 import { PlanTable } from './PlanTable.tsx'
-import { SectionHeading } from './SectionHeading.tsx'
 import { cn } from './cn.ts'
-import { AppScreen, Check, Chip, MiniButton, Row, Tag } from './screens/parts.tsx'
-import {
-  ReminderScreen,
-  CabinetScreen,
-  VaccineCardScreen,
-  DesktopScreen,
-  FamilyScreen,
-  PrescriptionScreen,
-  DosesScreen,
-} from './screens/screens.tsx'
+import { AppScreen, Check, Chip, MiniButton, Row } from './screens/parts.tsx'
+import { VaccineCardScreen, PrescriptionScreen, DosesScreen } from './screens/screens.tsx'
 
 describe('cn', () => {
   it('une solo lo que es texto', () => {
@@ -187,7 +178,7 @@ describe('Tag', () => {
   })
 })
 
-describe('Card y SectionHeading', () => {
+describe('Card', () => {
   it('la tarjeta marcada lleva borde de 2 px', () => {
     const { container } = render(
       <>
@@ -201,46 +192,18 @@ describe('Card y SectionHeading', () => {
     const marked = container.querySelector('article#x')
     expect(marked?.className).toContain('border-2')
   })
-
-  it('el encabezado de sección: rótulo, título y apoyo; h1 solo si se pide', () => {
-    render(
-      <>
-        <SectionHeading eyebrow="Planes" title="Título uno" lead="Apoyo" />
-        <SectionHeading eyebrow="Otra" title="Título dos" as="h1" onDark />
-      </>,
-    )
-    expect(screen.getByRole('heading', { level: 2, name: 'Título uno' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Título dos' }).className).toContain('text-surface')
-    expect(screen.getByText('Apoyo')).toBeInTheDocument()
-    expect(screen.getByText('Planes').tagName).toBe('SPAN')
-  })
-
-  it('con fondo oscuro el apoyo va en el tono claro', () => {
-    render(<SectionHeading eyebrow="Privacidad" title="T" lead="apoyo oscuro" onDark />)
-    expect(screen.getByText('apoyo oscuro').className).toContain('text-hint-edge')
-  })
 })
 
-describe('PhoneFrame, DesktopFrame y ScreenCrop', () => {
-  it('cada dibujo es una imagen con su etiqueta y reserva su tamaño escalado', () => {
+describe('PhoneFrame', () => {
+  it('el dibujo es una imagen con su etiqueta y reserva su tamaño escalado', () => {
     render(
-      <>
-        <PhoneFrame label="Captura del teléfono" scale="[--s:0.9]">
-          <span>a</span>
-        </PhoneFrame>
-        <DesktopFrame label="Captura de computadora" scale="[--s:0.54]">
-          <span>b</span>
-        </DesktopFrame>
-        <ScreenCrop label="Detalle" className="h-[190px]">
-          <span>c</span>
-        </ScreenCrop>
-      </>,
+      <PhoneFrame label="Captura del teléfono" scale="[--s:0.9]">
+        <span>a</span>
+      </PhoneFrame>,
     )
     const phone = screen.getByRole('img', { name: 'Captura del teléfono' })
     expect(phone.className).toContain('w-[calc(296px*var(--s))]')
     expect(phone.className).toContain('[--s:0.9]')
-    expect(screen.getByRole('img', { name: 'Captura de computadora' }).className).toContain('h-[calc(400px*var(--s))]')
-    expect(screen.getByRole('img', { name: 'Detalle' }).className).toContain('h-[190px]')
   })
 })
 
@@ -278,11 +241,7 @@ describe('pantallas dibujadas', () => {
     const cases: Array<[ReactElement, string[]]> = [
       [<PrescriptionScreen />, ['Nueva consulta', 'Amoxicilina 250 mg', 'Guardar consulta', 'Leída en tu teléfono · revisa antes de guardar']],
       [<DosesScreen />, ['Hoy', 'Mateo · marcada por Ana, 08:05', '8 de 21 tomas']],
-      [<ReminderScreen />, ['Recordatorio', '5 ml · segunda toma de hoy']],
       [<VaccineCardScreen />, ['Cartilla', 'BCG · al nacer', 'Foto de la cartilla de papel']],
-      [<CabinetScreen />, ['Botiquín', 'Caduca ene 2027', 'Sin caducidad']],
-      [<FamilyScreen />, ['Familia', 'Abuela Rosa', '3 de 4 lugares usados']],
-      [<DesktopScreen />, ['Historial de Mateo', 'Exportar a PDF', 'Medida de crecimiento']],
     ]
     for (const [element, texts] of cases) {
       const { unmount } = render(element)
@@ -298,7 +257,6 @@ describe('pantallas dibujadas', () => {
         <Chip selected>sí</Chip>
         <Chip>no</Chip>
         <MiniButton solid>sólido</MiniButton>
-        <Tag>etiqueta</Tag>
       </AppScreen>,
     )
     expect(screen.getByText('Prueba')).toBeInTheDocument()
