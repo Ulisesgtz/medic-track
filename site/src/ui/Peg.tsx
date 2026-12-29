@@ -4,7 +4,7 @@ import { CHARACTERS, type Character, type CharacterId } from './characters.ts'
 interface PegProps {
   who: CharacterId
   eyes?: 'open' | 'closed'
-  /** El ancho (y los márgenes con que asoma); el alto sale de las proporciones de cada quien. */
+  /** El ancho (y si encoge o los márgenes con que asoma); el alto sale de las proporciones de cada quien. */
   className?: string
 }
 
@@ -47,7 +47,7 @@ function Features({ character }: { character: Character }) {
 export function Peg({ who, eyes = 'open', className }: PegProps) {
   const character = CHARACTERS[who]
   return (
-    <svg viewBox={`-20 -24 140 ${character.height}`} aria-hidden="true" className={cn('block h-auto max-w-full flex-none', className)}>
+    <svg viewBox={`-20 -24 140 ${character.height}`} aria-hidden="true" className={cn('block h-auto', className)}>
       <g data-figure={who}>
         {character.buns?.map((bun) => (
           <circle key={bun.cx} cx={bun.cx} cy={bun.cy} r={bun.r} className={character.hair} />
