@@ -75,7 +75,7 @@ describe('Home', () => {
 
   it('hay un solo botón sólido por pantalla: «Crear cuenta gratis» en el hero y en el cierre', () => {
     const doc = home()
-    const solid = [...doc.querySelectorAll('a')].filter((link) => link.className.includes('bg-confirmed'))
+    const solid = [...doc.querySelectorAll('a')].filter((link) => link.classList.contains('bg-ink'))
     expect(solid).toHaveLength(2)
     expect(solid.every((link) => text(link) === 'Crear cuenta gratis')).toBe(true)
   })
