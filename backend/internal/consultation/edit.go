@@ -134,7 +134,7 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in UpdateConsulta
 		return fmt.Errorf("reading the consultation's account: %w", err)
 	}
 	var plan string
-	if err := tx.QueryRow(ctx, `SELECT plan::text FROM accounts WHERE id = $1 FOR UPDATE`, accountID).Scan(&plan); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT plan::text FROM accounts WHERE id = $1 FOR NO KEY UPDATE`, accountID).Scan(&plan); err != nil {
 		return fmt.Errorf("locking the account: %w", err)
 	}
 
