@@ -33,7 +33,7 @@ Qué hay aquí
 - datos.json: todo junto, en un formato que otras aplicaciones pueden leer.
 - Un archivo .csv por cada tipo de registro. Se abren con Excel, Numbers o Google Sheets:
 %s
-- fotos/: las fotos que guardaste (recetas, cartilla de vacunación y botiquín). La columna "foto" de cada .csv dice cuál
+%s- fotos/: las fotos que guardaste (recetas, cartilla de vacunación y botiquín). La columna "foto" de cada .csv dice cuál
   le corresponde a cada registro.
 - documentos/: los archivos (fotos y PDF) de tus documentos y estudios; documentos_archivos.csv dice a cuál documento
   pertenece cada uno y documentos_ligas.csv trae sus ligas.
@@ -50,6 +50,21 @@ Cómo leerlo
 Lo que hay aquí es lo que tú y tu familia registraron, tal cual: PediTrack no lo interpreta.
 `
 
+// acceptancesTable is the one table LEEME.txt explains by name; only the account holder's own export has it.
+const acceptancesTable = "aceptaciones"
+
+const acceptancesNote = "- " + acceptancesTable + ".csv: qué versión de los Términos, del Aviso de privacidad y de las casillas aceptaste, y cuándo.\n"
+
+// noteFor is the line of LEEME.txt about the acceptances, empty when the export doesn't have them.
+func noteFor(tables []Table) string {
+	for _, t := range tables {
+		if t.Name == acceptancesTable {
+			return acceptancesNote
+		}
+	}
+	return ""
+}
+
 // Write writes the ZIP of an export to w, reading the photos one by one from photos.
 func Write(ctx context.Context, w io.Writer, e *Export, photos PhotoSource) error {
 	zw := zip.NewWriter(w)
@@ -60,7 +75,7 @@ func Write(ctx context.Context, w io.Writer, e *Export, photos PhotoSource) erro
 		fmt.Fprintf(&list, "  - %s.csv (%d)\n", t.Name, len(t.Rows))
 	}
 	if err := writeFile(zw, "LEEME.txt", modified, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, readme, e.GeneratedAt.In(mexicoCity).Format("2006-01-02 15:04"), strings.TrimRight(list.String(), "\n"))
+		_, err := fmt.Fprintf(w, readme, e.GeneratedAt.In(mexicoCity).Format("2006-01-02 15:04"), strings.TrimRight(list.String(), "\n"), noteFor(e.Tables))
 		return err
 	}); err != nil {
 		return err
