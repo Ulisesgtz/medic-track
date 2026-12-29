@@ -278,6 +278,11 @@ func NewRouter(d Deps) *chi.Mux {
 		if d.DeletionRepo != nil {
 			r.Use(accountdeletion.RequireNotPending(d.Responder, d.DeletionRepo))
 		}
+		// Accepting the documents and closing the notice of a minor change (specs/111).
+		if d.Legal != nil {
+			r.With(ownsAccount).Post("/accounts/{accountId}/legal-acceptance", d.Legal.Accept)
+			r.With(ownsAccount).Put("/accounts/{accountId}/legal-notice", d.Legal.CloseNotice)
+		}
 
 		r.Get("/accounts/me", d.Account.GetMe)
 		// Specs/070: deleting the account (30 days to cancel) and downloading all its data — any plan.

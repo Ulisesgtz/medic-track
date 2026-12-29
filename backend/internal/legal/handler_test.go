@@ -22,7 +22,7 @@ func get(t *testing.T, path string) (int, map[string]any) {
 	t.Helper()
 	s := newSample()
 	s.add(Terms, "2027-02-01-2", true, "x")["draft"] = true
-	h := NewHandler(s.mustLoad(t), httpx.NewResponder(discardRecorder{}))
+	h := NewHandler(NewRepository(nil, s.mustLoad(t)), httpx.NewResponder(discardRecorder{}))
 	r := chi.NewRouter()
 	r.Get("/legal/current", h.Current)
 	r.Get("/legal/documents/{document}", h.Document)

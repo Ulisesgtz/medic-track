@@ -63,6 +63,34 @@ func (r *Repository) Insert(ctx context.Context, tx pgx.Tx, accountID uuid.UUID,
 	return nil
 }
 
+// Accept records the acceptance in a transaction of its own.
+func (r *Repository) Accept(ctx context.Context, accountID uuid.UUID, v Versions) error {
+	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error { return r.Insert(ctx, tx, accountID, v) })
+}
+
+// PendingForClerkUser says whether the account of that session still has to accept; a session without an account has
+// nothing pending. One query: it runs on every request with a session. An account that never accepted comes as one row
+// of empty versions, which satisfy nothing.
+func (r *Repository) PendingForClerkUser(ctx context.Context, clerkUserID string) (bool, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT COALESCE(l.terms_version, ''), COALESCE(l.privacy_version, ''), COALESCE(l.consent_version, '')
+		FROM accounts a LEFT JOIN legal_acceptances l ON l.account_id = a.id
+		WHERE a.clerk_user_id = $1
+	`, clerkUserID)
+	if err != nil {
+		return false, fmt.Errorf("querying the session's legal acceptances: %w", err)
+	}
+	records, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Record, error) {
+		var rec Record
+		err := row.Scan(&rec.Terms, &rec.Privacy, &rec.Consent)
+		return rec, err
+	})
+	if err != nil {
+		return false, fmt.Errorf("reading the session's legal acceptances: %w", err)
+	}
+	return len(records) > 0 && !r.enough(records), nil
+}
+
 // acceptances reads what the account accepted, oldest first (by the unique index, which starts with the account).
 func (r *Repository) acceptances(ctx context.Context, accountID uuid.UUID) ([]Record, error) {
 	rows, err := r.pool.Query(ctx, `

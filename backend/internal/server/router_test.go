@@ -81,7 +81,8 @@ type world struct {
 	deviceLinkID     uuid.UUID
 }
 
-func newWorld(t *testing.T) *world {
+// newWorld builds it; change lets a test replace a dependency of the router.
+func newWorld(t *testing.T, change ...func(*server.Deps)) *world {
 	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -116,6 +117,7 @@ func newWorld(t *testing.T) *world {
 			Children: []account.Child{{FirstName: "Hijo", LastName: name, BirthDate: time.Now().AddDate(-5, 0, 0)}},
 		}
 		require.NoError(t, accountRepo.Create(context.Background(), acc))
+		w.acceptDocuments(t, acc.ID)
 		w.emails[clerkID] = acc.Email
 		return acc
 	}
@@ -125,6 +127,7 @@ func newWorld(t *testing.T) *world {
 	member := func(clerkID, name, role string, childID *uuid.UUID, status string) {
 		acc := &account.Account{FirstName: name, LastName: "Prueba", Email: fmt.Sprintf("%s.%d@example.com", name, suffix), Plan: account.PlanFree, ClerkUserID: &clerkID}
 		require.NoError(t, accountRepo.Create(context.Background(), acc))
+		w.acceptDocuments(t, acc.ID)
 		w.emails[clerkID] = acc.Email
 		_, err := pool.Exec(context.Background(), `
 			INSERT INTO family_members (family_account_id, account_id, role, child_id, invited_by_account_id, status, ended_at)
@@ -164,11 +167,11 @@ func newWorld(t *testing.T) *world {
 		w.childA, w.accountA, credentialHash).Scan(&w.deviceLinkID))
 	w.deviceCredential = credential
 
-	w.router = server.NewRouter(server.Deps{
+	deps := server.Deps{
 		Responder:    responder,
 		Catalog:      catalog.NewHandler(catalog.NewRepository(pool), responder),
 		Account:      account.NewHandler(account.NewService(accountRepo), responder),
-		Legal:        legal.NewHandler(legal.Embedded(), responder),
+		Legal:        legal.NewHandler(legal.NewRepository(pool, legal.Embedded()), responder),
 		Consultation: consultation.NewHandler(consultationSvc, responder),
 		Reminder: reminder.NewHandler(reminder.NewService(reminder.NewRepository(pool), nil, reminder.Config{
 			VAPIDPublicKey: "test-public", VAPIDPrivateKey: "test-private", VAPIDSubject: "test@example.com", ActionSecret: "test-secret",
@@ -205,8 +208,19 @@ func newWorld(t *testing.T) *world {
 		Access:         access.NewRepository(pool),
 		FrontendOrigin: "http://localhost:5173",
 		RequireSession: verifier.Middleware,
-	})
+	}
+	for _, c := range change {
+		c(&deps)
+	}
+	w.router = server.NewRouter(deps)
 	return w
+}
+
+// acceptDocuments leaves the account with the documents in force accepted (specs/111): without it the router refuses it.
+func (w *world) acceptDocuments(t *testing.T, accountID uuid.UUID) {
+	t.Helper()
+	repo := legal.NewRepository(w.pool, legal.Embedded())
+	require.NoError(t, repo.Accept(context.Background(), accountID, legal.Embedded().Current()))
 }
 
 // The webhook's secret of the tests (the provider signs its notices with it).
@@ -256,6 +270,9 @@ func (w *world) routes() []struct {
 	}{
 		{"get account", http.MethodGet, "/accounts/" + w.accountA.String(), "", http.StatusOK},
 		// Specs/070: the account's deletion (an empty body is a 400: the word is missing) and the download of all its data.
+		// Specs/111: accepting the documents (an empty object is a 400: no box is marked) and closing a minor change's notice.
+		{"accept legal documents", http.MethodPost, "/accounts/" + w.accountA.String() + "/legal-acceptance", `{}`, http.StatusBadRequest},
+		{"close legal notice", http.MethodPut, "/accounts/" + w.accountA.String() + "/legal-notice", "", http.StatusNoContent},
 		{"get deletion", http.MethodGet, "/accounts/" + w.accountA.String() + "/deletion", "", http.StatusOK},
 		{"request deletion", http.MethodPost, "/accounts/" + w.accountA.String() + "/deletion", `{}`, http.StatusBadRequest},
 		{"cancel deletion", http.MethodPost, "/accounts/" + w.accountA.String() + "/deletion/cancel", "", http.StatusOK},
@@ -515,7 +532,7 @@ func TestRouter_TheCatalogStaysPublic(t *testing.T) {
 // ownRoutes are the person's own account (their notice, reminder settings and devices): never a family's.
 // fullRoutes need the full level (the owner or a Tutor); every other protected route needs only Mark (see and mark).
 var (
-	ownRoutes = map[string]bool{"own documents": true, "own document": true, "own document file": true, "save own document": true, "correct own document": true, "delete own document": true, "upload own document file": true, "remove own document upload": true, "get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own as-needed": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true, "reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
+	ownRoutes = map[string]bool{"accept legal documents": true, "close legal notice": true, "own documents": true, "own document": true, "own document file": true, "save own document": true, "correct own document": true, "delete own document": true, "upload own document file": true, "remove own document upload": true, "get deletion": true, "request deletion": true, "cancel deletion": true, "export my data": true, "search own consultations": true, "own history options": true, "export own history": true, "consultation sharing": true, "own consultations": true, "create own consultation": true, "own overview": true, "own as-needed": true, "own appointments": true, "create own appointment": true, "get account": true, "accept disclaimer": true, "first use guide": true, "hidden children": true, "reminder settings": true, "register reminder device": true, "remove reminder device": true, "personal routines": true, "own illness log": true, "own illness chart": true, "write own illness log": true, "correct own illness log": true, "delete own illness log": true, "create personal routine": true, "personal routines notice": true, "get subscription": true, "subscribe": true, "cancel subscription": true}
 	// cabinetRoutes: the family's medicine cabinet (specs/062), not for a Child-role member.
 	// The family's directory of doctors (specs/099) is the adults' too.
 	cabinetRoutes = map[string]bool{"list cabinet": true, "cabinet item": true, "cabinet photo": true, "list doctors": true, "doctor names": true, "get doctor": true}

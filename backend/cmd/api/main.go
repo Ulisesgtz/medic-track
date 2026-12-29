@@ -364,7 +364,7 @@ func main() {
 		Responder:         responder,
 		Catalog:           catalogHandler,
 		Account:           accountHandler,
-		Legal:             legal.NewHandler(legalCatalog, responder),
+		Legal:             legal.NewHandler(legal.NewRepository(pool, legalCatalog), responder),
 		Consultation:      consultationHandler,
 		Reminder:          reminderHandler,
 		Family:            familyHandler,
