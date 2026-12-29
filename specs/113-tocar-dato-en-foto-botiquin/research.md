@@ -58,6 +58,9 @@ Lo que se aprendió:
   `SINGLE_BLOCK` (6) y quedarse con la de mayor confianza.
 - **Palabras tocadas**: cada una se recorta con 25 % de holgura y se lee aparte; se juntan en orden de lectura (renglón y luego
   izquierda a derecha). Si la lectura nueva sale vacía o solo con símbolos, queda la de R1.
+- **Zona marcada con el dedo** (agregado tras la primera medición, `d853a7b`): se lee de tres formas y se propone el valor que más se
+  repite; en empate, el de mayor confianza. Son: (1) como se describe arriba; (2) igual, con letra a 96 px; (3) ajustada al renglón: se
+  mira un poco más allá de lo marcado para completar letras cortadas, se borra lo que no es del renglón y se lee cada uno por separado.
 - **Justificación**: el recorte a tamaño fijo leyó lo que `rectangle` dejó vacío.
 - **Alternativas**: `rectangle` (más simple, pero no ajusta el tamaño); usar solo el texto de R1 (contradice FR-005).
 
@@ -75,6 +78,8 @@ Lo que se aprendió:
 - **Nombre**: el texto tal cual, sin símbolos en las orillas y con espacios simples. No se cambian mayúsculas: se copia la caja.
 - **Concentración**: si la lectura contiene una con unidad, se propone esa; si no, el texto leído, para corregirlo. Solo aquí,
   `mI`, `mi` y `m1` después de un número se toman como `ml`, porque es una confusión de letras del lector.
+- **Número cortado** (`a29e936`, `beeabe9`): «O.5 mg» y «.5 mg» son «0.5 mg»; un número al que le falta el principio («D.5 mg») o que vale
+  cero no se propone como concentración: queda el texto leído. El formulario actual usa la misma regla y en ese caso deja el campo vacío.
 - **Caducidad**: se busca una fecha en cualquier parte de lo leído; ya no hace falta «CAD». Se conservan los formatos y la
   validación actuales y se agrega el espacio como separador numérico («08 2028»). Sin fecha posible, no se propone nada.
 - **Nombre conocido**: se conserva `matchKnown`, ahora como atajo que hay que tocar (FR-014).
@@ -132,7 +137,34 @@ de 4 formas no ganó a 64 px: 20 contra 22 de 40 en Chromium y 19 contra 23 de 4
 navegadores): 8 de 10 con la zona pegada al texto y 4 de 10 con la zona holgada, que deja entrar renglones vecinos. Es una pista, no una
 prueba: habría que ajustar la zona al renglón automáticamente y medirlo con fotos nuevas.
 
-**Fallo pendiente en R4**: si el lector toma el cero de «0.5 mg» por una letra «O», se propone «5 mg». El formulario actual tiene el
-mismo fallo. Hay que corregirlo si se sigue.
+**Fallo encontrado en R4**: si el lector tomaba el cero de «0.5 mg» por una letra «O», se proponía «5 mg», también en el formulario
+actual. Corregido antes de la segunda medición.
+
+**Decisión del dueño (2026-12-29)**: un intento más, sin pantalla: ajustar la zona al renglón, corregir el «0.5 mg» y volver a medir.
+
+## Segunda medición (2026-12-29)
+
+Mismas 10 fotos, mismos textos y mismas zonas; el código de `beeabe9`, medido una vez.
+
+| Dato | Navegador | Hoy | Zona, primera medición | Zona, ahora |
+|---|---|---|---|---|
+| Nombre | Chromium | 0 de 10 | 5 de 10 | 7 de 10 |
+| Nombre | WebKit | 0 de 10 | 6 de 10 | 7 de 10 |
+| Concentración | Chromium | 1 de 8 | 5 de 8 | 6 de 8 |
+| Concentración | WebKit | 0 de 8 | 5 de 8 | 6 de 8 |
+
+**SC-001 y SC-002 se cumplen en estas fotos, justo en el mínimo, y eso todavía no basta**:
+
+- El ajuste se eligió probando variantes sobre estas mismas 10 fotos (4 corridas de exploración más, fuera del código), así que el
+  resultado es optimista.
+- Con cada zona en 5 posiciones (la original y las 4 movidas), el nombre sale bien en 33 de 50 (Chromium) y 32 de 50 (WebKit): cerca de
+  2 de cada 3, por debajo de la meta. La concentración, en 30 y 31 de 40: arriba de la meta.
+- Aún puede salir una concentración equivocada que parece válida, por ejemplo solo una parte de lo impreso. El padre tiene que revisarla.
+- El formulario actual ya no propone el número cortado, pero sigue proponiendo solo la primera de dos concentraciones.
+- Leer una zona tarda más: 364 ms (Chromium) y 913 ms (WebKit) de mediana en computadora, con lecturas en paralelo. Sin medir en teléfonos.
+- Tocar palabras sigue sin servir para el nombre: 0 de 6 y 1 de 8.
+
+**Comprobación propuesta con unas 5 cajas nuevas**, sin cambiar el código antes de medir: si el nombre sale bien en 4 de 5 o más en los
+dos navegadores, se construye la pantalla; con 2 o menos en alguno, se deja de autorrellenar; en otro caso decide el dueño.
 
 **Decisión del dueño (T011)**: pendiente.
