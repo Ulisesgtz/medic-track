@@ -18,12 +18,12 @@ describe('Funciones', () => {
   const root = oneH1('/funciones')
 
   it('cuatro grupos (H2) con sus tarjetas (H3), cada una con su ancla y su etiqueta de plan', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['Consultas y medicamentos', 'Cada hijo', 'Toda la familia', 'Siempre contigo'])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['Consultas y medicamentos', 'Cada hijo', 'Toda la familia', 'Siempre contigo', '¿Qué incluye cada plan?'])
     const cards = [...root.querySelectorAll('main article')]
     expect(cards).toHaveLength(FEATURE_GROUPS.flatMap((group) => group.features).length)
     for (const card of cards) {
       expect(card.id).not.toBe('')
-      expect(text(card.querySelector('span'))).toMatch(/^(Plan gratis|Plan completo|Gráfica: Plan completo)$/)
+      expect(text(card.querySelector(':scope > span'))).toMatch(/^(Plan gratis|Plan completo|Gráfica: Plan completo)$/)
       expect(card.querySelector('h3')).not.toBeNull()
     }
   })
@@ -34,8 +34,8 @@ describe('Funciones', () => {
 
   it('crecimiento aclara que la gráfica es del plan completo y las medidas no', () => {
     const crecimiento = root.getElementById('crecimiento')
-    expect(text(crecimiento?.querySelector('span'))).toBe('Gráfica: Plan completo')
-    expect(text(root.getElementById('vacunacion')?.querySelector('span'))).toBe('Plan gratis')
+    expect(text(crecimiento?.querySelector(':scope > span'))).toBe('Gráfica: Plan completo')
+    expect(text(root.getElementById('vacunacion')?.querySelector(':scope > span'))).toBe('Plan gratis')
     expect(text(crecimiento)).toContain('Medidas de peso y talla')
   })
 
@@ -55,7 +55,8 @@ describe('Planes', () => {
     expect(cards.map((card) => text(card.querySelector('h2')))).toEqual(['Gratis', 'Plan completo'])
     expect(text(cards[0])).toContain('MX$0')
     expect(text(cards[1])).toContain('MX$499')
-    expect(cards[1].className).toContain('border-action')
+    expect(cards[1].className).toContain('bg-ink')
+    expect(cards[0].className).toContain('bg-surface')
     expect(cards[0].querySelector('a')?.getAttribute('href')).toBe('https://app.pedi-track.com/signup')
     expect(cards[1].querySelector('a')?.getAttribute('href')).toBe('https://app.pedi-track.com/planes')
     expect(text(cards[1].querySelector('a'))).toBe('Elegir Plan completo')
@@ -63,12 +64,13 @@ describe('Planes', () => {
   })
 
   it('la tabla es real, con encabezados, y «Incluido» y «No incluido» llevan texto', () => {
-    const table = root.querySelector('[role="table"]')
-    expect(table?.querySelectorAll('[role="columnheader"]')).toHaveLength(3)
-    expect(table?.querySelectorAll('[role="row"]')).toHaveLength(1 + PLAN_TABLE_ROWS.length + 1)
+    const table = root.querySelector('table')
+    expect(table?.querySelectorAll('thead th[scope="col"]')).toHaveLength(3)
+    expect(table?.querySelectorAll('tr')).toHaveLength(1 + PLAN_TABLE_ROWS.length + 1)
+    expect(table?.querySelector('caption')?.textContent).toBe('Comparación de planes')
     expect(text(table)).toContain('Incluido')
     expect(text(table)).toContain('No incluido')
-    expect(text(table?.querySelector('[role="row"]:last-child'))).toBe('PrecioMX$0MX$499 al año')
+    expect(text(table?.querySelector('tfoot tr'))).toBe('PrecioMX$0MX$499 al año')
   })
 
   it('repite tres preguntas del cobro, la primera abierta, y enlaza a todas', () => {
@@ -92,7 +94,7 @@ describe('Preguntas frecuentes', () => {
   const root = oneH1('/preguntas-frecuentes')
 
   it('quince preguntas en cinco temas, la primera abierta, con el JSON-LD FAQPage', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual([...FAQ_TOPICS])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual([...FAQ_TOPICS, 'Empieza gratis con 1 hijo'])
     const details = [...root.querySelectorAll('main details')]
     expect(details).toHaveLength(15)
     expect(details.filter((item) => item.hasAttribute('open'))).toHaveLength(1)

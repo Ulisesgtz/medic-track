@@ -114,3 +114,35 @@ export async function expectOnlyOwnRequests(page: Page, path: string) {
   expect(outside).toEqual([])
   expect(await page.context().cookies()).toEqual([])
 }
+
+/** Con la letra al doble, los textos de `main` que quedan recortados por su caja o fuera de la pantalla. Cambia la página. */
+export async function clippedAtDoubleText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>('body *')]
+    const sizes = all.map((node) => parseFloat(getComputedStyle(node).fontSize))
+    all.forEach((node, at) => (node.style.fontSize = `${sizes[at] * 2}px`))
+    const found: string[] = []
+    const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const parent = node.parentElement!
+      if (!node.textContent?.trim() || parent.closest('svg, .sr-only') || !parent.checkVisibility()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const box = range.getBoundingClientRect()
+      if (box.right > window.innerWidth + 1 || box.left < -1) {
+        found.push(node.textContent.trim())
+        continue
+      }
+      for (let up: Element | null = parent; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflow === 'visible') continue
+        const frame = up.getBoundingClientRect()
+        if (box.left < frame.left - 1 || box.right > frame.right + 1 || box.bottom > frame.bottom + 1) {
+          found.push(node.textContent.trim())
+          break
+        }
+      }
+    }
+    return found
+  })
+}

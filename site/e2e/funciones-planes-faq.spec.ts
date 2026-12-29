@@ -1,7 +1,54 @@
 import { expect, test } from '@playwright/test'
-import { APP, SIZES, expectNoAxeViolations, expectNoHorizontalOverflow, expectOneH1, open, trackOutsideRequests } from './helpers'
+import { APP, SIZES, WIDTHS, clippedAtDoubleText, cutFigures, expectNoAxeViolations, expectNoHorizontalOverflow, expectOneH1, open, trackOutsideRequests } from './helpers'
 
 // Funciones, Planes y Preguntas frecuentes a 390 y 1440 px, en Chromium y WebKit (specs/080, Historia 2).
+
+const TOPICS = ['Sobre PediTrack', 'Planes y pagos', 'Instalación y uso', 'Familia', 'Tus datos']
+
+test('/funciones: cuatro secciones a todo el ancho, cada una con su fondo y su dibujo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, '/funciones')
+  const sections = page.locator('main section[id^="grupo-"]')
+  await expect(sections).toHaveCount(4)
+  const backgrounds = await sections.evaluateAll((all) => all.map((node) => [getComputedStyle(node).backgroundColor, node.getBoundingClientRect().width]))
+  expect(backgrounds.map(([color]) => color)).toEqual(['rgb(255, 255, 255)', 'rgb(236, 254, 255)', 'rgb(209, 250, 229)', 'rgb(255, 255, 255)'])
+  for (const [, width] of backgrounds) expect(width).toBe(1440)
+  for (let at = 0; at < 4; at += 1) await expect(sections.nth(at).locator('[data-art]')).toBeVisible()
+})
+
+test('/planes: las caras se ven completas detrás de cada tarjeta, en los ocho anchos', async ({ page }) => {
+  await open(page, '/planes')
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.locator('[data-art="plan"] [data-figure]')).toHaveCount(6)
+    const hidden = await page.locator('[data-art="plan"] [data-figure]').evaluateAll((figures) =>
+      figures
+        .filter((figure) => {
+          const face = figure.querySelector('[data-face]')!.getBoundingClientRect()
+          const box = figure.closest('[data-art]')!.getBoundingClientRect()
+          return face.bottom > box.bottom + 0.5 || face.left < box.left - 0.5 || face.right > box.right + 0.5
+        })
+        .map((figure) => figure.getAttribute('data-figure')),
+    )
+    expect(hidden, `caras a ${width} px`).toEqual([])
+    expect(await cutFigures(page), `figuras a ${width} px`).toEqual([])
+  }
+})
+
+test('/preguntas-frecuentes cierra con «Crear cuenta gratis»', async ({ page }) => {
+  await open(page, '/preguntas-frecuentes')
+  await expect(page.locator('main').getByRole('link', { name: 'Crear cuenta gratis' })).toHaveAttribute('href', `${APP}/signup`)
+})
+
+for (const path of ['/funciones', '/planes', '/preguntas-frecuentes']) {
+  test(`${path}: con la letra al 200 % no se corta ningún texto, ni a 390 ni a 320 px`, async ({ page }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      await open(page, path)
+      expect(await clippedAtDoubleText(page), `a ${width} px`).toEqual([])
+    }
+  })
+}
 
 for (const size of SIZES) {
   test.describe(`a ${size.width} px (${size.name})`, () => {
@@ -66,7 +113,9 @@ for (const size of SIZES) {
         await expect(table.getByRole('row')).toHaveCount(19)
         await expect(table.getByRole('row').last()).toContainText('MX$499 al año')
         await expect(table.getByRole('cell', { name: 'No incluido' }).first()).toBeVisible()
-        if (size.width === 1440) await expect(table.getByText('No incluido', { exact: true }).first()).toBeVisible()
+        await expect(table.getByText('No incluido', { exact: true }).first()).toBeVisible()
+        await expect(table.locator('thead th[scope="col"]')).toHaveCount(3)
+        await expect(table.locator('th[scope="row"]')).toHaveCount(18)
       })
 
       test('los acordeones del cobro abren y cierran', async ({ page }) => {
@@ -95,7 +144,7 @@ for (const size of SIZES) {
         await open(page, '/preguntas-frecuentes')
         await expect(page).toHaveTitle('Preguntas frecuentes de PediTrack: planes, instalar, datos')
         await expectOneH1(page, 'Preguntas frecuentes sobre PediTrack')
-        await expect(page.locator('main h2')).toHaveCount(5)
+        await expect(page.locator('main h2')).toHaveText([...TOPICS, 'Empieza gratis con 1 hijo'])
         await expect(page.locator('main details')).toHaveCount(15)
         await expect(page.locator('main details[open]')).toHaveCount(1)
         await expect(page.locator('main details').first()).toHaveJSProperty('open', true)

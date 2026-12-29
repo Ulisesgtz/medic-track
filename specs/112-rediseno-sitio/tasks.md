@@ -79,11 +79,11 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 
 **Prueba Independiente**: ir del menú a las tres, compararlas con su mock y comprobar anclas y precios.
 
-- [ ] T024 [US2] Ajustar primero `site/e2e/funciones-planes-faq.spec.ts`: cuatro grupos, etiqueta de plan por función, anclas de siempre, 17 filas en la tabla, 15 preguntas en 5 temas, datos `FAQPage`, `axe` y `checkWidths`. En Planes, **las caras se ven completas** detrás de cada tarjeta en los ocho anchos.
-- [ ] T025 [P] [US2] `site/src/pages/Features.tsx`: grupos con su color y dibujo, filas desde `content/features.ts` con los `id` actuales, cierre hacia Planes.
-- [ ] T026 [P] [US2] `site/src/pages/Plans.tsx` y `site/src/ui/PlanTable.tsx`: Mateo asoma detrás de «Gratis» y cinco personajes detrás de «Plan completo»; tabla real (`<table>` con encabezados de fila y columna) que cabe en 390 px sin desplazarse; las tres preguntas del cobro.
-- [ ] T027 [P] [US2] `site/src/pages/Faq.tsx`: preguntas por tema desde `content/faq.ts`, la primera abierta, globos de adorno y cierre con «Crear cuenta gratis».
-- [ ] T028 [US2] Actualizar los casos de estas páginas en `site/src/pages/interior.test.tsx`.
+- [X] T024 [US2] Ajustar primero `site/e2e/funciones-planes-faq.spec.ts`: cuatro grupos, etiqueta de plan por función, anclas de siempre, 17 filas en la tabla, 15 preguntas en 5 temas, datos `FAQPage`, `axe` y `checkWidths`. En Planes, **las caras se ven completas** detrás de cada tarjeta en los ocho anchos.
+- [X] T025 [P] [US2] `site/src/pages/Features.tsx`: grupos con su color y dibujo, filas desde `content/features.ts` con los `id` actuales, cierre hacia Planes.
+- [X] T026 [P] [US2] `site/src/pages/Plans.tsx` y `site/src/ui/PlanTable.tsx`: Mateo asoma detrás de «Gratis» y cinco personajes detrás de «Plan completo»; tabla real (`<table>` con encabezados de fila y columna) que cabe en 390 px sin desplazarse; las tres preguntas del cobro.
+- [X] T027 [P] [US2] `site/src/pages/Faq.tsx`: preguntas por tema desde `content/faq.ts`, la primera abierta, globos de adorno y cierre con «Crear cuenta gratis».
+- [X] T028 [US2] Actualizar los casos de estas páginas en `site/src/pages/interior.test.tsx`.
 
 **Punto de control**: `sync.test.ts` confirma precios y límites. `crapper`, `dryer`, commit y push.
 

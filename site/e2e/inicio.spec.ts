@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { APP, checkWidths, expectNoAxeViolations, expectOneH1, expectOnlyOwnRequests, open } from './helpers'
+import { APP, checkWidths, expectNoAxeViolations, expectOneH1, expectOnlyOwnRequests, open, clippedAtDoubleText } from './helpers'
 
 // La portada (spec 112, Historia 1) en teléfono, intermedio y web, con y sin JavaScript.
 
@@ -114,35 +114,7 @@ test('con «reducir movimiento» no hay desplazamiento suave', async ({ page }) 
 test('a 390 px con la letra al 200 % no se corta ningún texto', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, '/')
-  const clipped = await page.evaluate(() => {
-    const all = [...document.querySelectorAll<HTMLElement>('body *')]
-    const sizes = all.map((node) => parseFloat(getComputedStyle(node).fontSize))
-    all.forEach((node, at) => (node.style.fontSize = `${sizes[at] * 2}px`))
-    const found: string[] = []
-    const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) {
-      const node = walker.currentNode
-      const parent = node.parentElement!
-      if (!node.textContent?.trim() || parent.closest('svg, .sr-only') || !parent.checkVisibility()) continue
-      const range = document.createRange()
-      range.selectNodeContents(node)
-      const box = range.getBoundingClientRect()
-      if (box.right > window.innerWidth + 1 || box.left < -1) {
-        found.push(node.textContent.trim())
-        continue
-      }
-      for (let up: Element | null = parent; up && up !== document.body; up = up.parentElement) {
-        if (getComputedStyle(up).overflow === 'visible') continue
-        const frame = up.getBoundingClientRect()
-        if (box.left < frame.left - 1 || box.right > frame.right + 1 || box.bottom > frame.bottom + 1) {
-          found.push(node.textContent.trim())
-          break
-        }
-      }
-    }
-    return found
-  })
-  expect(clipped).toEqual([])
+  expect(await clippedAtDoubleText(page)).toEqual([])
 })
 
 test.describe('sin JavaScript', () => {
