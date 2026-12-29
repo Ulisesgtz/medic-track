@@ -1,0 +1,107 @@
+# Investigación: Tocar en la foto el dato que se quiere leer (spec 113)
+
+## Punto de partida
+
+- `CabinetFormPage` llama a `useOcrSuggestion().runOcr(file, { words: true })` y pasa el resultado a `parseMedicineText`, que
+  adivina nombre, concentración y caducidad; `applyProposal` llena los campos vacíos.
+- El lector es `tesseract.js` 7.0.0, en el teléfono, con el idioma `spa` (`4.0.0_best_int`).
+- La app no fija el modo de segmentación, así que usa el de fábrica: `SINGLE_BLOCK` (6), **un bloque uniforme de texto**.
+- De cada palabra solo se guarda la altura; su posición en la foto se descarta.
+- El botiquín es el único que pide `words`; recetas y cartilla usan la lectura simple.
+
+## Prueba exploratoria (2026-12-29)
+
+Cuatro cajas **simuladas** (logotipo de color, 2400 × 1700 px, inclinación de hasta 3°, algo de desenfoque), leídas en la
+computadora. Sirve para elegir entre opciones; **no demuestra que se cumpla SC-001**, que pide fotos reales.
+
+**Leer toda la foto: ¿aparece el nombre?** (en grises)
+
+| Lado largo | Un bloque (6, el de hoy) | Texto disperso (11) |
+|---|---|---|
+| 2400 px | 0 de 4 | 1 de 4 |
+| 1200 px | 0 de 4 | 3 de 4 |
+
+**Leer solo una zona** (en grises, contraste estirado, letra a unos 64 px de alto, modo de un renglón, 7)
+
+| Dato | Zona con 25 % de holgura | Zona con 50 % de holgura |
+|---|---|---|
+| Nombre | 3 de 4 | 3 de 4 |
+| Concentración | 3 de 4 | 1 de 4 |
+| Caducidad | 4 de 4 | 4 de 4 |
+
+Lo que se aprendió:
+
+1. **El error de hoy empieza antes de adivinar**: con el modo actual el nombre del logotipo ni siquiera aparece en lo leído.
+   Ninguna regla para escoger el nombre podía arreglarlo.
+2. **Marcar la zona (Historia 2) es indispensable**, no un respaldo: el nombre que falta en la lectura completa sí se lee en
+   su recorte.
+3. El nombre que falló está en letra manuscrita («Sinuberase» → «Sinublerase»): el límite que la spec ya reconoce.
+4. «ml» se leyó varias veces «mI» o «mi». Con 50 % de holgura entra texto vecino.
+5. La opción `rectangle` del lector, que no cambia el tamaño, devolvió vacío un «500 mg»; el mismo recorte llevado a 64 px de alto se
+   leyó bien.
+6. Invertir los colores no mejoró la lectura completa.
+7. Cada zona tardó menos de 0.12 s en la computadora; la foto completa, entre 0.2 y 0.9 s.
+
+## R1 — Detectar palabras: texto disperso sobre una copia chica
+
+- **Decisión**: primera lectura en modo `SPARSE_TEXT` (11), sobre una copia en grises de 1200 px de lado largo. Las posiciones se
+  convierten a la foto derecha de hasta 3000 px. Se muestran las palabras con al menos 2 letras o números y confianza ≥ 40.
+- **Justificación**: encontró el nombre en 3 de 4 contra 0 de 4, y en menos tiempo.
+- **Alternativas**: modo automático (3), sin mejora clara en la prueba; dos lecturas de distinto tamaño, el doble de espera
+  (se reconsidera solo si las fotos reales lo piden); invertir colores, sin mejora.
+
+## R2 — Leer lo señalado: recorte preparado, un renglón
+
+- **Decisión**: recortar de la foto de 3000 px, pasar a grises, estirar el contraste, llevar la letra a unos 64 px de alto
+  (ampliando o reduciendo), agregar 16 px de margen y leer en modo `SINGLE_LINE` (7). Si sale vacío o con confianza < 60, probar `SINGLE_WORD` (8) y
+  `SINGLE_BLOCK` (6) y quedarse con la de mayor confianza.
+- **Palabras tocadas**: cada una se recorta con 25 % de holgura y se lee aparte; se juntan en orden de lectura (renglón y luego
+  izquierda a derecha). Si la lectura nueva sale vacía, queda la de R1.
+- **Justificación**: el recorte a tamaño fijo leyó lo que `rectangle` dejó vacío.
+- **Alternativas**: `rectangle` (más simple, pero no ajusta el tamaño); usar solo el texto de R1 (contradice FR-005).
+
+## R3 — Un lector abierto mientras se elige
+
+- **Decisión**: un hook nuevo, `useBoxReader`, abre **un** lector al elegir la foto, lo usa para detectar y para cada zona, y lo
+  cierra al salir de la pantalla de la foto. Reutiliza `uprightForOcr`, `bestRotation`, `rotatedCopy` y `ocrAssets`.
+- **Justificación**: abrir un lector por zona repetiría la carga. Mantenerlo separado de `useOcrSuggestion` deja intactas
+  recetas y cartilla (FR-021).
+- **Consecuencia**: `useOcrSuggestion` pierde la opción `words`, que ya nadie usa.
+- **Alternativa**: ampliar `useOcrSuggestion`; mezcla dos ciclos de vida y arriesga las recetas.
+
+## R4 — De la lectura al campo
+
+- **Nombre**: el texto tal cual, sin símbolos en las orillas y con espacios simples. No se cambian mayúsculas: se copia la caja.
+- **Concentración**: si la lectura contiene una con unidad, se propone esa; si no, el texto leído, para corregirlo. Solo aquí,
+  `mI`, `mi` y `m1` después de un número se toman como `ml`, porque es una confusión de letras del lector.
+- **Caducidad**: se busca una fecha en cualquier parte de lo leído; ya no hace falta «CAD». Se conservan los formatos y la
+  validación actuales y se agrega el espacio como separador numérico («08 2028»). Sin fecha posible, no se propone nada.
+- **Nombre conocido**: se conserva `matchKnown`, ahora como atajo que hay que tocar (FR-014).
+- **Se elimina**: elegir el nombre por tamaño de letra o por renglón limpio, y `applyProposal`.
+
+## R5 — Gestos y accesibilidad
+
+- **Decisión**, con Pointer Events y sin dependencia nueva:
+  - **un toque** elige o quita la palabra más cercana, a 22 px de pantalla o menos; un hueco no hace nada;
+  - **arrastrar** (más de 10 px) marca una zona;
+  - **dos dedos** acercan y mueven;
+  - botones **Acercar**, **Alejar**, **Girar** y **Mover la foto**; con este último activo, un dedo o el ratón mueve la foto.
+- **Teclado y lector de pantalla**: cada palabra es un botón con `aria-pressed`, dentro de un grupo con una sola parada de
+  tabulador y flechas para recorrerlas. Marcar una zona no tiene equivalente con teclado; el camino es escribir el dato (FR-017).
+- **Alternativas**: biblioteca de gestos (dependencia para tres gestos); que arrastrar mueva y marcar pida un botón (esconde la
+  acción que la prueba mostró indispensable).
+
+## R6 — Medir con fotos reales antes de la pantalla
+
+- **Decisión**: construir primero R1, R2 y R4 sin interfaz, y un script que los corre **en Chromium y WebKit** sobre las fotos
+  del dueño, con las zonas anotadas en un archivo. Informa, por caja, la forma actual contra la nueva.
+- **Fotos**: `fotos-cajas/` en la raíz, agregada a `.gitignore` **antes** de copiar nada. El informe con textos de cajas tampoco se
+  sube; a este archivo pasan solo los conteos.
+- **Compuerta**: si no se cumple SC-001, el trabajo se detiene y decide el dueño.
+- **Justificación**: es barato, y el código que mide es el mismo que usará la app.
+- **Alternativa**: medir en Node; no prueba el recorte hecho por el navegador.
+
+## R7 — Fotos que el navegador no puede mostrar
+
+- **Decisión**: si la foto no se puede abrir como imagen (HEIC fuera de Safari), la pantalla de la foto no se abre; el formulario
+  dice que se capture a mano y la foto se guarda como hoy (FR-020).

@@ -1,0 +1,67 @@
+# Contrato de interfaz: leer datos de la foto (spec 113)
+
+No hay API de red nueva. Este contrato fija la interfaz entre el lector, la pantalla de la foto y el formulario, y lo que ve la
+persona. **El aspecto se define en el diseño que apruebe el dueño**; aquí solo va el comportamiento.
+
+## 1. `useBoxReader()` (`features/medicineCabinet/boxReader/useBoxReader.ts`)
+
+- `open(file)`: endereza la foto, abre el lector y detecta palabras. Llamarlo otra vez descarta lo anterior.
+- `rotate()`: gira 90° y vuelve a detectar.
+- `read(target, selection)`: devuelve una `Reading`, o `null` si no hay nada útil.
+- `close()`: cierra el lector y libera la foto. También ocurre al desmontar.
+- Expone `photo`, `words`, `status` y `progress`. Nunca lanza errores: un fallo deja `words` vacío o devuelve `null`.
+- Un resultado de una foto o selección anterior nunca llega a la pantalla.
+
+## 2. `parseReading(target, text)` (`features/medicineCabinet/boxReader/parseReading.ts`)
+
+Función pura, con las reglas de [research.md](../research.md) R4.
+
+| `target` | Leído | Resultado |
+|---|---|---|
+| `name` | `«TEMPRA®` | `TEMPRA` |
+| `strength` | `160 mg/5 mI` | `160 mg/5 ml` |
+| `strength` | `500` | `500` |
+| `expires` | `03/27` | marzo 2027, sin día |
+| `expires` | `EXP 08 2028` | agosto 2028, sin día |
+| `expires` | `12/03/2027` | 12 de marzo de 2027 |
+| `expires` | `LOTE 4471`, `45/99` | `null` |
+| cualquiera | vacío o solo símbolos | `null` |
+
+## 3. `BoxPhotoPicker` (la pantalla de la foto)
+
+- Recibe `reader`, `targets`, `values`, `knownName?`, `onAccept(reading)` y `onClose()`. No conoce la API ni guarda nada.
+- Es un diálogo (`role="dialog"`, `aria-modal`) con `useDialogKeyboard` y `useBodyScrollLock`: foco adentro, Escape cierra y el
+  foco vuelve a quien lo abrió.
+- Teléfono: pantalla completa. Web: la foto a un lado y el dato a otro. Se dibuja una sola, según `useIsDesktop`.
+- `targets` son los tres datos al elegir una foto, o uno solo al volver desde un campo (FR-013).
+- Si el campo ya tiene texto, se muestra antes de reemplazarlo.
+- Lo elegido lleva borde más grueso y una marca, no solo color.
+- Los avisos de estado se anuncian con `aria-live="polite"`.
+
+### Textos (en `cabinetText.ts`; en web, «toca» pasa a «haz clic en»)
+
+| Momento | Texto |
+|---|---|
+| Buscando | Buscando el texto de la foto… |
+| Nombre | Toca el nombre del medicamento |
+| Concentración | Toca la concentración |
+| Caducidad | Toca la fecha de caducidad |
+| Ayuda | Si no está marcado, pasa el dedo encima. |
+| Ayuda (web) | Si no está marcado, arrastra el ratón encima. |
+| Sin palabras | No encontramos texto. Pasa el dedo sobre el dato para leerlo. |
+| Leído | Leímos esto. Corrígelo si hace falta. |
+| No se leyó | No pudimos leer ahí. Marca otra vez o escríbelo a mano. |
+| Fecha no leída | No pudimos leer la fecha. Marca otra vez o elígela a mano. |
+| Campo con texto | Ahora dice «{valor}». Se cambia si usas lo leído. |
+| Nombre conocido | Ya lo escribiste antes: «{nombre}» |
+| Acciones | Usar · Saltar · Listo · Acercar · Alejar · Girar · Mover la foto |
+
+La prueba de redacción que ya cuida el botiquín cubre también estos textos (Principio I).
+
+## 4. `CabinetFormPage`
+
+- Elegir foto llama a `open(file)` y abre la pantalla de la foto; ya no llena campos.
+- `onAccept` pone el valor y la marca «Leído de tu foto».
+- Con una foto recién elegida, el recuadro de la foto ofrece volver a abrirla y cada uno de los tres campos ofrece «Leer de la
+  foto». Con una foto ya guardada, no.
+- «Guardar en el botiquín» envía lo mismo que hoy.
