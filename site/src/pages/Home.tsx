@@ -3,6 +3,7 @@ import { appHost, faqText, homeFaq } from '../../content/faq.ts'
 import { FREE_PLAN, FULL_PLAN, type Plan } from '../../content/plans.ts'
 import { APP_PATHS } from '../layout/nav.ts'
 import { appUrl, useSite } from '../site.ts'
+import { Accordion } from '../ui/Accordion.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
 import { DesktopFrame, PhoneFrame, ScreenCrop } from '../ui/PhoneFrame.tsx'
@@ -466,14 +467,11 @@ function Questions() {
       <div className={INNER}>
         <SectionHeading eyebrow="Preguntas" title="Preguntas frecuentes sobre PediTrack" lead="Las más comunes antes de crear una cuenta." />
         <div className="flex max-w-[860px] flex-col gap-5">
-          <div className="flex flex-col gap-2.5">
+          <div>
             {items.map((item, at) => (
-              <details key={item.id} open={at === 0} className="rounded-2xl border border-line bg-surface">
-                <summary className="flex min-h-[60px] cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-[17px] font-extrabold text-ink md:text-lg web:text-[19px]">
-                  <span>{item.question}</span>
-                </summary>
-                <div className="px-5 pb-[18px] text-base leading-[1.6] text-pretty text-body md:text-[17px]">{faqText(item.answer, host)}</div>
-              </details>
+              <Accordion key={item.id} question={item.question} open={at === 0}>
+                {faqText(item.answer, host)}
+              </Accordion>
             ))}
           </div>
           <Button href="/preguntas-frecuentes" variant="link" className="self-start">
