@@ -7,7 +7,7 @@ import * as upright from '../../consultations/uprightPhoto'
 import { openReader } from './reader'
 import type { PageMode, Recognition } from './types'
 
-vi.mock('./canvas', () => ({ sizeOf: vi.fn(), renderCopy: vi.fn() }))
+vi.mock('./canvas', () => ({ sizeOf: vi.fn(), renderCopy: vi.fn(), grayPixels: vi.fn() }))
 vi.mock('./reader', () => ({ openReader: vi.fn() }))
 
 const word = (text: string) => ({ text, confidence: 90, bbox: { x0: 100, y0: 100, x1: 300, y1: 180 } })
@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.mocked(openReader).mockImplementation(() => ({ recognize, close }))
   vi.mocked(canvas.sizeOf).mockResolvedValue({ width: 1200, height: 800 })
   vi.mocked(canvas.renderCopy).mockImplementation(async (image) => image)
+  vi.mocked(canvas.grayPixels).mockImplementation(async (_image, _crop, size) => new Uint8Array(size.width * size.height))
   vi.spyOn(upright, 'uprightForOcr').mockImplementation(async (file) => new Blob([file.name]))
   vi.spyOn(orientation, 'rotatedCopy').mockResolvedValue(new Blob(['turned']))
 })
@@ -129,6 +130,24 @@ describe('useBoxReader', () => {
     })
     expect(await first).toBeNull()
     expect(await second).toEqual({ target: 'strength', text: '500' })
+  })
+
+  it('a zone nobody wants any more launches no further readings', async () => {
+    const { result } = await opened()
+    const slow = later<Recognition>()
+    recognize.mockClear()
+    recognize.mockReturnValueOnce(slow.promise)
+    let reading!: Promise<unknown>
+    act(() => {
+      reading = result.current.read('name', { kind: 'region', box: { left: 0, top: 0, width: 100, height: 60 } })
+    })
+    await waitFor(() => expect(recognize).toHaveBeenCalled())
+    await act(async () => {
+      result.current.close()
+      slow.resolve(line('TEMPRA'))
+    })
+    expect(await reading).toBeNull()
+    expect(recognize).toHaveBeenCalledTimes(1)
   })
 
   it('a failing engine leaves no words and reads nothing, without throwing', async () => {

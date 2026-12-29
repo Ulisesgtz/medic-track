@@ -12,7 +12,9 @@
 //                    "strength": { "text": "160 mg/5 ml", "zone": [...] },
 //                    "expires": { "month": 3, "year": 2027, "day": null, "zone": [...] } } }
 //
-// The console shows only marks and times. The texts read go to <carpeta>/resultados.json and nowhere else.
+// The console shows only marks and times. The texts read go to <carpeta>/resultados.json and nowhere else: for each zone,
+// its three readings (as it is, larger letters, adjusted to its lines; null if not possible) with their confidence, and
+// the chosen value. Two pages per browser share the photos, so the times include that load.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer as createSocket } from 'node:net'
@@ -27,6 +29,7 @@ const TARGETS = ['name', 'strength', 'expires']
 const TAPPED = ['name', 'strength']
 const BROWSERS = ['chromium', 'webkit']
 const PHOTO_TIMEOUT_MS = 90_000
+const PAGES_PER_BROWSER = 2
 
 /** A problem of the input, told to whoever runs the script without a stack trace. */
 class InputError extends Error {}
@@ -90,11 +93,12 @@ import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useOcrSuggestion } from '/src/features/consultations/useOcrSuggestion.ts'
 import { parseMedicineText } from '/src/features/medicineCabinet/parseMedicineText.ts'
-import { renderCopy } from '/src/features/medicineCabinet/boxReader/canvas.ts'
-import { parseReading } from '/src/features/medicineCabinet/boxReader/parseReading.ts'
+import { grayPixels, renderCopy } from '/src/features/medicineCabinet/boxReader/canvas.ts'
+import { chooseReading } from '/src/features/medicineCabinet/boxReader/chooseReading.ts'
 import { detectPhoto, loadPhoto } from '/src/features/medicineCabinet/boxReader/pipeline.ts'
 import { openReader } from '/src/features/medicineCabinet/boxReader/reader.ts'
-import { readSelection } from '/src/features/medicineCabinet/boxReader/readRegion.ts'
+import { readSelection } from '/src/features/medicineCabinet/boxReader/readSelection.ts'
+import { readZone } from '/src/features/medicineCabinet/boxReader/readZone.ts'
 
 const root = createRoot(document.getElementById('root'))
 const reader = openReader(() => undefined)
@@ -129,19 +133,21 @@ async function pointed(file, zones) {
   })
   if (!found) throw new Error('este navegador no puede abrir la foto')
   const { photo, words } = found
-  const read = async (target, selection) => {
-    const [text, ms] = await timed(() => readSelection(photo, words, selection, { render: renderCopy, recognize: reader.recognize }))
-    return { text, ms, value: parseReading(target, text) }
+  const deps = { render: renderCopy, grays: grayPixels, recognize: reader.recognize }
+  // The two steps readSelection takes for a region, apart so that each reading can be saved.
+  const readRegionOf = async (target, box) => {
+    const [zoneReadings, ms] = await timed(() => readZone(photo, box, deps))
+    return { ms, readings: zoneReadings, value: chooseReading(target, zoneReadings.filter((r) => r !== null)) }
   }
   const readings = {}
   const taps = {}
   for (const [target, { zone }] of Object.entries(zones)) {
     const box = { left: zone[0] * photo.width, top: zone[1] * photo.height, width: zone[2] * photo.width, height: zone[3] * photo.height }
-    readings[target] = await read(target, { kind: 'region', box })
+    readings[target] = await readRegionOf(target, box)
     if (!tapped.includes(target)) continue
     const ids = words.filter((w) => inside(box, w.box)).map((w) => w.id)
     // With no detected word there is nothing to tap.
-    if (ids.length > 0) taps[target] = await read(target, { kind: 'words', ids })
+    if (ids.length > 0) taps[target] = { value: await readSelection(photo, words, { kind: 'words', ids }, target, deps) }
   }
   return { words: words.map((w) => w.text), detectMs, readings, taps }
 }
@@ -241,27 +247,41 @@ function score(zones, { current, next }) {
   return row
 }
 
+async function openPage(context, name, url) {
+  const page = await context.newPage()
+  page.on('pageerror', (error) => console.error(`[${name}] ${error.message}`))
+  await page.goto(url)
+  await page.waitForFunction(() => window.ready, null, { timeout: PHOTO_TIMEOUT_MS })
+  return page
+}
+
+/** Measures the photos the page takes from the shared queue; each result keeps its photo's place. */
+async function measurePage(page, folder, photos, queue, results) {
+  const input = ({ file, zones }) => ({ name: file, type: MIME[extname(file).toLowerCase()], base64: readFileSync(join(folder, file)).toString('base64'), zones, tapTargets: TAPPED })
+  const run = (photo) => withTimeout(page.evaluate((data) => window.measure(data), input(photo)), photo.file)
+  // Downloading the engine and the language is not part of any time.
+  await run(photos[0]).catch(() => undefined)
+  while (queue.length > 0) {
+    const index = queue.shift()
+    const photo = photos[index]
+    try {
+      const raw = await run(photo)
+      results[index] = { file: photo.file, raw, row: score(photo.zones, raw) }
+    } catch (error) {
+      results[index] = { file: photo.file, error: error.message.split('\n')[0] }
+    }
+  }
+  await page.evaluate(() => window.closeReader())
+}
+
 async function measureBrowser(type, url, folder, photos) {
   const browser = await type.launch()
   try {
-    const page = await browser.newPage()
-    page.on('pageerror', (error) => console.error(`[${type.name()}] ${error.message}`))
-    await page.goto(url)
-    await page.waitForFunction(() => window.ready, null, { timeout: PHOTO_TIMEOUT_MS })
-    const input = ({ file, zones }) => ({ name: file, type: MIME[extname(file).toLowerCase()], base64: readFileSync(join(folder, file)).toString('base64'), zones, tapTargets: TAPPED })
-    const run = (photo) => withTimeout(page.evaluate((data) => window.measure(data), input(photo)), photo.file)
-    // Downloading the engine and the language is not part of any time.
-    await run(photos[0]).catch(() => undefined)
+    const context = await browser.newContext()
+    const pages = await Promise.all(Array.from({ length: PAGES_PER_BROWSER }, () => openPage(context, type.name(), url)))
+    const queue = photos.map((_, i) => i)
     const results = []
-    for (const photo of photos) {
-      try {
-        const raw = await run(photo)
-        results.push({ file: photo.file, raw, row: score(photo.zones, raw) })
-      } catch (error) {
-        results.push({ file: photo.file, error: error.message.split('\n')[0] })
-      }
-    }
-    await page.evaluate(() => window.closeReader())
+    await Promise.all(pages.map((page) => measurePage(page, folder, photos, queue, results)))
     return results
   } finally {
     await browser.close()
@@ -335,7 +355,8 @@ async function main() {
     await server.close()
   }
   writeFileSync(join(folder, 'resultados.json'), JSON.stringify(browsers, null, 2))
-  console.log(`${photos.length} fotos. Nombre y concentración: actual/zona/toque. Caducidad: actual/zona.\n`)
+  console.log(`${photos.length} fotos. Nombre y concentración: actual/zona/toque. Caducidad: actual/zona.`)
+  console.log(`Los tiempos se toman con lecturas en paralelo (${PAGES_PER_BROWSER} páginas en cada uno de ${BROWSERS.length} navegadores).\n`)
   console.log(table(photoRows(browsers)))
   console.log(`\nTotales\n${table(totalRows(browsers, photos))}`)
   console.log(`\nDuración: ${Math.round((Date.now() - started) / 1000)} s. Textos leídos en ${join(folder, 'resultados.json')}.`)

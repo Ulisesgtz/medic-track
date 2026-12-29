@@ -72,10 +72,18 @@ export interface CopyPlan {
   height: number
   margin: number
   stretch: boolean
+  /** Parts of the photo (in its pixels) painted over with the crop's usual color. */
+  erase?: Box[]
 }
 
 /** What detecting and reading need from outside: the canvas and the engine. */
 export interface ReaderDeps {
   render: (image: Blob, plan: CopyPlan) => Promise<Blob>
   recognize: (image: Blob, mode: PageMode) => Promise<Recognition>
+}
+
+/** Reading a marked zone also looks at its pixels. */
+export interface ZoneDeps extends ReaderDeps {
+  /** The grays of a part of the image drawn at a size, one byte per pixel. */
+  grays: (image: Blob, crop: Box, size: Size) => Promise<Uint8Array>
 }

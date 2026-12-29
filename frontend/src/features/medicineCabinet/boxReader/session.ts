@@ -1,8 +1,7 @@
-import { renderCopy } from './canvas'
-import { parseReading } from './parseReading'
+import { grayPixels, renderCopy } from './canvas'
 import { detectPhoto, loadPhoto, turnPhoto } from './pipeline'
 import { openReader, type Reader } from './reader'
-import { readSelection } from './readRegion'
+import { readSelection } from './readSelection'
 import type { BoxPhoto, DetectedWord, LoadedPhoto, Reading, ReaderDeps, Selection, Target } from './types'
 
 // What the box reader holds while the form is open (specs/113 contract, section 1). No React here: useBoxReader shows it.
@@ -124,8 +123,8 @@ export async function readTarget(s: Session, target: Target, selection: Selectio
   if (!photo) return null
   const wanted = () => mine === s.reading && s.now.photo === photo
   try {
-    const text = await readSelection(photo, words, selection, { render: renderCopy, ...readerWhile(s, wanted) })
-    return wanted() ? parseReading(target, text) : null
+    const reading = await readSelection(photo, words, selection, target, { render: renderCopy, grays: grayPixels, ...readerWhile(s, wanted) })
+    return wanted() ? reading : null
   } catch {
     return null
   }
