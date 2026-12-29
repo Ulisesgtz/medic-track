@@ -69,7 +69,7 @@
 .site-menu[data-js='true']:target:not([data-open='true']) {
   display: none;
 }
-@media (min-width: 75rem) {
+@media (min-width: 72.5625rem) {
   .site-menu,
   .site-menu:target,
   .site-menu[data-open='true'] {

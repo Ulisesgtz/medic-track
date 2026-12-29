@@ -33,8 +33,11 @@ function colorTokens(css: string): Map<string, string> {
   return tokens
 }
 
-// Los colores que solo el sitio usa (ilustraciones de «Instalar la app»): no existen en la app.
-const SITE_ONLY = ['bar', 'menu-row', 'tile']
+// Los colores que solo el sitio usa (ilustraciones y personajes, specs 080 y 112): no existen en la app.
+const SITE_ONLY = [
+  'bar', 'menu-row', 'tile',
+  'copy', 'copy-muted', 'skin-1', 'skin-2', 'skin-3', 'hair-1', 'hair-2', 'hair-3', 'pen', 'line-mint', 'tile-soft', 'tile-dark', 'track',
+]
 
 describe('tokens de color', () => {
   // Solo el bloque @theme de la app: su bloque oscuro (spec 107) redefine los mismos tokens con otros valores.
@@ -63,6 +66,12 @@ describe('tokens de color', () => {
   it('el sitio copia todos los tokens de color de la app (un token nuevo allá se copia aquí)', () => {
     const missing = [...app.keys()].filter((name) => !site.has(name))
     expect(missing).toEqual([])
+  })
+
+  it('los tokens del logo cambian con el tema en la app (spec 112, R6)', () => {
+    const dark = colorTokens(appCss.slice(appCss.indexOf(":root[data-theme='dark']")))
+    expect([app.get('brand-tile'), app.get('brand-half')]).toEqual(['#04252b', '#22d3ee'])
+    expect([dark.get('brand-tile'), dark.get('brand-half')]).toEqual(['#22d3ee', '#047857'])
   })
 
   it('el interlineado normal del mock no se aplica a nada más que a los tamaños con nombre', () => {
