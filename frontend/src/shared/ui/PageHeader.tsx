@@ -149,7 +149,7 @@ export function PageHeader({
             </h1>
             {(subtitle || chip) && (
               <div className={`mt-1 flex flex-wrap items-center ${desktop ? 'gap-x-3 gap-y-1.5' : 'gap-x-2.5 gap-y-1.5'}`}>
-                {subtitle && <span className={`text-body ${desktop ? 'text-[16px]' : 'text-[15px] leading-[1.45]'}`}>{subtitle}</span>}
+                {subtitle && <span className={`min-w-0 text-body [overflow-wrap:anywhere] ${desktop ? 'text-[16px]' : 'text-[15px] leading-[1.45]'}`}>{subtitle}</span>}
                 {chip && <Chip {...chip} />}
               </div>
             )}

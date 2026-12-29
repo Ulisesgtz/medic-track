@@ -137,3 +137,14 @@ describe('PageHeader', () => {
     expect(margins({ gutter: 'narrow' })).toEqual(['px-3', 'px-3', 'px-3'])
   })
 })
+
+describe('PageHeader, a subtitle with a long word (an email at 200 % text)', () => {
+  it.each(['phone', 'desktop'] as const)('breaks it instead of widening the page (%s)', (variant) => {
+    render(
+      <MemoryRouter>
+        <PageHeader variant={variant} back={{ label: '← Inicio', to: '/home' }} title="Mi cuenta" subtitle="una.direccion.muy.larga@example.com" />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('una.direccion.muy.larga@example.com')).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+  })
+})
