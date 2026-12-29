@@ -193,10 +193,13 @@ func TestRouter_ThePendingAcceptanceIsNotWrittenToErrorLogs(t *testing.T) {
 	w.makeNever(t, w.accountA)
 
 	require.Equal(t, http.StatusConflict, w.do(t, http.MethodGet, "/family", w.verifier.Token(t, w.clerkA), "").Code)
-	require.Empty(t, recorder.all())
-	// Control: what is a failure does get written.
+	// Control: what is a failure does get written. The log is written in the background, so waiting for this one, asked later,
+	// is what makes the absence of the other mean something.
 	require.Equal(t, http.StatusForbidden, w.do(t, http.MethodGet, "/accounts/"+w.accountA.String(), w.verifier.Token(t, w.clerkB), "").Code)
-	require.Len(t, recorder.all(), 1)
+	require.Eventually(t, func() bool { return len(recorder.all()) > 0 }, 5*time.Second, 5*time.Millisecond)
+	entries := recorder.all()
+	require.Len(t, entries, 1)
+	require.Equal(t, http.StatusForbidden, *entries[0].HTTPStatus)
 }
 
 func TestRouter_IfTheAcceptanceCannotBeReadNobodyGetsThrough(t *testing.T) {
