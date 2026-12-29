@@ -109,8 +109,11 @@ func TestGiven_TheLocalDateCannotBeBeforeTheConsultationsOwn(t *testing.T) {
 	_, err := w.record(t, ago(5*24*time.Hour), nil, ownerActor(w))
 	require.ErrorIs(t, err, consultation.ErrGivenBeforeConsultation)
 
-	// The consultation was a day ago (UTC date); 00:30 UTC of that day is still the day before in Mexico City (UTC-6).
-	day := time.Now().UTC().AddDate(0, 0, -1)
+	// 00:30 UTC of the consultation's own day is still the day before in Mexico City (UTC-6). The day is read from what was
+	// saved, not from the clock: the local date and the UTC date differ for some hours of each day.
+	saved, err := w.svc.GetConsultation(context.Background(), w.consultationID)
+	require.NoError(t, err)
+	day := saved.ConsultDate
 	early := time.Date(day.Year(), day.Month(), day.Day(), 0, 30, 0, 0, time.UTC)
 	offset := -360
 	_, err = w.svc.RecordGiven(context.Background(), w.consultationID, w.medicationID, consultation.GivenInput{GivenAt: early, UTCOffsetMinutes: &offset}, ownerActor(w))

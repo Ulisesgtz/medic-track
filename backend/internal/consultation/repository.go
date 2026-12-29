@@ -262,11 +262,13 @@ func (r *Repository) CreateOwn(ctx context.Context, accountID uuid.UUID, c *Cons
 }
 
 // personalPlanOf says whether a person's own things are on the paid plan (supplement.PersonalPlanSQL). `lock` takes the
-// account row FOR UPDATE, so the requests of one account are decided one after the other. ErrAccountNotFound if none.
+// account row FOR NO KEY UPDATE, so the requests of one account are decided one after the other. ErrAccountNotFound if none.
+// Never the stronger FOR UPDATE: a mark or a registration already holds its dose or consultation and then asks FOR KEY SHARE
+// of the account (the foreign key of its author), so it and the request holding the account would deadlock.
 func personalPlanOf(ctx context.Context, q querier, accountID uuid.UUID, lock bool) (bool, error) {
 	query := `SELECT ` + supplement.PersonalPlanSQL + ` FROM accounts a WHERE a.id = $1`
 	if lock {
-		query += ` FOR UPDATE OF a`
+		query += ` FOR NO KEY UPDATE OF a`
 	}
 	var paid bool
 	err := q.QueryRow(ctx, query, accountID).Scan(&paid)
@@ -435,15 +437,16 @@ func scheduleValue(med *Medication, n int) *int {
 const planPaid = "paid"
 
 // accountPlanOf reads the id and the plan of the account that owns the child — the one place that does (the free plan's
-// consultation rules and the paid plan's history both ask). `lock` takes the account row `FOR UPDATE` so the requests of
-// one account are checked one after the other (inside a transaction). ErrChildNotFound if there is no such child.
+// consultation rules and the paid plan's history both ask). `lock` takes the account row `FOR NO KEY UPDATE` (see
+// personalPlanOf) so the requests of one account are checked one after the other (inside a transaction). ErrChildNotFound if
+// there is no such child.
 func accountPlanOf(ctx context.Context, q querier, childID uuid.UUID, lock bool) (uuid.UUID, string, error) {
 	query := `
 		SELECT a.id, a.plan::text
 		FROM accounts a JOIN children ch ON ch.account_id = a.id
 		WHERE ch.id = $1`
 	if lock {
-		query += ` FOR UPDATE OF a`
+		query += ` FOR NO KEY UPDATE OF a`
 	}
 	var accountID uuid.UUID
 	var plan string
