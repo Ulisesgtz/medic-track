@@ -3,7 +3,7 @@ import { cn } from '../cn.ts'
 
 // El teléfono de la portada con «Hoy, Mateo» (spec 112, mock AppWeb). Es un dibujo: se anuncia como una imagen.
 
-const DOSES = [
+export const DOSES = [
   { time: '06:00', by: 'por Luis, 06:10', taken: true },
   { time: '14:00', by: 'por Ana, 14:05', taken: true },
   { time: '22:00', by: 'Sin marcar', taken: false },
@@ -11,11 +11,12 @@ const DOSES = [
 
 const CARD = 'rounded-2xl bg-surface px-3.5 py-[13px]'
 
-function Dose({ time, by, taken }: (typeof DOSES)[number]) {
+/** Una toma del día. `calm` deja en blanco la que falta por marcar (Funciones); en el teléfono va sobre ámbar. */
+export function Dose({ time, by, taken, calm = false }: (typeof DOSES)[number] & { calm?: boolean }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-3 rounded-[18px] px-3.5 py-[15px]', taken ? 'bg-surface' : 'bg-pending-soft')}>
+    <div className={cn('flex flex-wrap items-center gap-3 rounded-[18px] px-3.5 py-[15px]', taken || calm ? 'bg-surface' : 'bg-pending-soft')}>
       <span className="text-[17px] font-black tabular-nums">{time}</span>
-      <span className="flex min-w-0 flex-auto flex-col">
+      <span className={cn('flex flex-col', calm ? '-mr-2 min-w-min flex-1 basis-0' : 'min-w-0 flex-auto')}>
         <span className="text-[15px] font-extrabold">Amoxicilina</span>
         <span className="text-[13px] text-copy">{by}</span>
       </span>
