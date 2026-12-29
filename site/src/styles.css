@@ -49,7 +49,7 @@
 
 /*
  * Menú del teléfono (R2). Sin JavaScript, «#menu» abre el panel con :target; con menu.ts el panel se maneja con data-open.
- * Solo existe debajo de la web (< 1200 px): ahí el menú completo va en la barra.
+ * Solo existe debajo de la web (< 1161 px): ahí el menú completo va en la barra.
  */
 .site-menu {
   display: none;
@@ -67,15 +67,4 @@
   .site-menu[data-open='true'] {
     display: none;
   }
-}
-
-/* El botón del menú muestra las tres rayas y, abierto, la «x». */
-#menu-toggle .icon-close {
-  display: none;
-}
-#menu-toggle[aria-expanded='true'] .icon-open {
-  display: none;
-}
-#menu-toggle[aria-expanded='true'] .icon-close {
-  display: block;
 }
