@@ -242,6 +242,24 @@ describe('useBoxReader', () => {
     expect(result.current.status).toBe('ready')
   })
 
+  it('a new photo chosen during a turn wins over the turned one', async () => {
+    const { result } = await opened()
+    const slow = later<Blob>()
+    vi.mocked(orientation.rotatedCopy).mockReturnValueOnce(slow.promise)
+    await act(async () => {
+      const turning = result.current.rotate()
+      const again = result.current.rotate()
+      await waitFor(() => expect(orientation.rotatedCopy).toHaveBeenCalled())
+      await result.current.open(photoFile('otra.jpg'))
+      slow.resolve(new Blob(['turned']))
+      await Promise.all([turning, again])
+    })
+    expect(orientation.rotatedCopy).toHaveBeenCalledTimes(1)
+    expect(result.current.photo?.url).toBe('blob:2')
+    expect(await result.current.photo?.image.text()).toBe('otra.jpg')
+    expect(result.current.status).toBe('ready')
+  })
+
   it('close ends the reader, releases the photo and empties everything', async () => {
     const { result } = await opened()
     act(() => result.current.close())
