@@ -82,22 +82,27 @@ function Loading() {
   )
 }
 
-function OwnSubscription({ accountId }: { accountId: string }) {
-  const { data, error, isPending, refetch } = useSubscription(accountId)
-  const renewing = !!data?.available && renews(data)
+/** What a subscription that was read shows: the renewal to cancel, or that it was just canceled here. */
+function Read({ accountId, state }: { accountId: string; state: SubscriptionState }) {
+  const renewing = state.available && renews(state)
   // Remembered so «No se renovará…» is only said to whoever canceled here, not to one that arrived already canceled.
   const [offered, setOffered] = useState(false)
   if (renewing && !offered) setOffered(true)
 
-  if (isPending) return <Loading />
-  if (!data) return <Unread error={error} onRetry={() => void refetch()} />
-  if (renewing) return <Renewal accountId={accountId} state={data} />
-  if (!offered || data.subscription?.status !== 'canceled') return null
+  if (renewing) return <Renewal accountId={accountId} state={state} />
+  if (!offered || state.subscription?.status !== 'canceled') return null
   return (
     <Frame>
-      <Canceled text={stateCopy(data)?.title ?? ''} />
+      <Canceled text={stateCopy(state)?.title ?? ''} />
     </Frame>
   )
+}
+
+function OwnSubscription({ accountId }: { accountId: string }) {
+  const { data, error, isPending, refetch } = useSubscription(accountId)
+  if (isPending) return <Loading />
+  if (!data) return <Unread error={error} onRetry={() => void refetch()} />
+  return <Read accountId={accountId} state={data} />
 }
 
 /**
