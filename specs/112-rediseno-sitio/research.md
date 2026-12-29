@@ -90,7 +90,7 @@ Con el corte de hoy, entre 1161 y 1199 px se vería un diseño que el mock no ti
 
 **Problema**: el mock muestra todas las secciones abiertas en web y solo las dos primeras en teléfono, pero el HTML es uno. Cerradas de origen, sin script no se podrían imprimir completas, y algunos navegadores no las encuentran al buscar en la página.
 
-**Decisión**: el HTML sale con **todas abiertas**. Un script de pocas líneas (`legal.ts`) cierra de la tercera en adelante en pantallas de hasta 820 px. También abre la sección a la que lleva el índice o la dirección (`#seccion-7…`) y abre todas antes de imprimir.
+**Decisión**: el HTML sale con **todas abiertas**. Un módulo de pocas líneas (`legal.ts`, dentro del mismo script del menú) cierra de la tercera en adelante en pantallas de hasta 820 px. También abre la sección a la que lleva el índice o la dirección (`#seccion-7…`) y abre todas antes de imprimir.
 
 **Buscar en la página**: abrir solas las secciones cerradas al buscar funciona en Chrome desde la 97, y según fuentes secundarias en Firefox 139 y Safari 26.2. No es universal. Por eso el índice «Contenido» lleva en teléfono un botón «Abrir todas», que el mock no tiene y va a `desviaciones.md`.
 

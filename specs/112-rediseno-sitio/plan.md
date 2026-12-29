@@ -2,6 +2,8 @@
 
 **Rama**: `feature/112-rediseno-sitio` | **Fecha**: 2026-12-29 | **Especificación**: [spec.md](spec.md)
 
+**Estado**: plan y las tres frases de «Privacidad y seguridad» (Principio II) **aprobados por el dueño el 2026-12-29**.
+
 **Entrada**: Especificación de la funcionalidad desde `/specs/112-rediseno-sitio/spec.md`
 
 ## Resumen
@@ -42,10 +44,10 @@ Detalle en [research.md](research.md), [data-model.md](data-model.md), [contract
 | Principio | Antes | Después del diseño |
 |---|---|---|
 | I. Registra, nunca interpreta | Pasa | Pasa. El aviso médico sigue en el pie de todas las páginas (FR-012); los datos de ejemplo no llevan valoraciones; `wording.test.ts` revisa también los textos nuevos |
-| II. Privacidad | Pasa, con aviso | Pasa. Sin terceros, cookies ni CSP nueva. El aviso y los términos no cambian. Se reacomodan **tres frases** de «Privacidad y seguridad» sin cambiar lo que prometen (research, R11): ya se ven así en el mock aprobado, pero **el dueño las confirma con este plan**, porque la constitución lo pide |
+| II. Privacidad | Pasa, con aviso | Pasa. Sin terceros, cookies ni CSP nueva. El aviso y los términos no cambian. Se reacomodan **tres frases** de «Privacidad y seguridad» sin cambiar lo que prometen (research, R11): la constitución pide la confirmación del dueño: **las aprobó el 2026-12-29** |
 | III. Stack fijo | Pasa | Pasa. React y Tailwind; ninguna dependencia nueva |
 | IV. Freemium | Pasa | Pasa. Precios y límites siguen comprobados contra la app |
-| V. Simplicidad | Pasa | Pasa. Se reutiliza el armado del sitio; no se crea un paquete compartido; dos scripts pequeños en el navegador |
+| V. Simplicidad | Pasa | Pasa. Se reutiliza el armado del sitio; no se crea un paquete compartido; un solo script pequeño en el navegador, como hoy |
 | VI. Pruebas | Pasa | Pasa. Cobertura de 90 % o más y E2E de cada página en CI, como hoy |
 
 Sin violaciones que justificar.

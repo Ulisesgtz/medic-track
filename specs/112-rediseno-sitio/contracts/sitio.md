@@ -53,4 +53,4 @@ Título: Bagel Fat One 400. Todo lo demás: Figtree. El mock manda si algo difie
 
 ## Scripts del navegador
 
-Solo `menu.ts` y `legal.ts` (research, R9 y R10). Sin ellos, todo se lee y se navega.
+Uno solo, con dos módulos: `menu.ts` y `legal.ts` (research, R9 y R10). Sin ellos, todo se lee y se navega.
