@@ -1,0 +1,819 @@
+{
+  "pages": {
+    "/": {
+      "title": "PediTrack: app para registrar los medicamentos de tus hijos",
+      "description": "Bitácora médica de la familia: guarda consultas, recetas, horario de tomas, cartilla de vacunación y crecimiento de tus hijos. Gratis para 1 hijo.",
+      "canonical": "https://pedi-track.com/",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/inicio.png",
+      "h1": "App para registrar los medicamentos y el historial médico de tus hijos",
+      "jsonLd": [
+        {
+          "type": "Organization+WebSite",
+          "data": {
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                "@id": "https://pedi-track.com/#org",
+                "name": "PediTrack",
+                "url": "https://pedi-track.com/",
+                "logo": "https://pedi-track.com/icon-512.png"
+              },
+              {
+                "@type": "WebSite",
+                "@id": "https://pedi-track.com/#web",
+                "url": "https://pedi-track.com/",
+                "name": "PediTrack",
+                "inLanguage": "es-MX",
+                "publisher": {
+                  "@id": "https://pedi-track.com/#org"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "SoftwareApplication",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "PediTrack",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web, iOS, Android",
+            "inLanguage": "es-MX",
+            "description": "Bitácora médica de la familia: consultas, recetas, horario de tomas, cartilla de vacunación y crecimiento de tus hijos.",
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Gratis",
+                "price": "0",
+                "priceCurrency": "MXN"
+              },
+              {
+                "@type": "Offer",
+                "name": "Plan completo",
+                "price": "499",
+                "priceCurrency": "MXN",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "499",
+                  "priceCurrency": "MXN",
+                  "billingDuration": "P1Y",
+                  "unitCode": "ANN"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "como-funciona",
+        "funciones",
+        "consultas-y-medicamentos",
+        "cada-hijo",
+        "toda-la-familia",
+        "siempre",
+        "familia",
+        "planes",
+        "privacidad",
+        "preguntas"
+      ]
+    },
+    "/funciones": {
+      "title": "Funciones de PediTrack: recetas, tomas, vacunas, crecimiento",
+      "description": "Registra consultas y recetas, arma el horario de tomas, anota la cartilla de vacunación y las medidas de crecimiento de cada hijo. Conoce las funciones.",
+      "canonical": "https://pedi-track.com/funciones",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/funciones.png",
+      "h1": "Funciones de PediTrack: consultas, medicamentos, vacunas y crecimiento",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Funciones"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "grupo-consultas",
+        "grupo-consultas-titulo",
+        "consultas",
+        "receta",
+        "horario",
+        "recordatorios",
+        "tratamientos",
+        "consultas-anteriores",
+        "proxima-cita",
+        "grupo-hijo",
+        "grupo-hijo-titulo",
+        "vacunacion",
+        "crecimiento",
+        "ficha",
+        "suplementos-actividades",
+        "historial",
+        "grupo-familia",
+        "grupo-familia-titulo",
+        "familia",
+        "telefono-del-hijo",
+        "botiquin",
+        "tus-consultas",
+        "grupo-siempre",
+        "grupo-siempre-titulo",
+        "instalable",
+        "tus-datos"
+      ]
+    },
+    "/planes": {
+      "title": "Planes y precios de PediTrack: gratis o MX$499 al año",
+      "description": "Empieza gratis con 1 hijo o elige el Plan completo por MX$499 al año para toda la familia: hasta 10 hijos y pago con Mercado Pago.",
+      "canonical": "https://pedi-track.com/planes",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/planes.png",
+      "h1": "Planes y precios: gratis o Plan completo de MX$499 al año",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Planes"
+              }
+            ]
+          }
+        },
+        {
+          "type": "SoftwareApplication",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "PediTrack",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web, iOS, Android",
+            "inLanguage": "es-MX",
+            "description": "Bitácora médica de la familia: consultas, recetas, horario de tomas, cartilla de vacunación y crecimiento de tus hijos.",
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Gratis",
+                "price": "0",
+                "priceCurrency": "MXN"
+              },
+              {
+                "@type": "Offer",
+                "name": "Plan completo",
+                "price": "499",
+                "priceCurrency": "MXN",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "499",
+                  "priceCurrency": "MXN",
+                  "billingDuration": "P1Y",
+                  "unitCode": "ANN"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido"
+      ]
+    },
+    "/privacidad": {
+      "title": "Privacidad y seguridad en PediTrack: tus datos son tuyos",
+      "description": "Sin anuncios ni venta de datos, la receta se lee en tu teléfono y puedes descargar todos tus datos o eliminar tu cuenta cuando quieras.",
+      "canonical": "https://pedi-track.com/privacidad",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/privacidad.png",
+      "h1": "Privacidad y seguridad en PediTrack, explicadas en simple",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Privacidad y seguridad"
+              }
+            ]
+          }
+        },
+        {
+          "type": "WebPage",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Privacidad y seguridad en PediTrack, explicadas en simple",
+            "url": "https://pedi-track.com/privacidad",
+            "inLanguage": "es-MX",
+            "description": "Sin anuncios ni venta de datos, la receta se lee en tu teléfono y puedes descargar todos tus datos o eliminar tu cuenta cuando quieras.",
+            "isPartOf": {
+              "@id": "https://pedi-track.com/#web"
+            }
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "lo-que-si-hacemos",
+        "lo-que-nunca-hacemos",
+        "como-protegemos-tu-informacion",
+        "quien-nos-ayuda-a-dar-el-servicio",
+        "tus-derechos"
+      ]
+    },
+    "/preguntas-frecuentes": {
+      "title": "Preguntas frecuentes de PediTrack: planes, instalar, datos",
+      "description": "Dudas sobre qué es PediTrack, si es gratis, cómo instalarla en iPhone y Android, cómo compartir con la familia y cómo descargar tus datos.",
+      "canonical": "https://pedi-track.com/preguntas-frecuentes",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/preguntas-frecuentes.png",
+      "h1": "Preguntas frecuentes sobre PediTrack",
+      "jsonLd": [
+        {
+          "type": "FAQPage",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Qué es PediTrack?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Es una bitácora médica de la familia: una app web que guarda las consultas del pediatra, la receta, los medicamentos con su horario, la cartilla de vacunación y el crecimiento de cada hijo, y te avisa cuándo toca cada toma."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿PediTrack sustituye al pediatra o da consejos médicos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. PediTrack registra y te recuerda; no diagnostica, no da consejos médicos, no calcula percentiles ni dice si algo está «bien» o «mal». No sustituye la consulta ni el criterio de tu médico."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo se leen las recetas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Tomas una foto de la receta y el texto se lee en tu teléfono. PediTrack propone los medicamentos y tú los revisas y corriges antes de guardarlos."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿PediTrack es gratis?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Hay un plan gratis (MX$0) para 1 hijo, con consultas con receta, recordatorios, un tratamiento activo a la vez, cartilla de vacunación, ficha y medidas de crecimiento. El Plan completo cuesta MX$499 al año para toda la familia."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cuántos hijos puedo registrar?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "El plan gratis permite 1 hijo; el Plan completo permite hasta 10 hijos con una sola suscripción."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo pago el Plan completo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "El pago se hace con Mercado Pago: MX$499 al año, una suscripción para toda la familia."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Qué pasa si dejo de pagar el Plan completo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Lo registrado nunca se borra. Tu cuenta vuelve al plan gratis y conservas lo que ya anotaste."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo instalo PediTrack en iPhone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Abre app.pedi-track.com en Safari, toca el botón Compartir y elige «Agregar a pantalla de inicio». No necesitas tienda de aplicaciones. Los pasos con imágenes están en la página Instalar la app."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo instalo PediTrack en Android?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Abre app.pedi-track.com en Chrome, toca el menú de tres puntos y elige «Instalar app» o «Agregar a pantalla de inicio». Los pasos con imágenes están en la página Instalar la app."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Funciona sin internet?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Se instala como app y, sin conexión, se ve lo último que viste. Sin internet no se actualiza lo nuevo, así que abre la app con conexión de vez en cuando."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo comparto la información con mi pareja?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Con el Plan completo puedes invitar hasta 4 personas como Tutores o Cuidadores (por ejemplo, abuelos o niñera). Cada quien puede marcar las tomas y recibe sus propios avisos."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Mi hijo puede ver sus tomas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Con el Plan completo, el teléfono del hijo da acceso sin cuenta para que vea y marque sus tomas de hoy."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Venden mis datos o muestran anuncios?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. PediTrack no tiene anuncios ni vende datos. La lectura del texto de la receta se hace en tu propio teléfono y la foto de la receta no sale de tu cuenta."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo descargo todos mis datos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Entra a «Mi cuenta» (en «Lo demás», dentro de la app) y toca «Descargar mis datos»: recibes un archivo con todo lo que registraste, cuando quieras y con cualquier plan. También puedes exportar el historial de un hijo a PDF para llevarlo al médico (Plan completo)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo elimino mi cuenta?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Entra a «Mi cuenta» y toca «Eliminar mi cuenta». Tu cuenta queda en pausa 30 días por si cambias de opinión y después se borra por completo. Si prefieres conservar tu información, descárgala antes."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Preguntas frecuentes"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "sobre-peditrack",
+        "sobre-peditrack-titulo",
+        "que-es",
+        "sustituye-al-pediatra",
+        "como-se-leen-las-recetas",
+        "planes-y-pagos",
+        "planes-y-pagos-titulo",
+        "es-gratis",
+        "cuantos-hijos",
+        "como-pago",
+        "dejo-de-pagar",
+        "instalacion-y-uso",
+        "instalacion-y-uso-titulo",
+        "instalar-iphone",
+        "instalar-android",
+        "sin-internet",
+        "familia",
+        "familia-titulo",
+        "compartir-con-pareja",
+        "mi-hijo-ve-sus-tomas",
+        "tus-datos",
+        "tus-datos-titulo",
+        "venden-datos",
+        "descargar-datos",
+        "eliminar-cuenta"
+      ]
+    },
+    "/instalar": {
+      "title": "Instalar PediTrack en iPhone y Android, paso a paso",
+      "description": "Instala PediTrack como app desde el navegador, sin tiendas: pasos para iPhone con Safari y Android con Chrome.",
+      "canonical": "https://pedi-track.com/instalar",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/instalar.png",
+      "h1": "Instalar PediTrack en tu teléfono, paso a paso",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Instalar la app"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido"
+      ]
+    },
+    "/aviso-de-privacidad": {
+      "title": "Aviso de privacidad | PediTrack",
+      "description": "Aviso de privacidad de PediTrack: qué datos se recopilan, para qué se usan y cómo ejercer tus derechos.",
+      "canonical": "https://pedi-track.com/aviso-de-privacidad",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/aviso-de-privacidad.png",
+      "h1": "Aviso de privacidad",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Aviso de privacidad"
+              }
+            ]
+          }
+        },
+        {
+          "type": "WebPage",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Aviso de privacidad",
+            "url": "https://pedi-track.com/aviso-de-privacidad",
+            "inLanguage": "es-MX",
+            "description": "Aviso de privacidad de PediTrack: qué datos se recopilan, para qué se usan y cómo ejercer tus derechos.",
+            "isPartOf": {
+              "@id": "https://pedi-track.com/#web"
+            }
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "seccion-1-responsable",
+        "seccion-2-datos-personales-que-tratamos",
+        "seccion-3-finalidades",
+        "seccion-4-consentimiento-para-datos-sensibles",
+        "seccion-5-encargados-y-transferencias",
+        "seccion-6-derechos-arco-y-revocacion",
+        "seccion-7-conservacion-y-eliminacion",
+        "seccion-8-medidas-de-seguridad",
+        "seccion-9-cookies-y-almacenamiento-en-tu-dispositivo",
+        "seccion-10-cambios-a-este-aviso",
+        "seccion-11-autoridad"
+      ]
+    },
+    "/terminos": {
+      "title": "Términos y condiciones | PediTrack",
+      "description": "Términos y condiciones de uso de PediTrack, la bitácora médica de la familia: planes, pagos y responsabilidades.",
+      "canonical": "https://pedi-track.com/terminos",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/terminos.png",
+      "h1": "Términos y condiciones",
+      "jsonLd": [
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Términos y condiciones"
+              }
+            ]
+          }
+        },
+        {
+          "type": "WebPage",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Términos y condiciones",
+            "url": "https://pedi-track.com/terminos",
+            "inLanguage": "es-MX",
+            "description": "Términos y condiciones de uso de PediTrack, la bitácora médica de la familia: planes, pagos y responsabilidades.",
+            "isPartOf": {
+              "@id": "https://pedi-track.com/#web"
+            }
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "seccion-1-quienes-somos-y-aceptacion",
+        "seccion-2-que-es-peditrack-y-que-no-es",
+        "seccion-3-cuenta",
+        "seccion-4-familia-y-accesos-compartidos",
+        "seccion-5-planes-pagos-y-cancelacion",
+        "seccion-6-tu-informacion",
+        "seccion-7-uso-aceptable",
+        "seccion-8-disponibilidad-y-cambios-del-servicio",
+        "seccion-9-propiedad-intelectual",
+        "seccion-10-responsabilidad",
+        "seccion-11-terminacion",
+        "seccion-12-cambios-a-los-terminos",
+        "seccion-13-ley-aplicable-y-contacto"
+      ]
+    },
+    "/404": {
+      "title": "Página no encontrada | PediTrack",
+      "description": "La página que buscas no existe o cambió de dirección. Ve al inicio, a las funciones o a los planes de PediTrack.",
+      "canonical": null,
+      "robots": "noindex, nofollow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/inicio.png",
+      "h1": "No encontramos esta página",
+      "jsonLd": [],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido"
+      ]
+    },
+    "/blog": {
+      "title": "Blog y guías de PediTrack: organiza recetas y tomas",
+      "description": "Guías de organización para mamás y papás: recetas, tomas del antibiótico y qué llevar a la consulta. Sin consejos médicos.",
+      "canonical": "https://pedi-track.com/blog",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/blog.png",
+      "h1": "Guías para organizar las recetas, tomas y consultas de tus hijos",
+      "jsonLd": [
+        {
+          "type": "CollectionPage",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "Guías para organizar las recetas, tomas y consultas de tus hijos",
+            "url": "https://pedi-track.com/blog",
+            "inLanguage": "es-MX",
+            "description": "Guías de organización para mamás y papás: recetas, tomas del antibiótico y qué llevar a la consulta. Sin consejos médicos.",
+            "isPartOf": {
+              "@id": "https://pedi-track.com/#web"
+            }
+          }
+        },
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Blog y guías"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido"
+      ]
+    },
+    "/blog/guia-de-muestra": {
+      "title": "Guía de muestra para las pruebas | PediTrack",
+      "description": "Un artículo de muestra, listo solo en las pruebas E2E del blog.",
+      "canonical": "https://pedi-track.com/blog/guia-de-muestra",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/blog-guia-de-muestra.png",
+      "h1": "Guía de muestra para las pruebas",
+      "jsonLd": [
+        {
+          "type": "Article",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": "Guía de muestra para las pruebas",
+            "inLanguage": "es-MX",
+            "datePublished": "2026-12-01",
+            "dateModified": "2026-12-02",
+            "author": {
+              "@type": "Organization",
+              "name": "PediTrack"
+            },
+            "publisher": {
+              "@id": "https://pedi-track.com/#org"
+            },
+            "image": "https://pedi-track.com/og/blog-guia-de-muestra.png",
+            "mainEntityOfPage": "https://pedi-track.com/blog/guia-de-muestra"
+          }
+        },
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Blog y guías",
+                "item": "https://pedi-track.com/blog"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "Guía de muestra para las pruebas"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "primera-parte-de-la-muestra",
+        "segunda-parte-de-la-muestra"
+      ]
+    },
+    "/blog/otra-guia-de-muestra": {
+      "title": "Otra guía de muestra | PediTrack",
+      "description": "Otro artículo de muestra para las pruebas E2E del blog.",
+      "canonical": "https://pedi-track.com/blog/otra-guia-de-muestra",
+      "robots": "index, follow",
+      "previewRobots": "noindex, nofollow",
+      "ogImage": "https://pedi-track.com/og/blog-otra-guia-de-muestra.png",
+      "h1": "Otra guía de muestra",
+      "jsonLd": [
+        {
+          "type": "Article",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": "Otra guía de muestra",
+            "inLanguage": "es-MX",
+            "datePublished": "2026-11-20",
+            "dateModified": "2026-11-20",
+            "author": {
+              "@type": "Organization",
+              "name": "PediTrack"
+            },
+            "publisher": {
+              "@id": "https://pedi-track.com/#org"
+            },
+            "image": "https://pedi-track.com/og/blog-otra-guia-de-muestra.png",
+            "mainEntityOfPage": "https://pedi-track.com/blog/otra-guia-de-muestra"
+          }
+        },
+        {
+          "type": "BreadcrumbList",
+          "data": {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://pedi-track.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Blog y guías",
+                "item": "https://pedi-track.com/blog"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "Otra guía de muestra"
+              }
+            ]
+          }
+        }
+      ],
+      "ids": [
+        "menu-toggle",
+        "menu",
+        "contenido",
+        "una-sola-parte"
+      ]
+    }
+  },
+  "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://pedi-track.com/</loc></url>\n  <url><loc>https://pedi-track.com/funciones</loc></url>\n  <url><loc>https://pedi-track.com/planes</loc></url>\n  <url><loc>https://pedi-track.com/privacidad</loc></url>\n  <url><loc>https://pedi-track.com/preguntas-frecuentes</loc></url>\n  <url><loc>https://pedi-track.com/instalar</loc></url>\n  <url><loc>https://pedi-track.com/aviso-de-privacidad</loc></url>\n  <url><loc>https://pedi-track.com/terminos</loc></url>\n  <url><loc>https://pedi-track.com/blog</loc></url>\n  <url><loc>https://pedi-track.com/blog/guia-de-muestra</loc></url>\n  <url><loc>https://pedi-track.com/blog/otra-guia-de-muestra</loc></url>\n</urlset>\n",
+  "robots": "User-agent: *\nAllow: /\n\nSitemap: https://pedi-track.com/sitemap.xml\n",
+  "redirects": "# Con la primera letra en mayúscula (/Planes) a la dirección canónica; otras combinaciones: regla de la zona (DEPLOY.md).\n/Funciones /funciones 301\n/Planes /planes 301\n/Privacidad /privacidad 301\n/Preguntas-frecuentes /preguntas-frecuentes 301\n/Instalar /instalar 301\n/Aviso-de-privacidad /aviso-de-privacidad 301\n/Terminos /terminos 301\n/Blog /blog 301\n/Blog/guia-de-muestra /blog/guia-de-muestra 301\n/Blog/otra-guia-de-muestra /blog/otra-guia-de-muestra 301\n\n# Las rutas de la app viven en su propio dominio.\n/home https://app.pedi-track.com/home 301\n/login https://app.pedi-track.com/login 301\n/signup https://app.pedi-track.com/signup 301\n/registro/* https://app.pedi-track.com/registro/:splat 301\n/recuperar-contrasena https://app.pedi-track.com/recuperar-contrasena 301\n/sso-callback https://app.pedi-track.com/sso-callback 301\n/children/* https://app.pedi-track.com/children/:splat 301\n/consultations/* https://app.pedi-track.com/consultations/:splat 301\n/citas/* https://app.pedi-track.com/citas/:splat 301\n/suplementos/* https://app.pedi-track.com/suplementos/:splat 301\n/actividades/* https://app.pedi-track.com/actividades/:splat 301\n/mis-suplementos https://app.pedi-track.com/mis-suplementos 301\n/mis-suplementos/* https://app.pedi-track.com/mis-suplementos/:splat 301\n/mis-actividades https://app.pedi-track.com/mis-actividades 301\n/mis-actividades/* https://app.pedi-track.com/mis-actividades/:splat 301\n/mi-dia https://app.pedi-track.com/mi-dia 301\n/yo https://app.pedi-track.com/yo 301\n/yo/* https://app.pedi-track.com/yo/:splat 301\n/personas/* https://app.pedi-track.com/personas/:splat 301\n/familia https://app.pedi-track.com/familia 301\n/familia/* https://app.pedi-track.com/familia/:splat 301\n/hijo https://app.pedi-track.com/hijo 301\n/hijo/* https://app.pedi-track.com/hijo/:splat 301\n/medico https://app.pedi-track.com/medico 301\n/toma https://app.pedi-track.com/toma 301\n/botiquin https://app.pedi-track.com/botiquin 301\n/botiquin/* https://app.pedi-track.com/botiquin/:splat 301\n/doctores https://app.pedi-track.com/doctores 301\n/doctores/* https://app.pedi-track.com/doctores/:splat 301\n/cuenta https://app.pedi-track.com/cuenta 301\n/cuenta/* https://app.pedi-track.com/cuenta/:splat 301\n/planes/regreso https://app.pedi-track.com/planes/regreso 301\n/planes/pago-de-prueba https://app.pedi-track.com/planes/pago-de-prueba 301\n"
+}
