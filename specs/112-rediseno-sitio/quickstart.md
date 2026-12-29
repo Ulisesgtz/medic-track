@@ -62,6 +62,15 @@ scripts/e2e-local.sh e2e/registro-web.spec.ts e2e/autenticacion.spec.ts
 
 **Lighthouse en este equipo**: «Buenas prácticas» marca 81 porque Kaspersky inserta un script; ver `specs/080-sitio-publico/quickstart.md`. Se mide con el antivirus en pausa o en otro equipo.
 
+**Portada medida (T023, 2026-12-29)**, Lighthouse 13 móvil, tres corridas y la mediana:
+
+| Corrida | Rendimiento | Accesibilidad | Buenas prácticas | SEO | Contenido principal | CLS |
+|---|---|---|---|---|---|---|
+| Con Kaspersky insertando su script | 80 | 100 | 81 | 100 | 3.8 s | 0 |
+| Con su script bloqueado (`--blocked-url-patterns="*kaspersky-labs*"`) | 100 | 100 | 81 | 100 | 1.5 s | 0 |
+
+CLS con la letra de títulos retrasada 1.5 s (Playwright `route`), a 390, 900 y 1440: 0, y los renglones de `h1` y `h2` no cambian al llegar la letra.
+
 ## Lo que comprueba el dueño
 
 - Ver las imágenes para compartir antes del PR (no venían en el mock).
