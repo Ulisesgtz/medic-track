@@ -214,6 +214,7 @@ export function Seo({ page, ctx }: { page: Page; ctx: SeoContext }) {
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="apple-touch-icon" href="/icon-192.png" />
       <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-var.woff2" crossOrigin="" />
+      <link rel="preload" as="font" type="font/woff2" href="/fonts/bagel-fat-one.woff2" crossOrigin="" />
       {jsonLd(page, ctx).map((data, at) => (
         <script key={at} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(data) }} />
       ))}

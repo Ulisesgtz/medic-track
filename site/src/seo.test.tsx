@@ -31,7 +31,10 @@ describe('Seo', () => {
     expect(meta(doc, 'meta[property="og:image:height"]')).toBe('630')
     expect(meta(doc, 'meta[property="og:image:alt"]')).toContain('PediTrack')
     expect(meta(doc, 'meta[name="twitter:card"]')).toBe('summary_large_image')
-    expect(doc.head.querySelector('link[rel="preload"][as="font"]')?.getAttribute('href')).toBe('/fonts/figtree-var.woff2')
+    expect([...doc.head.querySelectorAll('link[rel="preload"][as="font"]')].map((link) => link.getAttribute('href'))).toEqual([
+      '/fonts/figtree-var.woff2',
+      '/fonts/bagel-fat-one.woff2',
+    ])
   })
 
   it('en la vista previa toda página lleva noindex; en producción solo la 404', () => {
