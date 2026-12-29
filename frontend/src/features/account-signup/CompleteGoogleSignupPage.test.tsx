@@ -133,6 +133,22 @@ describe('CompleteGoogleSignupPage', () => {
     expect(await screen.findByText('Email is already in use')).toBeInTheDocument()
   })
 
+  it('a session whose account owes an acceptance goes home, where it is asked (specs/111)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input)
+      if (legal) return legal
+      if (init?.method !== 'POST') return { ok: true, json: async () => [] } as Response
+      return { ok: false, status: 409, json: async () => ({ error: 'legal_acceptance_pending', message: 'Falta aceptar.' }) } as Response
+    })
+    renderPage()
+    await fillRequired(user)
+
+    await user.click(screen.getByRole('button', { name: 'Terminar mi registro' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+  })
+
   it('does not create the account while a box is missing', async () => {
     const user = userEvent.setup()
     renderPage()
