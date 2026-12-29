@@ -29,6 +29,8 @@ export const PERSISTED_ROOTS: ReadonlySet<string> = new Set([
   'family',
   'child-device',
   'catalog',
+  // specs/111: the public documents, so what was read once can be read again.
+  'legal',
 ])
 
 export function shouldPersist(queryKey: readonly unknown[], status: string): boolean {

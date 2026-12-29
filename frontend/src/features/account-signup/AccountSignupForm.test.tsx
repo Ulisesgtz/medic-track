@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AccountSignupForm } from './AccountSignupForm'
+import { checkAllBoxes, legalAnswer, sentAcceptance } from '../legal/legal.test-utils'
 
 function stubMatchMedia(matches: boolean) {
   vi.stubGlobal(
@@ -37,6 +38,8 @@ const createdAccount = {
 function mockApi(post: () => Partial<Response> | Promise<Partial<Response>>, catalog: Record<string, unknown[]> = {}) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     if (init?.method === 'POST') return (await post()) as Response
+    const legal = legalAnswer(input)
+    if (legal) return legal
     const url = String(input)
     const match = Object.keys(catalog).find((key) => url.includes(key))
     return { ok: true, json: async () => (match ? catalog[match] : []) } as Response
@@ -51,6 +54,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   await user.type(byId('children.0.firstName'), 'Luis')
   await user.type(byId('children.0.lastName'), 'Gómez')
   await user.type(byId('children.0.birthDate'), '2020-01-15')
+  await checkAllBoxes(user)
 }
 
 const postCalls = () =>
@@ -59,7 +63,7 @@ const postCalls = () =>
 describe('AccountSignupForm', () => {
   beforeEach(() => {
     stubMatchMedia(false)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }))
+    vi.stubGlobal('fetch', vi.fn(async (input) => legalAnswer(input) ?? ({ ok: true, json: async () => [] } as Response)))
   })
 
   afterEach(() => {
@@ -93,6 +97,18 @@ describe('AccountSignupForm', () => {
       expect(screen.queryByText('Tu receta se lee en tu propio teléfono o computadora.')).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Crear cuenta' })).not.toBeInTheDocument()
     })
+  })
+
+  it.each([false, true])('has the three boxes right above the button and no sentence about sharing (web: %s)', async (desktop) => {
+    stubMatchMedia(desktop)
+    renderForm()
+
+    const boxes = await screen.findAllByRole('checkbox')
+    const submit = screen.getByRole('button', { name: 'Crear cuenta' })
+    expect(boxes).toHaveLength(3)
+    expect(boxes[2].compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(byId('children.0.birthDate').compareDocumentPosition(boxes[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(/No se comparten con terceros/)).not.toBeInTheDocument()
   })
 
   describe('web design (mock 11)', () => {
@@ -301,6 +317,7 @@ describe('AccountSignupForm', () => {
       await user.type(byId('children.0.firstName'), 'Iñaki')
       await user.type(byId('children.0.lastName'), 'Núñez')
       await user.type(byId('children.0.birthDate'), '2020-01-15')
+      await checkAllBoxes(user)
       await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
       expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
@@ -336,6 +353,7 @@ describe('AccountSignupForm', () => {
         firstName: 'Ana',
         lastName: 'Gómez',
         children: [{ firstName: 'Luis', lastName: 'Gómez', birthDate: '2020-01-15', height: 95.5, weight: 14.2 }],
+        legalAcceptance: sentAcceptance(),
       })
     })
 
@@ -383,7 +401,9 @@ describe('AccountSignupForm', () => {
 
     it('shows a generic message when the request fails without an API error body', async () => {
       const user = userEvent.setup()
-      vi.mocked(fetch).mockImplementation(async (_input, init) => {
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const legal = legalAnswer(input)
+        if (legal) return legal
         if (init?.method === 'POST') throw new TypeError('network down')
         return { ok: true, json: async () => [] } as Response
       })

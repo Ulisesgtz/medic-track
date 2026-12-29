@@ -6,6 +6,7 @@ import { EmailCodeStep } from './EmailCodeStep'
 import { GoogleSignupButton } from './GoogleSignupButton'
 import { PasswordField } from './PasswordField'
 import { Notice } from '../../shared/ui/Notice'
+import { AcceptanceFields } from '../legal/AcceptanceFields'
 import {
   BIRTH_DATE_MESSAGE,
   CHILD_NAME_MESSAGE,
@@ -227,6 +228,8 @@ export function SignupPhone({ form }: { form: SignupForm }) {
             {serverNotice.message}
           </Notice>
         )}
+
+        <AcceptanceFields acceptance={form.acceptance} />
 
         <button
           type="submit"

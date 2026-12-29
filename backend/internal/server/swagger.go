@@ -15,6 +15,11 @@ func SwaggerEnabled(flag, frontendOrigin string) bool {
 	case "false", "0":
 		return false
 	}
+	return IsLocalOrigin(frontendOrigin)
+}
+
+// IsLocalOrigin says whether frontendOrigin is that of a developer's machine: empty (not configured) or on localhost.
+func IsLocalOrigin(frontendOrigin string) bool {
 	if frontendOrigin == "" {
 		return true
 	}

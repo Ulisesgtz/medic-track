@@ -24,7 +24,7 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 | Encabezado, menú, pie, migas | `src/layout/` |
 | Piezas: botón, tarjeta, logo, marcos de teléfono, tabla de planes | `src/ui/` (pantallas dibujadas en `src/ui/screens/`) |
 | Tokens y fuentes | `src/theme.css` (copia del `@theme` de la app), `public/fonts/` |
-| Contenido editable | `content/site.json`, `content/faq.ts`, `content/features.ts`, `content/plans.ts`, `content/blog/*.md`, `../legal/*.md` + `../legal/estado.json` |
+| Contenido editable | `content/site.json`, `content/faq.ts`, `content/features.ts`, `content/plans.ts`, `content/blog/*.md`, `../legal/*.md` + `../legal/estado.json`. La fecha de Términos y Aviso sale de `../backend/internal/legal/texts/versions.json` (`datedStatus`, spec 111) cuando su última versión no es borrador; con borrador, y en «Privacidad y seguridad», de `estado.json` |
 | Imágenes para compartir (1200×630) | `src/pages/Og.tsx` + `src/ogCards.ts`; `scripts/og.ts` las fotografía a `public/og/` |
 | Scripts de compilación | `scripts/` (`prerender.ts`, `seo-files.ts`, `production-check.ts`, `og.ts`) |
 

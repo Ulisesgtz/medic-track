@@ -7,6 +7,7 @@ import {
   inviteViaApi,
   invitationUrl,
   secondPerson,
+  tickAcceptance,
   seedChild,
   setAccountPlan,
   test,
@@ -50,6 +51,7 @@ for (const design of designs) {
       await guest.page.goto(link)
       await guest.page.getByLabel('Nombre').fill('Luis')
       await guest.page.getByLabel('Apellido').fill('Pérez')
+      await tickAcceptance(guest.page)
       await guest.page.getByRole('button', { name: 'Continuar' }).click()
       await expect(guest.page.getByRole('heading', { name: 'Ana te invita a su familia' })).toBeVisible()
       await expect(guest.page.getByText(/Vas a ver datos médicos de/)).toBeVisible()

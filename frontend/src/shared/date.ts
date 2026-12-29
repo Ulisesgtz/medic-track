@@ -63,3 +63,8 @@ export function formatDateLong(isoDate: string): string {
   if (!month) return isoDate
   return `${Number(match[3])} ${month} ${match[1]}`
 }
+
+/** A plain YYYY-MM-DD date as "28 de diciembre de 2026" (the legal documents, specs/111). Read field by field, like the rest. */
+export function formatDateWritten(isoDate: string): string {
+  return formatDateLong(isoDate).replace(/^(\d+) (\S+) /, '$1 de $2 de ')
+}

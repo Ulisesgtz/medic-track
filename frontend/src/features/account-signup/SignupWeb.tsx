@@ -6,6 +6,7 @@ import { EmailCodeStep } from './EmailCodeStep'
 import { GoogleSignupButton } from './GoogleSignupButton'
 import { PasswordField } from './PasswordField'
 import { Notice } from '../../shared/ui/Notice'
+import { AcceptanceFields } from '../legal/AcceptanceFields'
 import {
   BIRTH_DATE_MESSAGE,
   CHILD_NAME_MESSAGE,
@@ -256,6 +257,8 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             </Notice>
           )}
 
+          <AcceptanceFields acceptance={form.acceptance} />
+
           <button
             type="submit"
             disabled={isPending}
@@ -271,10 +274,6 @@ export function SignupWeb({ form }: { form: SignupForm }) {
             <Link to="/login" className="font-extrabold text-action hover:underline">
               Inicia sesión
             </Link>
-          </p>
-
-          <p className="text-[13px] leading-relaxed text-placeholder">
-            Al crear la cuenta aceptas que los datos se guardan para tu uso personal. No se comparten con terceros.
           </p>
         </form>
         )}

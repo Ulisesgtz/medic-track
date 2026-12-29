@@ -62,6 +62,7 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 	"github.com/Ulisesgtz/medic-track/backend/internal/illnesslog"
 	"github.com/Ulisesgtz/medic-track/backend/internal/jobreport"
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 	"github.com/Ulisesgtz/medic-track/backend/internal/mailer"
 	"github.com/Ulisesgtz/medic-track/backend/internal/migrate"
 	"github.com/Ulisesgtz/medic-track/backend/internal/objectstore"
@@ -90,6 +91,16 @@ func main() {
 	}
 	// 10 s instead of the SDK's 5 s: Clerk's dev instance answers slower than that under load (signups failed with 500).
 	account.ConfigureClerk(clerkSecretKey, 10*time.Second)
+
+	// The Terms and the privacy notice travel in the binary (specs/111). A broken catalog, or a text in force that no lawyer has
+	// reviewed outside a test environment, does not start: the previous version keeps serving. Checked before migrating.
+	legalCatalog, err := legal.LoadEmbedded()
+	if err != nil {
+		log.Fatalf("legal: %v", err)
+	}
+	if err := legal.CheckDrafts(legalCatalog, os.Getenv("LEGAL_ALLOW_DRAFTS"), server.IsLocalOrigin(os.Getenv("FRONTEND_ORIGIN"))); err != nil {
+		log.Fatalf("legal: %v", err)
+	}
 
 	pool, err := platform.NewPostgresPool(ctx)
 	if err != nil {
@@ -353,6 +364,7 @@ func main() {
 		Responder:         responder,
 		Catalog:           catalogHandler,
 		Account:           accountHandler,
+		Legal:             legal.NewHandler(legalCatalog, responder),
 		Consultation:      consultationHandler,
 		Reminder:          reminderHandler,
 		Family:            familyHandler,

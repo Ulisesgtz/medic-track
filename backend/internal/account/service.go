@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 )
 
 // namePattern allows letters (including accented characters and ñ), spaces,
@@ -53,6 +55,9 @@ type CreateAccountInput struct {
 	CountryCode *string
 	StateCode   *string
 	Children    []CreateChildInput
+	// Accepted are the versions of the legal documents the person accepted, already validated (ValidateAcceptance).
+	// Without them no account is created (specs/111).
+	Accepted legal.Versions
 }
 
 // CreateChildInput is a single child entry within CreateAccountInput.
@@ -113,6 +118,10 @@ func (s *Service) CreateAccount(ctx context.Context, input CreateAccountInput) (
 		return nil, ErrEmailAlreadyExists
 	}
 
+	if !input.Accepted.Complete() {
+		return nil, legal.ErrAcceptanceRequired
+	}
+
 	clerkUserID := input.ClerkUserID
 	acc := &Account{
 		FirstName:   input.FirstName,
@@ -133,7 +142,7 @@ func (s *Service) CreateAccount(ctx context.Context, input CreateAccountInput) (
 		})
 	}
 
-	if err := s.repo.Create(ctx, acc); err != nil {
+	if err := s.repo.CreateAccepted(ctx, acc, input.Accepted); err != nil {
 		if errors.Is(err, ErrClerkUserAlreadyLinked) {
 			// Lost a race against a twin request for the same session: the
 			// account it created is this session's account (idempotent success).
@@ -152,6 +161,16 @@ func (s *Service) CreateAccount(ctx context.Context, input CreateAccountInput) (
 // Clerk-verified primary email (specs/008-autenticacion-cuenta, Historia 5).
 func (s *Service) LinkLegacyAccount(ctx context.Context, clerkUserID, email string) (*Account, error) {
 	return s.repo.LinkByEmail(ctx, clerkUserID, email)
+}
+
+// LinkLegacyAccountAccepted is LinkLegacyAccount for a signup: the acceptance is saved with the link (specs/111).
+func (s *Service) LinkLegacyAccountAccepted(ctx context.Context, clerkUserID, email string, accepted legal.Versions) (*Account, error) {
+	return s.repo.LinkByEmailAccepted(ctx, clerkUserID, email, accepted)
+}
+
+// ValidateAcceptance checks what a signup says it accepted against the versions in force (specs/111).
+func (s *Service) ValidateAcceptance(a *legal.Acceptance) (legal.Versions, error) {
+	return s.repo.legal.Catalog().Validate(a)
 }
 
 // GetAccount retrieves an account and its children by id, for the home page

@@ -31,6 +31,8 @@ var phoneRoutes = map[string]bool{
 
 // publicRoutes need no session at all, so the phone's credential means nothing to them.
 var publicRoutes = map[string]bool{
+	"GET /legal/current":                  true, // specs/111: public texts, the same for anyone
+	"GET /legal/documents/{document}":     true,
 	"POST /child-device/redeem":           true,
 	"POST /doctor-links/view":             true,
 	"POST /reminders/actions/taken":       true,

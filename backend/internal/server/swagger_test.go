@@ -28,3 +28,12 @@ func TestSwaggerEnabled(t *testing.T) {
 		})
 	}
 }
+
+func TestIsLocalOrigin(t *testing.T) {
+	for _, origin := range []string{"", "http://localhost:5173", "http://127.0.0.1:4173", "http://[::1]:5173"} {
+		require.True(t, server.IsLocalOrigin(origin), origin)
+	}
+	for _, origin := range []string{"https://dev.pedi-track.com", "https://app.pedi-track.com", "://bad", "http://localhost.evil.com"} {
+		require.False(t, server.IsLocalOrigin(origin), origin)
+	}
+}

@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 )
 
 // Plan represents an account's subscription tier.
@@ -53,6 +55,8 @@ type Account struct {
 	// HiddenChildren are the account's own children the person hid (specs/074-unir-hijo-duplicado): effective only while the
 	// person is an active Tutor or Caregiver of a family (childhidden). They are NOT in Children.
 	HiddenChildren []HiddenChild
+	// Legal is where the account stands about the Terms and the privacy notice (specs/111). Filled by the account reads.
+	Legal legal.State
 }
 
 // HiddenChild is a child the person hid, as the «Hijos ocultos» list shows it.

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createAccount, CreateAccountError } from './api'
+import { sentAcceptance } from '../legal/legal.test-utils'
 
-const basePayload = { firstName: 'Ana', lastName: 'Gómez', children: [] }
+const basePayload = { firstName: 'Ana', lastName: 'Gómez', children: [], legalAcceptance: sentAcceptance() }
 const token = 'test-token'
 
 describe('createAccount', () => {
@@ -69,6 +70,30 @@ describe('createAccount', () => {
     const err = await createAccount(basePayload, token).catch((e) => e)
     expect(err).toBeInstanceOf(CreateAccountError)
     expect(err.kind).toBe('email_already_exists')
+  })
+
+  it('sends the acceptance in the body', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => ({}) } as Response)
+
+    await createAccount(basePayload, token)
+
+    const [, init] = vi.mocked(fetch).mock.calls[0]
+    expect(JSON.parse((init as RequestInit).body as string).legalAcceptance).toEqual(sentAcceptance())
+  })
+
+  it('tells the outdated version apart from the used email, both 409', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: 'legal_version_outdated' }) } as Response)
+
+    await expect(createAccount(basePayload, token)).rejects.toMatchObject({ kind: 'legal_version_outdated' })
+  })
+
+  it.each([
+    ['legal_acceptance_required', 'Actualiza la app para crear tu cuenta.'],
+    ['legal_acceptance_incomplete', 'No pudimos registrar tu aceptación. Revisa las casillas e inténtalo de nuevo.'],
+  ])('says clearly what a %s answer means', async (error, message) => {
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error, message: 'Actualiza la app para crear tu cuenta.' }) } as Response)
+
+    await expect(createAccount(basePayload, token)).rejects.toMatchObject({ kind: 'legal_acceptance_rejected', message })
   })
 
   it('throws freemium_child_limit_exceeded on 422', async () => {

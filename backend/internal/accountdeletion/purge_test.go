@@ -584,3 +584,25 @@ func TestPurge_DocumentsGoQueuedAndWhatItWroteInAnotherFamilyStaysAuthorless(t *
 	require.Equal(t, 1, count(`SELECT count(*) FROM document_files WHERE photo_object = $1 AND uploaded_by_account_id IS NULL`, theirs))
 	require.Equal(t, 1, count(`SELECT count(*) FROM document_links WHERE document_id = $1`, theirDoc))
 }
+
+// specs/111, FR-020: PROVISIONAL — the evidence of the acceptance goes with the account until the lawyer answers
+// (research.md, R9); the other family's stays.
+func TestPurge_Provisional_TheAcceptanceEvidenceGoesWithTheAccount(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	w := seedWorld(t, pool)
+	for _, account := range []uuid.UUID{w.A, w.X} {
+		_, err := pool.Exec(ctx, `INSERT INTO legal_acceptances (account_id, terms_version, privacy_version, consent_version)
+			VALUES ($1, '2026-12-28', '2026-12-28', '2026-12-28')`, account)
+		require.NoError(t, err)
+	}
+
+	purge(t, pool, w.A)
+
+	count := func(account uuid.UUID) (n int) {
+		require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM legal_acceptances WHERE account_id = $1`, account).Scan(&n))
+		return n
+	}
+	require.Zero(t, count(w.A))
+	require.Equal(t, 1, count(w.X))
+}

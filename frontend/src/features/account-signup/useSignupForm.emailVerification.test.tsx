@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuth, useSignIn, useSignUp } from '@clerk/react'
 import { AccountSignupForm } from './AccountSignupForm'
+import { checkAllBoxes, legalAnswer, legalCurrent, sentAcceptance } from '../legal/legal.test-utils'
 
 // This file exercises the branch the global setupTests.ts mock skips by
 // default (status: 'complete', no code step) — Clerk's own email
@@ -46,6 +47,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   await user.type(byId('children.0.firstName'), 'Luis')
   await user.type(byId('children.0.lastName'), 'Gómez')
   await user.type(byId('children.0.birthDate'), '2020-01-15')
+  await checkAllBoxes(user)
 }
 
 function mockSignUp(overrides: Record<string, unknown> = {}) {
@@ -66,7 +68,7 @@ function mockSignUp(overrides: Record<string, unknown> = {}) {
 describe('useSignupForm — email verification step', () => {
   beforeEach(() => {
     stubMatchMedia(false)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [] }))
+    vi.stubGlobal('fetch', vi.fn(async (input) => legalAnswer(input) ?? ({ ok: true, json: async () => [] } as Response)))
     vi.mocked(useAuth).mockReturnValue({ getToken: async () => 'test-token' } as unknown as ReturnType<typeof useAuth>)
     vi.mocked(useSignIn).mockReturnValue({ signIn: { sso: vi.fn() } } as unknown as ReturnType<typeof useSignIn>)
   })
@@ -96,7 +98,9 @@ describe('useSignupForm — email verification step', () => {
       signUp.status = 'complete'
       return { error: null }
     })
-    vi.mocked(fetch).mockImplementation(async (_input, init) => {
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input)
+      if (legal) return legal
       if (init?.method === 'POST') {
         return {
           ok: true,
@@ -190,10 +194,11 @@ describe('useSignupForm — email verification step', () => {
       signUp.status = 'complete'
       return { error: null }
     })
-    vi.mocked(fetch).mockImplementation(async (_input, init) =>
-      init?.method === 'POST'
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      legalAnswer(input) ??
+      (init?.method === 'POST'
         ? ({ ok: true, json: async () => ({ id: 'a1', firstName: 'Ana', lastName: 'Gómez', email: 'ana@example.com', countryCode: null, stateCode: null, plan: 'free', children: [] }) } as Response)
-        : ({ ok: true, json: async () => [] } as Response),
+        : ({ ok: true, json: async () => [] } as Response)),
     )
     renderForm()
 
@@ -209,7 +214,9 @@ describe('useSignupForm — email verification step', () => {
     const user = userEvent.setup()
     const signUp = mockSignUp({ status: 'complete' })
     let posts = 0
-    vi.mocked(fetch).mockImplementation(async (_input, init) => {
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input)
+      if (legal) return legal
       if (init?.method !== 'POST') return { ok: true, json: async () => [] } as Response
       posts += 1
       return posts === 1
@@ -227,5 +234,87 @@ describe('useSignupForm — email verification step', () => {
     expect(posts).toBe(2)
     expect(signUp.password).toHaveBeenCalledOnce()
     expect(signUp.finalize).toHaveBeenCalledOnce()
+  })
+
+  it('does not call Clerk while a box is missing, and shows the other errors too', async () => {
+    const user = userEvent.setup()
+    const signUp = mockSignUp()
+    renderForm()
+    await screen.findAllByRole('checkbox')
+
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(await screen.findByText('El nombre es obligatorio')).toBeInTheDocument()
+    expect(screen.getAllByText('Marca esta casilla para continuar.')).toHaveLength(3)
+    expect(signUp.password).not.toHaveBeenCalled()
+  })
+
+  it('focuses the first box when the boxes are the only thing missing', async () => {
+    const user = userEvent.setup()
+    const signUp = mockSignUp()
+    renderForm()
+    await fillRequired(user)
+    for (const box of screen.getAllByRole('checkbox')) await user.click(box)
+
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(screen.getAllByRole('checkbox')[0]).toHaveFocus()
+    expect(signUp.password).not.toHaveBeenCalled()
+  })
+
+  /** Clerk asks for the code; `POST /accounts` answers `rejection` the first time. */
+  async function rejectedAfterTheCode(rejection: { status: number; body: unknown }) {
+    const user = userEvent.setup()
+    let version = '2026-12-28'
+    const sent: unknown[] = []
+    const signUp = mockSignUp()
+    signUp.verifications.verifyEmailCode.mockImplementation(async () => {
+      signUp.status = 'complete'
+      return { error: null }
+    })
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const legal = legalAnswer(input, legalCurrent(version))
+      if (legal) return legal
+      if (init?.method !== 'POST') return { ok: true, json: async () => [] } as Response
+      sent.push(JSON.parse(init.body as string).legalAcceptance)
+      if (sent.length > 1) return { ok: true, json: async () => ({ id: 'a1', children: [] }) } as Response
+      version = '2027-01-01'
+      return { ok: false, status: rejection.status, json: async () => rejection.body } as Response
+    })
+    renderForm()
+    await fillRequired(user)
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+    await user.type(await screen.findByLabelText('Código de verificación'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Verificar código' }))
+    return { user, signUp, sent }
+  }
+
+  it('returns to the form when the version changed, keeps what was typed and does not sign up twice', async () => {
+    const { user, signUp, sent } = await rejectedAfterTheCode({ status: 409, body: { error: 'legal_version_outdated' } })
+
+    expect(await screen.findByText(/Los documentos cambiaron/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Código de verificación')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana')
+    expect(screen.getByLabelText('Correo')).toHaveValue('ana@example.com')
+    expect(byId('children.0.birthDate')).toHaveValue('2020-01-15')
+    expect((await screen.findAllByRole('checkbox')).map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, false])
+
+    await checkAllBoxes(user)
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+    expect(sent).toEqual([sentAcceptance(), sentAcceptance('2027-01-01')])
+    expect(signUp.password).toHaveBeenCalledOnce()
+    expect(signUp.finalize).toHaveBeenCalledOnce()
+  })
+
+  it('returns to the form with a clear message when the server refuses the acceptance', async () => {
+    const { user, signUp } = await rejectedAfterTheCode({ status: 400, body: { error: 'legal_acceptance_incomplete' } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos registrar tu aceptación.')
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+    expect(signUp.password).toHaveBeenCalledOnce()
   })
 })

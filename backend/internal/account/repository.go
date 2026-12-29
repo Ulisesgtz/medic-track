@@ -12,22 +12,55 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
+	"github.com/Ulisesgtz/medic-track/backend/internal/legal"
 )
 
 // Repository persists Account and Child records.
 type Repository struct {
 	pool *pgxpool.Pool
+	// legal keeps the acceptances of the Terms and the privacy notice (specs/111): they are saved in the same transaction as
+	// what they cover, and every account read says where the account stands.
+	legal *legal.Repository
 }
 
 // NewRepository creates an account Repository backed by the given pool.
 func NewRepository(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, legal: legal.NewRepository(pool, legal.Embedded())}
 }
 
 // Create persists the account and, within the same transaction, any
 // associated children (FR-010). It returns ErrEmailAlreadyExists if the
 // email is already taken (FR-002).
+//
+// It records NO acceptance of the legal documents: it is only for the seeds of tests. A signup uses CreateAccepted.
 func (r *Repository) Create(ctx context.Context, acc *Account) error {
+	return r.create(ctx, acc, nil)
+}
+
+// CreateAccepted is Create plus the acceptance of those versions, all or nothing (specs/111, FR-007), and fills acc.Legal.
+func (r *Repository) CreateAccepted(ctx context.Context, acc *Account, accepted legal.Versions) error {
+	if err := r.create(ctx, acc, &accepted); err != nil {
+		return err
+	}
+	return r.fillLegal(ctx, acc)
+}
+
+// fillLegal reads where the account stands about the legal documents.
+func (r *Repository) fillLegal(ctx context.Context, acc *Account) error {
+	var err error
+	acc.Legal, err = r.legal.StateOf(ctx, acc.ID)
+	return err
+}
+
+// recordAcceptance saves, in tx, the acceptance that comes with a signup; nil = none.
+func (r *Repository) recordAcceptance(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, accepted *legal.Versions) error {
+	if accepted == nil {
+		return nil
+	}
+	return r.legal.Insert(ctx, tx, accountID, *accepted)
+}
+
+func (r *Repository) create(ctx context.Context, acc *Account, accepted *legal.Versions) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
@@ -56,6 +89,10 @@ func (r *Repository) Create(ctx context.Context, acc *Account) error {
 		if err != nil {
 			return mapInsertError(err, "inserting child")
 		}
+	}
+
+	if err := r.recordAcceptance(ctx, tx, acc.ID, accepted); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -126,6 +163,9 @@ func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*Account, error
 		return nil, err
 	}
 	if err := r.fillMerges(ctx, acc); err != nil {
+		return nil, err
+	}
+	if err := r.fillLegal(ctx, acc); err != nil {
 		return nil, err
 	}
 	return acc, nil
@@ -203,6 +243,9 @@ func (r *Repository) AddChildIfUnderLimit(ctx context.Context, accountID uuid.UU
 	if err := r.fillMerges(ctx, acc); err != nil {
 		return nil, err
 	}
+	if err := r.fillLegal(ctx, acc); err != nil {
+		return nil, err
+	}
 	return acc, nil
 }
 
@@ -245,6 +288,9 @@ func (r *Repository) GetByClerkUserID(ctx context.Context, clerkUserID string) (
 		return nil, err
 	}
 	if err := r.fillMerges(ctx, acc); err != nil {
+		return nil, err
+	}
+	if err := r.fillLegal(ctx, acc); err != nil {
 		return nil, err
 	}
 	return acc, nil
@@ -297,20 +343,38 @@ func (r *Repository) addSharedChildren(ctx context.Context, acc *Account) error 
 // takes over the account. A single UPDATE (row locked by the subselect) so two
 // concurrent first-logins can't both claim the same account.
 func (r *Repository) LinkByEmail(ctx context.Context, clerkUserID, email string) (*Account, error) {
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE accounts SET clerk_user_id = $1
-		WHERE id = (
-			SELECT id FROM accounts
-			WHERE clerk_user_id IS NULL AND lower(email) = lower($2)
-			ORDER BY created_at ASC LIMIT 1
-			FOR UPDATE
-		)
-	`, clerkUserID, email)
+	return r.linkByEmail(ctx, clerkUserID, email, nil)
+}
+
+// LinkByEmailAccepted is LinkByEmail for a signup that comes with the acceptance of the legal documents: linking and
+// recording it happen together (specs/111).
+func (r *Repository) LinkByEmailAccepted(ctx context.Context, clerkUserID, email string, accepted legal.Versions) (*Account, error) {
+	return r.linkByEmail(ctx, clerkUserID, email, &accepted)
+}
+
+func (r *Repository) linkByEmail(ctx context.Context, clerkUserID, email string, accepted *legal.Versions) (*Account, error) {
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		var id uuid.UUID
+		err := tx.QueryRow(ctx, `
+			UPDATE accounts SET clerk_user_id = $1
+			WHERE id = (
+				SELECT id FROM accounts
+				WHERE clerk_user_id IS NULL AND lower(email) = lower($2)
+				ORDER BY created_at ASC LIMIT 1
+				FOR UPDATE
+			)
+			RETURNING id
+		`, clerkUserID, email).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrAccountNotFound
+		}
+		if err != nil {
+			return mapInsertError(err, "linking account by email")
+		}
+		return r.recordAcceptance(ctx, tx, id, accepted)
+	})
 	if err != nil {
-		return nil, mapInsertError(err, "linking account by email")
-	}
-	if tag.RowsAffected() == 0 {
-		return nil, ErrAccountNotFound
+		return nil, err
 	}
 	return r.GetByClerkUserID(ctx, clerkUserID)
 }

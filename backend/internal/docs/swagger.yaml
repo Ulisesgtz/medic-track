@@ -59,6 +59,48 @@ definitions:
         example: true
         type: boolean
     type: object
+  AccountLegalChange:
+    properties:
+      document:
+        enum:
+        - terms
+        - privacy
+        - consent
+        example: privacy
+        type: string
+      material:
+        example: true
+        type: boolean
+      summary:
+        example: Agregamos un proveedor de…
+        type: string
+      version:
+        example: "2027-06-10"
+        type: string
+    type: object
+  AccountLegalState:
+    properties:
+      acceptedAt:
+        example: "2027-02-03T18:04:05Z"
+        type: string
+      changes:
+        items:
+          $ref: '#/definitions/AccountLegalChange'
+        type: array
+      privacyVersion:
+        example: "2027-02-01"
+        type: string
+      status:
+        enum:
+        - never
+        - outdated
+        - accepted
+        example: accepted
+        type: string
+      termsVersion:
+        example: "2027-02-01"
+        type: string
+    type: object
   AccountNotFoundForSessionResponse:
     properties:
       error:
@@ -3354,6 +3396,90 @@ definitions:
         example: tutor
         type: string
     type: object
+  LegalAcceptanceRequest:
+    properties:
+      acceptsDocuments:
+        example: true
+        type: boolean
+      consentVersion:
+        example: "2026-12-28"
+        type: string
+      consentsHealthData:
+        example: true
+        type: boolean
+      declaresAdultAndAuthority:
+        example: true
+        type: boolean
+      privacyVersion:
+        example: "2026-12-28"
+        type: string
+      termsVersion:
+        example: "2026-12-28"
+        type: string
+    type: object
+  LegalConsent:
+    properties:
+      declaration:
+        type: string
+      documents:
+        type: string
+      healthData:
+        type: string
+      version:
+        example: "2026-12-28"
+        type: string
+    type: object
+  LegalCurrentResponse:
+    properties:
+      consent:
+        $ref: '#/definitions/LegalConsent'
+      privacy:
+        $ref: '#/definitions/LegalVersion'
+      terms:
+        $ref: '#/definitions/LegalVersion'
+    type: object
+  LegalDocumentNotFoundResponse:
+    properties:
+      error:
+        example: legal_document_not_found
+        type: string
+      message:
+        example: Ese documento no existe.
+        type: string
+    type: object
+  LegalDocumentResponse:
+    properties:
+      document:
+        enum:
+        - terms
+        - privacy
+        example: terms
+        type: string
+      draft:
+        example: true
+        type: boolean
+      markdown:
+        example: '## 1. Quiénes somos…'
+        type: string
+      publishedOn:
+        example: "2026-12-28"
+        type: string
+      version:
+        example: "2026-12-28"
+        type: string
+    type: object
+  LegalVersion:
+    properties:
+      draft:
+        example: true
+        type: boolean
+      publishedOn:
+        example: "2026-12-28"
+        type: string
+      version:
+        example: "2026-12-28"
+        type: string
+    type: object
   MedicationNotFoundResponse:
     properties:
       error:
@@ -4509,6 +4635,11 @@ definitions:
       lastName:
         example: Gómez
         type: string
+      legal:
+        allOf:
+        - $ref: '#/definitions/AccountLegalState'
+        description: Legal is where the account stands about the Terms and the privacy
+          notice (specs/111).
       plan:
         example: free
         type: string
@@ -4552,6 +4683,10 @@ definitions:
       lastName:
         example: Gómez
         type: string
+      legalAcceptance:
+        allOf:
+        - $ref: '#/definitions/LegalAcceptanceRequest'
+        description: LegalAcceptance is required to create (or link) an account (specs/111).
       stateCode:
         example: MX-JAL
         type: string
@@ -5121,6 +5256,8 @@ paths:
         Idempotent: if the session already has an account linked, returns it with 200
         instead of creating a duplicate; an account created before authentication existed
         with the same verified email is linked and returned with 200 too.
+        Creating or linking requires `legalAcceptance` with the three boxes and the versions of
+        GET /legal/current, saved together with the account (specs/111).
       parameters:
       - description: Account (and optional children) to create
         in: body
@@ -5140,7 +5277,7 @@ paths:
           schema:
             $ref: '#/definitions/internal_account.accountResponse'
         "400":
-          description: Missing/invalid field, e.g. a future birth date
+          description: Missing/invalid field, or legal_acceptance_required / legal_acceptance_incomplete
           schema:
             $ref: '#/definitions/ValidationErrorResponse'
         "401":
@@ -5152,7 +5289,7 @@ paths:
           schema:
             $ref: '#/definitions/ErrorResponse'
         "409":
-          description: Email already in use
+          description: email_already_exists, or legal_version_outdated
           schema:
             $ref: '#/definitions/EmailConflictResponse'
         "422":
@@ -10643,6 +10780,47 @@ paths:
       summary: Service health
       tags:
       - health
+  /legal/current:
+    get:
+      description: What is needed to show the three boxes before creating an account
+        (specs/111). Public.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LegalCurrentResponse'
+      summary: Versions in force and texts of the acceptance boxes
+      tags:
+      - legal
+  /legal/documents/{document}:
+    get:
+      description: The Markdown of the version in force, without the title nor the
+        draft block (specs/111). Public.
+      parameters:
+      - description: Which document
+        enum:
+        - terms
+        - privacy
+        in: path
+        name: document
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LegalDocumentResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/LegalDocumentNotFoundResponse'
+      summary: The Terms or the privacy notice in force
+      tags:
+      - legal
   /ops/error-logs:
     get:
       description: |-

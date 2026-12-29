@@ -98,7 +98,7 @@ export function LoginPage() {
           {isPending ? 'Entrando…' : 'Iniciar sesión'}
         </button>
 
-        <GoogleSignupButton label="Continuar con Google" />
+        <GoogleSignupButton label="Continuar con Google" legalAsPage />
 
         <p className="text-center text-[15px] text-muted">
           ¿Aún no tienes cuenta?{' '}

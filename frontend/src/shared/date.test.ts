@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDateLong, formatDateShort, formatDateShortNoPad, formatDayMonth, formatTime, formatWeekdayLong, localDayRange } from './date'
+import { formatDateLong, formatDateWritten, formatDateShort, formatDateShortNoPad, formatDayMonth, formatTime, formatWeekdayLong, localDayRange } from './date'
 
 describe('formatDateShort', () => {
   it('formats YYYY-MM-DD as "15 sep 2026", keeping the leading zero on the day', () => {
@@ -60,5 +60,13 @@ describe('formatWeekdayLong', () => {
     expect(formatWeekdayLong(new Date(2026, 11, 31))).toBe('jueves 31 de diciembre')
     const week = [2, 3, 4, 5, 6, 7, 8].map((d) => formatWeekdayLong(new Date(2026, 10, d)).split(' ')[0])
     expect(week).toEqual(['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'])
+  })
+})
+
+describe('formatDateWritten', () => {
+  it('writes the date with «de», without shifting the day', () => {
+    expect(formatDateWritten('2026-12-28')).toBe('28 de diciembre de 2026')
+    expect(formatDateWritten('2027-02-01T00:00:00Z')).toBe('1 de febrero de 2027')
+    expect(formatDateWritten('ayer')).toBe('ayer')
   })
 })

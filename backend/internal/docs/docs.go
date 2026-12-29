@@ -22,7 +22,7 @@ const docTemplate = `{
                         "ClerkSession": []
                     }
                 ],
-                "description": "Creates a padre/tutor account, optionally with one or more children in the\nsame request, for the tutor who already completed sign-up with Clerk (correo+\ncontraseña or Google) — the caller's verified Clerk session is required, and its\nemail is what gets stored, never a client-supplied one (specs/008-autenticacion-cuenta).\nA brand-new account always starts on the free plan, which allows at most 1 child\n(FR-007) — enforced server-side regardless of what the client already validated.\nIdempotent: if the session already has an account linked, returns it with 200\ninstead of creating a duplicate; an account created before authentication existed\nwith the same verified email is linked and returned with 200 too.",
+                "description": "Creates a padre/tutor account, optionally with one or more children in the\nsame request, for the tutor who already completed sign-up with Clerk (correo+\ncontraseña or Google) — the caller's verified Clerk session is required, and its\nemail is what gets stored, never a client-supplied one (specs/008-autenticacion-cuenta).\nA brand-new account always starts on the free plan, which allows at most 1 child\n(FR-007) — enforced server-side regardless of what the client already validated.\nIdempotent: if the session already has an account linked, returns it with 200\ninstead of creating a duplicate; an account created before authentication existed\nwith the same verified email is linked and returned with 200 too.\nCreating or linking requires ` + "`" + `legalAcceptance` + "`" + ` with the three boxes and the versions of\nGET /legal/current, saved together with the account (specs/111).",
                 "consumes": [
                     "application/json"
                 ],
@@ -58,7 +58,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Missing/invalid field, e.g. a future birth date",
+                        "description": "Missing/invalid field, or legal_acceptance_required / legal_acceptance_incomplete",
                         "schema": {
                             "$ref": "#/definitions/ValidationErrorResponse"
                         }
@@ -76,7 +76,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "Email already in use",
+                        "description": "email_already_exists, or legal_version_outdated",
                         "schema": {
                             "$ref": "#/definitions/EmailConflictResponse"
                         }
@@ -8131,6 +8131,65 @@ const docTemplate = `{
                 }
             }
         },
+        "/legal/current": {
+            "get": {
+                "description": "What is needed to show the three boxes before creating an account (specs/111). Public.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Versions in force and texts of the acceptance boxes",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LegalCurrentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/legal/documents/{document}": {
+            "get": {
+                "description": "The Markdown of the version in force, without the title nor the draft block (specs/111). Public.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "The Terms or the privacy notice in force",
+                "parameters": [
+                    {
+                        "enum": [
+                            "terms",
+                            "privacy"
+                        ],
+                        "type": "string",
+                        "description": "Which document",
+                        "name": "document",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LegalDocumentResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/LegalDocumentNotFoundResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/ops/error-logs": {
             "get": {
                 "security": [
@@ -9265,6 +9324,64 @@ const docTemplate = `{
                 "subscriptionCanceled": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "AccountLegalChange": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string",
+                    "enum": [
+                        "terms",
+                        "privacy",
+                        "consent"
+                    ],
+                    "example": "privacy"
+                },
+                "material": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "summary": {
+                    "type": "string",
+                    "example": "Agregamos un proveedor de…"
+                },
+                "version": {
+                    "type": "string",
+                    "example": "2027-06-10"
+                }
+            }
+        },
+        "AccountLegalState": {
+            "type": "object",
+            "properties": {
+                "acceptedAt": {
+                    "type": "string",
+                    "example": "2027-02-03T18:04:05Z"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AccountLegalChange"
+                    }
+                },
+                "privacyVersion": {
+                    "type": "string",
+                    "example": "2027-02-01"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "never",
+                        "outdated",
+                        "accepted"
+                    ],
+                    "example": "accepted"
+                },
+                "termsVersion": {
+                    "type": "string",
+                    "example": "2027-02-01"
                 }
             }
         },
@@ -13914,6 +14031,126 @@ const docTemplate = `{
                 }
             }
         },
+        "LegalAcceptanceRequest": {
+            "type": "object",
+            "properties": {
+                "acceptsDocuments": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "consentVersion": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                },
+                "consentsHealthData": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "declaresAdultAndAuthority": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "privacyVersion": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                },
+                "termsVersion": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                }
+            }
+        },
+        "LegalConsent": {
+            "type": "object",
+            "properties": {
+                "declaration": {
+                    "type": "string"
+                },
+                "documents": {
+                    "type": "string"
+                },
+                "healthData": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                }
+            }
+        },
+        "LegalCurrentResponse": {
+            "type": "object",
+            "properties": {
+                "consent": {
+                    "$ref": "#/definitions/LegalConsent"
+                },
+                "privacy": {
+                    "$ref": "#/definitions/LegalVersion"
+                },
+                "terms": {
+                    "$ref": "#/definitions/LegalVersion"
+                }
+            }
+        },
+        "LegalDocumentNotFoundResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "legal_document_not_found"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Ese documento no existe."
+                }
+            }
+        },
+        "LegalDocumentResponse": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "type": "string",
+                    "enum": [
+                        "terms",
+                        "privacy"
+                    ],
+                    "example": "terms"
+                },
+                "draft": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "markdown": {
+                    "type": "string",
+                    "example": "## 1. Quiénes somos…"
+                },
+                "publishedOn": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                },
+                "version": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                }
+            }
+        },
+        "LegalVersion": {
+            "type": "object",
+            "properties": {
+                "draft": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "publishedOn": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                },
+                "version": {
+                    "type": "string",
+                    "example": "2026-12-28"
+                }
+            }
+        },
         "MedicationNotFoundResponse": {
             "type": "object",
             "properties": {
@@ -15439,6 +15676,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Gómez"
                 },
+                "legal": {
+                    "description": "Legal is where the account stands about the Terms and the privacy notice (specs/111).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/AccountLegalState"
+                        }
+                    ]
+                },
                 "plan": {
                     "type": "string",
                     "example": "free"
@@ -15494,6 +15739,14 @@ const docTemplate = `{
                 "lastName": {
                     "type": "string",
                     "example": "Gómez"
+                },
+                "legalAcceptance": {
+                    "description": "LegalAcceptance is required to create (or link) an account (specs/111).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LegalAcceptanceRequest"
+                        }
+                    ]
                 },
                 "stateCode": {
                     "type": "string",
