@@ -165,6 +165,11 @@ describe.each([
     expect(logout).toHaveBeenCalled()
   })
 
+  it('separates the ways out with dots only on the web: on the phone they wrap and a dot would hang', () => {
+    setup({ desktop })
+    expect(screen.queryAllByText('·')).toHaveLength(desktop ? 2 : 0)
+  })
+
   it('has one solid button', async () => {
     setup({ desktop })
     await screen.findAllByRole('checkbox')
@@ -192,7 +197,8 @@ describe('AcceptanceRequest, «Tu suscripción»', () => {
     expect(await screen.findByRole('heading', { name: 'Tu suscripción' })).toBeInTheDocument()
     expect(screen.getByText('Vigente hasta 15 oct 2027')).toBeInTheDocument()
     expect(screen.getByText('Se renovará el 15 oct 2027.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Cancelar renovación' })).toBeInTheDocument()
+    // Its own padding is taken back, so its words start where the rest of the text does.
+    expect(screen.getByRole('button', { name: 'Cancelar renovación' }).parentElement).toHaveClass('-ml-3.5', 'flex')
     expect(screen.getByText('Eliminar tu cuenta también la cancela.')).toBeInTheDocument()
   })
 

@@ -26,15 +26,16 @@ export function RequestExits({ accountId, variant }: { accountId: string; varian
       <h2 id="request-decline" className="text-[17px] font-black text-ink">
         {texts.declineTitle}
       </h2>
-      <div className="flex flex-wrap items-center gap-x-3">
+      {/* No dots on the phone: the links wrap there and one would hang at the end of a line. */}
+      <div className={`flex flex-wrap items-center ${variant === 'desktop' ? 'gap-x-3' : 'gap-x-5'}`}>
         <button type="button" disabled={working} onClick={() => void download.start()} className={exit}>
           {working ? ACCOUNT.downloading : texts.download}
         </button>
-        <Dot />
+        {variant === 'desktop' && <Dot />}
         <Link to="/cuenta/eliminar" className={exit}>
           {texts.remove}
         </Link>
-        <Dot />
+        {variant === 'desktop' && <Dot />}
         <button type="button" onClick={() => void logout()} className={exit}>
           {texts.logout}
         </button>

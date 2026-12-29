@@ -46,7 +46,10 @@ function Renewal({ accountId, state }: { accountId: string; state: SubscriptionS
           {text}
         </p>
       ))}
-      <CancelRenewal accountId={accountId} paidThrough={state.subscription?.paidThrough ?? null} />
+      {/* The button's own padding taken back, so it lines up with the text (in «Planes» it stays). */}
+      <div className="-ml-3.5 flex">
+        <CancelRenewal accountId={accountId} paidThrough={state.subscription?.paidThrough ?? null} />
+      </div>
       <p className={line}>{texts.deletionCancelsIt}</p>
     </Frame>
   )
