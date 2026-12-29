@@ -27,7 +27,7 @@ Título: Bagel Fat One 400. Todo lo demás: Figtree. El mock manda si algo difie
 |---|---|
 | `Header` | «Saltar al contenido», logo, menú, «Iniciar sesión». Recibe el tono (cian, tinta o claro) y con él elige logo y foco |
 | Panel del menú | se despliega en su lugar; «Menú» / «Cerrar»; Escape cierra y regresa el foco; sin script abre con `#menu` |
-| `Footer` | enlaces del mock más Preguntas, contactos configurados y el aviso médico |
+| `Footer` | los cinco del menú con el mismo nombre y orden, Instalar, Blog si hay guías, los legales, contactos configurados y el aviso médico |
 | `PageHead` | encabezado de las interiores: H1, apoyo, anclas y figuras |
 | `Peg` | personaje; siempre adorno |
 | `Accordion` | `<details>` con la flecha del mock |

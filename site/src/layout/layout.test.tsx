@@ -83,12 +83,13 @@ describe('MobileMenu', () => {
 const footerLinks = () => within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)
 
 describe('Footer', () => {
-  const BASE = ['PediTrack', 'Funciones', 'Planes', 'Instalar la app', 'Preguntas']
-  const LEGAL = ['Privacidad y seguridad', 'Aviso de privacidad', 'Términos']
+  const BASE = ['PediTrack', ...NAV_ITEMS.map((item) => item.label), 'Instalar la app']
+  const LEGAL = ['Aviso de privacidad', 'Términos']
 
-  it('lleva los enlaces en el orden del mock y el aviso fijo', () => {
+  it('empieza con los cinco del menú, con el mismo nombre, destino y orden; luego los demás y el aviso fijo', () => {
     render(withSite(<Footer />, { settings: { ...loadSettings({}), contactEmail: '', social: {} } }))
     expect(footerLinks()).toEqual([...BASE, ...LEGAL])
+    for (const { label, href } of NAV_ITEMS) expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
     expect(screen.getByRole('contentinfo')).toHaveClass('tone-ink')
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('©')
     expect(screen.getByText(FOOTER_NOTICE)).toBeInTheDocument()

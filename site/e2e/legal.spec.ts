@@ -38,7 +38,7 @@ for (const size of SIZES) {
     test('el pie lleva a cada documento', async ({ page }) => {
       await open(page, '/')
       const footer = page.locator('footer')
-      await footer.getByRole('link', { name: 'Privacidad y seguridad' }).click()
+      await footer.getByRole('link', { name: 'Privacidad', exact: true }).click()
       await expect(page).toHaveURL(/\/privacidad$/)
       await page.locator('footer').getByRole('link', { name: 'Aviso de privacidad' }).click()
       await expect(page).toHaveURL(/\/aviso-de-privacidad$/)

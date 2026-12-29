@@ -7,7 +7,7 @@ Lo que el sitio construido tiene distinto del mock aprobado, con su motivo. **De
 | # | Dónde | El mock | El sitio | Motivo |
 |---|---|---|---|---|
 | 1 | Pie de todas las páginas | Sin aviso médico | Lleva «PediTrack es una herramienta de registro y recordatorio; no sustituye la consulta ni el criterio de tu médico» | Principio I y FR-012 (R15) |
-| 2 | Pie | Siete enlaces | Se agrega «Preguntas». Correo y redes salen solo cuando están configurados, y «Blog» solo si hay guías publicadas | FR-013 (R15) |
+| 2 | Pie | Siete enlaces, sin «Familia» ni «Preguntas», y la página de privacidad con otro nombre que en el menú | Primero los cinco del menú de arriba, con el mismo nombre y orden (Funciones, Planes, Familia, Privacidad, Preguntas); después Instalar la app, Aviso de privacidad y Términos. Correo y redes salen solo cuando están configurados, y «Blog» solo si hay guías publicadas | **Aprobado por el dueño** (2026-12-29); FR-013 (R15) |
 | 3 | Todas las páginas | No lo dibuja | «Saltar al contenido», visible solo al llegar con el teclado | Accesibilidad, FR-025 (R15) |
 | 4 | Foco del teclado | Marco de 4 px en `#0e7490` | Marco de 4 px en tinta sobre fondos claros y en cian sobre tinta | El color del mock da 2.96:1 sobre cian; el mínimo es 3:1 (R12) |
 | 5 | Aviso y términos, en teléfono (fase 6) | Sin botón | Botón «Abrir todas» en el índice | No todos los navegadores encuentran texto en secciones cerradas (R10) |

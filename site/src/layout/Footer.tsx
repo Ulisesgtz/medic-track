@@ -1,5 +1,6 @@
 import { Logo } from '../ui/Logo.tsx'
 import { useSite, type SiteSettings } from '../site.ts'
+import { NAV_ITEMS } from './nav.ts'
 
 /** El aviso fijo del pie de todas las páginas (decisión 6): la app registra y recuerda, nunca interpreta. */
 export const FOOTER_NOTICE = 'PediTrack es una herramienta de registro y recordatorio; no sustituye la consulta ni el criterio de tu médico.'
@@ -25,19 +26,16 @@ function contactLinks({ contactEmail, social }: SiteSettings): FooterLink[] {
 
 function footerLinks(settings: SiteSettings, hasBlog: boolean): FooterLink[] {
   return [
-    { label: 'Funciones', href: '/funciones' },
-    { label: 'Planes', href: '/planes' },
+    ...NAV_ITEMS.map(({ label, href }) => ({ label, href })),
     { label: 'Instalar la app', href: '/instalar' },
-    { label: 'Preguntas', href: '/preguntas-frecuentes' },
     ...(hasBlog ? [{ label: 'Blog', href: '/blog' }] : []),
-    { label: 'Privacidad y seguridad', href: '/privacidad' },
     { label: 'Aviso de privacidad', href: '/aviso-de-privacidad' },
     { label: 'Términos', href: '/terminos' },
     ...contactLinks(settings),
   ]
 }
 
-/** El pie: el logo, una sola fila de enlaces (la del mock más Preguntas y los contactos) y el aviso médico. */
+/** El pie: el logo, una sola fila de enlaces (los cinco del menú, con el mismo nombre y orden, y luego los demás) y el aviso médico. */
 export function Footer() {
   const { settings, hasBlog } = useSite()
   return (
