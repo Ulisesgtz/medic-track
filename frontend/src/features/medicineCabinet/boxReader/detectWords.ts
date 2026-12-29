@@ -5,7 +5,8 @@ import { PAGE_MODE, type DetectedWord, type LoadedPhoto, type OcrBlock, type Ocr
 
 const DETECT_SIDE = 1200
 const MIN_CONFIDENCE = 40
-const MIN_CHARS = 2
+/** A number of any length («2» g/100 ml) or at least 2 letters. */
+const USEFUL = /\p{N}|\p{L}.*\p{L}/u
 
 export interface Detection {
   words: DetectedWord[]
@@ -13,7 +14,7 @@ export interface Detection {
   confidence: number
 }
 
-const worthShowing = (word: OcrWordBox) => word.confidence >= MIN_CONFIDENCE && (word.text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= MIN_CHARS
+const worthShowing = (word: OcrWordBox) => word.confidence >= MIN_CONFIDENCE && USEFUL.test(word.text)
 
 const wordsIn = (blocks: OcrBlock[] | null) => (blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words)))
 

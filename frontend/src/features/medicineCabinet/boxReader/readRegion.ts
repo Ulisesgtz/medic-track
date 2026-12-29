@@ -25,7 +25,8 @@ export async function readRegion(photo: LoadedPhoto, crop: Box, letterHeight: nu
   const copy = await render(photo.image, { crop, width: side(crop.width), height: side(crop.height), margin: MARGIN, stretch: true })
   const read = async (mode: (typeof PAGE_MODE)[keyof typeof PAGE_MODE]): Promise<RegionReading> => {
     const { text, confidence } = await recognize(copy, mode)
-    return { text: text.trim(), confidence }
+    // Only symbols is nothing read.
+    return { text: /[\p{L}\p{N}]/u.test(text) ? text.trim() : '', confidence }
   }
   let best = await read(PAGE_MODE.singleLine)
   if (best.text && best.confidence >= SURE) return best

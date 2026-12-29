@@ -51,6 +51,11 @@ describe('readRegion', () => {
     expect((await readRegion(photo, box, 100, d)).text).toBe('500')
   })
 
+  it('takes a reading of only symbols as empty', async () => {
+    const d = engine({ [PAGE_MODE.singleLine]: ['.', 95], [PAGE_MODE.singleWord]: ['500', 30] })
+    expect((await readRegion(photo, box, 100, d)).text).toBe('500')
+  })
+
   it('is empty when nothing is read', async () => {
     expect((await readRegion(photo, box, 100, engine({}))).text).toBe('')
   })
@@ -71,6 +76,8 @@ describe('readSelection', () => {
   it('keeps the detected text of a word whose new reading is empty or fails', async () => {
     const d = engine({})
     expect(await readSelection(photo, words, { kind: 'words', ids: [1, 0] }, d)).toBe('Motr1n Infantil')
+    const dot = engine({ [PAGE_MODE.singleLine]: ['.', 95] })
+    expect(await readSelection(photo, words, { kind: 'words', ids: [2] }, dot)).toBe('Jarabe')
     d.recognize.mockRejectedValue(new Error('engine'))
     expect(await readSelection(photo, words, { kind: 'words', ids: [2] }, d)).toBe('Jarabe')
   })

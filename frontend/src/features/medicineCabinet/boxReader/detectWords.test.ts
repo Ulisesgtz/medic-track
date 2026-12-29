@@ -41,9 +41,9 @@ describe('detectWords', () => {
     ])
   })
 
-  it('keeps only words with at least 2 letters or numbers and confidence 40 or more', async () => {
-    const d = deps(blocksOf(word('a', 99, 0, 0), word('«®»', 99, 0, 100), word('mg', 40, 0, 200), word('gel', 39, 0, 300), word('5%', 90, 0, 400), word('B12', 90, 0, 500)))
+  it('keeps only words with a number or at least 2 letters («2» g/100 ml can be tapped), and confidence 40 or more', async () => {
+    const d = deps(blocksOf(word('a', 99, 0, 0), word('«®»', 99, 0, 100), word('mg', 40, 0, 200), word('gel', 39, 0, 300), word('5%', 90, 0, 400), word('B12', 90, 0, 500), word('2', 90, 0, 600), word('7', 39, 0, 700)))
     const { words } = await detectWords(photo, d)
-    expect(words.map((w) => w.text)).toEqual(['mg', 'B12'])
+    expect(words.map((w) => w.text)).toEqual(['mg', '5%', 'B12', '2'])
   })
 })

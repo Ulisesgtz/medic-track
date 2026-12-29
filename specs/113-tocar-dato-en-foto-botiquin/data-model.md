@@ -9,7 +9,7 @@ abierto. Los nombres son los del código.
 |---|---|---|
 | `Box` | `left`, `top`, `width`, `height` | Píxeles de la foto derecha (`BoxPhoto`), nunca de la pantalla; siempre dentro de la foto |
 | `BoxPhoto` | `image`, `url`, `width`, `height` | La foto derecha, lado largo ≤ 3000 px; `url` se libera al cambiar o cerrar |
-| `DetectedWord` | `id`, `text`, `confidence`, `line`, `box` | Al menos 2 letras o números y confianza ≥ 40 |
+| `DetectedWord` | `id`, `text`, `confidence`, `line`, `box` | Un número o al menos 2 letras, y confianza ≥ 40 |
 | `Target` | `'name' \| 'strength' \| 'expires'` | En ese orden (FR-007) |
 | `Selection` | `{ kind: 'words', ids }` o `{ kind: 'region', box }` | Una u otra, nunca ambas; lo último señalado reemplaza a lo anterior |
 | `Reading` | `target`, `text`, `expires?` | `text` se puede corregir; `expires` solo si hay una fecha posible |

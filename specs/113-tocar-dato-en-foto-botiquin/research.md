@@ -45,7 +45,8 @@ Lo que se aprendió:
 ## R1 — Detectar palabras: texto disperso sobre una copia chica
 
 - **Decisión**: primera lectura en modo `SPARSE_TEXT` (11), sobre una copia en grises de 1200 px de lado largo. Las posiciones se
-  convierten a la foto derecha de hasta 3000 px. Se muestran las palabras con al menos 2 letras o números y confianza ≥ 40.
+  convierten a la foto derecha de hasta 3000 px. Se muestran las palabras con un número o al menos 2 letras, y confianza ≥ 40
+  (al principio se pedían 2 caracteres, y el «2» de «2 g/100 ml» no se podía tocar).
 - **Justificación**: encontró el nombre en 3 de 4 contra 0 de 4, y en menos tiempo.
 - **Alternativas**: modo automático (3), sin mejora clara en la prueba; dos lecturas de distinto tamaño, el doble de espera
   (se reconsidera solo si las fotos reales lo piden); invertir colores, sin mejora.
@@ -56,7 +57,7 @@ Lo que se aprendió:
   (ampliando o reduciendo), agregar 16 px de margen y leer en modo `SINGLE_LINE` (7). Si sale vacío o con confianza < 60, probar `SINGLE_WORD` (8) y
   `SINGLE_BLOCK` (6) y quedarse con la de mayor confianza.
 - **Palabras tocadas**: cada una se recorta con 25 % de holgura y se lee aparte; se juntan en orden de lectura (renglón y luego
-  izquierda a derecha). Si la lectura nueva sale vacía, queda la de R1.
+  izquierda a derecha). Si la lectura nueva sale vacía o solo con símbolos, queda la de R1.
 - **Justificación**: el recorte a tamaño fijo leyó lo que `rectangle` dejó vacío.
 - **Alternativas**: `rectangle` (más simple, pero no ajusta el tamaño); usar solo el texto de R1 (contradice FR-005).
 
