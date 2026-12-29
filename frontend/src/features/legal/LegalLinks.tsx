@@ -4,7 +4,8 @@ import { LEGAL_PATHS } from './paths'
 import { useLegalDialog } from './useLegalDialog'
 import type { LegalDocumentName } from './api'
 
-const LINK = 'py-3 font-bold text-action underline'
+/** Little padding on purpose: more would cover the link on the next line where the sentence wraps. */
+const LINK = 'py-0.5 font-bold text-action underline'
 
 interface DocumentLinkProps {
   document: LegalDocumentName

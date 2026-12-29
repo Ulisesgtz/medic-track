@@ -74,6 +74,23 @@ async function readFromTheBoxes(page: Page, title: string) {
   await expect(link).toBeFocused()
 }
 
+/** Where a sentence wraps, every line of each document link answers to its own link, not to the one on the next line. */
+async function expectLinksDoNotOverlap(page: Page) {
+  const links = page.getByRole('group', { name: 'Antes de crear tu cuenta' }).getByRole('link')
+  await expect(links).toHaveCount(2)
+  await links.first().scrollIntoViewIfNeeded()
+  const covered = await links.evaluateAll((all) =>
+    all.flatMap((link) =>
+      Array.from(link.getClientRects()).flatMap(({ left, top, width, height }) =>
+        [0.1, 0.5, 0.9].flatMap((x) => [0.3, 0.5, 0.7].map((y) => document.elementFromPoint(left + width * x, top + height * y)))
+          .filter((hit) => hit !== link)
+          .map(() => link.textContent),
+      ),
+    ),
+  )
+  expect(covered, 'a link is covered by its neighbour').toEqual([])
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
@@ -125,6 +142,7 @@ for (const design of designs) {
 
       await expectRefusedWithoutTheBoxes(page, 'Terminar mi registro', posts)
       await expectNoA11yViolations(page, '«Ya casi terminas» con las casillas señaladas')
+      await expectLinksDoNotOverlap(page)
       await readFromTheBoxes(page, TITLES.privacy)
       await expect(page.getByLabel('Tu nombre')).toHaveValue('Ana')
 
@@ -183,6 +201,7 @@ for (const design of designs) {
 
       await page.addStyleTag({ content: 'html { font-size: 200% }' })
       await expectNoHorizontalScroll(page)
+      await expectLinksDoNotOverlap(page)
       await tickAcceptance(page)
       await boxes(page).first().locator('..').getByRole('link', { name: TITLES.privacy }).click()
       const dialog = page.getByRole('dialog', { name: TITLES.privacy })
