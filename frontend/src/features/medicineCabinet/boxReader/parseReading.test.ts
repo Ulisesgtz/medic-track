@@ -26,6 +26,33 @@ describe('parseReading: strength', () => {
     expect(parseReading('strength', read)).toEqual({ target: 'strength', text: expected })
   })
 
+  // A box with two active ingredients prints both, one next to the other: they are copied, never added or converted.
+  it.each([
+    ['10 mg, 20 mg', '10 mg, 20 mg'],
+    ['0.5 mg , 2.5 mg / 2.5 mL', '0.5 mg, 2.5 mg/2.5 ml'],
+    ['0,5 mg; 2,5 mg', '0,5 mg; 2,5 mg'],
+    ['125 mg/5 mg', '125 mg/5 mg'],
+    ['5 mg + 10 mg', '5 mg + 10 mg'],
+    ['5MG+10MG', '5 mg + 10 mg'],
+    ['5 mg y 10 mg', '5 mg y 10 mg'],
+    ['5 mg Y 10 mg', '5 mg y 10 mg'],
+    ['80 mg/12.5 mg/5 ml', '80 mg/12.5 mg/5 ml'],
+    ['10 mg, 5 mI + 2 m1', '10 mg, 5 ml + 2 ml'],
+    ['Tabletas 10 mg, 20 mg caja', '10 mg, 20 mg'],
+    ['100 mg 120 ml', '100 mg'],
+    ['10 mg, 20 tabletas', '10 mg'],
+    ['10 mg y contiene 20 mg', '10 mg'],
+    ['10 mg,, 20 mg', '10 mg'],
+  ])('several: %s -> %s', (read, expected) => {
+    expect(parseReading('strength', read)).toEqual({ target: 'strength', text: expected })
+  })
+
+  it('leaves out a strength that does not fit in 60 characters, instead of cutting it', () => {
+    const seven = Array(7).fill('100 mg').join(', ') // 54 characters
+    expect(parseReading('strength', `${seven}, 200 mg`)?.text).toBe(seven)
+    expect(parseReading('strength', `${seven}, 5 g, 200 mg`)?.text).toBe(`${seven}, 5 g`)
+  })
+
   it('only turns mi into ml after a number', () => {
     expect(parseReading('strength', 'mi dosis')?.text).toBe('mi dosis')
     expect(parseReading('strength', '2 mil')?.text).toBe('2 mil')

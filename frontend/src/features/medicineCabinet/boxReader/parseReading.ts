@@ -11,6 +11,12 @@ const STRENGTH_MAX = 60
 /** «ml» read as mI, mi or m1 after a number: a letter mix-up of the engine. */
 const MISREAD_ML = /(\d\s*)m[Ii1](?![\p{L}\p{N}])/gu
 
+// A second strength (two active ingredients) counts only when nothing but a printed separator comes before it. Both are
+// sticky: they are tried at one position, not searched for.
+const NEXT_SEPARATOR = /\s*([,;+/]|y)\s*/iy
+const NEXT_STRENGTH = new RegExp(STRENGTH.source, 'iy')
+const JOINED: Record<string, string> = { ',': ', ', ';': '; ', '+': ' + ', '/': '/', y: ' y ' }
+
 /** Spaces around a date separator («03 / 27»). */
 const LOOSE_SEPARATOR = /(?<=\d)\s*([/.-])\s*(?=\d)/g
 /** A space standing for the separator: day or month before the year («08 2028», «12 03 2027»), or year before month. */
@@ -34,10 +40,31 @@ function findExpiry(text: string): Expires | undefined {
   return parseExpiry(joined) ?? firstDate(joined)
 }
 
+function matchAt(pattern: RegExp, text: string, from: number) {
+  pattern.lastIndex = from
+  return pattern.exec(text)
+}
+
+/** The first strength and the ones printed right after it, as many whole ones as fit in the field. */
+function withFollowing(text: string, first: RegExpMatchArray): string {
+  let all = tidyStrength(first)
+  let end = (first.index ?? 0) + first[0].length
+  for (;;) {
+    const separator = matchAt(NEXT_SEPARATOR, text, end)
+    if (!separator) return all
+    const next = matchAt(NEXT_STRENGTH, text, end + separator[0].length)
+    if (!next) return all
+    const longer = all + JOINED[separator[1].toLowerCase()] + tidyStrength(next)
+    if (longer.length > STRENGTH_MAX) return all
+    all = longer
+    end = next.index + next[0].length
+  }
+}
+
 function strengthOf(text: string): string {
   const fixed = text.replace(MISREAD_ML, '$1ml')
   const found = fixed.match(STRENGTH)
-  return (found ? tidyStrength(found) : trimToken(fixed)).slice(0, STRENGTH_MAX)
+  return (found ? withFollowing(fixed, found) : trimToken(fixed)).slice(0, STRENGTH_MAX)
 }
 
 /** The field's value for what was read, or null when there is nothing useful: then nothing is proposed. */
