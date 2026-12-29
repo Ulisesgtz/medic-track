@@ -5,6 +5,8 @@ export const PRIVACY_EMAIL = 'privacidad@pedi-track.com'
 export const LEGAL = {
   fields: {
     title: 'Antes de crear tu cuenta',
+    // The name of the group where its heading doesn't apply (the acceptance request).
+    groupName: 'Tu aceptación',
     missing: 'Marca esta casilla para continuar.',
     loading: 'Cargando los documentos',
     failed: 'No pudimos cargar los documentos.',
@@ -31,12 +33,13 @@ export const LEGAL = {
     backToAccount: '← Mi cuenta',
     backToLogin: '← Iniciar sesión',
   },
-  // Spec 111, history 3 (not drawn yet).
   request: {
     titleNever: 'Antes de seguir usando PediTrack',
     titleOutdated: 'Actualizamos nuestros documentos',
     intro: 'Para seguir usando PediTrack, revísalos y acéptalos.',
     changesTitle: 'Qué cambió',
+    /** What a change in the boxes themselves is called: it is in neither document. */
+    consentChange: 'Texto de aceptación',
     accept: 'Aceptar y continuar',
     saveFailed: 'No pudimos guardar tu aceptación. Revisa tu conexión e inténtalo de nuevo.',
     keepsWorking: 'Tus recordatorios y el acceso de tu familia siguen funcionando.',
@@ -46,11 +49,17 @@ export const LEGAL = {
     logout: 'Cerrar sesión',
     subscriptionTitle: 'Tu suscripción',
     deletionCancelsIt: 'Eliminar tu cuenta también la cancela.',
+    subscriptionLoading: 'Revisando tu suscripción',
     subscriptionFailed: 'No pudimos revisar tu suscripción.',
+    retry: 'Reintentar',
     cancelElsewhere: 'También puedes cancelarla en Mercado Pago.',
   },
   notice: {
-    updated: (document: string) => `Actualizamos el ${document}: `,
+    updated: {
+      terms: 'Actualizamos los Términos y condiciones: ',
+      privacy: 'Actualizamos el Aviso de privacidad: ',
+      consent: 'Actualizamos el texto de aceptación: ',
+    },
     read: 'Leer',
     close: 'Cerrar',
   },
