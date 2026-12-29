@@ -1,0 +1,71 @@
+import { describe, it, expect } from 'vitest'
+import { parseReading } from './parseReading'
+
+const date = (year: number, month: number, day: number | null = null) => ({ year, month, day })
+
+describe('parseReading: name', () => {
+  it('takes the symbols off the ends and keeps the capitals of the box', () => {
+    expect(parseReading('name', '«TEMPRA®')).toEqual({ target: 'name', text: 'TEMPRA' })
+    expect(parseReading('name', '  Motrin \n  Infantil. ')).toEqual({ target: 'name', text: 'Motrin Infantil' })
+  })
+
+  it('cuts at 120 characters', () => {
+    expect(parseReading('name', 'a'.repeat(130))?.text).toHaveLength(120)
+  })
+})
+
+describe('parseReading: strength', () => {
+  it.each([
+    ['160 mg/5 mI', '160 mg/5 ml'],
+    ['160mg / 5 mi', '160 mg/5 ml'],
+    ['120 m1', '120 ml'],
+    ['Paracetamol 500 MG tabletas', '500 mg'],
+    ['500', '500'],
+    ['«500».', '500'],
+  ])('%s -> %s', (read, expected) => {
+    expect(parseReading('strength', read)).toEqual({ target: 'strength', text: expected })
+  })
+
+  it('only turns mi into ml after a number', () => {
+    expect(parseReading('strength', 'mi dosis')?.text).toBe('mi dosis')
+    expect(parseReading('strength', '2 mil')?.text).toBe('2 mil')
+  })
+
+  it('cuts at 60 characters', () => {
+    expect(parseReading('strength', 'b'.repeat(70))?.text).toHaveLength(60)
+  })
+})
+
+describe('parseReading: expires', () => {
+  it.each([
+    ['03/27', date(2027, 3)],
+    ['EXP 08 2028', date(2028, 8)],
+    ['12/03/2027', date(2027, 3, 12)],
+    ['12 03 2027', date(2027, 3, 12)],
+    ['CAD MAR 27', date(2027, 3)],
+    ['vence: 12MAR2027', date(2027, 3, 12)],
+    ['EXP.11/2027', date(2027, 11)],
+    ['03 / 27', date(2027, 3)],
+    ['2028 08', date(2028, 8)],
+    ['Lote 4471 08 2028', date(2028, 8)],
+    ['FAB 01/25 CAD 03/27', date(2027, 3)],
+    ['45/99 y luego 03/27', date(2027, 3)],
+  ])('%s', (read, expires) => {
+    expect(parseReading('expires', read)?.expires).toEqual(expires)
+  })
+
+  it('keeps the text that was read, to correct it', () => {
+    expect(parseReading('expires', ' EXP 08 2028 ')).toEqual({ target: 'expires', text: 'EXP 08 2028', expires: date(2028, 8) })
+  })
+
+  it.each(['LOTE 4471', '45/99', '45/03/2027', 'Caducidad', '31/02/2027'])('proposes nothing for %s', (read) => {
+    expect(parseReading('expires', read)).toBeNull()
+  })
+})
+
+describe('parseReading: nothing useful', () => {
+  it.each(['name', 'strength', 'expires'] as const)('%s: empty or only symbols', (target) => {
+    expect(parseReading(target, '')).toBeNull()
+    expect(parseReading(target, ' «®» -- ')).toBeNull()
+  })
+})

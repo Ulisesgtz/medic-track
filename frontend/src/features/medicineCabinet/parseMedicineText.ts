@@ -23,7 +23,7 @@ const MONTH_WORDS: Record<string, number> = {
 }
 
 /** 160 mg/5 ml, 500 mg, 0.5 g, 100 UI… (the first one on the box). */
-const STRENGTH = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|g|ml|ui|%)(?:\s*\/\s*(\d+(?:[.,]\d+)?)\s*(ml|g|mg))?(?![a-z])/i
+export const STRENGTH = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|g|ml|ui|%)(?:\s*\/\s*(\d+(?:[.,]\d+)?)\s*(ml|g|mg))?(?![a-z])/i
 
 /** The words a box puts before its expiry date. A date with none of them is never guessed. */
 const EXPIRY_WORD = /\b(?:cad(?:ucidad|uca)?|exp(?:ira|iry|iration)?|vence|venc(?:imiento)?|vto)\b\.?\s*[:.]?\s*/gi
@@ -43,7 +43,7 @@ function validDate(year: number, month: number, day: number | null): Expires | u
 }
 
 /** Every expiry word of the text, in order: the first one followed by a date wins (a word without one doesn't hide the next). */
-function parseExpiry(text: string): Expires | undefined {
+export function parseExpiry(text: string): Expires | undefined {
   for (const m of text.matchAll(EXPIRY_WORD)) {
     const found = dateAt(text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 24).toLowerCase())
     if (found) return found
@@ -51,7 +51,7 @@ function parseExpiry(text: string): Expires | undefined {
   return undefined
 }
 
-function dateAt(rest: string): Expires | undefined {
+export function dateAt(rest: string): Expires | undefined {
   let m = rest.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/)
   if (m) return validDate(fullYear(m[3]), Number(m[2]), Number(m[1]))
   m = rest.match(/^(\d{1,2})[/.-](\d{4}|\d{2})\b/)
@@ -63,7 +63,7 @@ function dateAt(rest: string): Expires | undefined {
   return undefined
 }
 
-function tidyStrength(m: RegExpMatchArray): string {
+export function tidyStrength(m: RegExpMatchArray): string {
   const unit = (u: string) => (u.toLowerCase() === 'ui' ? 'UI' : u.toLowerCase())
   const first = `${m[1]} ${unit(m[2])}`
   return m[3] ? `${first}/${m[3]} ${unit(m[4])}` : first
@@ -87,7 +87,7 @@ const FILLER = new Set(['con', 'por', 'para', 'los', 'las', 'del', 'una', 'uno',
 const squash = (t: string) => fold(t).replace(/[^a-z0-9]/g, '')
 const letterCount = (t: string) => t.match(/\p{L}/gu)?.length ?? 0
 /** Trims the symbols at both ends of a token («TEMPRA®», «(Zinc)»). */
-const trimToken = (t: string) => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+export const trimToken = (t: string) => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 
 function distance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
