@@ -114,10 +114,10 @@ casillas. Ninguna tarea los decide; T044 los deja como requisito para producció
 
 ### Backend
 
-- [ ] T031 [US3] `POST /accounts/{accountId}/legal-acceptance` y `PUT /accounts/{accountId}/legal-notice` en `backend/internal/legal/handler.go`, con `ownsAccount` en `router.go` y pruebas en `handler_test.go` y `router_test.go` (D10): 200 con `legal` en `accepted`; repetir devuelve la primera fecha; 400, 409, 401 sin sesión y 403 de otra cuenta; el aviso responde 204 también si ya estaba visto.
-- [ ] T032 [US3] Guarda `RequireAccepted` y `AllowedWhilePending` en `backend/internal/legal/middleware.go`, después de `RequireNotPending` en `router.go`, con la prueba nueva `backend/internal/server/legal_router_test.go` (D6, D7, D8, D12): recorre **todas** las rutas con `chi.Walk`, como `deletion_router_test.go`, y comprueba 409 `legal_acceptance_pending` fuera de la lista de research R4, que cada ruta de la lista existe y que la guarda no la bloquea.
+- [X] T031 [US3] `POST /accounts/{accountId}/legal-acceptance` y `PUT /accounts/{accountId}/legal-notice` en `backend/internal/legal/handler.go`, con `ownsAccount` en `router.go` y pruebas en `handler_test.go` y `router_test.go` (D10): 200 con `legal` en `accepted`; repetir devuelve la primera fecha; 400, 409, 401 sin sesión y 403 de otra cuenta; el aviso responde 204 también si ya estaba visto.
+- [X] T032 [US3] Guarda `RequireAccepted` y `AllowedWhilePending` en `backend/internal/legal/middleware.go`, después de `RequireNotPending` en `router.go`, con la prueba nueva `backend/internal/server/legal_router_test.go` (D6, D7, D8, D12): recorre **todas** las rutas con `chi.Walk`, como `deletion_router_test.go`, y comprueba 409 `legal_acceptance_pending` fuera de la lista de research R4, que cada ruta de la lista existe y que la guarda no la bloquea.
   - Casos aparte: `never` y `outdated`; sesión sin cuenta pasa; leer y cancelar la suscripción 200, contratar 409; `reminder-devices/remove` funciona; cuenta en pausa → gana `account_deletion_pending`; el 409 no se escribe en `error_logs`; una falla de la base no deja pasar.
-- [ ] T033 [P] [US3] Prueba D9 en `backend/internal/server/legal_router_test.go`, con la aceptación de la dueña pendiente: «Tomada» desde el aviso, el teléfono del hijo, la vista del médico y otro Tutor siguen funcionando, y el recordatorio se sigue enviando.
+- [X] T033 [P] [US3] Prueba D9 en `backend/internal/server/legal_router_test.go`, con la aceptación de la dueña pendiente: «Tomada» desde el aviso, el teléfono del hijo, la vista del médico y otro Tutor siguen funcionando, y el recordatorio se sigue enviando.
 
 ### Frontend
 

@@ -1454,6 +1454,149 @@
                 }
             }
         },
+        "/accounts/{accountId}/legal-acceptance": {
+            "post": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "The three boxes and the versions of GET /legal/current (specs/111). Only adds a record; repeating it keeps the\nfirst date. One of the routes an account with the acceptance pending can use.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Accept the documents in force",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account UUID",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Boxes and versions",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AccountLegalState"
+                        }
+                    },
+                    "400": {
+                        "description": "legal_acceptance_required, legal_acceptance_incomplete or validation_error",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session does not own this resource",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed account id",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "legal_version_outdated or account_deletion_pending",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/accounts/{accountId}/legal-notice": {
+            "put": {
+                "security": [
+                    {
+                        "ClerkSession": []
+                    }
+                ],
+                "description": "Keeps that the account saw the notice of the versions in force (specs/111). No body. Idempotent.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Close the notice of a minor change",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account UUID",
+                        "name": "accountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "No valid Clerk session",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The session does not own this resource",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed account id",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "legal_acceptance_pending or account_deletion_pending",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "schema": {
+                            "$ref": "#/definitions/LegalAcceptanceErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/accounts/{accountId}/medicine-cabinet": {
             "get": {
                 "security": [
@@ -14020,6 +14163,19 @@
                         "caregiver"
                     ],
                     "example": "tutor"
+                }
+            }
+        },
+        "LegalAcceptanceErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "legal_acceptance_incomplete"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Marca las tres casillas para continuar."
                 }
             }
         },
