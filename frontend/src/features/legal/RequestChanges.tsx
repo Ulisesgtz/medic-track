@@ -6,9 +6,9 @@ const texts = LEGAL.request
 const documentName = (document: AccountLegal['changes'][number]['document']) =>
   document === 'consent' ? texts.consentChange : LEGAL.documents[document]
 
-/** «Qué cambió»: every change since what was accepted; only an account that had accepted has one. */
+/** «Qué cambió»: every change since what was accepted; only an account that had accepted has one, and only with something to tell. */
 export function RequestChanges({ legal }: { legal: AccountLegal }) {
-  if (legal.status !== 'outdated') return null
+  if (legal.status !== 'outdated' || legal.changes.length === 0) return null
   return (
     <section className="flex flex-col gap-1.5">
       <h2 id="request-changes" className="text-[17px] font-black text-ink">

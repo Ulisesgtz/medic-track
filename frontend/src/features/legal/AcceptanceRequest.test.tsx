@@ -106,6 +106,12 @@ describe.each([
     ])
   })
 
+  it('outdated with no change to tell (an accepted version no longer listed) has no «Qué cambió»', () => {
+    setup({ desktop, legal: { ...outdated, changes: [] } })
+    expect(screen.getByRole('dialog', { name: 'Actualizamos nuestros documentos' })).toBeInTheDocument()
+    expect(screen.queryByText('Qué cambió')).not.toBeInTheDocument()
+  })
+
   it('with a box missing nothing is sent and it says which', async () => {
     const { mock, user } = setup({ desktop })
     const boxes = await screen.findAllByRole('checkbox')
