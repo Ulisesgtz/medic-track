@@ -71,7 +71,7 @@ function MenuList({ label, chosen }: { label: string; chosen: string }) {
 function HomeScreen() {
   return (
     <div role="img" aria-label="Ilustración del paso: icono de PediTrack en la pantalla de inicio" className={ART}>
-      <div className="grid grid-cols-4 gap-2.5 px-2 py-1.5">
+      <div className="mx-auto grid w-full max-w-[250px] grid-cols-4 gap-2.5 px-2 py-1.5">
         {Array.from({ length: 7 }, (_, at) => (
           <i key={at} className="aspect-square rounded-xl bg-tile" />
         ))}
@@ -91,7 +91,7 @@ interface Step {
 
 function Steps({ steps }: { steps: Step[] }) {
   return (
-    <ol className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 web:grid-cols-4">
+    <ol className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 tab:grid-cols-2 web:grid-cols-4">
       {steps.map((step, at) => (
         <Panel key={step.title} as="li" className="flex flex-col gap-2.5 p-[18px]">
           <div className="flex items-center gap-2.5">
@@ -149,31 +149,31 @@ export function Install() {
         figures={INSTALL_FIGURES}
       />
       <PageShell>
-      <section id="iphone" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Heading size="inner">iPhone (Safari)</Heading>
-          <p className="text-base leading-[1.6] text-pretty text-copy">Usa Safari para que aparezca la opción de agregar a la pantalla de inicio.</p>
-        </div>
-        <Steps steps={iphone} />
-      </section>
-      <section id="android" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Heading size="inner">Android (Chrome)</Heading>
-          <p className="text-base leading-[1.6] text-pretty text-copy">Usa Chrome para ver la opción de instalar.</p>
-        </div>
-        <Steps steps={android} />
-      </section>
-      <Panel className="flex flex-col gap-2 p-6">
-        <Heading level={3} size="feature">
-          Después de instalarla
-        </Heading>
-        <p className="text-base leading-[1.6] text-pretty text-copy">
-          Sin conexión se ve lo último que viste. Los avisos de cada toma llegan al teléfono aunque la app esté cerrada.
-        </p>
-        <Button href="/preguntas-frecuentes#instalacion-y-uso" variant="link">
-          Ver preguntas sobre la instalación →
-        </Button>
-      </Panel>
+        <section id="iphone" className="flex scroll-mt-4 flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <Heading size="inner">iPhone (Safari)</Heading>
+            <p className="text-base leading-[1.6] text-pretty text-copy">Usa Safari para que aparezca la opción de agregar a la pantalla de inicio.</p>
+          </div>
+          <Steps steps={iphone} />
+        </section>
+        <section id="android" className="flex scroll-mt-4 flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <Heading size="inner">Android (Chrome)</Heading>
+            <p className="text-base leading-[1.6] text-pretty text-copy">Usa Chrome para ver la opción de instalar.</p>
+          </div>
+          <Steps steps={android} />
+        </section>
+        <Panel className="flex flex-col gap-2 p-6">
+          <Heading level={3} size="feature">
+            Después de instalarla
+          </Heading>
+          <p className="text-base leading-[1.6] text-pretty text-copy">
+            Sin conexión se ve lo último que viste. Los avisos de cada toma llegan al teléfono aunque la app esté cerrada.
+          </p>
+          <Button href="/preguntas-frecuentes#instalacion-y-uso" variant="link">
+            Ver preguntas sobre la instalación →
+          </Button>
+        </Panel>
       </PageShell>
     </>
   )

@@ -42,7 +42,7 @@ export function Legal({ doc }: { doc: LegalDoc }) {
               </a>
             ))}
           </nav>
-          <article className="flex max-w-[660px] flex-col gap-6">
+          <article className="flex max-w-[660px] flex-col gap-9">
             {!production && (
               <div role="note" className="rounded-[14px] border border-hint-border bg-hint px-4 py-3.5 text-[15px] leading-[1.5] font-semibold text-ink">
                 Borrador para revisión legal: un abogado debe revisarlo antes de publicarse. Lo que va entre corchetes lo completa PediTrack.
@@ -50,7 +50,7 @@ export function Legal({ doc }: { doc: LegalDoc }) {
             )}
             {!branded && content.introHtml && <Html html={content.introHtml} className={BODY} />}
             {content.sections.map((section) => (
-              <section key={section.id} id={section.id} className="flex scroll-mt-4 flex-col gap-2.5">
+              <section key={section.id} id={section.id} className={cn('flex scroll-mt-4 flex-col', branded ? 'gap-5' : 'gap-3')}>
                 <Heading size={branded ? 'inner' : 'legal'}>{section.title}</Heading>
                 <Html html={section.html} className={BODY} />
               </section>

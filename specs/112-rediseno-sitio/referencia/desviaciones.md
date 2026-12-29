@@ -29,3 +29,16 @@ Lo que el sitio construido tiene distinto del mock aprobado, con su motivo. **De
 | 16 | Portada con la letra al 200 % | No lo define | Las tarjetas crecen y pasan de renglón; una palabra muy larga de un título puede partirse | FR-025: nada se corta |
 
 **Medido el 2026-12-29** (portada, texto por texto contra el mock a 390, 900 y 1440 px): fuera de esta lista, mismos textos, tamaños, pesos, colores, renglones y posiciones, y secciones de la misma altura.
+
+## Encabezados y títulos de las páginas interiores (2026-12-29)
+
+A petición del dueño se adelantaron los encabezados y la letra de títulos de todas las páginas. Los cuerpos siguen con su diseño anterior hasta las fases 4 a 7.
+
+| # | Dónde | El mock | El sitio | Motivo |
+|---|---|---|---|---|
+| 17 | Blog, texto de apoyo | «Ideas de organización, no de salud: lo médico lo decide tu pediatra.» | «Guías de organización para mamás y papás. No son consejos médicos: para cualquier duda de salud, consulta a tu médico.» | Conserva el aviso médico explícito, Principio I |
+| 18 | 404 | Funciones, Planes y Preguntas | Además «Blog y guías», solo si hay guías publicadas | Ya estaba (spec 080) |
+| 19 | Artículo, línea de datos | Solo la fecha | Autor, fecha y minutos de lectura | Datos que ya mostraba |
+| 20 | Privacidad y seguridad, encabezado | Sin fecha | «Última actualización: …»; el encabezado crece un renglón | La fecha ya se mostraba y no se quita sin decisión del dueño |
+| 21 | Todas las interiores | Sin migas de pan | Dejan de dibujarse, pero siguen en los datos para buscadores | Como el mock, sin perder el SEO |
+| 22 | Aviso, términos y encabezado de Planes, en teléfono | El título empieza unos 14 px más abajo | A la misma altura que en las demás páginas | Todas las páginas alineadas igual |

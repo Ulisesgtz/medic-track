@@ -69,14 +69,14 @@ export function Blog({ articles }: { articles: BlogArticle[] }) {
         figures={BLOG_FIGURES}
       />
       <PageShell>
-      {first && <GuideCard article={first} featured />}
-      {rest.length > 0 && (
-        <div className="grid grid-cols-1 gap-5 web:grid-cols-2">
-          {rest.map((article) => (
-            <GuideCard key={article.slug} article={article} featured={false} />
-          ))}
-        </div>
-      )}
+        {first && <GuideCard article={first} featured />}
+        {rest.length > 0 && (
+          <div className="grid grid-cols-1 gap-5 web:grid-cols-2">
+            {rest.map((article) => (
+              <GuideCard key={article.slug} article={article} featured={false} />
+            ))}
+          </div>
+        )}
       </PageShell>
     </>
   )
