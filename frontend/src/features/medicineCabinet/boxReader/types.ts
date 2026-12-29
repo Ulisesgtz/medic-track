@@ -43,3 +43,39 @@ export interface Reading {
   text: string
   expires?: Expires
 }
+
+/** The engine's page segmentation modes (tesseract's PSM numbers), kept here so the library stays in its own chunk. */
+export const PAGE_MODE = { sparseText: '11', singleLine: '7', singleWord: '8', singleBlock: '6' } as const
+
+export type PageMode = (typeof PAGE_MODE)[keyof typeof PAGE_MODE]
+
+export interface OcrWordBox {
+  text: string
+  confidence: number
+  bbox: { x0: number; y0: number; x1: number; y1: number }
+}
+
+export interface OcrBlock {
+  paragraphs: { lines: { words: OcrWordBox[] }[] }[]
+}
+
+export interface Recognition {
+  text: string
+  confidence: number
+  blocks: OcrBlock[] | null
+}
+
+/** A part of an image drawn in grays at a size, with a margin around; `stretch` also spreads the contrast. */
+export interface CopyPlan {
+  crop: Box
+  width: number
+  height: number
+  margin: number
+  stretch: boolean
+}
+
+/** What detecting and reading need from outside: the canvas and the engine. */
+export interface ReaderDeps {
+  render: (image: Blob, plan: CopyPlan) => Promise<Blob>
+  recognize: (image: Blob, mode: PageMode) => Promise<Recognition>
+}
