@@ -51,15 +51,19 @@ interface PageHeadProps {
   anchorsLabel?: string
   figures?: ReactNode
   tone?: keyof typeof TONES
+  /** El aire y la separación de la columna de texto, si el mock de la página pide otros. */
+  spacing?: string
+  /** Lo que sigue dentro de la misma franja de color (las tarjetas de Planes). */
+  children?: ReactNode
 }
 
 /** El H1 de la tabla de SEO, su línea de apoyo, las anclas de la página y los personajes. Comparte fondo con el encabezado. */
-export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabel, figures, tone = 'cyan' }: PageHeadProps) {
+export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabel, figures, tone = 'cyan', spacing, children }: PageHeadProps) {
   const { h1 } = usePage()
   const { section, title, pill, space } = TONES[tone]
   return (
     <div className={cn('overflow-hidden', section)}>
-      <Columns figures={figures} className={cn('gap-5 pt-1.5 tab:pt-[22px]', space)}>
+      <Columns figures={figures} className={spacing ?? cn('gap-5 pt-1.5 tab:pt-[22px]', space)}>
         {back}
         <h1
           className={cn(
@@ -87,6 +91,7 @@ export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabe
           </nav>
         )}
       </Columns>
+      {children}
     </div>
   )
 }
