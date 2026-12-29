@@ -133,7 +133,7 @@ describe('ChildTodayPage', () => {
     expect(chip).toHaveTextContent(/^✓ por Ana, \d\d:\d\d$/)
     // WCAG 2.5.3: the name starts with the fixed one and adds the visible text; the tick is decoration.
     expect(chip).toHaveAccessibleName(/^Marcar Amoxicilina de las \d\d:\d\d, por Ana, \d\d:\d\d$/)
-    expect(chip.querySelector('span')).toHaveAttribute('aria-hidden', 'true')
+    expect(chip.querySelector('[aria-hidden]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByText(PHONE.allMarked)).toBeInTheDocument()
   })
 
