@@ -1,9 +1,9 @@
-import type { NoticeTone } from '../ui/Notice'
+import type { NoticeAction, NoticeTone } from '../ui/Notice'
 
 export interface ClerkNotice {
   message: string
   tone: NoticeTone
-  action?: { label: string; to: string }
+  action?: NoticeAction
 }
 
 // One message for "wrong password" and "no such email": the login never says which of the two it was

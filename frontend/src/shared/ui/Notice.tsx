@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 
 export type NoticeTone = 'error' | 'info' | 'success'
 
+/** The way out a notice offers: a link, or a button that does something. */
+export type NoticeAction = { label: string } & ({ to: string; onClick?: never } | { onClick: () => void; to?: never })
+
 const TONES: Record<NoticeTone, { box: string; icon: string; link: string }> = {
   error: { box: 'border-error/20 bg-error-soft', icon: 'bg-error/10 text-error', link: 'text-error' },
   info: { box: 'border-hint-border bg-hint', icon: 'bg-hint-border text-action', link: 'text-action' },
@@ -30,9 +33,10 @@ export function Notice({
 }: {
   tone?: NoticeTone
   children: ReactNode
-  action?: { label: string; to: string }
+  action?: NoticeAction
 }) {
   const styles = TONES[tone]
+  const actionStyle = `mt-1.5 inline-block font-extrabold underline underline-offset-2 ${styles.link}`
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
@@ -48,10 +52,15 @@ export function Notice({
       </span>
       <div className="min-w-0 text-sm leading-relaxed font-semibold text-ink">
         <p className="break-words">{children}</p>
-        {action && (
-          <Link to={action.to} className={`mt-1.5 inline-block font-extrabold underline underline-offset-2 ${styles.link}`}>
+        {action?.to !== undefined && (
+          <Link to={action.to} className={actionStyle}>
             {action.label}
           </Link>
+        )}
+        {action?.onClick && (
+          <button type="button" onClick={action.onClick} className={`${actionStyle} cursor-pointer`}>
+            {action.label}
+          </button>
         )}
       </div>
     </div>

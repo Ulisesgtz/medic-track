@@ -380,7 +380,8 @@ describe('AccountSignupForm', () => {
       await fillRequired(user)
       await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
-      expect(await screen.findByText('Este correo ya está en uso.')).toBeInTheDocument()
+      expect(await screen.findByText(/Este correo ya está en uso\./)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
       expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana')
     })
 

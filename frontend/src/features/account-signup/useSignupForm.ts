@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth, useSignUp } from '@clerk/react'
 import { clerkNotice, type ClerkNotice } from '../../shared/auth/clerkMessages'
 import { useCountries, useStates } from '../../shared/catalog/useCatalog'
+import { useLogout } from '../auth/useLogout'
 import { isOutdated } from '../legal/acceptance'
 import { useAcceptance } from '../legal/useAcceptance'
 import { CreateAccountError, type CreateAccountPayload } from './api'
@@ -15,11 +16,27 @@ const GENERIC_CLERK_ERROR = 'No se pudo crear tu cuenta. Intenta de nuevo.'
 const INVALID_CODE_ERROR = 'El código no es correcto. Revisa tu correo e intenta de nuevo.'
 const GENERIC_SAVE_ERROR = 'Ocurrió un error al guardar la cuenta. Intenta de nuevo.'
 
-/** The message for a `POST /accounts` the server refused. A changed version is told next to the boxes instead (specs/111). */
-function saveNotice(error: unknown): ClerkNotice | null {
+const EMAIL_IN_USE_ERROR = 'Este correo ya está en uso. Cierra sesión para entrar con otra cuenta o registrarte con otro correo.'
+
+/** The refusals that only changing what was typed can fix: the form comes back. The rest are retried where the tutor is. */
+const FIXED_IN_THE_FORM = new Set<string | undefined>([
+  'legal_version_outdated',
+  'legal_acceptance_rejected',
+  'validation_error',
+  'freemium_child_limit_exceeded',
+] satisfies CreateAccountError['kind'][])
+
+/**
+ * The message for a `POST /accounts` the server refused. A changed version is told next to the boxes instead (specs/111).
+ * The email is the one of the session Clerk just opened, so the only way out of "already in use" is closing it.
+ */
+function saveNotice(error: unknown, logout: () => Promise<void>): ClerkNotice | null {
   if (!error || isOutdated(error)) return null
   if (!(error instanceof CreateAccountError)) return { tone: 'error', message: GENERIC_SAVE_ERROR }
-  return { tone: 'error', message: error.kind === 'email_already_exists' ? 'Este correo ya está en uso.' : (error.message ?? GENERIC_SAVE_ERROR) }
+  if (error.kind === 'email_already_exists') {
+    return { tone: 'error', message: EMAIL_IN_USE_ERROR, action: { label: 'Cerrar sesión', onClick: () => void logout() } }
+  }
+  return { tone: 'error', message: error.message ?? GENERIC_SAVE_ERROR }
 }
 
 /**
@@ -38,10 +55,11 @@ function saveNotice(error: unknown): ClerkNotice | null {
  * session's token. The status is *reacted to* on each render (the `attempt`
  * counter), never read right after an `await` — the hook hands out a new
  * snapshot on the next render. If `POST /accounts` fails after Clerk
- * finished, submitting again only repeats the POST (`sessionReady`).
+ * finished, submitting again (the form or the code step) only repeats the
+ * POST (`sessionReady`).
  *
- * The three boxes (specs/111) are checked before Clerk is called. If the server refuses the acceptance after the code step, the form
- * comes back with what was typed.
+ * The three boxes (specs/111) are checked before Clerk is called. If the server refuses something only the form can fix
+ * (`FIXED_IN_THE_FORM`) after the code step, the form comes back with what was typed.
  */
 export function useSignupForm() {
   const {
@@ -69,6 +87,7 @@ export function useSignupForm() {
 
   const { signUp } = useSignUp()
   const { getToken } = useAuth()
+  const logout = useLogout()
   const signup = useAccountSignup()
   const navigate = useNavigate()
   const acceptance = useAcceptance()
@@ -92,21 +111,30 @@ export function useSignupForm() {
   const status = signUp?.status
   const { mutate } = signup
 
+  // The only place that sends `POST /accounts`, with the token of the session Clerk opened.
   const createAccount = useCallback(
-    (payload: CreateAccountPayload, token: string | null) =>
-      mutate(
-        { payload, token },
-        {
-          onError: (error) => {
-            // The boxes live in the form, not in the code step.
-            const refused = rejected(error) || (error as Partial<CreateAccountError>).kind === 'legal_acceptance_rejected'
-            if (!refused) return
-            setAttempt(0)
-            setStep('form')
+    async (payload: CreateAccountPayload) => {
+      try {
+        const token = await getToken()
+        mutate(
+          { payload, token },
+          {
+            onError: (error) => {
+              rejected(error)
+              if (!FIXED_IN_THE_FORM.has((error as Partial<CreateAccountError>).kind)) return
+              setAttempt(0)
+              setStep('form')
+            },
           },
-        },
-      ),
-    [mutate, rejected],
+        )
+      } catch {
+        // Without a connection Clerk can't give the token.
+        setClerkError({ tone: 'error', message: GENERIC_SAVE_ERROR })
+      } finally {
+        setIsClerkPending(false)
+      }
+    },
+    [getToken, mutate, rejected],
   )
 
   useEffect(() => {
@@ -131,8 +159,7 @@ export function useSignupForm() {
           return
         }
         setSessionReady(true)
-        createAccount(payload, await getToken())
-        setIsClerkPending(false)
+        await createAccount(payload)
         return
       }
       // Not complete yet: Clerk wants the email verified first.
@@ -148,7 +175,7 @@ export function useSignupForm() {
       setIsClerkPending(false)
     }
     void react()
-  }, [signUp, status, attempt, flow, pendingPayload, createAccount, getToken])
+  }, [signUp, status, attempt, flow, pendingPayload, createAccount])
 
   const onValid = async (values: AccountSignupFormValues) => {
     const legalAcceptance = acceptance.check()
@@ -158,8 +185,7 @@ export function useSignupForm() {
 
     if (sessionReady) {
       // A previous submit already got Clerk's session; only PediTrack's own POST failed.
-      createAccount(toSignupPayload(values, legalAcceptance), await getToken())
-      setIsClerkPending(false)
+      await createAccount(toSignupPayload(values, legalAcceptance))
       return
     }
 
@@ -182,6 +208,12 @@ export function useSignupForm() {
     setClerkError(null)
     setIsClerkPending(true)
 
+    // The code is already used: only PediTrack's own POST is left.
+    if (sessionReady) {
+      await createAccount(pendingPayload)
+      return
+    }
+
     const { error } = await signUp.verifications.verifyEmailCode({ code })
     if (error) {
       setClerkError(clerkNotice(error, INVALID_CODE_ERROR))
@@ -201,7 +233,7 @@ export function useSignupForm() {
   // The message under the button for a server rejection. The generic fallback
   // is the only feedback path for server-side rules with no client-side
   // equivalent — don't remove it.
-  const serverNotice = clerkError ?? saveNotice(signup.error)
+  const serverNotice = clerkError ?? saveNotice(signup.error, logout)
 
   return {
     acceptance,

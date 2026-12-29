@@ -16,6 +16,9 @@ vi.mock('@clerk/react', () => ({
   useSignIn: vi.fn(),
 }))
 
+const logout = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock('../auth/useLogout', () => ({ useLogout: () => logout }))
+
 function stubMatchMedia(matches: boolean) {
   vi.stubGlobal(
     'matchMedia',
@@ -262,24 +265,24 @@ describe('useSignupForm — email verification step', () => {
     expect(signUp.password).not.toHaveBeenCalled()
   })
 
-  /** Clerk asks for the code; `POST /accounts` answers `rejection` the first time. */
-  async function rejectedAfterTheCode(rejection: { status: number; body: unknown }) {
+  const created = () => ({ ok: true, json: async () => ({ id: 'a1', children: [] }) }) as Response
+  const refusal = (status: number, body: unknown) => () => ({ ok: false, status, json: async () => body }) as Response
+
+  /** Clerk asks for the code; after it, the first `POST /accounts` does `firstPost` and the next ones create the account. */
+  async function failedAfterTheCode(firstPost: () => Response, { version = (): string => '2026-12-28' } = {}) {
     const user = userEvent.setup()
-    let version = '2026-12-28'
-    const sent: unknown[] = []
+    const sent: Array<Record<string, unknown>> = []
     const signUp = mockSignUp()
     signUp.verifications.verifyEmailCode.mockImplementation(async () => {
       signUp.status = 'complete'
       return { error: null }
     })
     vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const legal = legalAnswer(input, legalCurrent(version))
+      const legal = legalAnswer(input, legalCurrent(version()))
       if (legal) return legal
       if (init?.method !== 'POST') return { ok: true, json: async () => [] } as Response
-      sent.push(JSON.parse(init.body as string).legalAcceptance)
-      if (sent.length > 1) return { ok: true, json: async () => ({ id: 'a1', children: [] }) } as Response
-      version = '2027-01-01'
-      return { ok: false, status: rejection.status, json: async () => rejection.body } as Response
+      sent.push(JSON.parse(init.body as string))
+      return sent.length > 1 ? created() : firstPost()
     })
     renderForm()
     await fillRequired(user)
@@ -289,8 +292,92 @@ describe('useSignupForm — email verification step', () => {
     return { user, signUp, sent }
   }
 
+  function expectClerkRanOnce(signUp: ReturnType<typeof mockSignUp>) {
+    expect(signUp.password).toHaveBeenCalledOnce()
+    expect(signUp.verifications.sendEmailCode).toHaveBeenCalledOnce()
+    expect(signUp.verifications.verifyEmailCode).toHaveBeenCalledOnce()
+    expect(signUp.finalize).toHaveBeenCalledOnce()
+  }
+
+  it.each([
+    ['the server fails', refusal(500, { error: 'internal_error', message: 'boom' })],
+    [
+      'there is no connection',
+      (): Response => {
+        throw new TypeError('Failed to fetch')
+      },
+    ],
+  ])('saves the account on a second tap when %s after the code, without going back to Clerk', async (_case, firstPost) => {
+    const { user, signUp, sent } = await failedAfterTheCode(firstPost)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Verificar código' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+    expect(sent).toHaveLength(2)
+    expect(sent[1]).toEqual(sent[0])
+    expectClerkRanOnce(signUp)
+  })
+
+  it('does not stay on "Verificando…" when Clerk cannot give the token, and saves on a second tap', async () => {
+    const getToken = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('test-token')
+    vi.mocked(useAuth).mockReturnValue({ getToken } as unknown as ReturnType<typeof useAuth>)
+    // The token fails before anything is sent, so the first POST that goes out is the good one.
+    const { user, signUp, sent } = await failedAfterTheCode(created)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error al guardar la cuenta. Intenta de nuevo.')
+    await user.click(screen.getByRole('button', { name: 'Verificar código' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+    expect(sent).toHaveLength(1)
+    expectClerkRanOnce(signUp)
+  })
+
+  it('offers to close the session when the email already has an account, and stays on the code step', async () => {
+    const { user } = await failedAfterTheCode(refusal(409, { error: 'email_already_exists' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este correo ya está en uso. Cierra sesión para entrar con otra cuenta o registrarte con otro correo.',
+    )
+    expect(screen.getByLabelText('Código de verificación')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(logout).toHaveBeenCalledOnce()
+  })
+
+  it('returns to the form for a validation error, and the corrected data is all that is sent again', async () => {
+    const { user, signUp, sent } = await failedAfterTheCode(refusal(400, { error: 'validation_error', message: 'Revisa la fecha' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa la fecha')
+    expect(screen.queryByLabelText('Código de verificación')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana')
+    await user.clear(byId('children.0.birthDate'))
+    await user.type(byId('children.0.birthDate'), '2019-03-02')
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
+    expect(sent).toHaveLength(2)
+    expect(sent[1].children).toEqual([expect.objectContaining({ birthDate: '2019-03-02' })])
+    expectClerkRanOnce(signUp)
+  })
+
+  it('returns to the form when the plan limit refuses the account', async () => {
+    await failedAfterTheCode(refusal(422, { error: 'freemium_child_limit_exceeded', message: 'Límite del plan' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Límite del plan')
+    expect(screen.queryByLabelText('Código de verificación')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tu nombre')).toHaveValue('Ana')
+  })
+
   it('returns to the form when the version changed, keeps what was typed and does not sign up twice', async () => {
-    const { user, signUp, sent } = await rejectedAfterTheCode({ status: 409, body: { error: 'legal_version_outdated' } })
+    let version = '2026-12-28'
+    const { user, signUp, sent } = await failedAfterTheCode(
+      () => {
+        version = '2027-01-01'
+        return refusal(409, { error: 'legal_version_outdated' })()
+      },
+      { version: () => version },
+    )
 
     expect(await screen.findByText(/Los documentos cambiaron/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Código de verificación')).not.toBeInTheDocument()
@@ -303,13 +390,13 @@ describe('useSignupForm — email verification step', () => {
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
     expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
-    expect(sent).toEqual([sentAcceptance(), sentAcceptance('2027-01-01')])
+    expect(sent.map((body) => body.legalAcceptance)).toEqual([sentAcceptance(), sentAcceptance('2027-01-01')])
     expect(signUp.password).toHaveBeenCalledOnce()
     expect(signUp.finalize).toHaveBeenCalledOnce()
   })
 
   it('returns to the form with a clear message when the server refuses the acceptance', async () => {
-    const { user, signUp } = await rejectedAfterTheCode({ status: 400, body: { error: 'legal_acceptance_incomplete' } })
+    const { user, signUp } = await failedAfterTheCode(refusal(400, { error: 'legal_acceptance_incomplete' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos registrar tu aceptación.')
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
