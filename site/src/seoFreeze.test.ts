@@ -39,6 +39,9 @@ function published(path: string, ids: string[]): string[] {
   return ids.filter((id) => !['menu', 'menu-toggle'].includes(id) && !id.endsWith('-titulo'))
 }
 
+/** Lo del `<head>`: todo menos el H1 y los ids, que se comparan aparte. */
+const head = (page: PageSnapshot) => Object.fromEntries(Object.entries(page).filter(([key]) => key !== 'h1' && key !== 'ids'))
+
 const ORIGIN = 'https://pedi-track.com'
 
 /** Las páginas fijas y las del blog con las guías de muestra, para no depender de qué artículos estén listos. */
@@ -81,9 +84,7 @@ describe('lo que leen los buscadores no cambia con el rediseño', () => {
   })
 
   it.each(Object.keys(BEFORE.pages))('%s: title, descripción, canonical, robots, datos estructurados e imagen', (path) => {
-    const { h1: _h1, ids: _ids, ...head } = now.pages[path]
-    const { h1: _before, ids: _beforeIds, ...expected } = BEFORE.pages[path]
-    expect(head).toEqual(expected)
+    expect(head(now.pages[path])).toEqual(head(BEFORE.pages[path]))
   })
 
   it.each(Object.keys(BEFORE.pages))('%s: el mismo H1 (salvo el de la portada)', (path) => {
