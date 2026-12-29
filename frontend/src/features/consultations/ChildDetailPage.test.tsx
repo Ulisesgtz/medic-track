@@ -215,7 +215,7 @@ describe('ChildDetailPage — phone (design A)', () => {
     const rosa = within(today).getByRole('button', { name: 'Marcar Amoxicilina de las 08:00, por Rosa, 08:05' })
     expect(rosa).toHaveTextContent('✓ por Rosa, 08:05')
     // WCAG 2.5.3: the tick is decoration, the visible words are in the name.
-    expect(rosa.querySelector('span')).toHaveAttribute('aria-hidden', 'true')
+    expect(rosa.querySelector('[aria-hidden]')).toHaveAttribute('aria-hidden', 'true')
     // Who can do everything takes back anybody's mark (specs/032), as on the consultation detail.
     expect(rosa).toBeEnabled()
     expect(within(today).getByText('Suplemento · 08:00')).toBeInTheDocument()

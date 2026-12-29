@@ -80,6 +80,31 @@ for (const design of designs) {
         await expect(main.getByRole('button', { name: 'Nueva consulta' })).toHaveCount(0)
         await expect(main.getByRole('button', { name: /Acceso del hijo/ })).toHaveCount(0)
         await expect(main.getByRole('navigation', { name: 'Lo demás' }).getByRole('link', { name: /Familia que lo ve/ })).toBeVisible()
+
+        // The tick and the time are one run of text: «✓ 06:10», with its space and on one line of `innerText`.
+        const dose = /^Marcar Amoxicilina de las 00:00/
+        const own = main.getByRole('region', { name: 'Hoy' }).getByRole('button', { name: dose })
+        const saved = guest.page.waitForResponse((r) => r.url().includes('/doses/') && r.request().method() !== 'GET' && r.ok())
+        await own.click()
+        await saved
+        await expect.poll(() => own.innerText()).toMatch(/^✓ \d{2}:\d{2}$/)
+
+        // Somebody else's mark («✓ por Luis, 08:05») stays at the right of the name, in the same row, also in the narrow web columns.
+        await page.goto(`/children/${childId}`)
+        const row = page.getByRole('main').getByRole('region', { name: 'Hoy' }).getByRole('listitem').filter({ hasText: 'Amoxicilina' })
+        const others = row.getByRole('button', { name: dose })
+        await expect.poll(() => others.innerText()).toMatch(/^✓ por Luis, \d{2}:\d{2}$/)
+        if (design.isWeb) {
+          await expect(async () => {
+            const name = (await row.getByText('Amoxicilina', { exact: true }).boundingBox())!
+            const button = (await others.boundingBox())!
+            const rowBox = (await row.boundingBox())!
+            expect(button.x).toBeGreaterThanOrEqual(name.x + name.width)
+            expect(button.y).toBeLessThan(name.y + name.height)
+            expect(button.y + button.height).toBeGreaterThan(name.y)
+            expect(rowBox.height).toBeLessThan(80)
+          }).toPass()
+        }
       } finally {
         await guest.context.close()
       }

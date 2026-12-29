@@ -52,7 +52,7 @@ function DoseRow({ dose, variant, canManage }: { dose: OverviewDose; variant: Va
       className={`flex items-center border-b border-hint-edge ${desktop ? 'min-h-16 flex-wrap gap-x-2.5 gap-y-2 py-2' : 'min-h-[60px] gap-3 py-1.5'}`}
     >
       <DayIcon kind={dose.kind === 'supplement' ? 'sup' : 'med'} />
-      <span className={`flex min-w-0 flex-col ${desktop ? 'flex-[1_1_100px] gap-0.5' : 'flex-1 gap-[3px]'}`}>
+      <span className={`flex min-w-0 flex-col ${desktop ? 'flex-[1_1_88px] gap-0.5' : 'flex-1 gap-[3px]'}`}>
         <span className={`font-extrabold text-ink [overflow-wrap:anywhere] ${desktop ? 'text-[15px]' : 'text-[16px]'}`}>{dose.medicationName}</span>
         <span className={`flex flex-wrap items-center gap-1.5 text-body ${desktop ? 'text-[13px]' : 'text-[14px]'}`}>
           {dose.kind === 'supplement' ? `${CHILD.supplement} · ${time}` : time}
@@ -71,7 +71,7 @@ function DoseRow({ dose, variant, canManage }: { dose: OverviewDose; variant: Va
         onClick={() => toggle.mutate(!dose.taken)}
         className={
           dose.taken
-            ? `${mint} ${others ? 'px-3 text-[14px]' : 'px-3.5 text-[15px]'} ${locked ? '' : 'cursor-pointer'}`
+            ? `${mint} ${others ? `px-3 text-[14px] ${desktop ? 'max-w-[104px] text-left leading-tight' : ''}` : 'px-3.5 text-[15px]'} ${locked ? '' : 'cursor-pointer'}`
             : `${outline} ${desktop ? 'min-w-[88px] px-4' : 'min-w-24 px-[18px]'}`
         }
       >

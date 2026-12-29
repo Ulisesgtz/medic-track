@@ -17,10 +17,20 @@ describe('markedName', () => {
 describe('MarkedText', () => {
   it('hides the tick from assistive technology and keeps it visible', () => {
     const { container } = render(<MarkedText text="12:07" />)
-    const tick = container.querySelector('span')
+    const tick = container.querySelector('[aria-hidden]')
     expect(tick).toHaveAttribute('aria-hidden', 'true')
     expect(tick).toHaveTextContent('✓')
     expect(container).toHaveTextContent('✓ 12:07')
     expect(screen.queryByText('12:07', { exact: false })).not.toBeNull()
+  })
+  it('is one run of text inside a flex container, so the space after the tick is not lost', () => {
+    const { container } = render(
+      <button style={{ display: 'inline-flex' }}>
+        <MarkedText text="06:10" />
+      </button>,
+    )
+    const button = container.querySelector('button')!
+    expect(button.childNodes).toHaveLength(1)
+    expect(button.firstChild?.textContent).toBe('✓ 06:10')
   })
 })
