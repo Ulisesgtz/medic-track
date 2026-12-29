@@ -1,4 +1,4 @@
-import { dateAt, parseExpiry, STRENGTH, tidyStrength, trimToken } from '../parseMedicineText'
+import { dateAt, firstStrength, fixStrengthNumbers, hasZeroAmount, parseExpiry, STRENGTH, tidyStrength, trimToken } from '../parseMedicineText'
 import type { Expires } from '../types'
 import type { Reading, Target } from './types'
 
@@ -53,7 +53,7 @@ function withFollowing(text: string, first: RegExpMatchArray): string {
     const separator = matchAt(NEXT_SEPARATOR, text, end)
     if (!separator) return all
     const next = matchAt(NEXT_STRENGTH, text, end + separator[0].length)
-    if (!next) return all
+    if (!next || hasZeroAmount(next)) return all
     const longer = all + JOINED[separator[1].toLowerCase()] + tidyStrength(next)
     if (longer.length > STRENGTH_MAX) return all
     all = longer
@@ -62,8 +62,8 @@ function withFollowing(text: string, first: RegExpMatchArray): string {
 }
 
 function strengthOf(text: string): string {
-  const fixed = text.replace(MISREAD_ML, '$1ml')
-  const found = fixed.match(STRENGTH)
+  const fixed = fixStrengthNumbers(text).replace(MISREAD_ML, '$1ml')
+  const found = firstStrength(fixed)
   return (found ? withFollowing(fixed, found) : trimToken(fixed)).slice(0, STRENGTH_MAX)
 }
 

@@ -114,3 +114,28 @@ describe('parseMedicineText name rules (bugfix/081)', () => {
     expect(parseMedicineText('Zinc', { words: [] }).name).toBe('Zinc')
   })
 })
+
+// A wrong strength is worse than none: a number whose beginning the engine lost is not proposed.
+describe('parseMedicineText: strength with a badly read number', () => {
+  it.each([
+    ['O.5 mg', '0.5 mg'],
+    ['o,5 mg', '0,5 mg'],
+    ['Q.5 mg', '0.5 mg'],
+    ['1O mg', '10 mg'],
+    ['5Omg', '50 mg'],
+    ['1OO mg', '100 mg'],
+    ['2O5 mg', '205 mg'],
+    ['.5 mg', '0.5 mg'],
+    ['Solución .5 mg', '0.5 mg'],
+    ['Dosis (5 mg)', '5 mg'],
+    ['Dosis:5 mg', '5 mg'],
+    ['Zinc, 5 mg', '5 mg'],
+    ['B12 100 mg', '100 mg'],
+  ])('%s -> %s', (read, expected) => {
+    expect(parseMedicineText(read).strength).toBe(expected)
+  })
+
+  it.each(['D.5 mg', 'l0 mg', 'E5 mg', 'OOO mg', 'LO mg', 'O mg', '0 mg', '00 mg', '0.0 mg', '5 mg/0 ml', 'D.5 mg y 10 mg', '0 mg y 10 mg'])('proposes no strength for %s', (read) => {
+    expect(parseMedicineText(read).strength).toBeUndefined()
+  })
+})

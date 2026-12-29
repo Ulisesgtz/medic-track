@@ -25,6 +25,33 @@ const MONTH_WORDS: Record<string, number> = {
 /** 160 mg/5 ml, 500 mg, 0.5 g, 100 UI… (the first one on the box). */
 export const STRENGTH = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|g|ml|ui|%)(?:\s*\/\s*(\d+(?:[.,]\d+)?)\s*(ml|g|mg))?(?![a-z])/i
 
+/** A zero read as a letter: «O.5», or one stuck to a number («1O mg», «5Omg»). */
+const LONE_ZERO = /(?<![\p{L}\p{N}])[OoQ](?=[.,]\d)/gu
+const ZEROS_AFTER_DIGIT = /(?<=\d)[Oo]+(?=\d|\s*(?:mg|mcg|µg|ml|mi|m1|g|ui|%)(?![a-z]))/gi
+/** A decimal printed without its zero («.5 mg»). */
+const BARE_POINT = /(?<=^|\s)\.(?=\d)/g
+/** What stands before a number that lost its beginning («D.5», «l0»). */
+const CUT_START = /\p{L}[.,]?$/u
+
+/** The text with the numbers of a strength repaired where the mix-up is certain. */
+export function fixStrengthNumbers(text: string): string {
+  return text.replace(LONE_ZERO, '0').replace(ZEROS_AFTER_DIGIT, (zeros) => '0'.repeat(zeros.length)).replace(BARE_POINT, '0.')
+}
+
+const isZero = (amount: string | undefined) => amount !== undefined && Number(amount.replace(',', '.')) === 0
+
+export const hasZeroAmount = (m: RegExpMatchArray) => isZero(m[1]) || isZero(m[3])
+
+/**
+ * The first strength of the text, or null. When the first candidate is not one (cut number, zero) no later one is taken:
+ * it would be an incomplete strength, and a wrong one is worse than none.
+ */
+export function firstStrength(text: string): RegExpMatchArray | null {
+  const found = text.match(STRENGTH)
+  if (!found || hasZeroAmount(found) || CUT_START.test(text.slice(0, found.index))) return null
+  return found
+}
+
 /** The words a box puts before its expiry date. A date with none of them is never guessed. */
 const EXPIRY_WORD = /\b(?:cad(?:ucidad|uca)?|exp(?:ira|iry|iration)?|vence|venc(?:imiento)?|vto)\b\.?\s*[:.]?\s*/gi
 
@@ -205,9 +232,10 @@ export function parseMedicineText(text: string | null | undefined, options: Pars
   if (!text || !text.trim()) return {}
   const strengthMatch = text.match(STRENGTH)
   const proposal: MedicineProposal = {}
+  const strength = firstStrength(fixStrengthNumbers(text))
   const name = parseName(text, strengthMatch, options)
   if (name) proposal.name = name
-  if (strengthMatch) proposal.strength = tidyStrength(strengthMatch)
+  if (strength) proposal.strength = tidyStrength(strength)
   const expires = parseExpiry(text)
   if (expires) proposal.expires = expires
   return proposal

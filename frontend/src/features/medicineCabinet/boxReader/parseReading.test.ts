@@ -53,6 +53,23 @@ describe('parseReading: strength', () => {
     expect(parseReading('strength', `${seven}, 5 g, 200 mg`)?.text).toBe(`${seven}, 5 g`)
   })
 
+  it.each([
+    ['O.5 mg', '0.5 mg'],
+    ['1O mI', '10 ml'],
+    ['.5 mg', '0.5 mg'],
+    ['O.5 mg, 2.5 mg/2.5 ml', '0.5 mg, 2.5 mg/2.5 ml'],
+    ['10 mg, 2O mg', '10 mg, 20 mg'],
+    ['10 mg y5 mg', '10 mg y 5 mg'],
+    ['10 mg, 0 mg', '10 mg'],
+  ])('repairs a misread zero: %s -> %s', (read, expected) => {
+    expect(parseReading('strength', read)?.text).toBe(expected)
+  })
+
+  // Not a strength: the text is left as it was read, for the parent to correct.
+  it.each(['D.5 mg', 'l0 mg', 'E5 mg', '0 mg', 'LO mg', 'D.5 mg, 10 mg'])('keeps what was read for %s', (read) => {
+    expect(parseReading('strength', read)?.text).toBe(read)
+  })
+
   it('only turns mi into ml after a number', () => {
     expect(parseReading('strength', 'mi dosis')?.text).toBe('mi dosis')
     expect(parseReading('strength', '2 mil')?.text).toBe('2 mil')
