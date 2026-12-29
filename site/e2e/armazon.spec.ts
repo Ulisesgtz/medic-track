@@ -43,7 +43,7 @@ for (const size of [
   test.describe(`menú a ${size.width} px`, () => {
     test.use({ viewport: { width: size.width, height: 844 } })
 
-    test('abre en su lugar, sigue en orden tras la barra, y Escape regresa el foco', async ({ page }) => {
+    test('abre en su lugar, sigue en orden tras la barra, y Escape regresa el foco', async ({ page, browserName }) => {
       await open(page, '/funciones')
       const banner = page.getByRole('banner')
       const toggle = page.locator('#menu-toggle')
@@ -58,8 +58,18 @@ for (const size of [
       await expect(menu.getByRole('link')).toHaveText(['Funciones', 'Planes', 'Familia', 'Privacidad', 'Preguntas', 'Iniciar sesión'])
       await expect(menu.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', `${APP}/login`)
       await expectNoAxeViolations(page)
-      await page.keyboard.press('Tab')
-      await expect(menu.getByRole('link', { name: 'Funciones' })).toBeFocused()
+      const next = await page.evaluate(() => {
+        const focusable = [...document.querySelectorAll<HTMLElement>('a[href], button')].filter((node) => node.checkVisibility())
+        return focusable[focusable.indexOf(document.activeElement as HTMLElement) + 1]?.textContent
+      })
+      expect(next).toBe('Funciones')
+      // El WebKit de las pruebas no recorre enlaces con Tab (Safari pide Opción+Tab): se prueba la tecla en Chromium.
+      if (browserName === 'chromium') {
+        await page.keyboard.press('Tab')
+        await expect(menu.getByRole('link', { name: 'Funciones' })).toBeFocused()
+      } else {
+        await menu.getByRole('link', { name: 'Funciones' }).focus()
+      }
       await page.keyboard.press('Escape')
       await expect(menu).toBeHidden()
       await expect(toggle).toBeFocused()
