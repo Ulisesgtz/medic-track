@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { builtPages } from './build.ts'
 import { ogCards } from './ogCards.ts'
-import { OgCard } from './pages/Og.tsx'
+import { OgCard, sinkFor } from './pages/Og.tsx'
+import { CHARACTERS, type CharacterId } from './ui/characters.ts'
 import { WORDMARK } from './ui/logoShape.ts'
 import { PAGES } from './pages.ts'
 import { renderAll } from './test-utils.tsx'
@@ -49,31 +50,52 @@ describe('imágenes para compartir', () => {
     expect(PAGES.find((page) => page.path === '/404')?.ogImage).toBe('/og/inicio.png')
   })
 
-  it('las tarjetas cuentan con título, etiqueta y dirección, y los artículos llevan «Guía · Blog»', () => {
-    for (const card of ogCards()) {
-      expect(card.title.length).toBeGreaterThan(3)
-      expect(card.url.startsWith('pedi-track.com')).toBe(true)
+  const card = (name: string) => ogCards().find((candidate) => candidate.name === name)!
+  const draw = (name: string) => {
+    const html = renderToStaticMarkup(createElement(OgCard, { card: card(name) }))
+    return new DOMParser().parseFromString(html, 'text/html')
+  }
+  const figures = (name: string) => [...draw(name).querySelectorAll('[data-figure]')].map((figure) => figure.getAttribute('data-figure'))
+
+  it('cada tarjeta lleva título y dirección; la del inicio, el H1 de la portada', () => {
+    for (const one of ogCards()) {
+      expect(one.title.length).toBeGreaterThan(3)
+      expect(one.url.startsWith('pedi-track.com')).toBe(true)
+      expect(draw(one.name).body.textContent).toContain(one.title)
+      expect(draw(one.name).body.textContent).toContain(one.url)
     }
-    expect(ogCards().find((card) => card.name === 'blog-organizar-recetas')?.eyebrow).toBe('Guía · Blog')
-    expect(ogCards().find((card) => card.name === 'planes')?.title).toContain('MX$499')
+    expect(card('inicio').title).toBe(PAGES[0].h1)
+    expect(card('planes').title).toContain('MX$499')
   })
 
-  it('un artículo nuevo y listo recibe su propia tarjeta', () => {
+  it('un artículo nuevo y listo recibe su propia tarjeta, con la portada genérica', () => {
     const extra = { ...PAGES.find((page) => page.path === '/blog/organizar-recetas-hijos')!, path: '/blog/otra-guia', ogImage: '/og/blog-otra-guia.png', h1: 'Otra guía' }
-    const card = ogCards([...PAGES, extra]).find((candidate) => candidate.name === 'blog-otra-guia')
-    expect(card).toMatchObject({ eyebrow: 'Guía · Blog', title: 'Otra guía', url: 'pedi-track.com/blog/otra-guia' })
+    const found = ogCards([...PAGES, extra]).find((candidate) => candidate.name === 'blog-otra-guia')!
+    expect(found).toMatchObject({ title: 'Otra guía', url: 'pedi-track.com/blog/otra-guia', art: { kind: 'cover', slug: 'otra-guia' } })
+    expect(renderToStaticMarkup(createElement(OgCard, { card: found }))).toContain('data-cover="generic"')
     expect(builtPages().length).toBeGreaterThan(0)
   })
 
-  it('el diseño del inicio y la plantilla se dibujan con sus textos', () => {
-    const home = renderToStaticMarkup(createElement(OgCard, { card: ogCards()[0] }))
-    expect(home).toContain('Los medicamentos y el historial de tus hijos, en un solo lugar')
-    expect(home).toContain('Amoxicilina')
-    const template = renderToStaticMarkup(createElement(OgCard, { card: { name: 'x', eyebrow: 'Etiqueta', title: 'Un título', url: 'pedi-track.com/x' } }))
-    expect(template).toContain('Etiqueta')
-    expect(template).toContain('Un título')
-    expect(template).toContain('pedi-track.com/x')
-    expect(template).toContain('Foto de la receta'.toUpperCase())
+  it('el inicio lleva a la familia completa; las demás, dos personajes o la portada de su guía', () => {
+    expect(figures('inicio')).toEqual(['abuela', 'papa', 'mama', 'sofia', 'mateo', 'leo'])
+    for (const one of ogCards().slice(1)) {
+      if (one.art.kind === 'cover') expect(draw(one.name).querySelector(`[data-cover="${one.art.slug}"]`)).not.toBeNull()
+      else expect(figures(one.name), one.name).toHaveLength(2)
+    }
+    expect(figures('privacidad')).toEqual(['mama', 'leo'])
+    expect(draw('privacidad').querySelectorAll('circle.fill-ink')).toHaveLength(0) // ojos cerrados
+    expect(figures('instalar')).not.toEqual(figures('funciones'))
+  })
+
+  it('la boca de cada personaje queda dentro de la zona segura de 72 px, con cualquiera de los anchos', () => {
+    for (const who of Object.keys(CHARACTERS) as CharacterId[]) {
+      for (const width of [160, 190]) {
+        const scale = width / 140
+        const mouth = 630 + sinkFor(who, width) - (CHARACTERS[who].body + 50 - 85) * scale
+        expect(mouth, `${who} a ${width}`).toBeLessThanOrEqual(630 - 72)
+        expect(sinkFor(who, width)).toBeLessThanOrEqual(50 * scale) // nunca se hunde más que su base redonda
+      }
+    }
   })
 
   it('las dos llevan el nombre como trazo, no con la letra de la página (spec 112, R4)', () => {

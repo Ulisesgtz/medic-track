@@ -1,29 +1,37 @@
 import { FULL_PLAN } from '../content/plans.ts'
 import { builtPages } from './build.ts'
-import type { OgCardData } from './pages/Og.tsx'
+import type { OgArt, OgCardData } from './pages/Og.tsx'
 import { PAGES, type Page } from './pages.ts'
+import type { CharacterId } from './ui/characters.ts'
 
-// Lo que dice la imagen para compartir de cada página (R5). Títulos cortos: la plantilla da tres líneas de 66 px. Sin consejos ni
-// afirmaciones médicas (Principio I).
-const TEMPLATE_TEXT: Record<string, { eyebrow: string; title: string }> = {
-  '/funciones': { eyebrow: 'Funciones', title: 'Consultas, tomas, vacunas y crecimiento en un solo lugar' },
-  '/planes': { eyebrow: 'Planes', title: `Gratis o Plan completo de ${FULL_PLAN.price} al año` },
-  '/privacidad': { eyebrow: 'Privacidad y seguridad', title: 'Tus datos son tuyos' },
-  '/preguntas-frecuentes': { eyebrow: 'Preguntas frecuentes', title: 'Respuestas sobre PediTrack' },
-  '/blog': { eyebrow: 'Blog y guías', title: 'Guías para organizar recetas, tomas y consultas' },
-  '/instalar': { eyebrow: 'Instalar la app', title: 'Instala PediTrack en tu teléfono, paso a paso' },
-  '/aviso-de-privacidad': { eyebrow: 'Legal', title: 'Aviso de privacidad' },
-  '/terminos': { eyebrow: 'Legal', title: 'Términos y condiciones' },
+// Lo que dice y dibuja la imagen para compartir de cada página (spec 112, R14). Títulos cortos: la plantilla da tres renglones como
+// mucho. Los personajes son los del encabezado de cada página. Sin consejos ni afirmaciones médicas (Principio I).
+const TEMPLATE: Record<string, { title: string; art: OgArt }> = {
+  '/funciones': { title: 'Consultas, tomas, vacunas y crecimiento', art: pegs('mama', 'sofia') },
+  '/planes': { title: `Gratis o Plan completo de ${FULL_PLAN.price} al año`, art: pegs('sofia', 'leo') },
+  '/privacidad': { title: 'Tus datos son tuyos', art: { ...pegs('mama', 'leo'), eyes: 'closed' } },
+  '/preguntas-frecuentes': { title: 'Respuestas sobre PediTrack', art: pegs('papa', 'mama') },
+  '/blog': { title: 'Guías para organizar recetas, tomas y consultas', art: pegs('abuela', 'leo') },
+  '/instalar': { title: 'Instala PediTrack en tu teléfono, paso a paso', art: pegs('leo', 'mateo') },
+  '/aviso-de-privacidad': { title: 'Aviso de privacidad', art: pegs('abuela', 'mateo') },
+  '/terminos': { title: 'Términos y condiciones', art: pegs('papa', 'mateo') },
+}
+
+function pegs(first: CharacterId, second: CharacterId) {
+  return { kind: 'pegs' as const, who: [first, second] }
 }
 
 const nameOf = (page: Page) => page.ogImage.replace(/^\/og\//, '').replace(/\.png$/, '')
 
 function cardFor(page: Page): OgCardData {
   const url = `pedi-track.com${page.path === '/' ? '' : page.path}`
-  const text = TEMPLATE_TEXT[page.path]
-  if (text) return { name: nameOf(page), url, ...text }
-  // Un artículo del blog: la etiqueta del mock y su título.
-  return { name: nameOf(page), eyebrow: 'Guía · Blog', title: page.h1, url }
+  const name = nameOf(page)
+  // El inicio: el H1 de la portada y la familia.
+  if (page.path === '/') return { name, url, title: page.h1, art: { kind: 'family' } }
+  const text = TEMPLATE[page.path]
+  if (text) return { name, url, ...text }
+  // Un artículo del blog: su título y su portada.
+  return { name, url, title: page.h1, art: { kind: 'cover', slug: page.path.replace('/blog/', '') } }
 }
 
 /**
