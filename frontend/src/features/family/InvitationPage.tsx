@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Logo } from '../../shared/ui/Logo'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { FormField } from '../../shared/ui/FormField'
 import { fieldBorder, fieldModal } from '../../shared/ui/formStyles'
 import { Notice } from '../../shared/ui/Notice'
@@ -68,9 +69,7 @@ function Card({ overline, title, children }: { overline: string; title: string; 
     >
       <div className="flex items-center gap-2.5">
         <Logo size={desktop ? 44 : 40} />
-        <span className={`font-black tracking-[-0.02em] text-white ${desktop ? 'text-2xl' : 'text-[22px]'}`}>
-          Pedi<span className="text-bright-soft">Track</span>
-        </span>
+        <Wordmark className={`text-white ${desktop ? 'text-2xl' : 'text-[22px]'}`} />
       </div>
       <div className="flex w-full max-w-[480px] flex-col gap-[18px] rounded-3xl bg-surface px-6 py-7 shadow-[0_24px_60px_rgba(0,0,0,0.3)]">
         <p className="text-xs font-extrabold tracking-[0.1em] text-action uppercase">{overline}</p>

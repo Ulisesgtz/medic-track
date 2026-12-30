@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Logo } from '../../shared/ui/Logo'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { useIsDesktop } from '../../shared/ui/useIsDesktop'
 
 const CHECKLIST = [
@@ -8,13 +9,11 @@ const CHECKLIST = [
   'El plan gratuito incluye un hijo.',
 ]
 
-function Wordmark({ size }: { size: number }) {
+function Brand({ size }: { size: number }) {
   return (
     <div className="flex items-center gap-3">
       <Logo size={size} />
-      <span className="text-2xl font-black tracking-tight text-white">
-        Pedi<span className="text-bright-soft">Track</span>
-      </span>
+      <Wordmark className="text-2xl text-white" />
     </div>
   )
 }
@@ -33,7 +32,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
     return (
       <div className="flex min-h-screen flex-col lg:flex-row">
         <section className="flex flex-col justify-between gap-10 bg-band px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
-          <Wordmark size={44} />
+          <Brand size={44} />
           <div className="max-w-md">
             <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">
               La bitácora médica de tus hijos, en un solo lugar.
@@ -70,7 +69,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-surface">
       <header className="bg-band px-6 pt-6 pb-8">
-        <Wordmark size={44} />
+        <Brand size={44} />
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">{title}</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-on-band">{subtitle}</p>
       </header>
