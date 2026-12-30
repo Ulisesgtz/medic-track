@@ -126,6 +126,8 @@ for (const design of designs) {
       await page.getByLabel('Mes').selectOption('3')
       await page.getByLabel('Año').selectOption('2027')
       await page.getByTestId('cabinet-gallery').setInputFiles({ name: 'caja.png', mimeType: 'image/png', buffer: photoBytes() })
+      // specs/113: a new photo opens its own screen; nothing is taken from this one.
+      await page.getByRole('dialog', { name: 'Foto de la caja' }).getByRole('button', { name: 'Listo' }).click()
 
       await bucketDown(page)
       await page.getByRole('button', { name: 'Guardar en el botiquín' }).click()

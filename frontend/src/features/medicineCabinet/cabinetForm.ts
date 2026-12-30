@@ -1,9 +1,9 @@
-import type { MedicineProposal } from './parseMedicineText'
-import { CABINET } from './cabinetText'
+import type { Reading, Target } from './boxReader/types'
+import { CABINET, MONTHS } from './cabinetText'
 import type { CabinetInput, CabinetItem, CabinetUnit } from './types'
 
-// specs/062: the pure part of the cabinet's form — its values, the client's checks (the same the server makes) and what a box's
-// reading fills. Tested apart.
+// specs/062: the pure part of the cabinet's form — its values, the client's checks (the same the server makes) and what an accepted
+// reading of the box's photo changes. Tested apart.
 
 export interface CabinetValues {
   name: string
@@ -16,7 +16,8 @@ export interface CabinetValues {
   note: string
 }
 
-export type ProposedField = 'name' | 'strength' | 'expires'
+/** A field the photo can fill. */
+export type ProposedField = Target
 
 /** Lower case without Spanish accents: «paracet» finds «Paracetamol», «acido» finds «Ácido». */
 export const fold = (text: string) =>
@@ -76,25 +77,19 @@ export function toInput(v: CabinetValues): CabinetInput {
   }
 }
 
-/** What a box's reading fills: only the fields still empty — never what the parent wrote, never the quantity. */
-export function applyProposal(v: CabinetValues, p: MedicineProposal): { values: CabinetValues; proposed: ProposedField[] } {
-  const values = { ...v }
-  const proposed: ProposedField[] = []
-  if (p.name && !v.name.trim()) {
-    values.name = p.name
-    proposed.push('name')
-  }
-  if (p.strength && !v.strength.trim()) {
-    values.strength = p.strength
-    proposed.push('strength')
-  }
-  if (p.expires && !v.month && !v.year && !v.day) {
-    values.month = String(p.expires.month)
-    values.year = String(p.expires.year)
-    values.day = p.expires.day ? String(p.expires.day) : ''
-    proposed.push('expires')
-  }
-  return { values, proposed }
+/** What the parent accepted from the photo replaces its field; never the quantity, the unit or the note. */
+export function acceptReading(v: CabinetValues, reading: Reading): CabinetValues {
+  if (reading.target === 'name') return { ...v, name: reading.text.slice(0, 120) }
+  if (reading.target === 'strength') return { ...v, strength: reading.text.slice(0, 60) }
+  const date = reading.expires
+  if (!date) return v
+  return { ...v, month: String(date.month), year: String(date.year), day: date.day ? String(date.day) : '' }
+}
+
+/** What the three fields the photo can fill say now, as text. */
+export function shownValues(v: CabinetValues): Record<Target, string> {
+  const expires = [v.day, v.month && MONTHS[Number(v.month) - 1], v.year].filter(Boolean).join(' ')
+  return { name: v.name, strength: v.strength, expires }
 }
 
 export const isDirty = (v: CabinetValues, initial: CabinetValues) => (Object.keys(v) as (keyof CabinetValues)[]).some((k) => v[k] !== initial[k])

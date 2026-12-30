@@ -81,6 +81,8 @@ function distanceTo(box: Box, { x, y }: Point): number {
 
 /** The word closest to the finger, within reach; between two under it, the smaller. */
 export function wordAt(words: DetectedWord[], view: ScreenView, point: Point): DetectedWord | undefined {
+  // Nothing is on screen until the stage has a size.
+  if (!view.scale) return undefined
   const near = words.map((word) => ({ word, far: distanceTo(toScreenBox(view, word.box), point), area: word.box.width * word.box.height }))
   return near.filter((n) => n.far <= REACH).sort((a, b) => a.far - b.far || a.area - b.area)[0]?.word
 }

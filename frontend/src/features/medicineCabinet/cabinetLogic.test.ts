@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cabinetAccess } from './cabinetAccess'
-import { EMPTY_VALUES, applyProposal, isDirty, toInput, validate, valuesOf, yearOptions } from './cabinetForm'
+import { EMPTY_VALUES, acceptReading, isDirty, shownValues, toInput, validate, valuesOf, yearOptions } from './cabinetForm'
 import {
   CABINET,
   addedBy,
@@ -139,17 +139,20 @@ describe('cabinetForm', () => {
     expect(isDirty({ ...full, note: 'x' }, full)).toBe(true)
   })
 
-  it('the reading only fills what is empty, never the quantity', () => {
-    const proposal = { name: 'Amoxicilina', strength: '250 mg/5 ml', expires: { year: 2027, month: 2, day: 1 } }
-    expect(applyProposal(EMPTY_VALUES, proposal)).toEqual({
-      values: { ...EMPTY_VALUES, name: 'Amoxicilina', strength: '250 mg/5 ml', month: '2', year: '2027', day: '1' },
-      proposed: ['name', 'strength', 'expires'],
-    })
-    const written = applyProposal({ ...EMPTY_VALUES, name: 'Mío', month: '5' }, { ...proposal, expires: { year: 2027, month: 2, day: null } })
-    expect(written.values.name).toBe('Mío')
-    expect(written.values.month).toBe('5')
-    expect(written.proposed).toEqual(['strength'])
-    expect(applyProposal(EMPTY_VALUES, {}).proposed).toEqual([])
+  it('an accepted reading replaces its field, cut to the field’s length; the date replaces month, year and day', () => {
+    const v = { ...EMPTY_VALUES, name: 'Mío', strength: '1 g', day: '12', quantity: '2', unit: 'box' as const, note: 'cajón' }
+    expect(acceptReading(v, { target: 'name', text: 'a'.repeat(130) })).toEqual({ ...v, name: 'a'.repeat(120) })
+    expect(acceptReading(v, { target: 'strength', text: 'b'.repeat(70) })).toEqual({ ...v, strength: 'b'.repeat(60) })
+    expect(acceptReading(v, { target: 'expires', text: '03/27', expires: { year: 2027, month: 3, day: null } })).toEqual({ ...v, month: '3', year: '2027', day: '' })
+    expect(acceptReading(v, { target: 'expires', text: '1/3/27', expires: { year: 2027, month: 3, day: 1 } })).toMatchObject({ day: '1' })
+    expect(acceptReading(v, { target: 'expires', text: 'nada' })).toBe(v)
+  })
+
+  it('writes what the three readable fields say now', () => {
+    expect(shownValues(EMPTY_VALUES)).toEqual({ name: '', strength: '', expires: '' })
+    expect(shownValues({ ...EMPTY_VALUES, name: 'Zinc', month: '3', year: '2027' })).toEqual({ name: 'Zinc', strength: '', expires: 'mar 2027' })
+    expect(shownValues({ ...EMPTY_VALUES, day: '12', month: '3', year: '2027' }).expires).toBe('12 mar 2027')
+    expect(shownValues({ ...EMPTY_VALUES, year: '2027' }).expires).toBe('2027')
   })
 
   it('offers three years back and ten ahead, plus the saved one', () => {

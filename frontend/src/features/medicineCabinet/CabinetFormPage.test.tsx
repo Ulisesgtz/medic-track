@@ -2,16 +2,50 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CabinetFormPage } from './CabinetFormPage'
+import * as canvas from './boxReader/canvas'
+import { openReader } from './boxReader/reader'
+import * as upright from '../consultations/uprightPhoto'
 import { account, bodyOf, callsOf, item, renderAt, stubApi, stubWeb } from './cabinet.test-utils'
 
-const ocr = vi.hoisted(() => ({ suggestion: null as string | null, words: null as { text: string; confidence: number; height: number; line: number }[] | null, isRunning: false, progress: 0, runOcr: vi.fn() }))
-vi.mock('../consultations/useOcrSuggestion', () => ({ useOcrSuggestion: () => ocr }))
+// The real reader hook and session, over a fake canvas and engine.
+vi.mock('./boxReader/canvas', () => ({ sizeOf: vi.fn(), renderCopy: vi.fn(), grayPixels: vi.fn() }))
+vi.mock('./boxReader/reader', () => ({ openReader: vi.fn() }))
 vi.mock('../consultations/shrinkPhoto', () => ({
   shrinkPhoto: vi.fn(async (f: File) => f),
   blobToBase64: vi.fn(async () => 'BASE64'),
 }))
 
 const NEW = '/botiquin/nuevo'
+
+// Each word of the fake photo is read back as itself; the date is far ahead on purpose.
+const READS: Record<string, string> = { '100': 'TEMPRA®', '300': '500 mg', '500': 'CAD 03/45' }
+const WORDS = ['TEMPRA', '500', 'CAD'].map((text, i) => ({ text, confidence: 90, bbox: { x0: 100, y0: 100 + 200 * i, x1: 300, y1: 180 + 200 * i } }))
+const close = vi.fn()
+
+/** The engine reads the crop it is given: the copy carries where it was cut from. */
+function fakeEngine() {
+  vi.mocked(canvas.sizeOf).mockResolvedValue({ width: 1200, height: 800 })
+  vi.mocked(canvas.renderCopy).mockImplementation(async (_image, plan) => new Blob([String(Math.round((plan.crop.top + plan.crop.height / 2) / 200) * 200 - 100)]))
+  vi.mocked(canvas.grayPixels).mockImplementation(async (_image, _crop, size) => new Uint8Array(size.width * size.height))
+  vi.mocked(openReader).mockImplementation(() => ({
+    close,
+    recognize: async (image, mode) =>
+      mode === '11'
+        ? { text: '', confidence: 90, blocks: [{ paragraphs: [{ lines: [{ words: WORDS }] }] }] }
+        : { text: READS[await image.text()] ?? '', confidence: 90, blocks: null },
+  }))
+  vi.spyOn(upright, 'uprightForOcr').mockImplementation(async (file) => file)
+}
+
+const photoFile = () => new File(['x'], 'caja.jpg', { type: 'image/jpeg' })
+
+async function choosePhoto(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByLabelText('Nombre')
+  await user.upload(screen.getByTestId('cabinet-gallery'), photoFile())
+  const dialog = await screen.findByRole('dialog', { name: 'Foto de la caja' })
+  await within(dialog).findByRole('button', { name: 'TEMPRA' })
+  return dialog
+}
 
 function api(extra: Record<string, unknown> = {}) {
   return stubApi({
@@ -34,19 +68,21 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 
 describe('CabinetFormPage', () => {
   beforeEach(() => {
-    ocr.suggestion = null
-    ocr.words = null
-    ocr.isRunning = false
-    ocr.runOcr.mockReset()
+    URL.createObjectURL = vi.fn(() => 'blob:caja')
+    URL.revokeObjectURL = vi.fn()
+    fakeEngine()
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
 
   it('adds a medicine typed by hand and goes to its detail', async () => {
     const mock = api()
     renderAt(NEW, <CabinetFormPage />, NEW)
     const user = userEvent.setup()
     expect(await screen.findByRole('heading', { name: 'Agregar al botiquín', level: 1 })).toBeInTheDocument()
-    expect(screen.getByText('Con foto, la app lee el texto de la caja en tu teléfono y te propone los datos.')).toBeInTheDocument()
+    expect(screen.getByText('Con foto, señalas en la caja cada dato y la app lo lee en tu teléfono.')).toBeInTheDocument()
     await fillRequired(user)
     await user.type(screen.getByLabelText(/Concentración/), '50 mg')
     await user.selectOptions(screen.getByLabelText('Día (opcional)'), '12')
@@ -117,91 +153,128 @@ describe('CabinetFormPage', () => {
     expect(screen.getByLabelText('Nombre')).not.toHaveValue('')
   })
 
-  it('a photo is read in the phone and only proposes the empty fields, never the quantity', async () => {
-    const mock = api()
-    const { rerender } = renderAt(NEW, <CabinetFormPage />, NEW)
+  it('choosing a photo opens its screen and fills nothing by itself, keeping what was typed', async () => {
+    api()
+    renderAt(NEW, <CabinetFormPage />, NEW)
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Nombre'), 'Mío')
-    expect(screen.getByRole('button', { name: 'Tomar foto' })).toBeInTheDocument()
-    const file = new File(['x'], 'caja.jpg', { type: 'image/jpeg' })
-    URL.createObjectURL = vi.fn(() => 'blob:caja')
-    URL.revokeObjectURL = vi.fn()
-    ocr.isRunning = true
-    await user.upload(screen.getByTestId('cabinet-gallery'), file)
-    expect(ocr.runOcr).toHaveBeenCalledWith(file, { words: true })
-    expect(screen.getByText('Leyendo la foto…')).toBeInTheDocument()
-    ocr.isRunning = false
-    ocr.suggestion = 'AMOXICILINA\n250 mg/5 ml\nCAD 02/2027'
-    rerender(<div />)
+    expect(screen.queryByRole('button', { name: /Leer de la foto/ })).not.toBeInTheDocument()
+    const dialog = await choosePhoto(user)
+    expect(within(dialog).getByRole('button', { name: 'TEMPRA' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Mío')
+    expect(screen.getByLabelText(/Concentración/, { selector: '#cabinet-strength' })).toHaveValue('')
+    expect(screen.getByLabelText('Mes')).toHaveValue('')
+    expect(screen.queryByText('Leído de tu foto')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Listo' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir la foto' })).toHaveFocus()
+    expect(screen.getByText('Ábrela para leer otro dato. Se guarda con el medicamento.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Leer de la foto/ })).toHaveLength(3)
+  })
+
+  it('each accepted reading replaces its field, marked until edited, and saving sends the same as ever', async () => {
+    const mock = api()
     renderAt(NEW, <CabinetFormPage />, NEW)
-    // A fresh form: the reading finishes after the photo is chosen.
-    ocr.isRunning = true
-    ocr.suggestion = null
-    ocr.words = null
-    await user.upload(await screen.findByTestId('cabinet-gallery'), file)
-    ocr.isRunning = false
-    ocr.suggestion = 'AMOXICILINA\n250 mg/5 ml\nCAD 02/2027'
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Nombre'), 'Mío')
+    await user.selectOptions(screen.getByLabelText('Día (opcional)'), '12')
     await user.type(screen.getByLabelText('Cantidad'), '1')
-    expect(await screen.findByText('Leído de tu foto · revísalo')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Amoxicilina')
-    expect(screen.getByLabelText(/Concentración/)).toHaveValue('250 mg/5 ml')
-    expect(screen.getByLabelText('Mes')).toHaveValue('2')
-    expect(screen.getByLabelText('Cantidad')).toHaveValue('1')
-    expect(screen.getAllByText('Leído de tu foto')).toHaveLength(3)
-    // Editing a proposed field takes its mark away.
-    await user.type(screen.getByLabelText('Nombre'), 'x')
-    expect(screen.getAllByText('Leído de tu foto')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'frascos' }))
+    await user.type(screen.getByLabelText(/Nota/), 'cajón')
+    const dialog = await choosePhoto(user)
+    for (const word of ['TEMPRA', '500', 'CAD']) {
+      await user.click(within(dialog).getByRole('button', { name: word }))
+      await user.click(await within(dialog).findByRole('button', { name: 'Usar' }))
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre')).toHaveValue('TEMPRA')
+    expect(screen.getByLabelText(/Concentración/, { selector: '#cabinet-strength' })).toHaveValue('500 mg')
+    expect(screen.getByLabelText('Mes')).toHaveValue('3')
+    expect(screen.getByLabelText('Año')).toHaveValue('2045')
+    expect(screen.getByLabelText('Día (opcional)')).toHaveValue('')
+    expect(screen.getByLabelText('Cantidad')).toHaveValue('1')
+    expect(screen.getByLabelText(/Nota/)).toHaveValue('cajón')
+    expect(screen.getAllByText('Leído de tu foto')).toHaveLength(3)
+    await user.type(screen.getByLabelText('Nombre'), ' x')
+    expect(screen.getAllByText('Leído de tu foto')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Guardar en el botiquín' }))
+    await waitFor(() =>
+      expect(bodyOf(mock, 'POST /accounts/a1/medicine-cabinet')).toEqual({
+        name: 'TEMPRA x',
+        strength: '500 mg',
+        quantity: 1,
+        unit: 'bottle',
+        expires: { year: 2045, month: 3, day: null },
+        note: 'cajón',
+        photoBase64: 'BASE64',
+      }),
+    )
+  })
+
+  it('«Leer de la foto» asks only that datum and shows what the field already says', async () => {
+    api()
+    renderAt(NEW, <CabinetFormPage />, NEW)
+    const user = userEvent.setup()
+    await user.click(within(await choosePhoto(user)).getByRole('button', { name: 'Listo' }))
+    await user.type(screen.getByLabelText(/Concentración/, { selector: '#cabinet-strength' }), '100 mg')
+    const from = screen.getByRole('button', { name: 'Leer de la foto: Concentración' })
+    await user.click(from)
+    const dialog = screen.getByRole('dialog', { name: 'Foto de la caja' })
+    expect(within(dialog).getByText('Toca la concentración')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '500' }))
+    expect(await within(dialog).findByText('«100 mg»')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Usar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(from).toHaveFocus()
+    expect(screen.getByLabelText(/Concentración/, { selector: '#cabinet-strength' })).toHaveValue('500 mg')
+    await user.click(screen.getByRole('button', { name: 'Abrir la foto' }))
+    expect(within(screen.getByRole('dialog')).getByText('Toca el nombre del medicamento')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('changing the photo reads the new one and releases the old one, as leaving does', async () => {
+    api()
+    const { unmount } = renderAt(NEW, <CabinetFormPage />, NEW)
+    const user = userEvent.setup()
+    await user.click(within(await choosePhoto(user)).getByRole('button', { name: 'Listo' }))
+    vi.mocked(URL.revokeObjectURL).mockClear()
+    const dialog = await choosePhoto(user)
+    expect(URL.revokeObjectURL).toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Listo' }))
+    unmount()
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('a photo this browser cannot show is not opened: it says to type, and the photo is saved the same', async () => {
+    vi.mocked(canvas.sizeOf).mockResolvedValue(null)
+    const mock = api()
+    renderAt(NEW, <CabinetFormPage />, NEW)
+    const user = userEvent.setup()
+    await screen.findByLabelText('Nombre')
+    await user.upload(screen.getByTestId('cabinet-camera'), photoFile())
+    expect(await screen.findByText('No pudimos abrir la foto')).toBeInTheDocument()
+    expect(screen.getByText('Captúralo a mano. La foto se guarda con el medicamento.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Leer de la foto|Abrir la foto/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument()
+    await fillRequired(user)
     await user.click(screen.getByRole('button', { name: 'Guardar en el botiquín' }))
     await waitFor(() => expect(bodyOf(mock, 'POST /accounts/a1/medicine-cabinet')?.photoBase64).toBe('BASE64'))
   })
 
-  it('the biggest letters give the name, and a name the cabinet already has wins over them (bugfix/081)', async () => {
-    api({ 'GET /accounts/a1/medicine-cabinet': { body: { items: [item({ name: 'Tempra' })], canEdit: true, canAdd: true, limit: 200 } } })
-    renderAt(NEW, <CabinetFormPage />, NEW)
-    const user = userEvent.setup()
-    URL.createObjectURL = vi.fn(() => 'blob:caja')
-    const word = (text: string, height: number, line: number) => ({ text, height, line, confidence: 90 })
-    ocr.isRunning = true
-    await user.upload(await screen.findByTestId('cabinet-gallery'), new File(['x'], 'caja.jpg', { type: 'image/jpeg' }))
-    await waitFor(() => expect(screen.getByText('Leyendo la foto…')).toBeInTheDocument())
-    // The cabinet's list has arrived by the time the reading finishes.
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    ocr.isRunning = false
-    ocr.suggestion = 'LABORATORIOS PISA\nTenpra\n500 mg'
-    ocr.words = [word('LABORATORIOS', 20, 0), word('PISA', 20, 0), word('Tenpra', 60, 1), word('500', 20, 2), word('mg', 20, 2)]
-    await user.type(screen.getByLabelText('Cantidad'), '1')
-    expect(await screen.findByText('Leído de tu foto · revísalo')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Tempra')
-  })
-
-  it('a reading with no clear name leaves the name empty and still proposes the strength', async () => {
+  it('a saved photo is not read; a new one over it is', async () => {
     api()
-    renderAt(NEW, <CabinetFormPage />, NEW)
+    renderAt('/botiquin/m1/editar', <CabinetFormPage />, '/botiquin/:itemId/editar')
     const user = userEvent.setup()
-    URL.createObjectURL = vi.fn(() => 'blob:caja')
-    ocr.isRunning = true
-    await user.upload(await screen.findByTestId('cabinet-gallery'), new File(['x'], 'caja.jpg', { type: 'image/jpeg' }))
-    ocr.isRunning = false
-    ocr.suggestion = 'Laboratorios Pisa\nAmoxicilina forte\n250 mg/5 ml'
-    await user.type(screen.getByLabelText('Cantidad'), '1')
-    expect(await screen.findByText('Leído de tu foto · revísalo')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nombre')).toHaveValue('')
-    expect(screen.getByLabelText(/Concentración/)).toHaveValue('250 mg/5 ml')
-  })
-
-  it('a photo with no text says so and keeps the photo', async () => {
-    api()
-    renderAt(NEW, <CabinetFormPage />, NEW)
-    const user = userEvent.setup()
-    URL.createObjectURL = vi.fn(() => 'blob:caja')
-    ocr.isRunning = true
-    await user.upload(await screen.findByTestId('cabinet-camera'), new File(['x'], 'c.jpg', { type: 'image/jpeg' }))
-    ocr.isRunning = false
-    ocr.suggestion = null
-    ocr.words = null
-    await user.type(screen.getByLabelText('Nombre'), 'A')
-    expect(await screen.findByText('No encontramos texto')).toBeInTheDocument()
+    await screen.findByAltText('Foto de la caja')
+    expect(screen.queryByRole('button', { name: /Leer de la foto|Abrir la foto/ })).not.toBeInTheDocument()
+    const dialog = await choosePhoto(user)
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Paracetamol infantil')
+    await user.click(within(dialog).getByRole('button', { name: 'Listo' }))
+    expect(screen.getByRole('button', { name: 'Abrir la foto' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitar foto' })).not.toBeInTheDocument()
   })
 
   it('from a consultation: the prescription’s name, its origin and the way back to it', async () => {

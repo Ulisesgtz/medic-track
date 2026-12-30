@@ -75,6 +75,10 @@ describe('what a finger points at', () => {
     expect(wordAt(words, view, { x: 195, y: 5 })?.id).toBe(1)
   })
 
+  it('picks nothing while the photo is not on screen', () => {
+    expect(wordAt([word(0, 0, 0)], viewOf(photo, { width: 0, height: 0 }, FIT), { x: 0, y: 0 })).toBeUndefined()
+  })
+
   it('inside two boxes takes the smaller', () => {
     expect(wordAt([word(0, 0, 0, 400, 400), word(1, 0, 0, 50, 50)], view, { x: 102, y: 2 })?.id).toBe(1)
   })
