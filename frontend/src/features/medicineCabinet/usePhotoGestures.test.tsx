@@ -53,10 +53,11 @@ describe('usePhotoGestures', () => {
     render(<Stage />)
     down(200, 200)
     move(260, 240)
-    expect(screen.getByTestId('draft')).toHaveTextContent('120x80')
+    // At least 44 px of screen tall, also while it is being drawn.
+    expect(screen.getByTestId('draft')).toHaveTextContent('120x88')
     up(260, 240)
     expect(screen.getByTestId('draft')).toHaveTextContent('none')
-    expect(onZone).toHaveBeenCalledWith({ left: 400, top: 400, width: 120, height: 80 })
+    expect(onZone).toHaveBeenCalledWith({ left: 400, top: 396, width: 120, height: 88 })
     expect(onWord).not.toHaveBeenCalled()
   })
 

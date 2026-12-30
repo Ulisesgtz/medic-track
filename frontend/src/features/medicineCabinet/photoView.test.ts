@@ -84,9 +84,21 @@ describe('what a finger points at', () => {
   })
 
   it('a drag is a zone of the photo; under 10 px on both sides it is a tap', () => {
-    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 150, y: 140 })).toEqual({ left: 250, top: 500, width: 250, height: 200 })
+    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 150, y: 160 })).toEqual({ left: 250, top: 500, width: 250, height: 300 })
     expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 209, y: 109 })).toBeNull()
-    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 260, y: 104 })).toMatchObject({ width: 300, height: 20 })
+  })
+
+  it('is at least a finger tall (44 px of screen) around the middle of the drag, as wide as drawn', () => {
+    // A flat stroke at height 102: 44 px around it, 220 px of the photo at this scale.
+    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 260, y: 104 })).toEqual({ left: 500, top: 400, width: 300, height: 220 })
+    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 260, y: 100 })).toEqual({ left: 500, top: 390, width: 300, height: 220 })
+    // Already taller: as drawn.
+    expect(zoneFrom(photo, view, { x: 200, y: 100 }, { x: 260, y: 150 })).toEqual({ left: 500, top: 500, width: 300, height: 250 })
+    // Against the edge it is cut to the photo.
+    expect(zoneFrom(photo, view, { x: 200, y: 2 }, { x: 260, y: 2 })).toEqual({ left: 500, top: 0, width: 300, height: 120 })
+    // Zoomed in twice the same finger covers half as much of the photo.
+    const zoomed = viewOf(photo, stage, zoomAt(photo, stage, FIT, 2, middle))
+    expect(zoneFrom(photo, zoomed, { x: 100, y: 200 }, { x: 300, y: 200 })).toMatchObject({ width: 500, height: 110 })
   })
 
   it('a zone stays inside the photo', () => {

@@ -16,6 +16,8 @@ const MAX_ZOOM = 6
 const REACH = 22
 /** A drag shorter than this on both sides is a tap. */
 export const MIN_ZONE = 10
+/** A finger's width in screen pixels: a zone is at least this tall, so that a flat stroke over a word takes its letters. */
+const FINGER = 44
 
 const between = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 const middleOf = (stage: Size): Point => ({ x: stage.width / 2, y: stage.height / 2 })
@@ -87,11 +89,12 @@ export function wordAt(words: DetectedWord[], view: ScreenView, point: Point): D
   return near.filter((n) => n.far <= REACH).sort((a, b) => a.far - b.far || a.area - b.area)[0]?.word
 }
 
-/** The zone of the photo a drag marks, or null when it is too small to be one (or outside the photo). */
+/** The zone of the photo a drag marks, or null when it is too small to be one (or outside the photo). As wide as drawn. */
 export function zoneFrom(photo: Size, view: ScreenView, from: Point, to: Point): Box | null {
   if (Math.abs(to.x - from.x) < MIN_ZONE && Math.abs(to.y - from.y) < MIN_ZONE) return null
   const a = toPhotoPoint(view, from)
   const b = toPhotoPoint(view, to)
-  const zone = clampBox({ left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }, photo)
+  const height = Math.max(Math.abs(b.y - a.y), FINGER / view.scale)
+  const zone = clampBox({ left: Math.min(a.x, b.x), top: (a.y + b.y - height) / 2, width: Math.abs(b.x - a.x), height }, photo)
   return zone.width > 0 && zone.height > 0 ? zone : null
 }
