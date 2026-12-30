@@ -27,6 +27,7 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 | Tokens y fuentes | `src/theme.css` (copia del `@theme` de la app), `public/fonts/` |
 | Contenido editable | `content/site.json`, `content/faq.ts`, `content/features.ts`, `content/plans.ts`, `content/blog/*.md`, `../legal/*.md` + `../legal/estado.json`. La fecha de Términos y Aviso sale de `../backend/internal/legal/texts/versions.json` (`datedStatus`, spec 111) cuando su última versión no es borrador; con borrador, y en «Privacidad y seguridad», de `estado.json` |
 | Imágenes para compartir (1200×630) | `src/pages/Og.tsx` + `src/ogCards.ts`; `scripts/og.ts` las fotografía a `public/og/` |
+| Iconos y logo (spec 112) | `src/ui/logoShape.ts` (idéntico al de la app) + `scripts/brandArt.ts`; `scripts/brand.ts` escribe los iconos; `src/brand.test.ts` los vigila |
 | Scripts de compilación | `scripts/` (`prerender.ts`, `seo-files.ts`, `production-check.ts`, `og.ts`) |
 
 ## Cómo agregar una página
@@ -53,6 +54,7 @@ npx vitest run --coverage                 # unitarias (umbral 90 %)
 npm run build                             # genera dist/
 npx playwright test                       # E2E en Chromium y WebKit (levanta vite preview solo)
 npm run og                                # rehace public/og/*.png (después de npm run build)
+npm run brand                             # rehace los iconos (sitio y app) y brand.lock.json; solo si cambia el logo
 SITE_ENV=production npm run build         # falla a propósito mientras haya pendientes
 npx vite preview --port 4180              # lo que se publica (config «site» de .claude/launch.json)
 ```
