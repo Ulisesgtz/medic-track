@@ -6,7 +6,7 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 
 ## Cómo funciona
 
-- **HTML estático, sin hidratar.** `npm run build` = `tsc --noEmit` → `vite build` (solo CSS de Tailwind y el script del menú, `src/menu.ts`) → `scripts/prerender.ts` (dibuja cada página con `renderToStaticMarkup` y escribe `dist/<ruta>.html`: así Pages sirve `/<ruta>` sin mandarlo a `/<ruta>/`) → `scripts/seo-files.ts` (`robots.txt`, `sitemap.xml`, `_redirects`, `_headers`) → `scripts/production-check.ts`.
+- **HTML estático, sin hidratar.** `npm run build` = `tsc --noEmit` → `vite build` (solo CSS de Tailwind y un solo script del navegador, `src/menu.ts`, que importa `src/legal.ts`; entre los dos, 3 KB comprimidos como mucho) → `scripts/prerender.ts` (dibuja cada página con `renderToStaticMarkup` y escribe `dist/<ruta>.html`: así Pages sirve `/<ruta>` sin mandarlo a `/<ruta>/`) → `scripts/seo-files.ts` (`robots.txt`, `sitemap.xml`, `_redirects`, `_headers`) → `scripts/production-check.ts`.
 - **Vista previa vs producción**: `SITE_ENV=production` indexa; sin ella todas las páginas llevan `noindex` y las tres legales la nota «Borrador para revisión legal». Con `SITE_ENV=production` el build **falla a propósito** mientras queden pendientes (correos vacíos en `content/site.json`, corchetes `[ ]` en las páginas, `legal/estado.json` sin `reviewedByLawyer: true`). `SITE_AUDIT=1` omite esa revisión (solo para medir con Lighthouse; nunca se publica).
 - Variables: `SITE_ENV`, `SITE_ORIGIN` (por omisión `https://pedi-track.com`), `SITE_APP_ORIGIN` (por omisión `appOrigin` de `site.json`), `SITE_DIST`, `SITE_BLOG_DIR` (solo las E2E del blog).
 - **Direcciones**: cada página es `<ruta>.html` y `_redirects` no lleva reglas de barra final (haría un ciclo en Pages) ni de `www` (Pages no admite otro dominio como origen): `www` es una **regla de la zona de Cloudflare, paso obligatorio** de `DEPLOY.md`. Sí lleva `/Planes` → `/planes` (primera letra en mayúscula). `SITE_BLOG_DIR` es relativa a `site/`.
@@ -20,7 +20,9 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 | Qué páginas se escriben (blog solo con artículos `ready`) | `src/build.ts` |
 | `<head>`: meta, Open Graph, JSON-LD | `src/seo.tsx` |
 | Documento HTML completo | `src/render.tsx` |
-| Páginas (un componente por ruta) | `src/pages/` (`Home`, `Funciones`, `Planes`, `Faq`, `Instalar`, `Legal`, `Blog`, `NotFound`, `Og`) |
+| Páginas (un componente por ruta) | `src/pages/` (`Home`, `Funciones`, `Planes`, `Faq`, `Instalar`, `Privacy`, `Legal`, `Blog`, `NotFound`, `Og`) |
+| «Privacidad y seguridad» | `src/pages/Privacy.tsx` + `src/content/privacy.ts`: cada sección del `.md` tiene su forma (listas de «**Título**. Explicación», tabla de proveedores, «Tus derechos» terminado en «a **correo**.»). **Si el documento cambia de forma, el armado falla** y dice qué falta |
+| Aviso y Términos | `src/pages/Legal.tsx` (índice «Contenido» y secciones `<details open>`) + `src/legal.ts` en el navegador: hasta 820 px cierra de la tercera en adelante, abre la del #ancla, abre todas al imprimir y muestra «Abrir todas». Lo que se lee es el `.md` palabra por palabra (`content.test.ts`) |
 | Encabezado, menú y pie (las migas ya no se dibujan: solo van en los datos estructurados) | `src/layout/` |
 | Encabezado de cada interior y la caja común (`BOX`), títulos con la letra de marca | `src/ui/PageHead.tsx`, `src/ui/Heading.tsx`, dibujos en `src/ui/art/` |
 | Piezas: botón, tarjeta, logo, marcos de teléfono, tabla de planes | `src/ui/` (pantallas dibujadas en `src/ui/screens/`) |

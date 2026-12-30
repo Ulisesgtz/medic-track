@@ -117,12 +117,12 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 
 **Prueba Independiente**: compararlas con su mock y el texto visible con el de los archivos.
 
-- [ ] T040 [US4] Ajustar primero `site/e2e/legal.spec.ts`: índice que baja y abre la sección; en teléfono, dos abiertas y el resto cerradas; «Abrir todas»; al imprimir salen todas; llegar con `#seccion-7…` la abre; sin JavaScript todas abiertas; nota de borrador; `axe` y `checkWidths`.
-- [ ] T041 [US4] Prueba del texto literal en `site/src/content/content.test.ts`: el texto visible del aviso y de los términos es el de `legal/aviso-de-privacidad.md` y `legal/terminos-y-condiciones.md`, palabra por palabra (SC-009).
-- [ ] T042 [US4] Ajustar en `legal/privacidad-y-seguridad.md` **solo** las tres frases aprobadas por el dueño, tal como están en la tabla de R11.
-- [ ] T043 [US4] `site/src/pages/Privacy.tsx`, con prueba, desde `legal/privacidad-y-seguridad.md`: negritas como título y el resto como explicación; proveedores en tabla «Quién» y «Para qué»; personajes con ojos cerrados. Si el documento no trae las cinco secciones esperadas, el armado falla con un mensaje claro. Los corchetes se siguen mostrando y bloqueando producción. Conectarla en `site/src/pages.ts`.
-- [ ] T044 [US4] Plantilla de aviso y términos en `site/src/pages/Legal.tsx`: índice, fecha, nota de borrador y secciones en `<details open>` con los `id` de hoy.
-- [ ] T045 [US4] `site/src/legal.ts` con prueba (R10): cierra de la tercera en adelante hasta 820 px, abre la sección de la dirección o del índice, abre todas antes de imprimir y atiende «Abrir todas». `menu.ts` lo importa: el sitio sigue con **un solo script** (`site/index.html` es la plantilla de todas las páginas) y, si no hay documento legal, no hace nada. Ajustar la prueba de `menu.test.ts` que limita el peso: 3 KB comprimidos en total.
+- [X] T040 [US4] Ajustar primero `site/e2e/legal.spec.ts`: índice que baja y abre la sección; en teléfono, dos abiertas y el resto cerradas; «Abrir todas»; al imprimir salen todas; llegar con `#seccion-7…` la abre; sin JavaScript todas abiertas; nota de borrador; `axe` y `checkWidths`.
+- [X] T041 [US4] Prueba del texto literal en `site/src/content/content.test.ts`: el texto visible del aviso y de los términos es el de `legal/aviso-de-privacidad.md` y `legal/terminos-y-condiciones.md`, palabra por palabra (SC-009).
+- [X] T042 [US4] Ajustar en `legal/privacidad-y-seguridad.md` **solo** las tres frases aprobadas por el dueño, tal como están en la tabla de R11.
+- [X] T043 [US4] `site/src/pages/Privacy.tsx`, con prueba, desde `legal/privacidad-y-seguridad.md`: negritas como título y el resto como explicación; proveedores en tabla «Quién» y «Para qué»; personajes con ojos cerrados. Si el documento no trae las cinco secciones esperadas, el armado falla con un mensaje claro. Los corchetes se siguen mostrando y bloqueando producción. Conectarla en `site/src/pages.ts`.
+- [X] T044 [US4] Plantilla de aviso y términos en `site/src/pages/Legal.tsx`: índice, fecha, nota de borrador y secciones en `<details open>` con los `id` de hoy.
+- [X] T045 [US4] `site/src/legal.ts` con prueba (R10): cierra de la tercera en adelante hasta 820 px, abre la sección de la dirección o del índice, abre todas antes de imprimir y atiende «Abrir todas». `menu.ts` lo importa: el sitio sigue con **un solo script** (`site/index.html` es la plantilla de todas las páginas) y, si no hay documento legal, no hace nada. Ajustar la prueba de `menu.test.ts` que limita el peso: 3 KB comprimidos en total.
 
 **Punto de control**: `SITE_ENV=production npm run build` sigue fallando por los pendientes del dueño. `crapper`, `dryer`, commit y push.
 
