@@ -1,5 +1,7 @@
 # Desviaciones del sitio público frente a los mocks (spec 080)
 
+> **Sustituido por la spec 112.** El diseño vigente está en `specs/112-rediseno-sitio/referencia/` y sus desviaciones en `specs/112-rediseno-sitio/referencia/desviaciones.md`. Esto queda como historia de la spec 080.
+
 Cada desviación lleva su motivo. Se anotan las páginas construidas: el **inicio** (Fase 3, `Sitio publico - Inicio`, teléfono 390, tableta 768 y web 1440) y las interiores (Fases 4 a 8, `Sitio publico - Paginas` y `Sitio publico - Legal`, teléfono 390 y web 1440; ver «Páginas interiores» al final).
 
 **Cómo se midió (T019)**: los tres artboards del mock se fotografiaron a su propio ancho (con la fuente Figtree del sitio) y se compararon con el sitio construido (`vite preview`, Chromium) sección por sección, con la posición y el alto de cada encabezado, sección, artículo y pregunta, y con la diferencia de píxeles por franjas de 200–300 px. Resultado: la posición y el alto de cada bloque coinciden dentro de 1–2 px en los tres anchos (el único bloque más corto es el pie del teléfono: ver la 2). Las capturas están en el área de trabajo, no en el repositorio.

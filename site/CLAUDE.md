@@ -2,7 +2,7 @@
 
 El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, funciones, planes, privacidad y seguridad, preguntas frecuentes, instalar, blog, aviso de privacidad, términos y la 404. **Es independiente de la app**: no importa código de `frontend/` ni de `backend/` (solo las pruebas de sincronía los leen). La app vive en `app.pedi-track.com` y el sitio solo enlaza a ella.
 
-**Regla de oro: los mocks de `specs/080-sitio-publico/referencia/` mandan.** Se construye tal cual el mock (estructura, textos, orden, tamaños); lo que se desvía va a `referencia/desviaciones.md` con su motivo, para que el dueño decida. Web (≥ 1200 px, `web:`), tableta (`md:`) y teléfono se miden contra su artboard.
+**Regla de oro: los mocks de `specs/112-rediseno-sitio/referencia/` mandan** (sustituyen a los de la spec 080; el comportamiento de la 080 —SEO, direcciones, pendientes de producción— sigue vigente). Se construye tal cual el mock (estructura, textos, orden, tamaños); lo que se desvía va a `specs/112-rediseno-sitio/referencia/desviaciones.md` con su motivo, para que el dueño decida. Cortes: teléfono hasta 820 px, intermedio de 821 a 1160 (`tab:`) y web desde 1161 (`web:`), definidos en `src/theme.css`; las E2E miden a 390 y 1440.
 
 ## Cómo funciona
 
@@ -10,7 +10,7 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 - **Vista previa vs producción**: `SITE_ENV=production` indexa; sin ella todas las páginas llevan `noindex` y las tres legales la nota «Borrador para revisión legal». Con `SITE_ENV=production` el build **falla a propósito** mientras queden pendientes (correos vacíos en `content/site.json`, corchetes `[ ]` en las páginas, `legal/estado.json` sin `reviewedByLawyer: true`). `SITE_AUDIT=1` omite esa revisión (solo para medir con Lighthouse; nunca se publica).
 - Variables: `SITE_ENV`, `SITE_ORIGIN` (por omisión `https://pedi-track.com`), `SITE_APP_ORIGIN` (por omisión `appOrigin` de `site.json`), `SITE_DIST`, `SITE_BLOG_DIR` (solo las E2E del blog).
 - **Direcciones**: cada página es `<ruta>.html` y `_redirects` no lleva reglas de barra final (haría un ciclo en Pages) ni de `www` (Pages no admite otro dominio como origen): `www` es una **regla de la zona de Cloudflare, paso obligatorio** de `DEPLOY.md`. Sí lleva `/Planes` → `/planes` (primera letra en mayúscula). `SITE_BLOG_DIR` es relativa a `site/`.
-- **Sin terceros**: CSP estricta en `_headers`, Figtree propia, analítica solo de servidor (Cloudflare, ver `DEPLOY.md`).
+- **Sin terceros**: CSP estricta en `_headers`, Figtree y Bagel Fat One propias (`public/fonts/`), analítica solo de servidor (Cloudflare, ver `DEPLOY.md`).
 
 ## Mapa
 
@@ -20,26 +20,27 @@ El sitio de `pedi-track.com` (spec 080, `specs/080-sitio-publico/`): inicio, fun
 | Qué páginas se escriben (blog solo con artículos `ready`) | `src/build.ts` |
 | `<head>`: meta, Open Graph, JSON-LD | `src/seo.tsx` |
 | Documento HTML completo | `src/render.tsx` |
-| Páginas (un componente por ruta) | `src/pages/` (`Home`, `Funciones`, `Planes`, `Faq`, `Instalar`, `Privacy`, `Legal`, `Blog`, `NotFound`, `Og`) |
+| Páginas (un componente por ruta) | `src/pages/` (`Home`, `Features`, `Plans`, `Faq`, `Install`, `Privacy`, `Legal`, `Blog`, `NotFound`, `Og`) |
 | «Privacidad y seguridad» | `src/pages/Privacy.tsx` + `src/content/privacy.ts`: cada sección del `.md` tiene su forma (listas de «**Título**. Explicación», tabla de proveedores, «Tus derechos» terminado en «a **correo**.»). **Si el documento cambia de forma, el armado falla** y dice qué falta |
 | Aviso y Términos | `src/pages/Legal.tsx` (índice «Contenido» y secciones `<details open>`) + `src/legal.ts` en el navegador: hasta 820 px cierra de la tercera en adelante, abre la del #ancla, abre todas al imprimir y muestra «Abrir todas». Lo que se lee es el `.md` palabra por palabra (`content.test.ts`) |
 | Instalar | `src/pages/Install.tsx`; los pasos en `content/installSteps.ts` (`{app}` es la dirección de la app) y sus dibujos, de adorno, en `src/ui/art/install.tsx` |
 | Blog y artículo | `src/pages/Blog.tsx`; portadas en `src/ui/art/blog.tsx` (las tres guías tienen la suya por `slug`; una nueva lleva la genérica). La más reciente va destacada; si en la rejilla queda una sola, ocupa todo el renglón. Sus E2E compilan dos sitios aparte (`e2e/fixtures/blog`, puerto 4175, y `blog-one`, 4176) |
 | Encabezado, menú y pie (las migas ya no se dibujan: solo van en los datos estructurados) | `src/layout/` |
-| Encabezado de cada interior y la caja común (`BOX`), títulos con la letra de marca | `src/ui/PageHead.tsx`, `src/ui/Heading.tsx`, dibujos en `src/ui/art/` |
-| Piezas: botón, tarjeta, logo, marcos de teléfono, tabla de planes | `src/ui/` (pantallas dibujadas en `src/ui/screens/`) |
+| Encabezado de cada interior y la caja común (`BOX`), títulos con la letra de marca (Bagel Fat One: `font-display`, un solo peso) | `src/ui/PageHead.tsx`, `src/ui/Heading.tsx` (todo H1 y H2) |
+| Piezas: botón, etiqueta, acordeón, lista con palomitas, tabla de planes, logo | `src/ui/` |
+| Personajes (cuerpo de cápsula) y el selector de hijo de la portada | `src/ui/characters.ts`, `Peg.tsx`, `FamilyRow.tsx`, `ChildPicker.tsx` (datos de ejemplo en `content/sampleChildren.ts`); dibujos en `src/ui/art/` |
 | Tokens y fuentes | `src/theme.css` (copia del `@theme` de la app), `public/fonts/` |
 | Contenido editable | `content/site.json`, `content/installSteps.ts`, `content/faq.ts`, `content/features.ts`, `content/plans.ts`, `content/blog/*.md`, `../legal/*.md` + `../legal/estado.json`. La fecha de Términos y Aviso sale de `../backend/internal/legal/texts/versions.json` (`datedStatus`, spec 111) cuando su última versión no es borrador; con borrador, y en «Privacidad y seguridad», de `estado.json` |
-| Imágenes para compartir (1200×630) | `src/pages/Og.tsx` + `src/ogCards.ts`; `scripts/og.ts` las fotografía a `public/og/` |
-| Iconos y logo (spec 112) | `src/ui/logoShape.ts` (idéntico al de la app) + `scripts/brandArt.ts`; `scripts/brand.ts` escribe los iconos; `src/brand.test.ts` los vigila |
+| Imágenes para compartir (1200×630) | `src/pages/Og.tsx` + `src/ogCards.ts` (inicio: la familia; las demás: título y dos personajes o la portada de la guía; texto y caras a 72 px o más del borde); `scripts/og.ts` las fotografía a `public/og/` |
+| Iconos y logo (spec 112) | `src/ui/logoShape.ts` (cápsula con cara y el nombre como trazo; idéntico al de la app, lo vigila `sync.test.ts`), `src/ui/Logo.tsx`, `scripts/brandArt.ts`; `npm run brand` (`scripts/brand.ts`) escribe los iconos del sitio y de la app y `brand.lock.json`; `src/brand.test.ts` los vigila |
 | Scripts de compilación | `scripts/` (`prerender.ts`, `seo-files.ts`, `production-check.ts`, `og.ts`) |
 
 ## Cómo agregar una página
 
 1. Una fila en `PAGES` de `src/pages.ts` con el title, la descripción, el H1, el schema, la `ogImage` (`/og/<nombre>.png`) y las migas **tal cual la tabla de SEO del mock** (o agregando su fila ahí primero), y su `component`.
-2. El componente en `src/pages/` (`PageHead`, `PageShell`, `Heading` para todo H1 y H2, tokens de `@theme`; ningún color literal: `noColorLiterals.test.ts` lo vigila; sin lenguaje médico: `wording.test.ts`).
+2. El componente en `src/pages/` (`PageHead` y su caja `BOX`, `Heading` para todo H1 y H2, tokens de `@theme`; ningún color literal: `noColorLiterals.test.ts` lo vigila; sin lenguaje médico: `wording.test.ts`).
 3. Enlázala en `src/layout/nav.ts` si va en el menú o el pie.
-4. Su imagen: `npm run build && npm run og` (agrega el título en `TEMPLATE_TEXT` de `src/ogCards.ts`); `src/og.test.ts` falla si falta el PNG.
+4. Su imagen: `npm run build && npm run og` (agrega su título y sus dos personajes en `TEMPLATE` de `src/ogCards.ts`); `src/og.test.ts` falla si falta el PNG.
 5. Pruebas: unitaria de la página, E2E en `e2e/` (teléfono 390 y web 1440, axe sin violaciones, sin desbordes) y, si cambia el sitemap, `scripts/build-scripts.test.tsx`. `src/links.test.ts` revisa que sus enlaces existan.
 
 ## Cómo agregar un artículo del blog
