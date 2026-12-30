@@ -44,7 +44,7 @@ type inputRequest struct {
 	Quantity *int         `json:"quantity" example:"2" extensions:"x-nullable"`
 	Unit     *string      `json:"unit" example:"bottle" enums:"box,tablet,bottle,ml" extensions:"x-nullable"`
 	Expires  *expiresJSON `json:"expires" extensions:"x-nullable"`
-	Note     string      `json:"note"`
+	Note     string       `json:"note"`
 	// PhotoBase64 when creating: absent or "" = no photo. When editing: absent = unchanged, "" = removed.
 	PhotoBase64 *string `json:"photoBase64"`
 } // @name CabinetItemInput
@@ -56,12 +56,12 @@ type itemResponse struct {
 	Quantity  *int         `json:"quantity" example:"2" extensions:"x-nullable"`
 	Unit      *string      `json:"unit" example:"bottle" extensions:"x-nullable"`
 	Expires   *expiresJSON `json:"expires" extensions:"x-nullable"`
-	Note      string      `json:"note"`
-	HasPhoto  bool        `json:"hasPhoto" example:"true"`
-	CreatedBy string      `json:"createdBy" example:"Ana"`
-	CreatedAt string      `json:"createdAt" example:"2026-11-06T18:00:00Z"`
-	UpdatedBy *string     `json:"updatedBy" example:"Luis"`
-	UpdatedAt *string     `json:"updatedAt" example:"2026-11-07T18:00:00Z"`
+	Note      string       `json:"note"`
+	HasPhoto  bool         `json:"hasPhoto" example:"true"`
+	CreatedBy string       `json:"createdBy" example:"Ana"`
+	CreatedAt string       `json:"createdAt" example:"2026-11-06T18:00:00Z"`
+	UpdatedBy *string      `json:"updatedBy" example:"Luis"`
+	UpdatedAt *string      `json:"updatedAt" example:"2026-11-07T18:00:00Z"`
 	// CanEdit: the session may edit and remove (owner or Tutor of a paid family).
 	CanEdit bool `json:"canEdit" example:"true"`
 } // @name CabinetItem
@@ -86,7 +86,7 @@ type errorDoc struct {
 func toResponse(it Item, canEdit bool) itemResponse {
 	out := itemResponse{
 		ID: it.ID.String(), Name: it.Name, Strength: it.Strength, Quantity: it.Quantity, Unit: it.Unit,
-		Note: it.Note,
+		Note:     it.Note,
 		HasPhoto: it.HasPhoto, CreatedBy: it.CreatedBy, CreatedAt: it.CreatedAt.UTC().Format(time.RFC3339), UpdatedBy: it.UpdatedBy,
 		CanEdit: canEdit,
 	}
