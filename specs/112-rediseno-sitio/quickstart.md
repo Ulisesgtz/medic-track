@@ -71,6 +71,23 @@ scripts/e2e-local.sh e2e/registro-web.spec.ts e2e/autenticacion.spec.ts
 
 CLS con la letra de títulos retrasada 1.5 s (Playwright `route`), a 390, 900 y 1440: 0, y los renglones de `h1` y `h2` no cambian al llegar la letra.
 
+**Todas las páginas medidas (T055, 2026-12-29)**, Lighthouse 13 móvil sobre un armado con `SITE_ENV=production SITE_AUDIT=1`, una corrida por página y con el script de Kaspersky bloqueado:
+
+| Página | Rendimiento | Accesibilidad | Buenas prácticas * | SEO | Contenido principal | CLS |
+|---|---|---|---|---|---|---|
+| `/` | 99 | 100 | 81 | 100 | 1.5 s | 0 |
+| `/funciones` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/planes` | 100 | 100 | 81 | 100 | 1.5 s | 0 |
+| `/preguntas-frecuentes` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/instalar` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/privacidad` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/aviso-de-privacidad` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/terminos` | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/blog` (guías reales en una copia de prueba) | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+| `/blog/organizar-recetas-hijos` (ídem) | 100 | 100 | 81 | 100 | 1.4 s | 0 |
+
+\* La única auditoría que falla es `is-on-https`, por las peticiones de Kaspersky en este equipo. Falta confirmar el 95 o más en otro equipo o ya en DEV.
+
 ## Lo que comprueba el dueño
 
 - Ver las imágenes para compartir antes del PR (no venían en el mock).

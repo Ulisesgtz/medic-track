@@ -149,10 +149,10 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 - [X] T051 Imágenes para compartir (R14): plantillas nuevas en `site/src/pages/Og.tsx`, textos en `site/src/ogCards.ts` y `npm run build && npm run og`. Mismos nombres y 1200×630.
 - [ ] T052 **Enseñar al dueño las imágenes para compartir** (`site/public/og/`) y esperar su visto bueno antes del PR (no venían en el mock).
 - [X] T053 Retirar de `site/src/ui/` y `site/src/theme.css` lo que ya nadie usa (`screens/`, `PhoneFrame.tsx`, `Card.tsx`, `SectionHeading.tsx`, `Page.tsx`, `layout/Breadcrumbs.tsx`, tokens y sombras). Comprobar antes cada uno con una búsqueda.
-- [ ] T054 Comparación final de las 11 clases de página con su mock a 390, 900 y 1440 px, y cerrar `referencia/desviaciones.md` (SC-001, SC-002).
-- [ ] T055 [P] Lighthouse móvil de todas las páginas: 95 o más en las cuatro notas. Anotar la tabla en `specs/112-rediseno-sitio/quickstart.md`, con la salvedad de Kaspersky (SC-004).
+- [X] T054 Comparación final de las 11 clases de página con su mock a 390, 900 y 1440 px, y cerrar `referencia/desviaciones.md` (SC-001, SC-002).
+- [X] T055 [P] Lighthouse móvil de todas las páginas: 95 o más en las cuatro notas. Anotar la tabla en `specs/112-rediseno-sitio/quickstart.md`, con la salvedad de Kaspersky (SC-004).
 - [X] T056 [P] `mutator` una vez, sobre `logoShape.ts`, `menu.ts`, `legal.ts`, `characters.ts`, `ChildPicker.tsx` y `Privacy.tsx`; agregar las pruebas que falten.
-- [ ] T057 [P] Documentos: `site/CLAUDE.md` (mock vigente, cortes, letra, `npm run brand`, `legal.ts`), `frontend/CLAUDE.md` (`Wordmark`), `specs/005-identidad-visual-front-end/design-tokens.md` («Logo e iconos»), `specs/080-sitio-publico/referencia/desviaciones.md` (nota: sustituida por la 112), entrada en `FEATURES.md` y la de `BACKLOG.md` como hecha.
+- [X] T057 [P] Documentos: `site/CLAUDE.md` (mock vigente, cortes, letra, `npm run brand`, `legal.ts`), `frontend/CLAUDE.md` (`Wordmark`), `specs/005-identidad-visual-front-end/design-tokens.md` («Logo e iconos»), `specs/080-sitio-publico/referencia/desviaciones.md` (nota: sustituida por la 112), entrada en `FEATURES.md` y la de `BACKLOG.md` como hecha.
 - [ ] T058 Suite completa de quickstart.md una vez, en grupos paralelos, y `SITE_ENV=production npm run build` fallando solo por los pendientes del dueño.
 - [ ] T059 Abrir el PR a `develop` con capturas junto al mock y la lista de desviaciones.
 - [ ] T060 Pendiente del dueño, ya en DEV: instalar la app en un iPhone (borrando antes la anterior) y en un Android, recibir un aviso y un correo, y generar un PDF (SC-006). Dejarlo en `FEATURES.md` como paso pendiente.

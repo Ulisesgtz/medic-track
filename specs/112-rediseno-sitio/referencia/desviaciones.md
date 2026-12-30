@@ -81,3 +81,9 @@ Términos no tiene mock propio: usa la plantilla del aviso.
 El artículo ya no lleva la tarjeta «Ver planes» ni el enlace «Funciones de PediTrack»: el mock cierra con «Crear cuenta gratis».
 
 **Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px, con las tres guías reales en una copia de prueba): fuera de esta lista, de la 17 a la 19 y del pie, igual que el mock; algún renglón parte en otra palabra.
+
+## Imágenes para compartir y cierre (fase 8, 2026-12-29)
+
+El mock no trae las imágenes para compartir: se hicieron con su estilo (research, R14) y las ve el dueño antes del PR.
+
+**Comparación final (T054)**: las páginas a 390, 900 y 1440 px, texto por texto contra su mock. No hay diferencias fuera de esta lista.
