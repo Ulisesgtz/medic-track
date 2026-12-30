@@ -56,7 +56,6 @@ export const PANEL = {
 
 /** The document (Exportar PDF - Documento.dc.html). */
 export const DOC = {
-  brand: 'PediTrack',
   footerGenerated: (date: string, page: number, total: number) => `Generado con PediTrack el ${date} · Página ${page} de ${total}`,
   footerNote: 'Lo registrado es lo que la familia capturó. No sustituye el expediente ni el criterio de tu médico.',
 

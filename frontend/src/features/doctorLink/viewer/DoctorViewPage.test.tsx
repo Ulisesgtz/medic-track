@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,6 +10,7 @@ import { DL } from '../doctorLinkText'
 import type { DoctorConsultation, DoctorView } from '../types'
 import { formatMexicoCity, hasText, tokenFromHash } from './format'
 import { printSheetCss } from './printSheet'
+import { LOGO, WORDMARK } from '../../../shared/ui/logoShape'
 import { useViewerDesktop } from './useViewerDesktop'
 import { DoctorViewPage } from './DoctorViewPage'
 
@@ -137,6 +140,17 @@ describe('printSheetCss', () => {
     expect(css).toContain('counter(page)')
     expect(css).toContain('counter(pages)')
     expect(css).toContain('data:image/svg+xml,')
+  })
+
+  it('draws the mark of the light background with the light values of the theme, also with the app in dark mode', () => {
+    const theme = readFileSync(`${process.cwd()}/src/index.css`, 'utf8')
+    const light = (name: string) => theme.match(new RegExp(`--color-${name}: (#[0-9a-f]{6});`))![1]
+    const mark = decodeURIComponent(printSheetCss().match(/data:image\/svg\+xml,([^"]+)"/)![1])
+    expect(mark).toContain(`rx='${LOGO.tile.radius}' fill='${light('brand-tile')}'`)
+    expect(mark).toContain(`d='${LOGO.top}' fill='${light('surface')}'`)
+    expect(mark).toContain(`d='${LOGO.bottom}' fill='${light('brand-half')}'`)
+    expect(mark).toContain(`d='${LOGO.smile.d}' fill='none' stroke='${light('on-bright')}'`)
+    expect(mark.match(/<circle/g)).toHaveLength(LOGO.eyes.length)
   })
 })
 
@@ -409,6 +423,7 @@ for (const web of [false, true]) {
         await screen.findByRole('heading', { level: 1, name: DL.viewer.unavailableTitle }),
       ).toBeInTheDocument()
       expect(within(container).getAllByRole('img', { name: 'PediTrack' }).length).toBeGreaterThan(0)
+      expect(container.querySelector(`path[d="${WORDMARK.d}"]`)).toBeInTheDocument()
       expect(within(container).queryAllByRole('link')).toHaveLength(0)
     })
 

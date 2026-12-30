@@ -1,12 +1,22 @@
+import { LOGO } from '../../../shared/ui/logoShape'
 import { DL } from '../doctorLinkText'
 
 const T = DL.viewer
 
-/** The mark on paper (the light tile), as an image the margin box can show: a margin box takes text and images, not elements. */
+/**
+ * The light values of `brand-tile`, `brand-half`, `surface` and `on-bright` (index.css): paper is never dark, and an SVG inside a CSS
+ * `url()` can't read a token. DoctorViewPage.test.tsx fails if the theme changes them.
+ */
+const PAPER = { tile: '#04252b', half: '#22d3ee', top: '#ffffff', face: '#04252b' }
+
+const EYES = LOGO.eyes.map((eye) => `<circle cx='${eye.cx}' cy='${eye.cy}' r='${eye.r}' fill='${PAPER.face}'/>`).join('')
+
+/** The mark on paper (the light background's), as an image the margin box can show: a margin box takes text and images, not elements. */
 const MARK =
-  "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 64 64'><defs><clipPath id='c'><rect x='21' y='5' width='22' height='54' rx='11'/></clipPath></defs>" +
-  "<rect width='64' height='64' rx='15' fill='#0e7490'/><g transform='rotate(-45 32 32)' clip-path='url(#c)'><rect x='21' y='5' width='22' height='54' fill='#fff'/>" +
-  "<rect x='21' y='32' width='22' height='27' fill='#047857'/><rect x='21' y='30.6' width='22' height='2.8' fill='#0e7490'/></g></svg>"
+  `<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='${LOGO.viewBox}'>` +
+  `<rect width='${LOGO.tile.size}' height='${LOGO.tile.size}' rx='${LOGO.tile.radius}' fill='${PAPER.tile}'/>` +
+  `<g transform='${LOGO.rotation}'><path d='${LOGO.top}' fill='${PAPER.top}'/><path d='${LOGO.bottom}' fill='${PAPER.half}'/>${EYES}` +
+  `<path d='${LOGO.smile.d}' fill='none' stroke='${PAPER.face}' stroke-width='${LOGO.smile.width}' stroke-linecap='round'/></g></svg>`
 
 const RULE = 'border-top: 1px solid #000; padding-top: 10px; vertical-align: top;'
 

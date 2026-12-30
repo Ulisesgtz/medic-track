@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PAGES, SITE_PATHS, pageByPath } from './pages.ts'
+import { renderAll, visibleText } from './test-utils.tsx'
 
 describe('pages', () => {
   it('title de 60 caracteres o menos y description de 155 o menos', () => {
@@ -44,6 +45,19 @@ describe('pages', () => {
     expect(pageByPath('/blog/organizar-recetas-hijos')?.schema).toContain('Article')
     expect(pageByPath('/privacidad')?.schema).toContain('WebPage')
     expect(pageByPath('/404')?.schema).toEqual([])
+  })
+
+  // Las seis frases de búsqueda de la spec 080 (FR-015) siguen en el texto visible; el title y las metas no cuentan (spec 112, FR-009).
+  it.each([
+    'app para registrar los medicamentos',
+    'recordatorios de medicamentos para niños',
+    'cartilla de vacunación digital',
+    'historial médico de tus hijos',
+    'expediente médico familiar',
+    'control de tomas',
+  ])('«%s» está en el texto visible del sitio', (phrase) => {
+    const visible = renderAll().map(({ html }) => visibleText(html)).join(' ')
+    expect(visible.toLowerCase()).toContain(phrase)
   })
 
   it('el inicio ya tiene su componente y pageByPath no inventa páginas', () => {

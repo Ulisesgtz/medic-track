@@ -1,71 +1,58 @@
 import { Logo } from '../ui/Logo.tsx'
 import { cn } from '../ui/cn.ts'
-import { OUTLINE_STATES } from '../ui/states.ts'
+import { INK_OUTLINE_STATES, OUTLINE_STATES } from '../ui/states.ts'
 import { appUrl, useSite } from '../site.ts'
 import { MobileMenu } from './MobileMenu.tsx'
-import { APP_PATHS, NAV_ITEMS } from './nav.ts'
+import { APP_PATHS, NAV_ITEMS, headerTone, type HeaderTone } from './nav.ts'
 
-function MenuIcons() {
-  return (
-    <>
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="icon-open shrink-0">
-        <path d="M4 7h16M4 12h16M4 17h16" className="stroke-ink" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-      </svg>
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="icon-close shrink-0">
-        <path d="M6 6l12 12M18 6L6 18" className="stroke-ink" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-      </svg>
-    </>
-  )
+const TONES: Record<HeaderTone, { header: string; text: string; button: string }> = {
+  cyan: { header: 'bg-bright', text: 'text-ink', button: cn('border-ink text-ink', OUTLINE_STATES) },
+  ink: { header: 'tone-ink bg-ink', text: 'text-surface', button: cn('border-surface text-surface', INK_OUTLINE_STATES) },
+  light: { header: 'bg-hint', text: 'text-ink', button: cn('border-ink text-ink', OUTLINE_STATES) },
 }
 
-const LOGIN =
-  'min-h-11 items-center rounded-xl border-[1.5px] border-hint-border bg-surface px-4 text-[15px] font-extrabold text-action no-underline'
+/** «Iniciar sesión» y «Menú»: píldoras de 48 px con borde. */
+const PILL = 'min-h-12 cursor-pointer items-center rounded-3xl border-2 bg-transparent px-5 text-base font-extrabold whitespace-nowrap no-underline'
 
 /**
- * El encabezado. Tres diseños con el mismo HTML, cada uno con su corte: teléfono (solo el botón de menú), tableta («Iniciar
- * sesión» y el botón de menú) y web, desde 1200 px (el menú completo con la página actual subrayada). Sin JavaScript el botón
- * es un enlace a `#menu` y el panel se muestra con `:target` (R2).
+ * El encabezado. Tres diseños con el mismo HTML (spec 112, R8): hasta 820 px solo «Menú»; de 821 a 1160, «Iniciar sesión» y
+ * «Menú»; desde 1161, el menú completo con la página actual subrayada. Sin JavaScript «Menú» es un enlace a `#menu` y el panel,
+ * que va justo después de la barra, se muestra con `:target`.
  */
 export function Header({ currentPath }: { currentPath: string }) {
   const { settings } = useSite()
+  const tone = headerTone(currentPath)
+  const { header, text, button } = TONES[tone]
   return (
-    <header className="border-b border-line bg-surface px-5 py-2.5 md:px-8 web:px-20 web:py-3.5">
-      <div className="flex items-center justify-between gap-3 web:mx-auto web:max-w-[1200px] web:justify-start web:gap-8">
-        <Logo href="/" large />
-        <nav aria-label="Principal" className="ml-3 hidden flex-1 gap-1.5 web:flex">
-          {NAV_ITEMS.map((item) => {
-            const current = item.path === currentPath
-            return (
+    <header className={header}>
+      <div className="mx-auto max-w-[1360px] px-5 py-[22px] tab:px-10">
+        <div className="flex items-center gap-8">
+          <Logo href="/" onDark={tone === 'ink'} />
+          <nav aria-label="Principal" className="hidden gap-7 text-[17px] font-bold web:flex">
+            {NAV_ITEMS.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
-                aria-current={current ? 'page' : undefined}
+                aria-current={item.path === currentPath ? 'page' : undefined}
                 className={cn(
-                  'inline-flex min-h-11 items-center border-b-[3px] px-3.5 text-base no-underline',
-                  current ? 'border-action font-extrabold text-ink' : 'border-transparent font-bold text-action',
+                  'py-3 decoration-[3px] underline-offset-[7px]',
+                  text,
+                  item.path === currentPath ? 'underline' : 'no-underline',
                 )}
               >
                 {item.label}
               </a>
-            )
-          })}
-        </nav>
-        <div className="flex items-center gap-2.5">
-          <a href={appUrl(settings, APP_PATHS.login)} className={cn(LOGIN, OUTLINE_STATES, 'hidden md:inline-flex')}>
+            ))}
+          </nav>
+          <a href={appUrl(settings, APP_PATHS.login)} className={cn(PILL, button, 'ml-auto hidden tab:inline-flex')}>
             Iniciar sesión
           </a>
-          <a
-            id="menu-toggle"
-            href="#menu"
-            aria-label="Abrir menú"
-            aria-controls="menu"
-            className={cn('flex size-12 items-center justify-center rounded-[14px] border-[1.5px] border-hint-border bg-surface web:hidden', OUTLINE_STATES)}
-          >
-            <MenuIcons />
+          <a id="menu-toggle" href="#menu" aria-controls="menu" className={cn(PILL, button, 'ml-auto inline-flex tab:ml-0 web:hidden')}>
+            Menú
           </a>
         </div>
+        <MobileMenu currentPath={currentPath} />
       </div>
-      <MobileMenu currentPath={currentPath} />
     </header>
   )
 }

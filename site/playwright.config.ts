@@ -32,6 +32,15 @@ export default defineConfig({
       reuseExistingServer: false, // siempre recompilado: un servidor viejo en el puerto serviría un sitio sin los artículos de muestra
       timeout: 120_000,
     },
+    {
+      // Un tercero con una sola guía (e2e/fixtures/blog-one): la destacada sola, sin rejilla ni «Sigue leyendo».
+      command:
+        'npx vite build --outDir dist-blog-one && npx tsx scripts/prerender.ts && npx tsx scripts/seo-files.ts && npx vite preview --outDir dist-blog-one --port 4176 --strictPort',
+      env: { SITE_BLOG_DIR: 'e2e/fixtures/blog-one', SITE_DIST: 'dist-blog-one', SITE_ENV: 'production' },
+      url: 'http://localhost:4176',
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

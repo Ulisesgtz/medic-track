@@ -7,6 +7,7 @@ import { useRef, useState } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 import { formatAgeShort } from '../../shared/age'
 import { Logo } from '../../shared/ui/Logo'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { AccountMenu } from './AccountMenu'
 import { AddChildDialogs } from './AddChildDialogs'
@@ -61,9 +62,7 @@ export function ChildrenSidebar({ activeChildId }: ChildrenSidebarProps) {
         aria-label="PediTrack — ir a mi home"
       >
         <Logo size={34} />
-        <span className="text-lg font-black tracking-tight text-white">
-          Pedi<span className="text-bright-soft">Track</span>
-        </span>
+        <Wordmark className="text-lg text-white" />
       </Link>
 
       {/* The design's «Inicio» (Inicio · hijos · Personal): a fixed way back to the home, active on it. */}

@@ -1,7 +1,7 @@
 # Sistema visual — PediTrack
 
 Referencia única de color, tipografía y componentes base. Toda pantalla nueva sale de aquí.
-Mock de referencia: `PediTrack Front-end.dc.html` (sesión 2026-09-18). Logo: opción 2a del tablero `Logo PediTrack.dc.html`.
+Mock de referencia: `PediTrack Front-end.dc.html` (sesión 2026-09-18). El logo de ese mock lo sustituyó la spec 112 (ver «Logo e iconos»).
 
 ## Por qué cambió
 
@@ -95,12 +95,13 @@ Tres tarjetas de resumen, columna de consultas y panel a la derecha: *Tomas de h
 
 ## Logo e iconos
 
-Marca: cápsula con rotación de -45°, partida a la mitad — mitad clara (registro) y mitad emerald (dosis confirmada), con la junta en el color del fondo.
+Desde la spec 112 (contrato en `specs/112-rediseno-sitio/contracts/logo.md`). El dibujo vive en `logoShape.ts`, idéntico en `frontend/src/shared/ui/` y `site/src/ui/`.
 
-- Icono de app: cápsula blanca/emerald sobre cuadro `--color-bright` (`#22d3ee`), radio 15/64 del lado.
-- Sobre header oscuro: misma composición; el wordmark va "Pedi" blanco + "Track" `#67e8f9`.
-- Sobre fondo claro: cuadro `--color-action`, wordmark "Pedi" `#04252b` + "Track" `#0e7490`.
-- Exportaciones: `favicon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (20% de safe area).
+- **Marca**: cápsula con cara (dos ojos y sonrisa), partida en dos mitades y girada -20°, sobre una placa de 64×64 con radio 18.
+- **Sobre superficies del tema** (`variant="light"` en la app; el encabezado del sitio): placa `--color-brand-tile` y mitad de abajo `--color-brand-half` (tinta y cian; en el tema oscuro de la app, cian y verde). Mitad de arriba blanca y cara `--color-on-bright`.
+- **Sobre fondos oscuros en los dos temas** (`variant="dark"`; el pie del sitio): placa `--color-bright` y mitad `--color-confirmed`.
+- **Nombre**: «PediTrack» como trazo de Bagel Fat One (`WORDMARK`), de un solo color, el del texto que lo contiene; alto = letra × 0.878. Nunca se escribe con la letra de la página ni en dos tonos.
+- **Iconos** (versión de placa cian, generados con `npm run brand` en `site/`): `favicon.svg` (cápsula más grande, sin sonrisa), `icon-192.png`, `icon-512.png`, y con el cian hasta el borde `apple-touch-icon.png` e `icon-maskable-512.png`.
 - `theme_color` y `background_color` del manifest: `#04252b`.
 - Dónde aparece: el header de la app, la pantalla de registro, la barra lateral y el icono/splash; no se repite dentro del contenido de las pantallas.
 

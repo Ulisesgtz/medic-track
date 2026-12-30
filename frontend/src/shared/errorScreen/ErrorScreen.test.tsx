@@ -12,6 +12,7 @@ vi.mock('@clerk/react', () => ({
 vi.mock('./navigate', () => ({ reloadPage: vi.fn(), goTo: vi.fn() }))
 
 import { goTo, reloadPage } from './navigate'
+import { WORDMARK } from '../ui/logoShape'
 
 function stubMatchMedia(matches: boolean) {
   vi.stubGlobal(
@@ -62,7 +63,9 @@ describe('ErrorScreen variants', () => {
     const main = container.querySelector('main')!
     const frame = container.querySelector('[aria-hidden="true"].order-1')!
     expect(frame).toBeInTheDocument()
-    expect(frame.textContent).toContain('PediTrack')
+    // The logo and the drawn name; the frame is decoration (aria-hidden), as before.
+    expect(frame.querySelector('svg[aria-label="PediTrack"]')).toBeInTheDocument()
+    expect(frame.querySelector(`path[d="${WORDMARK.d}"]`)).toBeInTheDocument()
     // The content comes before the frame in the DOM; CSS `order` puts the frame on top.
     expect(main.compareDocumentPosition(frame) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

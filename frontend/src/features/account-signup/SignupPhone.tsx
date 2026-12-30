@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { fieldAuth, fieldBorder, fieldCompact } from '../../shared/ui/formStyles'
 import { FormField as Field } from '../../shared/ui/FormField'
 import { Logo } from '../../shared/ui/Logo'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { EmailCodeStep } from './EmailCodeStep'
 import { GoogleSignupButton } from './GoogleSignupButton'
 import { PasswordField } from './PasswordField'
@@ -47,9 +48,7 @@ export function SignupPhone({ form }: { form: SignupForm }) {
       <header className="bg-band px-6 pt-6 pb-8">
         <div className="flex items-center gap-3">
           <Logo size={44} />
-          <span className="text-2xl font-black tracking-tight text-white">
-            Pedi<span className="text-bright-soft">Track</span>
-          </span>
+          <Wordmark className="text-2xl text-white" />
         </div>
         <h1 className="mt-6 text-3xl leading-tight font-black tracking-tight text-white">
           La bitácora médica de tus hijos, en un solo lugar.

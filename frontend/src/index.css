@@ -76,6 +76,9 @@
   --color-label: #0b3b44; /* etiquetas y textos de apoyo sobre superficie (antes text-ink-soft) */
   --color-on-action-soft: #cffafe; /* texto secundario sobre bg-action (la edad del hijo elegido en la barra; antes text-hint-edge) */
   --color-on-bright: #04252b; /* texto sobre bg-bright (botón «Imprimir» de la vista del médico; antes text-ink) */
+  /* Placa y mitad de abajo de la cápsula del logo (spec 112, R6): cambian con el tema. */
+  --color-brand-tile: #04252b;
+  --color-brand-half: #22d3ee;
 }
 
 /*
@@ -147,6 +150,8 @@
     --color-label: #c3dde2;
     --color-on-action-soft: #0b3b44;
     --color-on-bright: #04252b;
+    --color-brand-tile: #22d3ee;
+    --color-brand-half: #047857;
   }
 }
 

@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BlogFormatError, blogDir, loadArticles, parseArticle, readyArticles } from './blog.ts'
-import { datedStatus, formatLongDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
+import { datedStatus, formatLongDate, formatShortDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
 import { anchorId, createMarked, plainText, slugify } from './markdown.ts'
+import { page, renderDoc } from '../test-utils.tsx'
 
 const LEGAL = `# Título del documento
 
@@ -56,7 +57,7 @@ describe('parseLegal', () => {
 
   it('listas, subtítulos y código llevan las clases del diseño', () => {
     const first = content.sections[0].html
-    expect(first).toContain('<ul class="m-0 flex flex-col gap-1.5 pl-[22px] list-disc">')
+    expect(first).toContain('<ul class="m-0 flex flex-col gap-3 pl-[22px] list-disc">')
     expect(first).toContain('<ol class=')
     expect(first).toContain('<h3 class="mt-1 mb-0 text-lg font-extrabold text-ink">Subtítulo</h3>')
     expect(first).toContain('<code>código</code>')
@@ -135,8 +136,8 @@ describe('markdown', () => {
 
   it('el estilo de artículo usa letras más grandes que el legal', () => {
     const html = createMarked('article').parse('Hola\n\n- uno\n- dos')
-    expect(html).toContain('text-[17px]')
-    expect(createMarked('legal').parse('Hola')).toContain('text-base')
+    expect(html).toContain('text-[19px]')
+    expect(createMarked('legal').parse('Hola')).not.toContain('text-[19px]')
   })
 
   it('un enlace con comillas no rompe el atributo', () => {
@@ -250,5 +251,56 @@ describe('loadArticles', () => {
     const drafts = loadArticles()
     expect(drafts.map((article) => article.slug).sort()).toEqual(['no-olvidar-tomas-antibiotico', 'organizar-recetas-hijos', 'que-llevar-consulta-pediatra'])
     expect(readyArticles(drafts)).toEqual([])
+  })
+})
+
+// SC-009 (spec 112): lo que se lee en el aviso y en los términos es, palabra por palabra, el archivo de `legal/`.
+
+/** Las palabras de un documento tal como deben verse: sin el título (es el H1), el borrador, la fecha ni los signos de Markdown. */
+function sourceWords(doc: string): string[] {
+  const lines = readFileSync(resolve(import.meta.dirname, '..', '..', '..', 'legal', `${doc}.md`), 'utf8').split(/\r?\n/)
+  const kept = lines
+    .filter((line) => !line.startsWith('>') && !line.startsWith('# ') && !line.startsWith('**Última actualización:**'))
+    // La tabla se ve como lista («A — B — C») y sin su renglón de encabezados (así es el mock).
+    .filter((line, at, all) => !(line.startsWith('|') && (/^\|[-| :]+\|$/.test(line) || /^\|[-| :]+\|$/.test(all[at + 1] ?? ''))))
+    .map((line) => (line.startsWith('|') ? line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()).join(' — ') : line))
+    .map((line) => (line.startsWith('#') ? line.replace(/^#{2,}\s+/, '') : line.replace(/^\s*(-|\d+\.)\s+/, '')))
+    .map((line) => line.replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+  return kept.join(' ').split(/\s+/).filter(Boolean)
+}
+
+/** Las palabras que se leen en la página, sin la nota de borrador (no es parte del documento). */
+function pageWords(root: Element): string[] {
+  const copy = root.cloneNode(true) as Element
+  copy.querySelectorAll('[role="note"]').forEach((node) => node.remove())
+  copy.querySelectorAll('p, li, h2, h3, summary').forEach((node) => node.append(' '))
+  return (copy.textContent ?? '').split(/\s+/).filter(Boolean)
+}
+
+describe.each([
+  ['/aviso-de-privacidad', 'aviso-de-privacidad'],
+  ['/terminos', 'terminos-y-condiciones'],
+])('%s dice lo mismo que su archivo', (path, doc) => {
+  const article = renderDoc(page(path), { production: false }).doc.querySelector('main article') as Element
+  // Los títulos de sección con número («1. Responsable») conservan su número; los números de una lista los pone el navegador.
+  const expected = sourceWords(doc)
+
+  it('palabra por palabra', () => {
+    expect(pageWords(article)).toEqual(expected)
+  })
+
+  it('la comparación nota una palabra de menos', () => {
+    const copy = article.cloneNode(true) as Element
+    const paragraph = copy.querySelector('details p') as Element
+    paragraph.textContent = (paragraph.textContent ?? '').replace(/\S+\s/, '')
+    expect(pageWords(copy)).not.toEqual(expected)
+  })
+})
+
+describe('formatShortDate', () => {
+  it('es la fecha corta de las tarjetas del blog; una mal escrita se queda igual', () => {
+    expect(formatShortDate('2026-11-24')).toBe('24 nov 2026')
+    expect(formatShortDate('2027-01-05')).toBe('5 ene 2027')
+    expect(formatShortDate('mañana')).toBe('mañana')
   })
 })

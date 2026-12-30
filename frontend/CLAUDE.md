@@ -68,6 +68,8 @@ que por defecto se renderiza el móvil; para el web se stubea `matchMedia` (`stu
 
 ## Sistema visual
 
+La marca se dibuja con `Logo` (cápsula con cara) y `Wordmark` (el nombre como trazo, nunca escrito con la letra de la página) de `src/shared/ui/`, ambos desde `logoShape.ts`: ese archivo es idéntico al de `site/src/ui/` (se cambian los dos) y los iconos se rehacen con `npm run brand` en `site/`. Detalle en `MAP.md`, «src/shared/ui/».
+
 Tokens de color y tipografía viven en el bloque `@theme` de `src/index.css`; la referencia de uso es
 `specs/005-identidad-visual-front-end/design-tokens.md`. Reglas que rompen el diseño si se ignoran:
 

@@ -1,47 +1,81 @@
-import { FEATURE_GROUPS } from '../../content/features.ts'
+import type { ReactNode } from 'react'
+import { FEATURE_GROUPS, type Feature, type FeatureGroup } from '../../content/features.ts'
 import { Button } from '../ui/Button.tsx'
-import { GroupTitle, PageIntro, PageShell, Panel, Pill, Tag } from '../ui/Page.tsx'
+import { Heading } from '../ui/Heading.tsx'
+import { BOX, PageHead } from '../ui/PageHead.tsx'
+import { Tag } from '../ui/Tag.tsx'
+import { DayDoses, HeightWall, HomeIcons, SharedFamily } from '../ui/art/FeatureArt.tsx'
+import { FEATURES_FIGURES } from '../ui/art/Figures.tsx'
+import { cn } from '../ui/cn.ts'
 
-// «Fu» de «Sitio publico - Paginas»: cuatro grupos (H2), cada función una tarjeta (H3) con su ancla y la etiqueta de plan en texto.
-// En el teléfono las píldoras de los grupos se desplazan en horizontal; en la web se acomodan en renglones.
+// Funciones (mock `Funciones` de la spec 112): cuatro grupos (H2) a todo el ancho, cada uno con su fondo y su dibujo, y sus
+// funciones en filas (H3) con su ancla y la etiqueta de plan en texto. En teléfono la etiqueta va arriba del título.
+
+/** El fondo, el filete de las filas y el dibujo de cada grupo (por su `id` en `content/features.ts`). */
+const LOOKS: Record<string, { background: string; rule: string; art: ReactNode }> = {
+  'grupo-consultas': { background: 'bg-surface', rule: 'border-hint-border', art: <DayDoses /> },
+  'grupo-hijo': { background: 'bg-hint', rule: 'border-hint-border', art: <HeightWall /> },
+  'grupo-familia': { background: 'bg-confirmed-soft', rule: 'border-line-mint', art: <SharedFamily /> },
+  'grupo-siempre': { background: 'bg-surface', rule: 'border-hint-border', art: <HomeIcons /> },
+}
+
+function Row({ feature, rule }: { feature: Feature; rule: string }) {
+  return (
+    <li className={cn('border-b-2', rule)}>
+      <article id={feature.id} className="flex scroll-mt-4 flex-col-reverse gap-2.5 py-[18px] tab:flex-row tab:justify-between tab:gap-5 tab:py-[22px]">
+        <div className="flex min-w-0 flex-col gap-[5px]">
+          <h3 className="text-[21px] leading-tight font-extrabold [overflow-wrap:anywhere]">{feature.title}</h3>
+          <p className="max-w-[520px] text-[17px] leading-normal text-copy">{feature.text}</p>
+        </div>
+        <Tag filled={feature.plan !== 'Plan gratis'}>{feature.plan}</Tag>
+      </article>
+    </li>
+  )
+}
+
+function Group({ group }: { group: FeatureGroup }) {
+  const { background, rule, art } = LOOKS[group.id]
+  const title = `${group.id}-titulo`
+  return (
+    <section id={group.id} aria-labelledby={title} className={background}>
+      <div className={cn(BOX, 'grid grid-cols-1 items-start gap-[30px] py-[52px] tab:grid-cols-[300px_minmax(0,1fr)] tab:gap-10 tab:py-24 web:grid-cols-[420px_minmax(0,1fr)] web:gap-[72px]')}>
+        <div className="flex min-w-0 flex-col gap-7">
+          <Heading size="inner" id={title}>
+            {group.title}
+          </Heading>
+          {art}
+        </div>
+        <ul>
+          {group.features.map((feature) => (
+            <Row key={feature.id} feature={feature} rule={rule} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
 
 export function Features() {
   return (
-    <PageShell>
-      <PageIntro lead="Todo lo que puedes registrar y recibir en PediTrack, agrupado por tema. Cada función tiene su ancla para enlazarla." />
-      <nav
-        aria-label="Ir a una función"
-        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 web:mx-0 web:flex-wrap web:overflow-visible web:px-0 web:pb-0"
-      >
-        {FEATURE_GROUPS.map((group) => (
-          <Pill key={group.id} href={`#${group.id}`}>
-            {group.title}
-          </Pill>
-        ))}
-      </nav>
+    <>
+      <PageHead
+        lead="Todo lo que puedes registrar y recibir en PediTrack, agrupado por tema."
+        anchors={FEATURE_GROUPS.map((group) => ({ href: `#${group.id}`, label: group.title }))}
+        anchorsLabel="Ir a una función"
+        figures={FEATURES_FIGURES}
+      />
       {FEATURE_GROUPS.map((group) => (
-        <section key={group.id} id={group.id} aria-labelledby={`${group.id}-titulo`} className="flex flex-col gap-5">
-          <GroupTitle id={`${group.id}-titulo`}>{group.title}</GroupTitle>
-          <div className="grid grid-cols-1 gap-4 web:grid-cols-3">
-            {group.features.map((feature) => (
-              <Panel key={feature.id} as="article" id={feature.id} className="flex flex-col gap-2.5 p-5">
-                <Tag>{feature.plan}</Tag>
-                <h3 className="text-xl leading-tight font-extrabold tracking-[-0.01em] text-ink">{feature.title}</h3>
-                <p className="text-base leading-[1.6] text-pretty text-body">{feature.text}</p>
-              </Panel>
-            ))}
-          </div>
-        </section>
+        <Group key={group.id} group={group} />
       ))}
-      <Panel className="flex flex-col items-stretch justify-between gap-5 p-6 web:flex-row web:items-center">
-        <div className="flex flex-col gap-1.5">
-          <h3 className="text-[22px] leading-tight font-extrabold tracking-[-0.01em] text-ink">¿Qué incluye cada plan?</h3>
-          <p className="text-base leading-[1.6] text-pretty text-body">Compara los dos planes en una tabla.</p>
+      <section className={cn(BOX, 'pb-[90px]')}>
+        <div className="flex flex-wrap items-center justify-between gap-5 rounded-[40px] bg-hint px-9 py-[34px]">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Heading size="feature">¿Qué incluye cada plan?</Heading>
+            <p className="text-lg text-copy">Compara los dos planes en una tabla.</p>
+          </div>
+          <Button href="/planes">Ver planes y precios</Button>
         </div>
-        <Button href="/planes" variant="outline">
-          Ver planes y precios
-        </Button>
-      </Panel>
-    </PageShell>
+      </section>
+    </>
   )
 }

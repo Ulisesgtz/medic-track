@@ -219,6 +219,10 @@ Después de la Fase 3 (necesita el dominio del API).
 - [ ] **Revisión del abogado**, incluidas la custodia (un Tutor no puede quitar a otro), los menores (acceso del hijo) y la
   liga para el médico (spec 105: párrafos nuevos del aviso, los términos y «Privacidad y seguridad»).
   Luego `legal/estado.json` con `"reviewedByLawyer": true` y `"date": "AAAA-MM-DD"` **(código)**.
+  - Las notas entre corchetes del Aviso (punto 4) y de los Términos (punto 1) dicen que el registro no enlaza los documentos
+    ni pide aceptarlos; quedaron atrasadas desde la spec 111, que ya lo hace. Quitarlas o cambiarlas con él.
+  - La lista de proveedores del Aviso (punto 5) sale en la página sin los encabezados «Encargado», «Servicio» y «Ubicación de
+    servidores», que sí están en `legal/aviso-de-privacidad.md`. Preguntarle si deben verse.
 - [ ] **COFEPRIS**: verificación de que la app está exenta (`BACKLOG.md`, «Producto / Legal»).
 - [ ] **IMPI**: registro de la marca, clases 9 y 42 (puede seguir en trámite al lanzar).
 - [ ] **INDAUTOR**: registro de derecho de autor del código de la app como «programa de computación» (y, si se decide,

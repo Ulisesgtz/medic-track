@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@clerk/react'
 import { useConnectivity } from '../offline/connectivity'
 import { Logo } from '../ui/Logo'
+import { Wordmark } from '../ui/Wordmark'
 import { useIsDesktop } from '../ui/useIsDesktop'
 import {
   EXITS,
@@ -27,16 +28,6 @@ interface ErrorScreenProps {
 function contextOf(pathname: string, signedIn: boolean): ErrorContext {
   if (pathname === '/hijo' || pathname.startsWith('/hijo/')) return 'child'
   return signedIn ? 'person' : 'visitor'
-}
-
-function Wordmark({ className, tone }: { className: string; tone: 'light' | 'dark' }) {
-  return (
-    <span
-      className={`${className} font-black tracking-[-0.03em] ${tone === 'dark' ? 'text-white' : 'text-ink'}`}
-    >
-      Pedi<span className={tone === 'dark' ? 'text-bright-soft' : 'text-action'}>Track</span>
-    </span>
-  )
 }
 
 function ReloadIcon({ size }: { size: number }) {
@@ -88,7 +79,7 @@ function PageFrame({ context, desktop }: { context: ErrorContext; desktop: boole
         className={`order-1 flex items-center gap-2.5 bg-band ${desktop ? 'h-[72px] px-12' : 'min-h-[60px] px-5 py-4'}`}
       >
         <Logo size={34} variant="dark" />
-        <Wordmark className="text-lg" tone="dark" />
+        <Wordmark className="text-lg text-white" />
       </div>
     )
   }
@@ -96,7 +87,7 @@ function PageFrame({ context, desktop }: { context: ErrorContext; desktop: boole
     return (
       <div aria-hidden="true" className="order-1 flex items-center gap-2.5 px-5 pt-2.5">
         <Logo size={36} variant="light" />
-        <Wordmark className="text-[20px]" tone="light" />
+        <Wordmark className="text-[20px] text-ink" />
       </div>
     )
   }
@@ -106,7 +97,9 @@ function PageFrame({ context, desktop }: { context: ErrorContext; desktop: boole
       className={`order-1 flex flex-col items-center ${desktop ? 'gap-3.5 px-12 pt-20' : 'gap-3 px-5 pt-7'}`}
     >
       <Logo size={desktop ? 64 : 60} variant="light" />
-      <Wordmark className={desktop ? 'text-[30px]' : 'text-[28px]'} tone="light" />
+      <span className={`flex h-[1lh] items-center text-ink ${desktop ? 'text-[30px]' : 'text-[28px]'}`}>
+        <Wordmark />
+      </span>
     </div>
   )
 }

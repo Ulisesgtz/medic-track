@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { SiteContext, loadSettings, type SiteContextValue } from '../site.ts'
-import { Breadcrumbs } from './Breadcrumbs.tsx'
 import { FOOTER_NOTICE, Footer } from './Footer.tsx'
 import { Header } from './Header.tsx'
 import { Layout } from './Layout.tsx'
@@ -14,31 +13,53 @@ function withSite(children: ReactNode, overrides: Partial<SiteContextValue> = {}
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>
 }
 
+const principal = () => screen.getByRole('navigation', { name: 'Principal', hidden: true })
+const links = (node: HTMLElement) => within(node).getAllByRole('link', { hidden: true })
+
 describe('Header', () => {
-  it('lleva el logo, el menú completo y «Iniciar sesión» hacia la app', () => {
+  it('lleva el logo, el menú completo, «Iniciar sesión» hacia la app y «Menú»', () => {
     render(withSite(<Header currentPath="/" />))
-    const nav = screen.getByRole('navigation', { name: 'Principal', hidden: true })
-    expect(within(nav).getAllByRole('link', { hidden: true }).map((link) => link.textContent)).toEqual(NAV_ITEMS.map((item) => item.label))
+    expect(screen.getByRole('link', { name: 'PediTrack' })).toHaveAttribute('href', '/')
+    expect(links(principal()).map((link) => link.textContent)).toEqual(NAV_ITEMS.map((item) => item.label))
     const logins = screen.getAllByRole('link', { name: 'Iniciar sesión', hidden: true })
-    expect(logins.length).toBeGreaterThan(0)
+    expect(logins).toHaveLength(2) // el de la barra y el del panel
     for (const login of logins) expect(login).toHaveAttribute('href', 'https://app.pedi-track.com/login')
-    // El de la barra y el del menú del teléfono responden igual al cursor y al dedo.
-    for (const login of logins) expect(login).toHaveClass('hover:bg-hint', 'active:bg-hint-edge')
+    expect(logins[0]).toHaveClass('hidden', 'tab:inline-flex')
   })
 
-  it('marca con aria-current la página actual y solo esa', () => {
-    render(withSite(<Header currentPath="/planes" />))
-    const nav = screen.getByRole('navigation', { name: 'Principal', hidden: true })
-    const current = within(nav).getAllByRole('link', { hidden: true }).filter((link) => link.getAttribute('aria-current') === 'page')
-    expect(current.map((link) => link.textContent)).toEqual(['Planes'])
+  it.each([
+    ['/', []],
+    ['/planes', ['Planes']],
+    ['/preguntas-frecuentes', ['Preguntas']],
+    ['/instalar', []],
+  ])('en %s subraya solo la página actual (nunca «Familia»)', (path, expected) => {
+    render(withSite(<Header currentPath={path} />))
+    const current = links(principal()).filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.textContent)).toEqual(expected)
+    for (const link of current) expect(link).toHaveClass('underline')
   })
 
-  it('el botón de menú es un enlace a #menu que controla el panel', () => {
+  it.each([
+    ['/', 'bg-bright', 'fill-brand-tile'],
+    ['/funciones', 'bg-bright', 'fill-brand-tile'],
+    ['/404', 'bg-bright', 'fill-brand-tile'],
+    ['/privacidad', 'bg-ink', 'fill-bright'],
+    ['/aviso-de-privacidad', 'bg-hint', 'fill-brand-tile'],
+    ['/terminos', 'bg-hint', 'fill-brand-tile'],
+  ])('en %s el fondo es %s y el logo va con su versión', (path, background, tile) => {
+    render(withSite(<Header currentPath={path} />))
+    const banner = screen.getByRole('banner')
+    expect(banner).toHaveClass(background)
+    expect(banner.classList.contains('tone-ink')).toBe(path === '/privacidad')
+    expect(banner.querySelector('rect')).toHaveClass(tile)
+  })
+
+  it('«Menú» es un enlace a #menu y el panel va justo después de la barra', () => {
     render(withSite(<Header currentPath="/" />))
-    const toggle = screen.getByRole('link', { name: 'Abrir menú', hidden: true })
+    const toggle = screen.getByRole('link', { name: 'Menú', hidden: true })
     expect(toggle).toHaveAttribute('href', '#menu')
     expect(toggle).toHaveAttribute('aria-controls', 'menu')
-    expect(document.getElementById('menu')).not.toBeNull()
+    expect(toggle.parentElement?.nextElementSibling).toBe(document.getElementById('menu'))
   })
 
   it('la dirección de la app sale de los ajustes', () => {
@@ -53,70 +74,44 @@ describe('MobileMenu', () => {
     render(withSite(<MobileMenu currentPath="/privacidad" />))
     const menu = document.getElementById('menu') as HTMLElement
     expect(menu.tagName).toBe('NAV')
-    const links = within(menu).getAllByRole('link', { hidden: true })
-    expect(links).toHaveLength(NAV_ITEMS.length + 1)
-    expect(links.at(-1)).toHaveTextContent('Iniciar sesión')
-    expect(links.filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)).toEqual(['Privacidad›'])
+    expect(menu).toHaveClass('tone-light')
+    expect(links(menu).map((link) => link.textContent)).toEqual([...NAV_ITEMS.map((item) => item.label), 'Iniciar sesión'])
+    expect(links(menu).filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)).toEqual(['Privacidad'])
   })
 })
 
+const footerLinks = () => within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)
+
 describe('Footer', () => {
-  it('lleva los enlaces de producto y legales y el aviso fijo', () => {
-    render(withSite(<Footer />))
-    for (const name of ['Funciones', 'Planes', 'Instalar la app', 'Preguntas frecuentes', 'Privacidad y seguridad', 'Aviso de privacidad', 'Términos y condiciones'])
-      expect(screen.getByRole('link', { name })).toBeInTheDocument()
+  const BASE = ['PediTrack', ...NAV_ITEMS.map((item) => item.label), 'Instalar la app']
+  const LEGAL = ['Aviso de privacidad', 'Términos']
+
+  it('empieza con los cinco del menú, con el mismo nombre, destino y orden; luego los demás y el aviso fijo', () => {
+    render(withSite(<Footer />, { settings: { ...loadSettings({}), contactEmail: '', social: {} } }))
+    expect(footerLinks()).toEqual([...BASE, ...LEGAL])
+    for (const { label, href } of NAV_ITEMS) expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
+    expect(screen.getByRole('contentinfo')).toHaveClass('tone-ink')
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('©')
     expect(screen.getByText(FOOTER_NOTICE)).toBeInTheDocument()
     expect(FOOTER_NOTICE).toBe(
       'PediTrack es una herramienta de registro y recordatorio; no sustituye la consulta ni el criterio de tu médico.',
     )
   })
 
-  it('sin correo ni redes no dibuja «Contacto» ni «Blog y guías»', () => {
-    const settings = { ...loadSettings({}), contactEmail: '', social: {} }
-    render(withSite(<Footer />, { settings }))
-    expect(screen.queryByText('Contacto')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Escríbenos' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Facebook' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Blog y guías' })).toBeNull()
-  })
-
-  it('con correo, redes y artículos listos los dibuja', () => {
+  it('con correo, redes y artículos listos agrega «Blog» y los contactos al final', () => {
     const settings = { ...loadSettings({}), contactEmail: 'hola@pedi-track.com', social: { facebook: 'https://facebook.com/peditrack', instagram: 'https://instagram.com/peditrack' } }
     render(withSite(<Footer />, { settings, hasBlog: true }))
+    expect(footerLinks()).toEqual([...BASE, 'Blog', ...LEGAL, 'Escríbenos', 'Facebook', 'Instagram'])
     expect(screen.getByRole('link', { name: 'Escríbenos' })).toHaveAttribute('href', 'mailto:hola@pedi-track.com')
     expect(screen.getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', 'https://facebook.com/peditrack')
     expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://instagram.com/peditrack')
-    expect(screen.getByRole('link', { name: 'Blog y guías' })).toHaveAttribute('href', '/blog')
+    expect(screen.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog')
   })
 
   it('una sola red configurada: solo esa', () => {
     const settings = { ...loadSettings({}), contactEmail: '', social: { instagram: 'https://instagram.com/peditrack' } }
     render(withSite(<Footer />, { settings }))
-    expect(screen.getByRole('link', { name: 'Instagram' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Facebook' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Escríbenos' })).toBeNull()
-  })
-})
-
-describe('Breadcrumbs', () => {
-  it('enlaza todas las migas menos la última, que lleva aria-current', () => {
-    render(
-      <Breadcrumbs
-        crumbs={[
-          { name: 'Inicio', path: '/' },
-          { name: 'Blog y guías', path: '/blog' },
-          { name: 'Una guía', path: '/blog/una-guia' },
-        ]}
-      />,
-    )
-    const nav = screen.getByRole('navigation', { name: 'Migas de pan' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/blog'])
-    expect(within(nav).getByText('Una guía')).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('sin migas no dibuja nada', () => {
-    const { container } = render(<Breadcrumbs crumbs={[]} />)
-    expect(container).toBeEmptyDOMElement()
+    expect(footerLinks()).toEqual([...BASE, ...LEGAL, 'Instagram'])
   })
 })
 

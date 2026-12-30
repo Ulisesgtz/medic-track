@@ -63,7 +63,7 @@ describe('contenido', () => {
     expect(FAQ).toHaveLength(15)
     expect(new Set(FAQ.map((item) => item.topic))).toEqual(new Set(FAQ_TOPICS))
     expect(new Set(FAQ.map((item) => item.id)).size).toBe(15)
-    expect(homeFaq().map((item) => item.id)).toEqual(['que-es', 'es-gratis', 'sustituye-al-pediatra', 'venden-datos', 'instalar-iphone', 'dejo-de-pagar'])
+    expect(homeFaq().map((item) => item.id)).toEqual(['sustituye-al-pediatra', 'como-se-leen-las-recetas', 'cuantos-hijos', 'dejo-de-pagar'])
   })
 
   it('una pregunta marcada para el inicio pero fuera del orden va al final', () => {

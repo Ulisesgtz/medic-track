@@ -18,12 +18,12 @@ describe('Funciones', () => {
   const root = oneH1('/funciones')
 
   it('cuatro grupos (H2) con sus tarjetas (H3), cada una con su ancla y su etiqueta de plan', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['Consultas y medicamentos', 'Cada hijo', 'Toda la familia', 'Siempre contigo'])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['Consultas y medicamentos', 'Cada hijo', 'Toda la familia', 'Siempre contigo', '¿Qué incluye cada plan?'])
     const cards = [...root.querySelectorAll('main article')]
     expect(cards).toHaveLength(FEATURE_GROUPS.flatMap((group) => group.features).length)
     for (const card of cards) {
       expect(card.id).not.toBe('')
-      expect(text(card.querySelector('span'))).toMatch(/^(Plan gratis|Plan completo|Gráfica: Plan completo)$/)
+      expect(text(card.querySelector(':scope > span'))).toMatch(/^(Plan gratis|Plan completo|Gráfica: Plan completo)$/)
       expect(card.querySelector('h3')).not.toBeNull()
     }
   })
@@ -34,8 +34,8 @@ describe('Funciones', () => {
 
   it('crecimiento aclara que la gráfica es del plan completo y las medidas no', () => {
     const crecimiento = root.getElementById('crecimiento')
-    expect(text(crecimiento?.querySelector('span'))).toBe('Gráfica: Plan completo')
-    expect(text(root.getElementById('vacunacion')?.querySelector('span'))).toBe('Plan gratis')
+    expect(text(crecimiento?.querySelector(':scope > span'))).toBe('Gráfica: Plan completo')
+    expect(text(root.getElementById('vacunacion')?.querySelector(':scope > span'))).toBe('Plan gratis')
     expect(text(crecimiento)).toContain('Medidas de peso y talla')
   })
 
@@ -55,7 +55,8 @@ describe('Planes', () => {
     expect(cards.map((card) => text(card.querySelector('h2')))).toEqual(['Gratis', 'Plan completo'])
     expect(text(cards[0])).toContain('MX$0')
     expect(text(cards[1])).toContain('MX$499')
-    expect(cards[1].className).toContain('border-action')
+    expect(cards[1].className).toContain('bg-ink')
+    expect(cards[0].className).toContain('bg-surface')
     expect(cards[0].querySelector('a')?.getAttribute('href')).toBe('https://app.pedi-track.com/signup')
     expect(cards[1].querySelector('a')?.getAttribute('href')).toBe('https://app.pedi-track.com/planes')
     expect(text(cards[1].querySelector('a'))).toBe('Elegir Plan completo')
@@ -63,12 +64,13 @@ describe('Planes', () => {
   })
 
   it('la tabla es real, con encabezados, y «Incluido» y «No incluido» llevan texto', () => {
-    const table = root.querySelector('[role="table"]')
-    expect(table?.querySelectorAll('[role="columnheader"]')).toHaveLength(3)
-    expect(table?.querySelectorAll('[role="row"]')).toHaveLength(1 + PLAN_TABLE_ROWS.length + 1)
+    const table = root.querySelector('table')
+    expect(table?.querySelectorAll('thead th[scope="col"]')).toHaveLength(3)
+    expect(table?.querySelectorAll('tr')).toHaveLength(1 + PLAN_TABLE_ROWS.length + 1)
+    expect(table?.querySelector('caption')?.textContent).toBe('Comparación de planes')
     expect(text(table)).toContain('Incluido')
     expect(text(table)).toContain('No incluido')
-    expect(text(table?.querySelector('[role="row"]:last-child'))).toBe('PrecioMX$0MX$499 al año')
+    expect(text(table?.querySelector('tfoot tr'))).toBe('PrecioMX$0MX$499 al año')
   })
 
   it('repite tres preguntas del cobro, la primera abierta, y enlaza a todas', () => {
@@ -92,7 +94,7 @@ describe('Preguntas frecuentes', () => {
   const root = oneH1('/preguntas-frecuentes')
 
   it('quince preguntas en cinco temas, la primera abierta, con el JSON-LD FAQPage', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual([...FAQ_TOPICS])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual([...FAQ_TOPICS, 'Empieza gratis con 1 hijo'])
     const details = [...root.querySelectorAll('main details')]
     expect(details).toHaveLength(15)
     expect(details.filter((item) => item.hasAttribute('open'))).toHaveLength(1)
@@ -137,7 +139,8 @@ describe('Instalar', () => {
   const root = oneH1('/instalar')
 
   it('iPhone y Android, cuatro pasos cada uno en una lista ordenada', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['iPhone (Safari)', 'Android (Chrome)'])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['iPhone (Safari)', 'Android (Chrome)', 'Después de instalarla'])
+    expect([...root.querySelectorAll('main section[id]')].map((section) => section.id)).toEqual(['iphone', 'android'])
     const lists = [...root.querySelectorAll('main ol')]
     expect(lists).toHaveLength(2)
     for (const list of lists) expect(list.querySelectorAll(':scope > li')).toHaveLength(4)
@@ -152,11 +155,23 @@ describe('Instalar', () => {
     expect(text(root.querySelectorAll('main ol')[1])).toContain('Entra a app.pedi-track.com desde Chrome.')
   })
 
-  it('cada dibujo tiene su descripción y el elemento a tocar va con borde', () => {
-    const arts = [...root.querySelectorAll('main [role="img"]')]
+  it('el número del paso se ve pero no se lee dos veces: la lista ya lo dice', () => {
+    for (const list of root.querySelectorAll('main ol')) {
+      expect([...list.querySelectorAll('h3 > span[aria-hidden="true"]')].map(text)).toEqual(['1.', '2.', '3.', '4.'])
+    }
+  })
+
+  it('los ocho dibujos son adorno y el texto de cada paso dice lo que muestran', () => {
+    const arts = [...root.querySelectorAll('main ol > li > [data-art]')]
     expect(arts).toHaveLength(8)
-    for (const art of arts) expect(art.getAttribute('aria-label')).toMatch(/^Ilustración del paso: /)
-    expect(root.querySelectorAll('main .outline-action').length).toBeGreaterThanOrEqual(8)
+    for (const art of arts) expect(art.getAttribute('aria-hidden')).toBe('true')
+    expect(new Set(arts.map((art) => art.getAttribute('data-art'))).size).toBe(7) // «Ábrela» es el mismo dibujo en los dos
+  })
+
+  it('los dibujos usan la dirección de la app configurada', () => {
+    const preview = renderDoc(page('/instalar'), { production: false }, { SITE_APP_ORIGIN: 'https://dev.pedi-track.com' }).doc
+    expect(text(preview.querySelector('[data-art="ios-site"]'))).toContain('dev.pedi-track.com')
+    expect(text(preview.querySelector('[data-art="android-site"]'))).toContain('dev.pedi-track.com')
   })
 
   it('enlaza a las preguntas sobre la instalación', () => {
@@ -169,7 +184,7 @@ describe('404', () => {
     const root = renderDoc(page('/404'), { production: true }).doc
     expect(root.querySelectorAll('h1')).toHaveLength(1)
     expect(text(root.querySelector('h1'))).toBe('No encontramos esta página')
-    expect([...root.querySelectorAll('main nav a')].map(text)).toEqual(['Inicio', 'Funciones', 'Planes', 'Preguntas frecuentes'])
+    expect([...root.querySelectorAll('main nav a')].map(text)).toEqual(['Funciones', 'Planes', 'Preguntas frecuentes'])
     expect(text([...root.querySelectorAll('main a')].at(-1))).toBe('Ir al inicio')
     expect(root.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
     expect(root.querySelector('link[rel="canonical"]')).toBeNull()
@@ -182,18 +197,26 @@ describe('404', () => {
 })
 
 describe('Documentos legales', () => {
-  for (const path of ['/privacidad', '/aviso-de-privacidad', '/terminos']) {
+  for (const path of ['/aviso-de-privacidad', '/terminos']) {
     describe(path, () => {
       const root = oneH1(path)
 
-      it('migas, fecha, secciones con ancla e índice «Contenido» que las enlaza', () => {
-        expect(root.querySelector('nav[aria-label="Migas de pan"] [aria-current="page"]')).not.toBeNull()
-        expect(text(root.querySelector('main article'))).toContain('Última actualización:')
-        const sections = [...root.querySelectorAll('main article section')]
+      it('fecha en el encabezado, secciones con ancla e índice «Contenido» que las enlaza', () => {
+        expect(text(root.querySelector('main'))).toContain('Última actualización:')
+        const sections = [...root.querySelectorAll('main article details')]
         expect(sections.length).toBeGreaterThan(4)
+        // Todas salen abiertas y con su H2 dentro del summary (spec 112, R10).
+        expect(sections.every((section) => section.hasAttribute('open') && section.querySelector('summary > h2') !== null)).toBe(true)
+        expect(root.querySelector('button[data-open-all]')?.hasAttribute('hidden')).toBe(true)
         const links = [...root.querySelectorAll('nav[aria-label="Contenido"] a')]
         expect(links).toHaveLength(sections.length)
         for (const link of links) expect(root.getElementById((link.getAttribute('href') as string).slice(1)), text(link)).not.toBeNull()
+      })
+
+      it('los correos en negritas son enlaces para escribir', () => {
+        const emails = [...root.querySelectorAll('details strong')].filter((node) => /^\S+@\S+$/.test(node.textContent ?? ''))
+        for (const email of emails) expect(email.querySelector('a')?.getAttribute('href')).toBe(`mailto:${email.textContent}`)
+        if (path === '/aviso-de-privacidad') expect(emails.length).toBeGreaterThan(0)
       })
 
       it('la nota de borrador solo sale fuera de producción', () => {
@@ -203,6 +226,53 @@ describe('Documentos legales', () => {
       })
     })
   }
+
+  describe('/privacidad', () => {
+    const root = oneH1('/privacidad')
+
+    it('cada explicación va en su bloque, en tinta sobre el fondo cian y en texto corrido en las demás', () => {
+      const explanations = (id: string) => [...doc('/privacidad').querySelectorAll(`#${id} li h3`)].map((title) => title.nextElementSibling)
+      for (const [id, color, other] of [['lo-que-si-hacemos', 'text-copy', 'text-ink'], ['lo-que-nunca-hacemos', 'text-ink', 'text-copy']]) {
+        const blocks = explanations(id).filter((block) => block !== null)
+        expect(blocks.length, id).toBeGreaterThan(1)
+        for (const block of blocks) expect([block.classList.contains(color), block.classList.contains(other)], id).toEqual([true, false])
+      }
+      for (const item of doc('/privacidad').querySelectorAll('#lo-que-si-hacemos li, #lo-que-nunca-hacemos li')) {
+        const direct = [...item.querySelector('h3')!.parentElement!.childNodes].filter((node) => node.nodeType === 3)
+        expect(direct).toHaveLength(0) // nada de texto suelto junto al título
+      }
+    })
+
+    it('fecha en el encabezado y las cinco secciones con su ancla, sin índice', () => {
+      expect(text(root.querySelector('main'))).toContain('Última actualización:')
+      expect([...root.querySelectorAll('main section')].map((section) => section.id)).toEqual([
+        'lo-que-si-hacemos',
+        'lo-que-nunca-hacemos',
+        'como-protegemos-tu-informacion',
+        'quien-nos-ayuda-a-dar-el-servicio',
+        'tus-derechos',
+      ])
+      expect(root.querySelector('nav[aria-label="Contenido"]')).toBeNull()
+    })
+
+    it('cada promesa con su título y su adorno, los proveedores en una tabla y el correo como botón', () => {
+      expect(root.querySelectorAll('#lo-que-si-hacemos li h3')).toHaveLength(8)
+      expect(root.querySelectorAll('#lo-que-nunca-hacemos li h3')).toHaveLength(7)
+      for (const item of root.querySelectorAll('main li')) expect(item.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+      const table = root.querySelector('main table')
+      expect([...table!.querySelectorAll('thead th[scope="col"]')].map(text)).toEqual(['Quién', 'Para qué'])
+      expect(table!.querySelectorAll('tbody th[scope="row"]')).toHaveLength(7)
+      const mail = root.querySelector('#tus-derechos a[href="mailto:privacidad@pedi-track.com"]')
+      expect(text(mail)).toBe('privacidad@pedi-track.com')
+      expect(text(root.querySelector('#tus-derechos'))).not.toContain('¿Dudas?')
+    })
+
+    it('la nota de borrador solo sale fuera de producción, al principio de la primera sección', () => {
+      expect(root.querySelector('[role="note"]')).toBeNull()
+      const preview = renderDoc(page('/privacidad'), { production: false }).doc
+      expect(text(preview.querySelector('#lo-que-si-hacemos [role="note"]'))).toContain('Borrador para revisión legal')
+    })
+  })
 
   it('privacidad dice dónde se descarga y se elimina, y la analítica sin cookies', () => {
     const all = text(doc('/privacidad').querySelector('main'))
@@ -214,7 +284,7 @@ describe('Documentos legales', () => {
   })
 
   it('los enlaces internos de los documentos son rutas del sitio, no archivos', () => {
-    const hrefs = ['/privacidad', '/terminos'].flatMap((path) => [...doc(path).querySelectorAll('main article a')].map((link) => link.getAttribute('href') ?? ''))
+    const hrefs = ['/privacidad', '/terminos'].flatMap((path) => [...doc(path).querySelectorAll('main section a, main article a')].map((link) => link.getAttribute('href') ?? ''))
     expect(hrefs).toContain('/aviso-de-privacidad')
     expect(hrefs.filter((href) => href.endsWith('.md'))).toEqual([])
   })

@@ -1,4 +1,5 @@
 import { Logo } from '../../../shared/ui/Logo'
+import { Wordmark } from '../../../shared/ui/Wordmark'
 import { DL } from '../doctorLinkText'
 import { useViewerDesktop } from './useViewerDesktop'
 
@@ -13,12 +14,7 @@ function Brand() {
       <span aria-hidden="true" className="hidden print:block">
         <Logo size={30} variant="light" />
       </span>
-      <span
-        className={`leading-none font-extrabold tracking-[-0.02em] print:text-lg ${desktop ? 'text-[26px]' : 'text-2xl'}`}
-      >
-        <span className="text-white print:text-ink">Pedi</span>
-        <span className="text-bright-soft print:text-action">Track</span>
-      </span>
+      <Wordmark className={`text-white print:text-lg print:text-ink ${desktop ? 'text-[26px]' : 'text-2xl'}`} />
     </span>
   )
 }

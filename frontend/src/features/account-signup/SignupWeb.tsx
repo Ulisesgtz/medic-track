@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { fieldBorder, fieldCompact } from '../../shared/ui/formStyles'
 import { FormField as Field } from '../../shared/ui/FormField'
 import { Logo } from '../../shared/ui/Logo'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { EmailCodeStep } from './EmailCodeStep'
 import { GoogleSignupButton } from './GoogleSignupButton'
 import { PasswordField } from './PasswordField'
@@ -59,9 +60,7 @@ export function SignupWeb({ form }: { form: SignupForm }) {
       <section className="flex flex-col justify-between gap-10 bg-band px-8 py-10 lg:w-[46%] lg:px-16 lg:py-16">
         <div className="flex items-center gap-3">
           <Logo size={44} />
-          <span className="text-2xl font-black tracking-tight text-white">
-            Pedi<span className="text-bright-soft">Track</span>
-          </span>
+          <Wordmark className="text-2xl text-white" />
         </div>
         <div className="max-w-md">
           <h1 className="text-4xl leading-[1.05] font-black tracking-tight text-white lg:text-5xl">

@@ -1,7 +1,8 @@
-import { Image, Text, View } from '@react-pdf/renderer'
+import { Image, Path, Svg, Text, View } from '@react-pdf/renderer'
+import { WORDMARK } from '../../../shared/ui/logoShape'
 import { DOC } from '../exportText'
 import type { PageLog } from './pageLog'
-import { s } from './styles'
+import { COLOR, s } from './styles'
 
 /** The header and the footer of every page (FR-011): PediTrack and the child, the date and «Página X de Y», and the note. */
 export function PageFrame({ name, date, icon, log }: { name: string; date: string; icon: string; log: PageLog }) {
@@ -10,7 +11,9 @@ export function PageFrame({ name, date, icon, log }: { name: string; date: strin
       <View style={s.header} fixed>
         <View style={s.brand}>
           <Image src={icon} style={s.logo} />
-          <Text style={s.brandName}>{DOC.brand}</Text>
+          <Svg viewBox={WORDMARK.viewBox} style={s.brandName}>
+            <Path d={WORDMARK.d} fill={COLOR.ink} />
+          </Svg>
         </View>
         <Text style={s.headerName}>{name}</Text>
       </View>

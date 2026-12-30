@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SAMPLE_CHILDREN } from '../content/sampleChildren.ts'
 import { renderAll, visibleText } from './test-utils.tsx'
 
 // Principio I (FR-010): el sitio registra y recuerda; nunca promete salud ni aconseja. Revisa todo el HTML generado y el contenido
@@ -55,6 +56,13 @@ describe('redacción (Principio I)', () => {
     const text = rendered.map(({ html }) => visibleText(html)).join(' ')
     expect(text).toContain('no diagnostica')
     expect(text).toContain('no sustituye la consulta ni el criterio de tu médico')
+  })
+
+  it('los hijos de ejemplo de la portada no traen percentiles ni valoraciones (FR-014, FR-015)', () => {
+    const file = sources.find((path) => path.endsWith('sampleChildren.ts'))
+    expect(file).toBeDefined()
+    expect(SAMPLE_CHILDREN.map((child) => child.id)).toEqual(['mateo', 'sofia', 'leo'])
+    expect(JSON.stringify(SAMPLE_CHILDREN)).not.toMatch(/percentil|\b(bien|mal|alto|bajo|adecuado|sano)\b/i)
   })
 
   it('el detector distingue lo negado de lo afirmado', () => {

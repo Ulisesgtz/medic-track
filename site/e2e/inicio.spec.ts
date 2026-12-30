@@ -1,196 +1,141 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { APP, checkWidths, expectNoAxeViolations, expectOneH1, expectOnlyOwnRequests, open, clippedAtDoubleText } from './helpers'
 
-// La portada a 390 (teléfono), 768 (tableta) y 1440 (web), en Chromium y WebKit (specs/080, Historia 1).
+// La portada (spec 112, Historia 1) en teléfono, intermedio y web, con y sin JavaScript.
 
-const APP = 'https://app.pedi-track.com'
+const H1 = 'Lo que dijo el pediatra, siempre a la mano'
 const SIZES = [
   { name: 'teléfono', width: 390, height: 844 },
-  { name: 'tableta', width: 768, height: 1024 },
+  { name: 'intermedio', width: 900, height: 900 },
   { name: 'web', width: 1440, height: 900 },
 ]
-
 const SECTIONS = [
-  'Cómo funciona PediTrack: de la receta al recordatorio',
-  'Todo lo que PediTrack guarda de cada consulta, vacuna y medida',
-  'Un expediente médico familiar, compartido y con avisos para cada quien',
-  'Planes: gratis para 1 hijo o Plan completo para toda la familia',
-  'Tu bitácora es tuya: privacidad explicada en simple',
-  'Preguntas frecuentes sobre PediTrack',
-  'Empieza a tener las tomas y las recetas en un solo lugar',
+  'De la receta en papel al aviso en tu teléfono',
+  'Cada hijo con su propia ficha',
+  'Todos ven quién dio cada toma',
+  'La app anota.El pediatra decide.',
+  'Empieza gratis con 1 hijo',
+  'Antes de crear tu cuenta',
+  'La próxima receta ya tiene dónde quedarse',
 ]
+const picker = (page: Page) => page.locator('#hijos')
+const child = (page: Page, name: string) => picker(page).getByRole('radio', { name })
 
-async function open(page: Page) {
-  await page.goto('/')
-  await page.evaluate(() => document.fonts.ready)
+/** Se ve la ficha de ese hijo y solo esa. */
+async function expectCard(page: Page, name: string) {
+  await expect(picker(page).getByRole('heading', { level: 3 })).toHaveText(name)
 }
 
 for (const size of SIZES) {
   test.describe(`inicio a ${size.width} px (${size.name})`, () => {
     test.use({ viewport: { width: size.width, height: size.height } })
 
-    test('tiene el título, un solo H1 y las siete secciones con sus H2', async ({ page }) => {
-      await open(page)
+    test('título, un solo H1 y las secciones del mock en orden', async ({ page }) => {
+      await open(page, '/')
       await expect(page).toHaveTitle('PediTrack: app para registrar los medicamentos de tus hijos')
-      await expect(page.locator('h1')).toHaveCount(1)
-      await expect(page.locator('h1')).toHaveText('App para registrar los medicamentos y el historial médico de tus hijos')
-      for (const title of SECTIONS) await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible()
-      await expect(page.getByRole('heading', { level: 3, name: 'Registra cada consulta con su receta' })).toBeVisible()
-      await expect(page.getByText('Bitácora médica de la familia', { exact: true }).first()).toBeVisible()
+      await expectOneH1(page, H1)
+      await expect(page.locator('main h2')).toHaveText(SECTIONS)
+      for (const id of ['como', 'hijos', 'familia', 'privacidad', 'planes', 'preguntas']) await expect(page.locator(`section#${id}`)).toBeVisible()
     })
 
-    test('«Crear cuenta gratis» es el botón principal y lleva a /signup de la app', async ({ page }) => {
+    test('«Crear cuenta gratis» lleva a /signup de la app y los botones miden 44 px o más', async ({ page }) => {
       await page.route(`${APP}/**`, (route) => route.fulfill({ contentType: 'text/html', body: '<title>app</title>' }))
-      await open(page)
-      const hero = page.getByRole('link', { name: 'Crear cuenta gratis' }).first()
-      await expect(hero).toBeVisible()
-      await expect(hero).toHaveAttribute('href', `${APP}/signup`)
-      const box = await hero.boundingBox()
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-      if (size.width === 390) {
-        // En el teléfono el botón entra en el primer pliegue y ocupa todo el ancho.
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(size.height)
-        expect(box?.width ?? 0).toBeGreaterThan(size.width - 60)
+      await open(page, '/')
+      const signups = page.getByRole('link', { name: 'Crear cuenta gratis' })
+      await expect(signups).toHaveCount(3)
+      for (const link of await signups.all()) await expect(link).toHaveAttribute('href', `${APP}/signup`)
+      await expect(page.getByRole('link', { name: 'Ver el Plan completo' })).toHaveAttribute('href', '/planes')
+      await expect(page.getByRole('link', { name: 'Ver cómo funciona' })).toHaveAttribute('href', '#como')
+      for (const name of ['Crear cuenta gratis', 'Ver el Plan completo', 'Ver cómo funciona']) {
+        const box = await page.getByRole('link', { name }).first().boundingBox()
+        expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44)
       }
-      await hero.click()
+      const first = await signups.first().boundingBox()
+      expect((first?.y ?? 0) + (first?.height ?? 0)).toBeLessThan(size.height)
+      await signups.first().click()
       await expect(page).toHaveURL(`${APP}/signup`)
     })
 
-    test('no se sale de la pantalla a los lados', async ({ page }) => {
-      await open(page)
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-      expect(overflow).toBeLessThanOrEqual(0)
-    })
-
-    test('axe no encuentra violaciones (contraste incluido)', async ({ page }) => {
-      await open(page)
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-      expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`)).toEqual([])
-    })
-
-    test('no pide nada fuera de localhost al cargar', async ({ page }) => {
-      const outside: string[] = []
-      page.on('request', (request) => {
-        const url = new URL(request.url())
-        if (!['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol.startsWith('http')) outside.push(request.url())
-      })
-      await open(page)
-      expect(outside).toEqual([])
+    test('axe (con el menú cerrado y abierto), sin terceros ni cookies', async ({ page }) => {
+      await expectOnlyOwnRequests(page, '/')
+      await expectNoAxeViolations(page)
+      if (size.width < 1161) {
+        await page.locator('#menu-toggle').click()
+        await expectNoAxeViolations(page)
+      }
     })
 
     test('las preguntas son acordeones: la primera abierta y las demás se abren al tocarlas', async ({ page }) => {
-      await open(page)
+      await open(page, '/')
       const items = page.locator('#preguntas details')
-      await expect(items).toHaveCount(6)
+      await expect(items.locator('summary')).toHaveText([
+        '¿PediTrack sustituye al pediatra o da consejos médicos?',
+        '¿Cómo se leen las recetas?',
+        '¿Cuántos hijos puedo registrar?',
+        '¿Qué pasa si dejo de pagar el Plan completo?',
+      ])
       await expect(items.first()).toHaveAttribute('open', '')
-      const second = items.nth(1)
-      await expect(second).not.toHaveAttribute('open', '')
-      await second.locator('summary').click()
-      await expect(second).toHaveAttribute('open', '')
-      await expect(second.getByText('Hay un plan gratis (MX$0) para 1 hijo', { exact: false })).toBeVisible()
+      await expect(items.nth(1)).not.toHaveAttribute('open', '')
+      await items.nth(1).locator('summary').click()
+      await expect(items.nth(1)).toHaveAttribute('open', '')
+    })
+
+    test('la ficha por hijo: Mateo al abrir (también al recargar), con el dedo o ratón y con las flechas', async ({ page }) => {
+      await open(page, '/')
+      await expect(child(page, 'Mateo')).toBeChecked()
+      await expectCard(page, 'Mateo')
+      await picker(page).locator('label').getByText('Sofía').click()
+      await expect(child(page, 'Sofía')).toBeChecked()
+      await expectCard(page, 'Sofía')
+      await expect(picker(page).getByText('20.4 kg y 115 cm')).toBeVisible()
+      await child(page, 'Sofía').focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(child(page, 'Leo')).toBeChecked()
+      await expectCard(page, 'Leo')
+      await page.keyboard.press('ArrowLeft')
+      await expectCard(page, 'Sofía')
+      await page.reload()
+      await expect(child(page, 'Mateo')).toBeChecked()
+      await expectCard(page, 'Mateo')
     })
   })
 }
 
-test.describe('encabezado según el ancho', () => {
-  test('web: menú completo con «Iniciar sesión» y sin botón de menú', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await open(page)
-    const nav = page.getByRole('navigation', { name: 'Principal' })
-    await expect(nav.getByRole('link')).toHaveText(['Funciones', 'Planes', 'Familia', 'Privacidad', 'Preguntas'])
-    await expect(page.getByRole('banner').getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', `${APP}/login`)
-    await expect(page.locator('#menu-toggle')).toBeHidden()
-  })
-
-  test('tableta: «Iniciar sesión» y el botón de menú, sin menú completo', async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 1024 })
-    await open(page)
-    await expect(page.getByRole('banner').getByRole('link', { name: 'Iniciar sesión' })).toBeVisible()
-    await expect(page.locator('#menu-toggle')).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden()
-    const box = await page.locator('#menu-toggle').boundingBox()
-    expect(box?.width).toBe(48)
-    expect(box?.height).toBe(48)
-  })
-
-  test('teléfono: solo el botón de menú de 48 px', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await open(page)
-    await expect(page.getByRole('banner').getByRole('link', { name: 'Iniciar sesión' })).toBeHidden()
-    await expect(page.locator('#menu-toggle')).toBeVisible()
-  })
+test('cabe en todos los anchos, sin figuras cortadas ni tapadas', async ({ page }) => {
+  await checkWidths(page, '/', [821, 950, 1280, 1350])
 })
 
-test.describe('menú del teléfono', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
+test('con «reducir movimiento» no hay desplazamiento suave', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, '/')
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')
+})
 
-  test('abre, retiene el foco, se cierra con Escape y devuelve el foco al botón', async ({ page }) => {
-    await open(page)
-    const toggle = page.locator('#menu-toggle')
-    const menu = page.locator('#menu')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(menu).toBeHidden()
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(menu).toBeVisible()
-    await expect(menu.getByRole('link')).toHaveText(['Funciones›', 'Planes›', 'Familia›', 'Privacidad›', 'Preguntas›', 'Iniciar sesión'])
-    await expect(menu.getByRole('link', { name: 'Funciones' })).toBeFocused()
-    // El foco no sale del menú: da vueltas entre el botón y sus enlaces.
-    for (let tab = 0; tab < 8; tab++) {
-      await page.keyboard.press('Tab')
-      const inside = await page.evaluate(() => {
-        const active = document.activeElement
-        return active?.id === 'menu-toggle' || Boolean(active?.closest('#menu'))
-      })
-      expect(inside).toBe(true)
-    }
-    await page.keyboard.press('Escape')
-    await expect(menu).toBeHidden()
-    await expect(toggle).toBeFocused()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  test('el botón también lo cierra', async ({ page }) => {
-    await open(page)
-    await page.locator('#menu-toggle').click()
-    await expect(page.locator('#menu')).toBeVisible()
-    await page.locator('#menu-toggle').click()
-    await expect(page.locator('#menu')).toBeHidden()
-  })
-
-  test('«Iniciar sesión» del menú lleva a la app', async ({ page }) => {
-    await page.route(`${APP}/**`, (route) => route.fulfill({ contentType: 'text/html', body: '<title>app</title>' }))
-    await open(page)
-    await page.locator('#menu-toggle').click()
-    await page.locator('#menu').getByRole('link', { name: 'Iniciar sesión' }).click()
-    await expect(page).toHaveURL(`${APP}/login`)
-  })
-
-  test('axe no encuentra violaciones con el menú abierto', async ({ page }) => {
-    await open(page)
-    await page.locator('#menu-toggle').click()
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    expect(results.violations.map((violation) => violation.id)).toEqual([])
-  })
+test('a 390 px con la letra al 200 % no se corta ningún texto', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, '/')
+  expect(await clippedAtDoubleText(page)).toEqual([])
 })
 
 test.describe('sin JavaScript', () => {
   test.use({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false })
 
-  test('la página ya viene armada y el enlace «#menu» abre el panel', async ({ page }) => {
+  test('se lee todo, Mateo sale elegido, se puede cambiar de hijo y el menú abre', async ({ page }) => {
     await page.goto('/')
-    await expect(page.locator('h1')).toHaveText('App para registrar los medicamentos y el historial médico de tus hijos')
-    await expect(page.locator('#menu')).toBeHidden()
-    await page.locator('a#menu-toggle').click()
-    await expect(page.locator('#menu')).toBeVisible()
-    await expect(page.locator('#menu').getByRole('link', { name: 'Planes' })).toBeVisible()
-    // Las preguntas son <details>: abren sin JavaScript.
+    await expectOneH1(page, H1)
+    await expect(page.locator('main h2')).toHaveText(SECTIONS)
+    await expectCard(page, 'Mateo')
+    await picker(page).locator('label').getByText('Leo').click()
+    await expectCard(page, 'Leo')
+    await expect(picker(page).getByText('7.1 kg y 65 cm')).toBeVisible()
     await page.locator('#preguntas details').nth(2).locator('summary').click()
     await expect(page.locator('#preguntas details').nth(2)).toHaveAttribute('open', '')
+    await page.locator('a#menu-toggle').click()
+    await expect(page.locator('#menu').getByRole('link', { name: 'Planes' })).toBeVisible()
   })
 })
 
-test('curl: el HTML trae el title, la descripción, el canonical y el único H1 sin ejecutar nada', async ({ request }) => {
+test('el HTML trae el title, la descripción, el canonical y el único H1 sin ejecutar nada', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).toContain('<title>PediTrack: app para registrar los medicamentos de tus hijos</title>')
   expect(html).toContain('name="description"')

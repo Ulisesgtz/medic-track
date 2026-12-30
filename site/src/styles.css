@@ -20,44 +20,42 @@
   a {
     @apply text-action;
   }
-  /* Foco visible de 3 px en todo lo que se toca (FR-020). */
+  /* Con la letra al 200 % en un teléfono, una palabra larga de un título se parte en vez de salirse. */
+  h1,
+  h2 {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  /*
+   * Foco visible de 4 px (spec 112, R12): en tinta sobre fondos claros y en cian dentro de una sección marcada `tone-ink`
+   * (el `#0e7490` del mock no llega a 3:1 sobre cian). `tone-light` lo devuelve a tinta en un panel blanco dentro de ella.
+   */
   a:focus-visible,
   button:focus-visible,
-  summary:focus-visible {
-    outline: 3px solid var(--color-action);
-    outline-offset: 2px;
+  summary:focus-visible,
+  input:focus-visible {
+    outline: 4px solid var(--color-ink);
+    outline-offset: 3px;
   }
-  /* Acordeones nativos (decisión 14): el «+» y el «–» son del resumen. */
-  details > summary {
-    list-style: none;
+  .tone-ink :focus-visible {
+    outline-color: var(--color-bright);
   }
-  details > summary::-webkit-details-marker {
-    display: none;
+  .tone-ink .tone-light :focus-visible {
+    outline-color: var(--color-ink);
   }
-  details > summary::after {
-    content: '+';
-    /* Como el mock: el círculo de 32 px más su borde (35 px), porque el mock no aplica border-box a los pseudo-elementos. */
-    box-sizing: content-box;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 9999px;
-    border: 1.5px solid var(--color-hint-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--color-action);
-  }
-  details[open] > summary::after {
-    content: '–';
+}
+
+/* La letra de títulos solo tiene un peso: sin negritas ni cursivas fabricadas por el navegador (spec 112, R3). */
+@layer components {
+  .font-display {
+    font-weight: 400;
+    font-synthesis: none;
   }
 }
 
 /*
  * Menú del teléfono (R2). Sin JavaScript, «#menu» abre el panel con :target; con menu.ts el panel se maneja con data-open.
- * Solo existe debajo de la web (< 1200 px): ahí el menú completo va en la barra.
+ * Solo existe debajo de la web (< 1161 px): ahí el menú completo va en la barra.
  */
 .site-menu {
   display: none;
@@ -69,21 +67,10 @@
 .site-menu[data-js='true']:target:not([data-open='true']) {
   display: none;
 }
-@media (min-width: 75rem) {
+@media (min-width: 72.5625rem) {
   .site-menu,
   .site-menu:target,
   .site-menu[data-open='true'] {
     display: none;
   }
-}
-
-/* El botón del menú muestra las tres rayas y, abierto, la «x». */
-#menu-toggle .icon-close {
-  display: none;
-}
-#menu-toggle[aria-expanded='true'] .icon-open {
-  display: none;
-}
-#menu-toggle[aria-expanded='true'] .icon-close {
-  display: block;
 }

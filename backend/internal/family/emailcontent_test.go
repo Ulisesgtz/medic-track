@@ -41,6 +41,8 @@ func TestInviteMessageSaysWhatItShould(t *testing.T) {
 	require.Contains(t, m.HTML, "Si no esperabas esta invitación, puedes ignorar este mensaje: no pasa nada y nadie tendrá acceso.")
 	require.Contains(t, m.HTML, "Te invitaron a ver y marcar las tomas de la familia en PediTrack.", "the preheader")
 	require.Contains(t, m.HTML, "<title>Ana te invitó a PediTrack</title>")
+	require.Contains(t, m.HTML, `color:#f8feff;">PediTrack</td>`, "the name in one color (spec 112, FR-021)")
+	require.NotContains(t, m.HTML, ">Track</span>")
 	require.Contains(t, m.HTML, "@media (prefers-color-scheme: dark)", "the dark-mode variant")
 	require.NotContains(t, m.HTML, "{{", "every marker of the template was filled")
 }

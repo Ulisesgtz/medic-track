@@ -3,7 +3,8 @@ import { Faq } from './pages/Faq.tsx'
 import { Features } from './pages/Features.tsx'
 import { Home } from './pages/Home.tsx'
 import { Install } from './pages/Install.tsx'
-import { PrivacyNotice, PrivacyAndSecurity, Terms } from './pages/Legal.tsx'
+import { PrivacyNotice, Terms } from './pages/Legal.tsx'
+import { Privacy } from './pages/Privacy.tsx'
 import { NotFound } from './pages/NotFound.tsx'
 import { Plans } from './pages/Plans.tsx'
 import type { ArticleMeta } from './seo.tsx'
@@ -61,7 +62,7 @@ export const PAGES: Page[] = [
     title: 'PediTrack: app para registrar los medicamentos de tus hijos',
     description:
       'Bitácora médica de la familia: guarda consultas, recetas, horario de tomas, cartilla de vacunación y crecimiento de tus hijos. Gratis para 1 hijo.',
-    h1: 'App para registrar los medicamentos y el historial médico de tus hijos',
+    h1: 'Lo que dijo el pediatra, siempre a la mano',
     schema: ['Organization', 'WebSite', 'SoftwareApplication'],
     index: true,
     ogImage: '/og/inicio.png',
@@ -102,7 +103,7 @@ export const PAGES: Page[] = [
     index: true,
     ogImage: '/og/privacidad.png',
     breadcrumbs: crumbs('Privacidad y seguridad', '/privacidad'),
-    component: PrivacyAndSecurity,
+    component: Privacy,
   },
   {
     path: '/preguntas-frecuentes',

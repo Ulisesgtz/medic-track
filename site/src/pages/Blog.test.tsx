@@ -63,19 +63,36 @@ describe('con artículos listos', () => {
       const cards = [...doc.querySelectorAll('main article')]
       expect(cards).toHaveLength(3)
       expect(text(cards[0].querySelector('h2'))).toBe('Guía guia-nueva')
-      expect(cards[0].className).toContain('web:flex-row')
-      expect(cards[1].className).not.toContain('web:flex-row')
     })
 
-    it('cada tarjeta lleva «Guía», minutos de lectura, la portada descrita y el enlace', () => {
+    it('cada tarjeta lleva la fecha corta, la descripción y el enlace en el título, sin etiqueta ni minutos', () => {
       const card = doc.querySelector('main article') as Element
-      expect([...card.querySelectorAll('span')].map(text)).toContain('Guía')
-      expect(text(card)).toContain('1 min de lectura')
-      expect(card.querySelector('a[href="/blog/guia-nueva"]')).not.toBeNull()
-      expect(card.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Ilustración de la guía: Guía guia-nueva | PediTrack')
-      // Solo las guías con captura asignada (organizar-recetas-hijos) dibujan una pantalla; las demás, el fondo celeste.
-      const covers = [...doc.querySelectorAll('main article > div[role="img"]')]
-      expect(covers.map((cover) => cover.children.length)).toEqual([0, 1, 0])
+      expect(text(card.querySelector('time'))).toBe('5 dic 2026')
+      expect(card.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-05')
+      expect(card.querySelectorAll('a')).toHaveLength(1)
+      expect(card.querySelector('h2 a[href="/blog/guia-nueva"]')).not.toBeNull()
+      expect(text(card)).not.toMatch(/min de lectura|Leer la guía/)
+      expect([...card.querySelectorAll('span')].map(text)).not.toContain('Guía')
+    })
+
+    it('cada guía tiene su portada de adorno; una sin dibujo propio lleva la genérica, nunca vacía', () => {
+      const covers = [...doc.querySelectorAll('main article [data-cover]')]
+      expect(covers.map((cover) => cover.getAttribute('data-cover'))).toEqual(['generic', 'organizar-recetas-hijos', 'generic'])
+      for (const cover of covers) {
+        expect(cover.getAttribute('aria-hidden')).toBe('true')
+        expect(cover.querySelector('svg')).not.toBeNull()
+      }
+    })
+
+    it('las otras dos portadas del diseño', () => {
+      const other = render('/blog', [sample('no-olvidar-tomas-antibiotico'), sample('que-llevar-consulta-pediatra')])
+      const [doses, checklist] = [...other.querySelectorAll('main article [data-cover]')]
+      expect(text(doses)).toContain('06:00')
+      expect(text(checklist)).toContain('Receta anterior')
+    })
+
+    it('cierra con «Crear cuenta gratis» al registro de la app', () => {
+      expect(doc.querySelector('main a[href="https://app.pedi-track.com/signup"]')).not.toBeNull()
     })
 
     it('es una CollectionPage con migas', () => {
@@ -91,7 +108,7 @@ describe('con artículos listos', () => {
     it('un solo H1 (el de la tabla de SEO), la fecha real y los minutos', () => {
       expect(doc.querySelectorAll('h1')).toHaveLength(1)
       expect(text(doc.querySelector('h1'))).toBe('Cómo organizar las recetas de tus hijos')
-      expect(text(doc.querySelector('main article'))).toContain('Por el equipo de PediTrack · 1 de diciembre de 2026 · 1 min de lectura')
+      expect(text(doc.querySelector('main'))).toContain('Por el equipo de PediTrack · 1 de diciembre de 2026 · 1 min de lectura')
       expect(doc.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-01')
     })
 
@@ -100,14 +117,18 @@ describe('con artículos listos', () => {
       expect(text(doc.querySelector('[role="note"]'))).toContain('no sustituye la consulta ni el criterio de tu médico')
     })
 
-    it('secciones con ancla, el índice «En esta guía» y enlaces a planes, funciones y las otras guías', () => {
-      expect([...doc.querySelectorAll('main article h2')].map(text)).toEqual(['Primera parte', 'Segunda parte'])
-      const nav = [...doc.querySelectorAll('nav[aria-label="Contenido"] a')]
+    it('secciones con ancla, el índice «En esta guía», «Sigue leyendo» y el registro', () => {
+      expect([...doc.querySelectorAll('main section[id] h2')].map(text)).toEqual(['Primera parte', 'Segunda parte'])
+      const nav = [...doc.querySelectorAll('nav[aria-label="En esta guía"] a')]
       expect(nav.map((link) => link.getAttribute('href'))).toEqual(['#primera-parte', '#segunda-parte'])
       expect(doc.getElementById('segunda-parte')).not.toBeNull()
-      expect(doc.querySelector('main a[href="/planes"]')).not.toBeNull()
-      expect(doc.querySelector('main a[href="/funciones"]')).not.toBeNull()
-      expect([...doc.querySelectorAll('main article a[href^="/blog/"]')].map((link) => link.getAttribute('href'))).toEqual(['/blog/guia-nueva', '/blog/tercera-guia'])
+      expect([...doc.querySelectorAll('main article h3 a')].map((link) => link.getAttribute('href'))).toEqual(['/blog/guia-nueva', '/blog/tercera-guia'])
+      expect(doc.querySelector('main a[href="https://app.pedi-track.com/signup"]')).not.toBeNull()
+    })
+
+    it('«Sigue leyendo» muestra dos como máximo, las más recientes', () => {
+      const many = render('/blog/organizar-recetas-hijos', [...READY, sample('cuarta-guia', { datePublished: '2026-12-09', dateModified: '2026-12-09' })].sort((a, b) => b.datePublished.localeCompare(a.datePublished)))
+      expect([...many.querySelectorAll('main article h3 a')].map((link) => link.getAttribute('href'))).toEqual(['/blog/cuarta-guia', '/blog/guia-nueva'])
     })
 
     it('el JSON-LD Article lleva las fechas del archivo y la imagen', () => {
@@ -127,18 +148,25 @@ describe('con artículos listos', () => {
   it('un artículo que no está en la tabla de SEO arma su página con lo que dice el archivo', () => {
     const doc = render('/blog/guia-nueva', READY)
     expect(text(doc.querySelector('h1'))).toBe('Guía guia-nueva')
-    expect([...doc.querySelectorAll('nav[aria-label="Migas de pan"] a')].map((link) => link.getAttribute('href'))).toEqual(['/', '/blog'])
+    const back = [...doc.querySelectorAll('main a')].find((link) => text(link) === 'Todas las guías')
+    expect(back?.getAttribute('href')).toBe('/blog')
     expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain('/og/blog-guia-nueva.png')
   })
 
   it('un artículo sin otros no tiene «Sigue leyendo»', () => {
     const doc = render('/blog/guia-nueva', [sample('guia-nueva')])
-    expect(text(doc.querySelector('main article'))).not.toContain('Sigue leyendo')
-    expect(doc.querySelector('main a[href="/funciones"]')).not.toBeNull()
+    expect(text(doc.querySelector('main'))).not.toContain('Sigue leyendo')
   })
 
   it('con un solo artículo el listado no dibuja rejilla', () => {
     const doc = render('/blog', [sample('guia-nueva')])
     expect(doc.querySelectorAll('main article')).toHaveLength(1)
+    expect(doc.querySelector('main [data-grid]')).toBeNull()
+  })
+
+  it('con dos, la que queda sola ocupa todo el renglón', () => {
+    const doc = render('/blog', [sample('guia-nueva'), sample('tercera-guia')])
+    expect(doc.querySelectorAll('main [data-grid] > article')).toHaveLength(1)
+    expect(doc.querySelector('main [data-grid]')?.getAttribute('data-grid')).toBe('1')
   })
 })
