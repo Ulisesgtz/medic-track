@@ -17,6 +17,14 @@ export const INSTALL_FIGURES = (
   </>
 )
 
+/** Instalar, «Después de instalarla». */
+export const AFTER_INSTALL_FIGURES = (
+  <>
+    <Peg who="papa" className="-mb-24 w-[130px] min-w-0" />
+    <Peg who="sofia" className="-mb-[30px] w-[118px] min-w-0" />
+  </>
+)
+
 export const BLOG_FIGURES = (
   <>
     <Peg who="abuela" className="-mb-[60px] w-40 min-w-0" />
@@ -60,7 +68,7 @@ export const FAQ_FIGURES = (
 
 /** Una guía: dos recetas, una encima de otra. */
 export const ARTICLE_FIGURES = (
-  <div className="flex h-[260px] items-end">
+  <div className="flex h-[260px] items-end tab:mb-8">
     <Paper width={180} fill="fill-hint" className="mt-10 -rotate-9" />
     <Paper width={180} className="mt-10 -ml-[100px] rotate-5" />
   </div>

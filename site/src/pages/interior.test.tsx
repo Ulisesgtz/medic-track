@@ -139,7 +139,8 @@ describe('Instalar', () => {
   const root = oneH1('/instalar')
 
   it('iPhone y Android, cuatro pasos cada uno en una lista ordenada', () => {
-    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['iPhone (Safari)', 'Android (Chrome)'])
+    expect([...root.querySelectorAll('main h2')].map(text)).toEqual(['iPhone (Safari)', 'Android (Chrome)', 'Después de instalarla'])
+    expect([...root.querySelectorAll('main section[id]')].map((section) => section.id)).toEqual(['iphone', 'android'])
     const lists = [...root.querySelectorAll('main ol')]
     expect(lists).toHaveLength(2)
     for (const list of lists) expect(list.querySelectorAll(':scope > li')).toHaveLength(4)
@@ -154,11 +155,23 @@ describe('Instalar', () => {
     expect(text(root.querySelectorAll('main ol')[1])).toContain('Entra a app.pedi-track.com desde Chrome.')
   })
 
-  it('cada dibujo tiene su descripción y el elemento a tocar va con borde', () => {
-    const arts = [...root.querySelectorAll('main [role="img"]')]
+  it('el número del paso se ve pero no se lee dos veces: la lista ya lo dice', () => {
+    for (const list of root.querySelectorAll('main ol')) {
+      expect([...list.querySelectorAll('h3 > span[aria-hidden="true"]')].map(text)).toEqual(['1.', '2.', '3.', '4.'])
+    }
+  })
+
+  it('los ocho dibujos son adorno y el texto de cada paso dice lo que muestran', () => {
+    const arts = [...root.querySelectorAll('main ol > li > [data-art]')]
     expect(arts).toHaveLength(8)
-    for (const art of arts) expect(art.getAttribute('aria-label')).toMatch(/^Ilustración del paso: /)
-    expect(root.querySelectorAll('main .outline-action').length).toBeGreaterThanOrEqual(8)
+    for (const art of arts) expect(art.getAttribute('aria-hidden')).toBe('true')
+    expect(new Set(arts.map((art) => art.getAttribute('data-art'))).size).toBe(7) // «Ábrela» es el mismo dibujo en los dos
+  })
+
+  it('los dibujos usan la dirección de la app configurada', () => {
+    const preview = renderDoc(page('/instalar'), { production: false }, { SITE_APP_ORIGIN: 'https://dev.pedi-track.com' }).doc
+    expect(text(preview.querySelector('[data-art="ios-site"]'))).toContain('dev.pedi-track.com')
+    expect(text(preview.querySelector('[data-art="android-site"]'))).toContain('dev.pedi-track.com')
   })
 
   it('enlaza a las preguntas sobre la instalación', () => {
