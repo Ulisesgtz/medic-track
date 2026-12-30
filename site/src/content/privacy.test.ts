@@ -50,6 +50,12 @@ describe('parsePrivacy con el documento del repositorio', () => {
     expect(plain(doc.rights.html)).toMatch(/^Puedes acceder, corregir.*Para todo lo demás escríbenos\.$/)
   })
 
+  it('la tabla de proveedores puede abrir su sección, sin párrafo antes', () => {
+    const source = SOURCE.replace(/(## Quién nos ayuda[^\n]*\n\n)[^|]*(?=\|)/, '$1')
+    expect(source).not.toBe(SOURCE)
+    expect(parsePrivacy(source).providers).toMatchObject({ before: [], rows: parsePrivacy(SOURCE).providers.rows })
+  })
+
   it('sin la línea «¿Dudas?» también vale', () => {
     expect(parsePrivacy(SOURCE.replace(/\n¿Dudas\?.*\n/, '\n')).rights.email).toBe('privacidad@pedi-track.com')
   })
@@ -59,7 +65,7 @@ describe('parsePrivacy con un documento que cambió de forma', () => {
   it.each([
     ['falta una sección', SOURCE.replace('## Lo que nunca hacemos', '## Otra cosa'), 'falta la sección «Lo que nunca hacemos»'],
     ['sobra una sección', `${SOURCE}\n## Nueva\n\nTexto.\n`, 'sobra la sección «Nueva»'],
-    ['un punto sin negritas', SOURCE.replace('- **No mostramos anuncios**', '- No mostramos anuncios'), 'no empieza con negritas'],
+    ['un punto sin negritas', SOURCE.replace('- **No mostramos anuncios**', '- No mostramos anuncios'), '«No mostramos anuncios'],
     ['una lista que ya no está', SOURCE.replace(/## Cómo protegemos tu información[\s\S]*?(?=## Quién)/, '## Cómo protegemos tu información\n\nTexto.\n\n'), 'falta la lista'],
     ['sin tabla', SOURCE.replace(/^\|.*\n/gm, ''), 'falta la tabla'],
     ['tres columnas', SOURCE.replace('| Proveedor | Para qué |', '| Proveedor | Para qué | Dónde |').replace('|---|---|', '|---|---|---|'), 'dos columnas'],

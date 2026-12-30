@@ -230,6 +230,19 @@ describe('Documentos legales', () => {
   describe('/privacidad', () => {
     const root = oneH1('/privacidad')
 
+    it('cada explicación va en su bloque, en tinta sobre el fondo cian y en texto corrido en las demás', () => {
+      const explanations = (id: string) => [...doc('/privacidad').querySelectorAll(`#${id} li h3`)].map((title) => title.nextElementSibling)
+      for (const [id, color, other] of [['lo-que-si-hacemos', 'text-copy', 'text-ink'], ['lo-que-nunca-hacemos', 'text-ink', 'text-copy']]) {
+        const blocks = explanations(id).filter((block) => block !== null)
+        expect(blocks.length, id).toBeGreaterThan(1)
+        for (const block of blocks) expect([block.classList.contains(color), block.classList.contains(other)], id).toEqual([true, false])
+      }
+      for (const item of doc('/privacidad').querySelectorAll('#lo-que-si-hacemos li, #lo-que-nunca-hacemos li')) {
+        const direct = [...item.querySelector('h3')!.parentElement!.childNodes].filter((node) => node.nodeType === 3)
+        expect(direct).toHaveLength(0) // nada de texto suelto junto al título
+      }
+    })
+
     it('fecha en el encabezado y las cinco secciones con su ancla, sin índice', () => {
       expect(text(root.querySelector('main'))).toContain('Última actualización:')
       expect([...root.querySelectorAll('main section')].map((section) => section.id)).toEqual([
