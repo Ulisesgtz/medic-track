@@ -10,7 +10,8 @@ function tabTarget(focusable: HTMLElement[], active: Element | null, backwards: 
 
 /** Keeps a Tab press inside `dialog`. */
 export function trapTab(dialog: HTMLElement | null, event: KeyboardEvent) {
-  const focusable = Array.from(dialog?.querySelectorAll<HTMLElement>('input, textarea, select, a[href], button:not([disabled])') ?? [])
+  // What Tab skips (a group with a single tab stop, specs/113) is not an edge of the dialog.
+  const focusable = Array.from(dialog?.querySelectorAll<HTMLElement>('input, textarea, select, a[href], button:not([disabled])') ?? []).filter((el) => el.tabIndex >= 0)
   const active = document.activeElement
   // Focus that fell outside the dialog (the focused button went away, or the page was clicked): Tab comes back to its first
   // control, Shift+Tab to its last, instead of walking the page behind.

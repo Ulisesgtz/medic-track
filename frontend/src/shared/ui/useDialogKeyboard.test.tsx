@@ -50,3 +50,29 @@ describe('useDialogKeyboard', () => {
     expect(screen.getByRole('button', { name: 'uno' })).toHaveFocus()
   })
 })
+
+function Roving() {
+  const dialog = useRef<HTMLDivElement>(null)
+  const first = useRef<HTMLButtonElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  useDialogKeyboard(dialog, first, opener, false, () => {})
+  return (
+    <div ref={dialog} role="dialog" aria-label="Grupo">
+      <button tabIndex={-1}>palabra uno</button>
+      <button ref={first}>palabra dos</button>
+      <button>listo</button>
+      <button tabIndex={-1}>palabra tres</button>
+    </div>
+  )
+}
+
+describe('useDialogKeyboard with a group of one tab stop', () => {
+  it('does not count the controls the Tab key skips as the edges of the dialog', async () => {
+    render(<Roving />)
+    const user = userEvent.setup()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'listo' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'palabra dos' })).toHaveFocus()
+  })
+})

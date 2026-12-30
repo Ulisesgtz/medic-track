@@ -134,6 +134,8 @@ export function usePhotoGestures({ photo, words, moving, onWord, onZone }: Input
   return {
     stageRef,
     view,
+    /** Screen pixels per photo pixel with the whole photo in sight. */
+    fit: viewOf(size, stage, FIT).scale,
     draft,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: (event: PointerEvent<HTMLElement>) => release(event.pointerId) },
     zoomIn: () => change((c) => zoomCentered(size, stage, c, ZOOM_STEP)),
