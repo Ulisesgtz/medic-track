@@ -7,6 +7,8 @@ import type { Reading, Target } from './types'
 
 const NAME_MAX = 120
 const STRENGTH_MAX = 60
+/** A blank part of the box is read as a lone mark («o»): a name has at least two letters or digits. */
+const TWO_OF_NAME = /[\p{L}\p{N}].*[\p{L}\p{N}]/u
 
 /** «ml» read as mI, mi or m1 after a number: a letter mix-up of the engine. */
 const MISREAD_ML = /(\d\s*)m[Ii1](?![\p{L}\p{N}])/gu
@@ -80,7 +82,7 @@ function strengthOf(text: string): string {
 export function parseReading(target: Target, read: string): Reading | null {
   const text = read.replace(/\s+/g, ' ').trim()
   if (!trimToken(text)) return null
-  if (target === 'name') return { target, text: trimToken(text).slice(0, NAME_MAX) }
+  if (target === 'name') return TWO_OF_NAME.test(text) ? { target, text: trimToken(text).slice(0, NAME_MAX) } : null
   if (target === 'strength') return { target, text: strengthOf(text) }
   const expires = findExpiry(text)
   return expires ? { target, text, expires } : null

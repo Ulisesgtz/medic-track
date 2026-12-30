@@ -14,6 +14,16 @@ describe('parseReading: name', () => {
   })
 })
 
+describe('parseReading: a name needs two letters or digits', () => {
+  it('a lone mark is what a blank zone reads as: nothing is proposed', () => {
+    for (const read of ['o', 'O.', '«l»', '7', '- a -']) expect(parseReading('name', read)).toBeNull()
+  })
+
+  it('two are enough', () => {
+    for (const read of ['B6', 'K-1', 'o o', 'Ñu']) expect(parseReading('name', read)).not.toBeNull()
+  })
+})
+
 describe('parseReading: strength', () => {
   it.each([
     ['160 mg/5 mI', '160 mg/5 ml'],
