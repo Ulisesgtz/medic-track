@@ -14,12 +14,12 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Preguntas', href: '/preguntas-frecuentes', path: '/preguntas-frecuentes' },
 ]
 
-/** El fondo del encabezado, igual al de la sección que le sigue (spec 112): cian, salvo privacidad (tinta) y los legales. */
-export type HeaderTone = 'cyan' | 'ink' | 'light'
+/** El fondo del encabezado, igual al de la sección que le sigue (spec 112): celeste, salvo privacidad (tinta) y los legales. */
+export type HeaderTone = 'sky' | 'ink' | 'light'
 
 const TONES: Record<string, HeaderTone> = { '/privacidad': 'ink', '/aviso-de-privacidad': 'light', '/terminos': 'light' }
 
-export const headerTone = (path: string): HeaderTone => TONES[path] ?? 'cyan'
+export const headerTone = (path: string): HeaderTone => TONES[path] ?? 'sky'
 
 /** Los destinos de la app desde el sitio (contracts/rutas.md). */
 export const APP_PATHS = { signup: '/signup', login: '/login', plans: '/planes' } as const

@@ -29,7 +29,7 @@ export function NotFound() {
     ...(hasBlog ? [{ label: 'Blog y guías', href: '/blog' }] : []),
   ]
   return (
-    <div className="overflow-hidden bg-bright text-ink">
+    <div className="overflow-hidden bg-sky text-ink">
       <div className={cn(BOX, 'flex flex-col items-center gap-[26px] pt-[18px] pb-[90px] text-center')}>
         <div aria-hidden="true" className="flex items-center justify-center gap-2 font-display text-[190px] leading-[0.9] tab:gap-3.5 tab:text-[340px]">
           <span>4</span>

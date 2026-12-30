@@ -27,7 +27,7 @@ const TWO = 'grid grid-cols-1 tab:grid-cols-2 tab:gap-11 web:gap-[72px]'
 function Hero() {
   const { settings } = useSite()
   return (
-    <section className="overflow-hidden bg-bright">
+    <section className="overflow-hidden bg-sky">
       <div className={cn(BOX, 'grid grid-cols-1 gap-x-11 pt-2 tab:grid-cols-[minmax(0,1fr)_348px] tab:pt-[30px]')}>
         <div className="flex flex-col items-start gap-4 tab:col-start-1 tab:row-start-1 tab:gap-[22px]">
           <h1 className="font-display text-[48px] leading-[0.98] tracking-[-0.01em] text-balance tab:text-[62px] web:text-[84px]">
@@ -216,7 +216,7 @@ function Questions() {
 function Closing() {
   const { settings } = useSite()
   return (
-    <section className="overflow-hidden bg-bright">
+    <section className="overflow-hidden bg-sky">
       <div className={cn(BOX, 'flex flex-col items-center gap-[26px] pt-[52px] text-center tab:pt-[88px]')}>
         <Heading className="max-w-[820px]">La próxima receta ya tiene dónde quedarse</Heading>
         <Button href={appUrl(settings, APP_PATHS.signup)}>Crear cuenta gratis</Button>

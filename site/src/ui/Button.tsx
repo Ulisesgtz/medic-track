@@ -17,7 +17,7 @@ interface ButtonProps {
 
 const BIG = 'min-h-14 justify-center rounded-[28px] px-7 text-lg font-extrabold'
 
-/** Cada variante sobre fondo claro o cian y sobre tinta, con lo que muestra al pasar el cursor y al presionar (states.ts). */
+/** Cada variante sobre fondo claro o celeste y sobre tinta, con lo que muestra al pasar el cursor y al presionar (states.ts). */
 const VARIANTS: Record<ButtonVariant, { light: string; ink: string }> = {
   solid: { light: cn(BIG, 'bg-ink text-surface', SOLID_STATES), ink: cn(BIG, 'bg-bright text-ink', INK_SOLID_STATES) },
   outline: { light: cn(BIG, 'border-2 border-ink text-ink', OUTLINE_STATES), ink: cn(BIG, 'border-2 border-surface text-surface', INK_OUTLINE_STATES) },

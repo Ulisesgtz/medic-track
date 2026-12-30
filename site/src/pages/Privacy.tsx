@@ -40,11 +40,11 @@ function Section({ id, tone, children }: { id: string; tone: string; children: R
 interface PointsProps {
   points: Point[]
   icon: keyof typeof ICONS
-  /** Sobre cian el texto y los enlaces van en tinta: el color de enlace no alcanza el contraste. */
-  onBright?: boolean
+  /** Sobre celeste el texto y los enlaces van en tinta: el color de enlace no alcanza el contraste. */
+  onSky?: boolean
 }
 
-function Points({ points, icon, onBright = false }: PointsProps) {
+function Points({ points, icon, onSky = false }: PointsProps) {
   return (
     <ul className="grid grid-cols-1 gap-[26px] tab:grid-cols-2 tab:gap-x-14 tab:gap-y-[34px]">
       {points.map((point) => (
@@ -53,7 +53,7 @@ function Points({ points, icon, onBright = false }: PointsProps) {
           <div className="flex min-w-0 flex-col gap-[5px] wrap-anywhere">
             <h3 className="text-[21px] leading-tight font-extrabold text-ink">{point.title}</h3>
             {point.html && (
-              <Html html={point.html} className={cn('text-[17px] leading-normal', onBright ? 'text-ink [&_a]:text-ink [&_strong]:text-ink' : 'text-copy')} />
+              <Html html={point.html} className={cn('text-[17px] leading-normal', onSky ? 'text-ink [&_a]:text-ink [&_strong]:text-ink' : 'text-copy')} />
             )}
           </div>
         </li>
@@ -119,9 +119,9 @@ export function Privacy() {
           <Heading size="inner">{titles.does.title}</Heading>
           <Points points={content.does} icon="check" />
         </Section>
-        <Section id={titles.never.id} tone="bg-bright">
+        <Section id={titles.never.id} tone="bg-sky">
           <Heading size="inner">{titles.never.title}</Heading>
-          <Points points={content.never} icon="cross" onBright />
+          <Points points={content.never} icon="cross" onSky />
         </Section>
         <Section id={titles.protects.id} tone="bg-hint">
           <Heading size="inner">{titles.protects.title}</Heading>

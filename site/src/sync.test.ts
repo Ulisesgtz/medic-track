@@ -35,7 +35,7 @@ function colorTokens(css: string): Map<string, string> {
 
 // Los colores que solo el sitio usa (personajes y dibujos, spec 112): no existen en la app.
 const SITE_ONLY = [
-  'copy', 'copy-muted', 'skin-1', 'skin-2', 'skin-3', 'hair-1', 'hair-2', 'hair-3', 'pen', 'line-mint', 'tile-soft', 'tile-dark', 'track',
+  'sky', 'copy', 'copy-muted', 'skin-1', 'skin-2', 'skin-3', 'hair-1', 'hair-2', 'hair-3', 'pen', 'line-mint', 'tile-soft', 'tile-dark', 'track',
 ]
 
 describe('tokens de color', () => {

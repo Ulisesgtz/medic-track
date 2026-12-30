@@ -4,7 +4,7 @@
  */
 const PRESS = 'transition duration-200 motion-safe:active:scale-[0.98]'
 
-/** Sobre fondo claro o cian. */
+/** Sobre fondo claro o celeste. */
 export const SOLID_STATES = `${PRESS} hover:bg-ink-soft active:bg-ink-soft`
 export const OUTLINE_STATES = `${PRESS} hover:bg-hint active:bg-hint-edge`
 /** Sobre tinta. */

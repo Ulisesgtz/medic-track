@@ -32,7 +32,7 @@ export function Columns({ figures, className, children }: ColumnsProps) {
 }
 
 const TONES = {
-  cyan: { section: 'bg-bright text-ink', title: 'text-ink', pill: 'border-ink text-ink hover:bg-hint', space: 'pb-7 tab:pb-16' },
+  sky: { section: 'bg-sky text-ink', title: 'text-ink', pill: 'border-ink text-ink hover:bg-hint', space: 'pb-7 tab:pb-16' },
   ink: { section: 'tone-ink bg-ink text-surface', title: 'text-bright', pill: 'border-surface text-surface hover:bg-ink-soft', space: 'pb-7 tab:pb-16' },
   light: { section: 'bg-hint text-ink', title: 'text-ink', pill: 'border-ink text-ink hover:bg-surface', space: 'pb-12' },
 }
@@ -59,7 +59,7 @@ interface PageHeadProps {
 }
 
 /** El H1 de la tabla de SEO, su línea de apoyo, las anclas de la página y los personajes. Comparte fondo con el encabezado. */
-export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabel, figures, tone = 'cyan', spacing, children }: PageHeadProps) {
+export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabel, figures, tone = 'sky', spacing, children }: PageHeadProps) {
   const { h1 } = usePage()
   const { section, title, pill, space } = TONES[tone]
   return (
@@ -97,11 +97,11 @@ export function PageHead({ lead, leadHtml, back, note, anchors = [], anchorsLabe
   )
 }
 
-/** El cierre en cian de una interior: un título y «Crear cuenta gratis». */
+/** El cierre en celeste de una interior: un título y «Crear cuenta gratis». */
 export function PageClose({ title, figures }: { title: string; figures?: ReactNode }) {
   const { settings } = useSite()
   return (
-    <section className="overflow-hidden bg-bright text-ink">
+    <section className="overflow-hidden bg-sky text-ink">
       <Columns figures={figures} className="gap-[22px] pt-[60px] pb-7 tab:pb-16">
         <Heading size="inner">{title}</Heading>
         <Button href={appUrl(settings, APP_PATHS.signup)}>Crear cuenta gratis</Button>
