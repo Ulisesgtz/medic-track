@@ -137,11 +137,16 @@ interface Props {
   onWord: (id: number) => void
 }
 
+/** The chosen words and the zone to draw: the one being dragged over the one already marked. */
+function pointedAt(selection: Selection | null, draft: Box | null): { chosen: number[]; zone: Box | null } {
+  if (selection?.kind === 'words') return { chosen: selection.ids, zone: draft }
+  return { chosen: [], zone: draft ?? selection?.box ?? null }
+}
+
 export function PhotoStage({ web, photo, words, selection, moving, gestures, onWord }: Props) {
   const { stageRef, handlers, view, draft, reveal } = gestures
   const ordered = orderForReading(words)
-  const chosen = selection?.kind === 'words' ? selection.ids : []
-  const zone = draft ?? (selection?.kind === 'region' ? selection.box : null)
+  const { chosen, zone } = pointedAt(selection, draft)
   const first = ordered.find((w) => chosen.includes(w.id))
   const cursor = moving ? 'cursor-grab' : 'cursor-crosshair'
   return (

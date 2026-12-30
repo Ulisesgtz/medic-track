@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
-import type { Point } from './boxReader/geometry'
+import type { Point, ScreenView } from './boxReader/geometry'
 import type { Box, DetectedWord, Size } from './boxReader/types'
 import { FIT, MIN_ZONE, panBy, pinch, reveal, viewOf, wordAt, zoneFrom, zoomCentered, type Camera } from './photoView'
 
@@ -59,6 +59,82 @@ function useCamera(url: string | undefined) {
   return [camera, change] as const
 }
 
+/** What the fingers act on, as it is in this render. */
+interface Surface {
+  size: Size
+  stage: Size
+  view: ScreenView
+  words: DetectedWord[]
+  moving: boolean
+  change: (next: (camera: Camera) => Camera) => void
+  setDraft: (box: Box | null) => void
+  onWord: (id: number) => void
+  onZone: (box: Box) => void
+}
+
+const farFrom = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) > MIN_ZONE
+
+function press(g: Gesture, event: PointerEvent<HTMLElement>, { setDraft }: Surface) {
+  if (event.button > 0) return
+  const point = pointOf(event)
+  g.pointers.set(event.pointerId, point)
+  // The moves keep coming when the finger leaves the photo.
+  event.currentTarget.setPointerCapture?.(event.pointerId)
+  g.mode = g.pointers.size === 1 ? 'pending' : 'pinch'
+  g.start = point
+  setDraft(null)
+}
+
+const firstTwo = (g: Gesture) => [...g.pointers.values()].slice(0, 2) as [Point, Point]
+
+function pinchWith(g: Gesture, id: number, point: Point, { size, stage, change }: Surface) {
+  const before = firstTwo(g)
+  g.pointers.set(id, point)
+  const after = firstTwo(g)
+  if (after.length === 2) change((c) => pinch(size, stage, c, before, after))
+}
+
+function dragTo(g: Gesture, previous: Point, point: Point, { size, stage, view, moving, change, setDraft }: Surface) {
+  if (g.mode === 'pending') {
+    if (!farFrom(point, g.start)) return
+    g.mode = moving ? 'move' : 'draw'
+    previous = g.start
+  }
+  if (g.mode === 'move') change((c) => panBy(size, stage, c, point.x - previous.x, point.y - previous.y))
+  if (g.mode === 'draw') setDraft(zoneFrom(size, view, g.start, point))
+}
+
+function slide(g: Gesture, event: PointerEvent<HTMLElement>, surface: Surface) {
+  const previous = g.pointers.get(event.pointerId)
+  if (!previous) return
+  const point = pointOf(event)
+  if (g.mode === 'pinch') return pinchWith(g, event.pointerId, point, surface)
+  // While it is still a tap the start stays where the finger went down.
+  if (g.mode !== 'pending' || farFrom(point, g.start)) g.pointers.set(event.pointerId, point)
+  dragTo(g, previous, point, surface)
+}
+
+/** What the gesture leaves when the finger lifts: a zone, or else a tap on a word. */
+function conclude(g: Gesture, point: Point, { size, view, words, onWord, onZone }: Surface) {
+  if (g.mode !== 'pending' && g.mode !== 'draw') return
+  const zone = g.mode === 'draw' ? zoneFrom(size, view, g.start, point) : null
+  if (zone) return onZone(zone)
+  const word = wordAt(words, view, g.start)
+  if (word) onWord(word.id)
+}
+
+function release(g: Gesture, id: number, { setDraft }: Surface) {
+  g.pointers.delete(id)
+  g.mode = 'done'
+  setDraft(null)
+}
+
+function lift(g: Gesture, event: PointerEvent<HTMLElement>, surface: Surface) {
+  if (!g.pointers.has(event.pointerId)) return
+  conclude(g, pointOf(event), surface)
+  release(g, event.pointerId, surface)
+}
+
 export function usePhotoGestures({ photo, words, moving, onWord, onZone }: Input) {
   const [stage, stageRef] = useStageSize()
   const [camera, change] = useCamera(photo?.url)
@@ -66,70 +142,7 @@ export function usePhotoGestures({ photo, words, moving, onWord, onZone }: Input
   const gesture = useRef<Gesture>({ pointers: new Map(), start: { x: 0, y: 0 }, mode: 'done' })
   const size = photo ?? NO_PHOTO
   const view = viewOf(size, stage, camera)
-
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (event.button > 0) return
-    const g = gesture.current
-    const point = pointOf(event)
-    g.pointers.set(event.pointerId, point)
-    // The moves keep coming when the finger leaves the photo.
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-    g.mode = g.pointers.size === 1 ? 'pending' : 'pinch'
-    g.start = point
-    setDraft(null)
-  }
-
-  const pinchWith = (id: number, point: Point) => {
-    const g = gesture.current
-    const before = [...g.pointers.values()].slice(0, 2) as [Point, Point]
-    g.pointers.set(id, point)
-    const after = [...g.pointers.values()].slice(0, 2) as [Point, Point]
-    if (after.length === 2) change((c) => pinch(size, stage, c, before, after))
-  }
-
-  const dragTo = (previous: Point, point: Point) => {
-    const g = gesture.current
-    if (g.mode === 'pending') {
-      if (Math.hypot(point.x - g.start.x, point.y - g.start.y) <= MIN_ZONE) return
-      g.mode = moving ? 'move' : 'draw'
-      previous = g.start
-    }
-    if (g.mode === 'move') change((c) => panBy(size, stage, c, point.x - previous.x, point.y - previous.y))
-    if (g.mode === 'draw') setDraft(zoneFrom(size, view, g.start, point))
-  }
-
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    const g = gesture.current
-    const previous = g.pointers.get(event.pointerId)
-    if (!previous) return
-    const point = pointOf(event)
-    if (g.mode === 'pinch') return pinchWith(event.pointerId, point)
-    // While it is still a tap the start stays where the finger went down.
-    if (g.mode !== 'pending' || Math.hypot(point.x - g.start.x, point.y - g.start.y) > MIN_ZONE) g.pointers.set(event.pointerId, point)
-    dragTo(previous, point)
-  }
-
-  const finish = (point: Point) => {
-    const g = gesture.current
-    const zone = g.mode === 'draw' ? zoneFrom(size, view, g.start, point) : null
-    if (zone) return onZone(zone)
-    if (g.mode !== 'pending' && g.mode !== 'draw') return
-    const word = wordAt(words, view, g.start)
-    if (word) onWord(word.id)
-  }
-
-  const release = (id: number) => {
-    const g = gesture.current
-    g.pointers.delete(id)
-    g.mode = 'done'
-    setDraft(null)
-  }
-
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    if (!gesture.current.pointers.has(event.pointerId)) return
-    finish(pointOf(event))
-    release(event.pointerId)
-  }
+  const surface: Surface = { size, stage, view, words, moving, change, setDraft, onWord, onZone }
 
   return {
     stageRef,
@@ -137,7 +150,12 @@ export function usePhotoGestures({ photo, words, moving, onWord, onZone }: Input
     /** Screen pixels per photo pixel with the whole photo in sight. */
     fit: viewOf(size, stage, FIT).scale,
     draft,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: (event: PointerEvent<HTMLElement>) => release(event.pointerId) },
+    handlers: {
+      onPointerDown: (event: PointerEvent<HTMLElement>) => press(gesture.current, event, surface),
+      onPointerMove: (event: PointerEvent<HTMLElement>) => slide(gesture.current, event, surface),
+      onPointerUp: (event: PointerEvent<HTMLElement>) => lift(gesture.current, event, surface),
+      onPointerCancel: (event: PointerEvent<HTMLElement>) => release(gesture.current, event.pointerId, surface),
+    },
     zoomIn: () => change((c) => zoomCentered(size, stage, c, ZOOM_STEP)),
     zoomOut: () => change((c) => zoomCentered(size, stage, c, 1 / ZOOM_STEP)),
     reveal: (box: Box) => change((c) => reveal(size, stage, c, box)),

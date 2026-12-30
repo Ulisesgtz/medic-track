@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Target } from './boxReader/types'
 import { useBoxReader } from './boxReader/useBoxReader'
-import { TARGETS } from './PickerData'
+import { TARGETS } from './targets'
 
 // specs/113: the box's photo while the form is open — the file chosen, its reader and whether the photo screen is up.
 

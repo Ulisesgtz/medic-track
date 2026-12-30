@@ -56,8 +56,8 @@ async function dragOnPhoto(page: Page, dialog: Locator, from: Point, to: Point) 
   await drag(page, at(from), at(to))
 }
 
-const use = (dialog: Locator) => dialog.getByRole('button', { name: 'Usar' })
-const skip = (dialog: Locator) => dialog.getByRole('button', { name: 'Saltar' })
+const use = (dialog: Locator) => dialog.getByRole('button', { name: 'Usar', exact: true })
+const skip = (dialog: Locator) => dialog.getByRole('button', { name: 'Saltar', exact: true })
 const reading = (dialog: Locator) => dialog.getByRole('textbox')
 
 async function expectEmptyForm(page: Page) {

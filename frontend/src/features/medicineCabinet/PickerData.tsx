@@ -1,11 +1,9 @@
 import type { Target } from './boxReader/types'
 import { CABINET } from './cabinetText'
+import { TARGETS, TARGET_LABEL } from './targets'
 
 // specs/113 (mock «pantalla-foto»): the three data, always in sight — a strip above the photo on the phone, a list at the side on
 // the web. «✓ value» is what was already taken from the photo.
-
-export const TARGETS: Target[] = ['name', 'strength', 'expires']
-export const TARGET_LABEL: Record<Target, string> = { name: CABINET.name, strength: CABINET.strength, expires: CABINET.expires }
 
 interface Props {
   web: boolean

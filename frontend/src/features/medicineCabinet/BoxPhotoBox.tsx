@@ -1,12 +1,11 @@
 import type { RefObject } from 'react'
 import { CABINET } from './cabinetText'
+import type { PhotoKind } from './photoOfBox'
 
 // specs/062 and specs/113: the form's photo box — none yet, a saved one, or a new one to read data from.
 
 const outline = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[14px] border-2 border-action px-3 text-[15px] font-extrabold text-action hover:bg-hint'
 const textButton = 'min-h-11 cursor-pointer self-start text-[15px] font-extrabold whitespace-nowrap text-action hover:underline'
-
-export type PhotoKind = 'none' | 'new' | 'unopenable' | 'saved'
 
 interface Props {
   desktop: boolean

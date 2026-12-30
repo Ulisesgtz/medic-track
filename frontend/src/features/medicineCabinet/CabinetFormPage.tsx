@@ -19,10 +19,11 @@ import { useCabinetItem, useCabinetPhoto, useSaveCabinetItem } from './hooks'
 import { CABINET_UNITS, type FromConsultation } from './types'
 import { selectedFill } from '../../shared/ui/selection'
 import type { Reading, Target } from './boxReader/types'
-import { BoxPhotoBox, type PhotoKind } from './BoxPhotoBox'
+import { BoxPhotoBox } from './BoxPhotoBox'
+import { photoOfBox } from './photoOfBox'
 import { BoxPhotoPicker } from './BoxPhotoPicker'
-import { TARGETS } from './PickerData'
-import { FieldHead, ReadFromPhoto, fieldTag as tag } from './FieldHead'
+import { TARGETS } from './targets'
+import { FieldHead, ReadFromPhoto, FieldTag } from './FieldHead'
 import { useBoxPhoto } from './useBoxPhoto'
 import { useKnownName } from './useKnownName'
 
@@ -126,13 +127,21 @@ export function CabinetFormPage() {
 
   const isProposed = (f: ProposedField) => proposed.includes(f)
   const fromRecipe = (f: ProposedField) => f === 'name' && !!fromRx && values.name === fromRx.name
-  const mark = (f: ProposedField) => (isProposed(f) ? tag(CABINET.readTag) : fromRecipe(f) ? tag(CABINET.recipeTag) : null)
+  const markText = (f: ProposedField) => (isProposed(f) ? CABINET.readTag : fromRecipe(f) ? CABINET.recipeTag : null)
+  const mark = (f: ProposedField) => {
+    const text = markText(f)
+    return text && <FieldTag text={text} />
+  }
   const fieldClass = (f: ProposedField) => (isProposed(f) || fromRecipe(f) ? fieldCabinetProposed : fieldCabinet)
   const readAction = (target: Target) => box.readable && <ReadFromPhoto target={target} onRead={(from) => box.ask([target], from)} />
 
-  const savedSrc = itemQuery.data?.hasPhoto && !box.removed ? savedPhoto.data && `data:image/jpeg;base64,${savedPhoto.data.photoBase64}` : undefined
-  const photoKind: PhotoKind = file ? (box.readable ? 'new' : 'unopenable') : itemQuery.data?.hasPhoto && !box.removed ? 'saved' : 'none'
-  const thumb = file ? (box.readable ? box.preview : null) : (savedSrc ?? null)
+  const shown = photoOfBox({
+    file: !!file,
+    readable: box.readable,
+    preview: box.preview,
+    hasSaved: !!itemQuery.data?.hasPhoto && !box.removed,
+    savedBase64: savedPhoto.data?.photoBase64,
+  })
 
   const photoSection = (
     <section aria-label={CABINET.photoLabel} className="flex flex-col gap-2.5">
@@ -142,8 +151,8 @@ export function CabinetFormPage() {
       </span>
       <BoxPhotoBox
         desktop={desktop}
-        kind={photoKind}
-        src={thumb}
+        kind={shown.kind}
+        src={shown.src}
         openRef={box.openButton}
         onCamera={() => cameraRef.current?.click()}
         onGallery={() => galleryRef.current?.click()}

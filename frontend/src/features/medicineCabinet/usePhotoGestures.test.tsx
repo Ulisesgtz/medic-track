@@ -9,14 +9,14 @@ const onWord = vi.fn()
 const onZone = vi.fn()
 
 function Stage({ moving = false, url = photo.url }: { moving?: boolean; url?: string }) {
-  const g = usePhotoGestures({ photo: { ...photo, url }, words, moving, onWord, onZone })
+  const { stageRef, handlers, view, draft, zoomIn, zoomOut, reveal } = usePhotoGestures({ photo: { ...photo, url }, words, moving, onWord, onZone })
   return (
-    <div data-testid="stage" ref={g.stageRef} {...g.handlers}>
-      <output data-testid="view">{`${g.view.scale.toFixed(2)} ${Math.round(g.view.left)} ${Math.round(g.view.top)}`}</output>
-      <output data-testid="draft">{g.draft ? `${Math.round(g.draft.width)}x${Math.round(g.draft.height)}` : 'none'}</output>
-      <button type="button" onClick={g.zoomIn}>in</button>
-      <button type="button" onClick={g.zoomOut}>out</button>
-      <button type="button" onClick={() => g.reveal({ left: 0, top: 0, width: 20, height: 20 })}>reveal</button>
+    <div data-testid="stage" ref={stageRef} {...handlers}>
+      <output data-testid="view">{`${view.scale.toFixed(2)} ${Math.round(view.left)} ${Math.round(view.top)}`}</output>
+      <output data-testid="draft">{draft ? `${Math.round(draft.width)}x${Math.round(draft.height)}` : 'none'}</output>
+      <button type="button" onClick={zoomIn}>in</button>
+      <button type="button" onClick={zoomOut}>out</button>
+      <button type="button" onClick={() => reveal({ left: 0, top: 0, width: 20, height: 20 })}>reveal</button>
     </div>
   )
 }

@@ -77,32 +77,52 @@ function ReviewField({ target, label, review }: { target: Target; label: string;
   )
 }
 
-export function PickerPanel({ web, target, label, message, progress, review, known, onKnown, onSkip, onUse }: Props) {
-  const crowded = !!review && !!review.current && target === 'expires'
+/** The question and its help, or the shortcut to a known name. */
+function Question({ web, message, known, onKnown }: Pick<Props, 'web' | 'message' | 'known' | 'onKnown'>) {
   return (
-    <div className={web ? 'flex flex-col gap-3' : `flex h-[212px] flex-none flex-col gap-2 overflow-y-auto rounded-t-[24px] bg-surface px-5 ${crowded ? 'py-2' : 'pt-[18px] pb-5'}`}>
-      <div aria-live="polite" className="flex flex-col gap-2">
-        {message.ask && <p className={`${web ? 'text-[24px]' : 'text-[20px]'} leading-[1.2] font-black tracking-[-0.02em] text-ink`}>{message.ask}</p>}
-        {known ? (
-          <button type="button" onClick={onKnown} className="min-h-11 w-full cursor-pointer rounded-[14px] border-[1.5px] border-hint-border bg-hint px-3.5 text-left text-[15px] font-extrabold text-action">
-            {picker.known(known)}
-          </button>
-        ) : (
-          message.help && <p className="text-[15px] leading-[1.4]">{message.help}</p>
-        )}
-      </div>
+    <div aria-live="polite" className="flex flex-col gap-2">
+      {message.ask && <p className={`${web ? 'text-[24px]' : 'text-[20px]'} leading-[1.2] font-black tracking-[-0.02em] text-ink`}>{message.ask}</p>}
+      {known ? (
+        <button type="button" onClick={onKnown} className="min-h-11 w-full cursor-pointer rounded-[14px] border-[1.5px] border-hint-border bg-hint px-3.5 text-left text-[15px] font-extrabold text-action">
+          {picker.known(known)}
+        </button>
+      ) : (
+        message.help && <p className="text-[15px] leading-[1.4]">{message.help}</p>
+      )}
+    </div>
+  )
+}
+
+function Actions({ web, review, onSkip, onUse }: Pick<Props, 'web' | 'review' | 'onSkip' | 'onUse'>) {
+  return (
+    <div className={`flex flex-none gap-2.5 ${web ? '' : 'mt-auto'}`}>
+      <button type="button" onClick={onSkip} className={outline}>
+        {picker.skip}
+      </button>
+      {review && (
+        <button type="button" disabled={!review.usable} onClick={() => review.usable && onUse(review.usable)} className={solid}>
+          {picker.use}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** On the phone: with the date and what the field says, the two lines need the room the padding takes. */
+function boxClass({ web, target, review }: Pick<Props, 'web' | 'target' | 'review'>) {
+  if (web) return 'flex flex-col gap-3'
+  const crowded = target === 'expires' && !!review?.current
+  return `flex h-[212px] flex-none flex-col gap-2 overflow-y-auto rounded-t-[24px] bg-surface px-5 ${crowded ? 'py-2' : 'pt-[18px] pb-5'}`
+}
+
+export function PickerPanel(props: Props) {
+  const { target, label, message, progress, review } = props
+  return (
+    <div className={boxClass(props)}>
+      <Question {...props} />
       {message.busy && <Busy progress={progress} label={message.ask ?? ''} />}
       {review && <ReviewField target={target} label={label} review={review} />}
-      <div className={`flex flex-none gap-2.5 ${web ? '' : 'mt-auto'}`}>
-        <button type="button" onClick={onSkip} className={outline}>
-          {picker.skip}
-        </button>
-        {review && (
-          <button type="button" disabled={!review.usable} onClick={() => review.usable && onUse(review.usable)} className={solid}>
-            {picker.use}
-          </button>
-        )}
-      </div>
+      <Actions {...props} />
     </div>
   )
 }
