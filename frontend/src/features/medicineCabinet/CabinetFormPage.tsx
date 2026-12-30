@@ -24,6 +24,7 @@ import { BoxPhotoPicker } from './BoxPhotoPicker'
 import { TARGETS } from './PickerData'
 import { FieldHead, ReadFromPhoto, fieldTag as tag } from './FieldHead'
 import { useBoxPhoto } from './useBoxPhoto'
+import { useKnownName } from './useKnownName'
 
 const label = 'text-[14px] font-bold text-ink'
 const optional = <span className="font-medium text-muted"> {CABINET.optional}</span>
@@ -52,6 +53,7 @@ export function CabinetFormPage() {
   const save = useSaveCabinetItem(ownerId, itemId)
   const box = useBoxPhoto()
   const { file } = box
+  const knownName = useKnownName(box.reader.words, access.ownerId)
 
   const startValues = fromRx ? { ...EMPTY_VALUES, name: fromRx.name } : EMPTY_VALUES
   const [initial, setInitial] = useState<CabinetValues>(startValues)
@@ -338,6 +340,7 @@ export function CabinetFormPage() {
           targets={box.asking}
           values={shownValues(values)}
           accepted={proposed}
+          knownName={knownName}
           opener={box.opener}
           onAccept={accept}
           onClose={box.done}

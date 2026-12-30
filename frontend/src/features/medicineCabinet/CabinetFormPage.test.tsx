@@ -247,6 +247,18 @@ describe('CabinetFormPage', () => {
     expect(close).toHaveBeenCalled()
   })
 
+  it('offers a name the family already wrote when it shows in the photo, and sets it only when touched', async () => {
+    api({ 'GET /accounts/a1/medicine-cabinet': { body: { items: [item({ name: 'Tempra' })], canEdit: true, canAdd: true, limit: 200 } } })
+    renderAt(NEW, <CabinetFormPage />, NEW)
+    const user = userEvent.setup()
+    const dialog = await choosePhoto(user)
+    const shortcut = await within(dialog).findByRole('button', { name: 'Ya lo escribiste antes: «Tempra»' })
+    expect(screen.getByLabelText('Nombre')).toHaveValue('')
+    await user.click(shortcut)
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Tempra')
+    expect(screen.getByText('Leído de tu foto')).toBeInTheDocument()
+  })
+
   it('a photo this browser cannot show is not opened: it says to type, and the photo is saved the same', async () => {
     vi.mocked(canvas.sizeOf).mockResolvedValue(null)
     const mock = api()

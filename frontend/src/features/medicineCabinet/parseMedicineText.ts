@@ -145,7 +145,7 @@ function isNameToken(text: string, strength?: RegExpMatchArray | null): boolean 
 }
 
 /** The lines of tokens the known names are compared against. */
-function tokenLines(text: string, words?: OcrWord[] | null): string[][] {
+export function tokenLines(text: string, words?: Pick<OcrWord, 'text' | 'confidence' | 'line'>[] | null): string[][] {
   if (words && words.length > 0) {
     const byLine = new Map<number, string[]>()
     for (const w of words) {
@@ -159,7 +159,7 @@ function tokenLines(text: string, words?: OcrWord[] | null): string[][] {
 }
 
 /** The known name the reading looks like (the closest, then the longest), as it was saved. */
-function matchKnown(lines: string[][], known: string[]): string | undefined {
+export function matchKnown(lines: string[][], known: string[]): string | undefined {
   const squashed = lines.map((l) => l.map(squash))
   const allTokens = new Set(squashed.flat())
   let best: { name: string; dist: number; len: number } | undefined
