@@ -89,7 +89,9 @@ Lo que se aprendió:
 
 - **Decisión**, con Pointer Events y sin dependencia nueva:
   - **un toque** elige o quita la palabra más cercana, a 22 px de pantalla o menos; un hueco no hace nada;
-  - **arrastrar** (más de 10 px) marca una zona;
+  - **arrastrar** (más de 10 px) marca una zona, de **al menos 44 px de pantalla de alto** (el ancho de un dedo), centrada en la altura
+    media del arrastre y recortada a la foto: un trazo horizontal sobre un renglón lo lee. Con letra más alta que 44 px en pantalla hay que
+    marcar la zona en diagonal para cubrirla;
   - **dos dedos** acercan y mueven;
   - botones **Acercar**, **Alejar**, **Girar** y **Mover la foto**; con este último activo, un dedo o el ratón mueve la foto.
 - **Teclado y lector de pantalla**: cada palabra es un botón con `aria-pressed`, dentro de un grupo con una sola parada de

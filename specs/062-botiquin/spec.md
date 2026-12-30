@@ -28,6 +28,8 @@ Ana quiere saber qué medicinas tiene la familia en casa sin abrir el cajón. De
 
 ### Historia de Usuario 2 - Que la foto de la caja proponga los datos (Prioridad: P2)
 
+> **Reemplazada por la spec 113** (`specs/113-tocar-dato-en-foto-botiquin/`): la app ya no llena los campos al elegir la foto; la persona señala cada dato sobre ella. Lo de abajo queda como historia.
+
 Ana toma una foto de la caja; la app lee el texto en su teléfono y propone el nombre, la concentración y la caducidad. Ana revisa, corrige y guarda. La foto queda con el medicamento.
 
 **Por qué esta prioridad**: ahorra escribir, pero el botiquín ya sirve sin ella.
@@ -104,7 +106,7 @@ El botiquín es del plan completo. Un Cuidador lo ve pero no lo cambia. En el pl
 - **FR-006**: Agregar DEBE pedir el plan completo de la familia y nivel de dueña o Tutor; el servidor lo decide y rechaza lo demás.
 - **FR-007**: Editar y quitar DEBEN poder hacerse en cualquier plan por la dueña y por un Tutor de una familia de pago (corregir lo propio no se cobra, Principio IV); un Cuidador y un Tutor de una familia vencida solo ven.
 - **FR-008**: Ver el botiquín DEBE estar abierto a toda persona de la familia con acceso (dueña, Tutor, Cuidador) en cualquier plan; el teléfono del hijo no lo ve.
-- **FR-009**: Con foto, la app DEBE leer el texto **en el teléfono** y solo proponer nombre, concentración y caducidad, marcados como propuestos, sin reemplazar lo ya escrito; la cantidad nunca se propone; nada se guarda sin tocar «Guardar».
+- **FR-009**: Con foto, la app DEBE leer el texto **en el teléfono** y solo proponer nombre, concentración y caducidad, marcados como propuestos, sin reemplazar lo ya escrito; la cantidad nunca se propone; nada se guarda sin tocar «Guardar». *Reemplazado por la spec 113: se lee solo lo que la persona señala y acepta.*
 - **FR-010**: La foto DEBE elegirse sin forzar la cámara (cámara o galería), reducirse en el teléfono antes de enviarse y abrirse en un visor desde el detalle; el servidor valida que sea una imagen.
 - **FR-011**: Quitar DEBE pedir confirmación neutral y borrar de verdad el medicamento y su foto.
 - **FR-012**: El inicio DEBE mostrar «Checa tus medicamentos» con el conteo («7 medicamentos en el botiquín») y, en el plan gratuito sin acceso al botiquín, la marca «Plan completo» que abre el aviso del plan; la barra lateral web DEBE tener «Botiquín» en el grupo Familia.

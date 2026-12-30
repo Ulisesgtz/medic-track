@@ -27,12 +27,16 @@ Función pura, con las reglas de [research.md](../research.md) R4.
 | `expires` | `12/03/2027` | 12 de marzo de 2027 |
 | `expires` | `LOTE 4471`, `45/99` | `null` |
 | cualquiera | vacío o solo símbolos | `null` |
+| `name` | `o` (menos de dos letras o cifras, lo que sale de una zona en blanco) | `null` |
 
 ## 3. `BoxPhotoPicker` (la pantalla de la foto)
 
 - Recibe `reader`, `targets`, `values`, `knownName?`, `onAccept(reading)` y `onClose()`. No conoce la API ni guarda nada.
 - Es un diálogo (`role="dialog"`, `aria-modal`) con `useDialogKeyboard` y `useBodyScrollLock`: foco adentro, Escape cierra y el
   foco vuelve a quien lo abrió.
+- **Zona marcada**: mide como mínimo **44 px de pantalla de alto** (el ancho de un dedo), centrada en la altura media del arrastre y
+  recortada a la foto; el ancho queda como se trazó. Vale a cualquier acercamiento y es lo que se dibuja mientras se arrastra. Así un
+  trazo horizontal sobre un renglón lo lee. No cambia qué cuenta como toque.
 - Teléfono: pantalla completa. Web: la foto a un lado y el dato a otro. Se dibuja una sola, según `useIsDesktop`.
 - `targets` son los tres datos al elegir una foto, o uno solo al volver desde un campo (FR-013).
 - Si el campo ya tiene texto, se muestra antes de reemplazarlo.
@@ -63,6 +67,10 @@ Función pura, con las reglas de [research.md](../research.md) R4.
 | Foto en el formulario | Ábrela para leer otro dato. Se guarda con el medicamento. · Abrir la foto · Cambiar foto |
 | Nombre conocido | Ya lo escribiste antes: «{nombre}» |
 | Acciones | Usar · Saltar · Listo · Acercar · Alejar · Girar · Mover la foto |
+| Leyendo una selección | Leyendo lo que señalaste… |
+| La foto no se puede abrir | No pudimos abrir la foto · Captúralo a mano. La foto se guarda con el medicamento. |
+| Ayuda de la foto en el formulario | Con foto, señalas en la caja cada dato y la app lo lee en tu teléfono. (web: «en tu equipo») |
+| Etiquetas | Lo que leímos · Datos de la foto · Palabras de la foto · Leer de la foto: {campo} (nombre accesible) |
 
 La prueba de redacción que ya cuida el botiquín cubre también estos textos (Principio I).
 

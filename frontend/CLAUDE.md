@@ -43,7 +43,7 @@ Each one has its own section in **`frontend/MAP.md`** (components, hooks, rules,
 - `src/features/appointments/` — próxima cita (spec 033, parte 2)
 - `src/features/vaccinations/` — cartilla de vacunación (spec 046)
 - `src/features/doctors/` — directorio de doctores de la familia (spec 099)
-- `src/features/medicineCabinet/` — botiquín de la casa (spec 062)
+- `src/features/medicineCabinet/` — botiquín de la casa (spec 062); señalar el dato en la foto de la caja, sin llenado automático (spec 113, `boxReader/`)
 - `src/features/childProfile/` — editar los datos del hijo (spec 064)
 - `src/features/growth/` — curvas de crecimiento (specs 063 y 065)
 - `src/features/illnessLog/` — bitácora de temperatura y síntomas (spec 082)
