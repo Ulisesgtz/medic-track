@@ -1,9 +1,12 @@
-import { LogoMark } from '../ui/Logo.tsx'
+import { LogoMark, LogoName } from '../ui/Logo.tsx'
 import { PhoneFrame } from '../ui/PhoneFrame.tsx'
 import { PrescriptionScreen, DosesScreen } from '../ui/screens/screens.tsx'
 
 // Las dos imágenes para compartir de «Sitio publico - Decisiones y SEO» (sección «Imágenes para compartir»), de 1200×630. No son páginas del
 // sitio: scripts/og.ts las dibuja y las fotografía en public/og/. El texto va dentro de la zona segura (a 72 px de los bordes).
+
+/** El nombre de 32 px de letra (ver logoShape.ts). */
+const NAME_HEIGHT = 28.1
 
 export interface OgCardData {
   /** El archivo, sin carpeta ni extensión: `inicio`, `funciones`, `blog-organizar-recetas`. */
@@ -21,8 +24,8 @@ export function OgHome({ url }: { url: string }) {
     <div role="img" aria-label="Imagen para compartir de la página de inicio" className="relative h-[630px] w-[1200px] overflow-hidden bg-ink font-sans">
       <div className="absolute top-16 left-[72px] flex items-center gap-3.5">
         <LogoMark size={56} onDark />
-        <span className="text-[32px] font-black tracking-[-0.03em] text-surface">
-          Pedi<span className="text-bright-soft">Track</span>
+        <span className="flex text-surface">
+          <LogoName height={NAME_HEIGHT} />
         </span>
       </div>
       <div className="absolute top-[170px] left-[72px] flex w-[640px] flex-col gap-[22px]">
@@ -51,8 +54,8 @@ export function OgTemplate({ eyebrow, title, url }: Pick<OgCardData, 'eyebrow' |
     >
       <div className="absolute top-16 left-[72px] flex items-center gap-3.5">
         <LogoMark size={56} />
-        <span className="text-[32px] font-black tracking-[-0.03em] text-ink">
-          Pedi<span className="text-action">Track</span>
+        <span className="flex text-ink">
+          <LogoName height={NAME_HEIGHT} />
         </span>
       </div>
       <div className="absolute top-[190px] left-[72px] flex w-[760px] flex-col gap-5">

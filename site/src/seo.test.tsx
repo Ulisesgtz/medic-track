@@ -137,3 +137,10 @@ describe('helpers', () => {
     expect(JSON.parse(text)).toEqual({ a: '</script><b>&' })
   })
 })
+
+describe('iconos del documento (spec 112, R7)', () => {
+  it('el iPhone recibe su icono sin transparencia', () => {
+    const { doc } = renderDoc(PAGES[0])
+    expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe('/apple-touch-icon.png')
+  })
+})

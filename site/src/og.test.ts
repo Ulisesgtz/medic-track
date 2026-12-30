@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { builtPages } from './build.ts'
 import { ogCards } from './ogCards.ts'
 import { OgCard } from './pages/Og.tsx'
+import { WORDMARK } from './ui/logoShape.ts'
 import { PAGES } from './pages.ts'
 import { renderAll } from './test-utils.tsx'
 
@@ -73,5 +74,13 @@ describe('imágenes para compartir', () => {
     expect(template).toContain('Un título')
     expect(template).toContain('pedi-track.com/x')
     expect(template).toContain('Foto de la receta'.toUpperCase())
+  })
+
+  it('las dos llevan el nombre como trazo, no con la letra de la página (spec 112, R4)', () => {
+    for (const card of [ogCards()[0], ogCards()[1]]) {
+      const html = renderToStaticMarkup(createElement(OgCard, { card }))
+      expect(html).toContain(WORDMARK.d)
+      expect(html).not.toContain('>Track<')
+    }
   })
 })

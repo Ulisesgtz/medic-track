@@ -31,6 +31,15 @@ export function LogoMark({ size = 44, onDark = false, className }: LogoMarkProps
 /** Las medidas del mock: símbolo y alto del nombre (26 y 24 px de letra; ver logoShape.ts). */
 const SIZES = { header: { mark: 44, name: 22.83 }, footer: { mark: 40, name: 21.07 } }
 
+/** El nombre como trazo, del color del texto que lo contiene. El alto sale de `logoShape.ts` (letra × 0.878). */
+export function LogoName({ height }: { height: number }) {
+  return (
+    <svg height={height} viewBox={WORDMARK.viewBox} aria-hidden="true" className="shrink-0 fill-current">
+      <path d={WORDMARK.d} />
+    </svg>
+  )
+}
+
 interface LogoProps {
   href: string
   onDark?: boolean
@@ -45,9 +54,7 @@ export function Logo({ href, onDark = false, footer = false, className }: LogoPr
   return (
     <a href={href} aria-label="PediTrack" className={cn('inline-flex min-h-12 items-center gap-[11px] no-underline', onDark ? 'text-surface' : 'text-ink', className)}>
       <LogoMark size={size.mark} onDark={onDark} />
-      <svg height={size.name} viewBox={WORDMARK.viewBox} aria-hidden="true" className="shrink-0 fill-current">
-        <path d={WORDMARK.d} />
-      </svg>
+      <LogoName height={size.name} />
     </a>
   )
 }
