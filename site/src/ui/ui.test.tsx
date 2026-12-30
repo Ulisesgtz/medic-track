@@ -1,18 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
-import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Accordion } from './Accordion.tsx'
 import { Button } from './Button.tsx'
 import { Heading } from './Heading.tsx'
 import { Tag as PlanTag } from './Tag.tsx'
 import { LOGO, WORDMARK } from './logoShape.ts'
-import { Card } from './Card.tsx'
 import { Logo, LogoMark } from './Logo.tsx'
-import { PhoneFrame } from './PhoneFrame.tsx'
 import { PlanTable } from './PlanTable.tsx'
 import { cn } from './cn.ts'
-import { AppScreen, Check, Chip, MiniButton, Row } from './screens/parts.tsx'
-import { VaccineCardScreen, PrescriptionScreen, DosesScreen } from './screens/screens.tsx'
 
 describe('cn', () => {
   it('une solo lo que es texto', () => {
@@ -178,35 +173,6 @@ describe('Tag', () => {
   })
 })
 
-describe('Card', () => {
-  it('la tarjeta marcada lleva borde de 2 px', () => {
-    const { container } = render(
-      <>
-        <Card>normal</Card>
-        <Card as="article" id="x" highlighted>
-          marcada
-        </Card>
-      </>,
-    )
-    expect(container.querySelector('div')?.className).toContain('border-line')
-    const marked = container.querySelector('article#x')
-    expect(marked?.className).toContain('border-2')
-  })
-})
-
-describe('PhoneFrame', () => {
-  it('el dibujo es una imagen con su etiqueta y reserva su tamaño escalado', () => {
-    render(
-      <PhoneFrame label="Captura del teléfono" scale="[--s:0.9]">
-        <span>a</span>
-      </PhoneFrame>,
-    )
-    const phone = screen.getByRole('img', { name: 'Captura del teléfono' })
-    expect(phone.className).toContain('w-[calc(296px*var(--s))]')
-    expect(phone.className).toContain('[--s:0.9]')
-  })
-})
-
 describe('PlanTable', () => {
   const rows = [
     { feature: 'Hijos registrados', free: '1', full: 'Hasta 10' },
@@ -233,35 +199,5 @@ describe('PlanTable', () => {
     expect(excluded[0]).toHaveTextContent('No incluido')
     expect(within(table).getByRole('cell', { name: '1' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: 'Hasta 10' })).toBeInTheDocument()
-  })
-})
-
-describe('pantallas dibujadas', () => {
-  it('cada una tiene su título y los textos de ejemplo del diseño', () => {
-    const cases: Array<[ReactElement, string[]]> = [
-      [<PrescriptionScreen />, ['Nueva consulta', 'Amoxicilina 250 mg', 'Guardar consulta', 'Leída en tu teléfono · revisa antes de guardar']],
-      [<DosesScreen />, ['Hoy', 'Mateo · marcada por Ana, 08:05', '8 de 21 tomas']],
-      [<VaccineCardScreen />, ['Cartilla', 'BCG · al nacer', 'Foto de la cartilla de papel']],
-    ]
-    for (const [element, texts] of cases) {
-      const { unmount } = render(element)
-      for (const text of texts) expect(screen.getAllByText(text).length).toBeGreaterThan(0)
-      unmount()
-    }
-  })
-
-  it('las piezas se dibujan', () => {
-    render(
-      <AppScreen title="Prueba" footer={<span>pie</span>}>
-        <Row title="Fila" sub="sub" trailing={<Check />} />
-        <Chip selected>sí</Chip>
-        <Chip>no</Chip>
-        <MiniButton solid>sólido</MiniButton>
-      </AppScreen>,
-    )
-    expect(screen.getByText('Prueba')).toBeInTheDocument()
-    expect(screen.getByText('pie')).toBeInTheDocument()
-    expect(screen.getByText('✓')).toBeInTheDocument()
-    expect(screen.getByText('sí').className).toContain('bg-hint')
   })
 })

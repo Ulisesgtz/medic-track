@@ -135,19 +135,6 @@
   --color-brand-half: #22d3ee;
 }
 
-/* Solo del sitio (spec 080): la sombra del marco de teléfono dibujado. */
-@theme {
-  --shadow-frame: 0 18px 40px rgb(4 37 43 / 0.22);
-}
-
-/* Solo del sitio (spec 080): los grises de las ilustraciones de «Instalar la app» (la barra del navegador, las filas del menú y los
-   iconos de la pantalla de inicio). Una prueba (sync.test.ts) exige que la app no tenga un token con el mismo nombre y otro valor. */
-@theme {
-  --color-bar: #e8eff0;
-  --color-menu-row: #f1f5f6;
-  --color-tile: #dfe8ea;
-}
-
 /* Solo del sitio (spec 112, data-model.md): texto corrido, personajes y dibujos del mock. */
 @theme {
   --color-copy: #2f4d54; /* texto corrido */
@@ -170,11 +157,9 @@
  * Tailwind le pone a cada tamaño con nombre (text-sm, text-lg…) su propio interlineado, así que aquí se igualan al mock.
  */
 @theme {
-  --text-xs--line-height: normal;
   --text-sm--line-height: normal;
   --text-base--line-height: normal;
   --text-lg--line-height: normal;
   --text-xl--line-height: normal;
   --text-2xl--line-height: normal;
-  --text-5xl--line-height: normal;
 }
