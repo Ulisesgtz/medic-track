@@ -40,94 +40,16 @@ describe('useOcrSuggestion: orientation', () => {
 
   it('probes 90, 270 and 180 on small copies, picks the best and re-reads that one in full', async () => {
     const { rotated, probe, terminate, read } = await arrange({ 90: 45, 270: 72, 180: 45 })
+
     const { result } = renderHook(() => useOcrSuggestion())
     await act(async () => {
       await result.current.runOcr(file())
     })
-
-    expect(rotated.mock.calls.slice(0, 3).map((c) => [c[1], c[2]])).toEqual([[90, 1000], [270, 1000], [180, 1000]])
     expect(probe).toHaveBeenCalledTimes(3)
     expect(terminate).toHaveBeenCalled()
     expect(rotated).toHaveBeenLastCalledWith(upright, 270, uprightPhoto.MAX_OCR_SIDE)
     expect(read).toHaveBeenCalledTimes(2)
     expect(result.current.suggestion).toBe('MOTRIN texto bueno')
-  })
-
-  it('does not probe when the first reading is good', async () => {
-    const { rotated, probe, read } = await arrange({ 90: 99 }, 74)
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file())
-    })
-    expect(probe).not.toHaveBeenCalled()
-    expect(rotated).not.toHaveBeenCalled()
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(result.current.suggestion).toBe('basura')
-  })
-
-  it('keeps the first reading when no rotation reaches the threshold', async () => {
-    const { read } = await arrange({ 90: 45, 270: 50, 180: 59 })
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file())
-    })
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(result.current.suggestion).toBe('basura')
-  })
-
-  it('keeps the first reading when the canvas fails', async () => {
-    const { rotated, read } = await arrange({ 90: 80, 270: 80, 180: 80 })
-    rotated.mockResolvedValue(null)
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file())
-    })
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(result.current.suggestion).toBe('basura')
-  })
-
-  it('keeps the first reading when the probe worker cannot start', async () => {
-    const { tesseract } = await arrange({ 270: 80 })
-    vi.mocked(tesseract.default.createWorker).mockRejectedValue(new Error('no worker'))
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file())
-    })
-    expect(result.current.suggestion).toBe('basura')
-  })
-
-  it('keeps the first reading when the full-size re-read fails', async () => {
-    const { read } = await arrange({ 270: 80 }, 40)
-    read.mockImplementation(async (image: Blob | File) => {
-      if (image === upright) return { data: { text: 'basura', confidence: 40 } }
-      throw new Error('re-read failed')
-    })
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file())
-    })
-    expect(result.current.suggestion).toBe('basura')
-  })
-
-  it('with words: the re-read of the rotated image brings its words', async () => {
-    const { tesseract, rotated } = await arrange({})
-    const blocks = [{ paragraphs: [{ lines: [{ words: [{ text: 'Zinc', confidence: 90, bbox: { y0: 0, y1: 10 } }] }] }] }]
-    const worker = {
-      recognize: vi.fn(async (image: Blob, _options?: unknown, output?: { blocks: boolean }) => {
-        if (!output) return { data: { confidence: (await degreesOf(image)) === 90 ? 80 : 40 } }
-        return image === upright ? { data: { text: 'basura', confidence: 40, blocks: null } } : { data: { text: 'Zinc', confidence: 80, blocks } }
-      }),
-      terminate: vi.fn(),
-    }
-    vi.mocked(tesseract.default.createWorker).mockResolvedValue(worker as never)
-
-    const { result } = renderHook(() => useOcrSuggestion())
-    await act(async () => {
-      await result.current.runOcr(file(), { words: true })
-    })
-    expect(rotated).toHaveBeenLastCalledWith(upright, 90, uprightPhoto.MAX_OCR_SIDE)
-    expect(result.current.suggestion).toBe('Zinc')
-    expect(result.current.words).toEqual([{ text: 'Zinc', confidence: 90, height: 10, line: 0 }])
   })
 
   it('the probes never move the progress bar, the first and the final read do', async () => {

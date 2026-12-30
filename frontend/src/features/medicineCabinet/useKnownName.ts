@@ -13,5 +13,5 @@ export function useKnownName(words: DetectedWord[], ownerId: string | undefined)
   if (words.length === 0) return undefined
   const written = queryClient.getQueriesData<{ medications?: { name: string }[] }>({ queryKey: ['consultation'] }).flatMap(([, d]) => d?.medications?.map((m) => m.name) ?? [])
   const known = [...(cabinet.data?.items.map((i) => i.name) ?? []), ...written].map((name) => name.trim()).filter(Boolean)
-  return matchKnown(tokenLines('', orderForReading(words)), known)?.slice(0, 120)
+  return matchKnown(tokenLines(orderForReading(words)), known)?.slice(0, 120)
 }

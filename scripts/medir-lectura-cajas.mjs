@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// specs/113 T008 (research R6): compares, on photos of real boxes, how the cabinet reads today against reading what the
-// parent would point at, both ways: marking the zone, and tapping the detected words (those whose center is inside the
-// zone; name and strength only). It runs the app's own modules in Chromium and WebKit; the photos never leave the computer
-// (the browser only downloads the OCR engine, as the app does).
+// specs/113 T008 (research R6): measures, on photos of real boxes, reading what the parent would point at, both ways: marking
+// the zone, and tapping the detected words (those whose center is inside the zone; name and strength only). It runs the app's
+// own modules in Chromium and WebKit; the photos never leave the computer (the browser only downloads the OCR engine, as the
+// app does).
 //
 //   node scripts/medir-lectura-cajas.mjs [carpeta]      (by default fotos-cajas/)
 //
@@ -87,12 +87,8 @@ function readFolder(folder) {
   return photos.map((file) => ({ file, zones: zones[file] }))
 }
 
-// The page: the app's real modules, and a minimal component to run today's hook.
+// The page: the app's real modules.
 const PAGE = `
-import { createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { useOcrSuggestion } from '/src/features/consultations/useOcrSuggestion.ts'
-import { parseMedicineText } from '/src/features/medicineCabinet/parseMedicineText.ts'
 import { grayPixels, renderCopy } from '/src/features/medicineCabinet/boxReader/canvas.ts'
 import { chooseReading } from '/src/features/medicineCabinet/boxReader/chooseReading.ts'
 import { detectPhoto, loadPhoto } from '/src/features/medicineCabinet/boxReader/pipeline.ts'
@@ -100,30 +96,11 @@ import { openReader } from '/src/features/medicineCabinet/boxReader/reader.ts'
 import { readSelection } from '/src/features/medicineCabinet/boxReader/readSelection.ts'
 import { readZone } from '/src/features/medicineCabinet/boxReader/readZone.ts'
 
-const root = createRoot(document.getElementById('root'))
 const reader = openReader(() => undefined)
-let hook
-let mounts = 0
-function Today() {
-  hook = useOcrSuggestion()
-  return null
-}
-const until = async (ready) => {
-  while (!ready()) await new Promise((done) => setTimeout(done, 20))
-}
 const timed = async (work) => {
   const start = performance.now()
   const value = await work()
   return [value, Math.round(performance.now() - start)]
-}
-
-async function today(file) {
-  hook = undefined
-  root.render(createElement(Today, { key: ++mounts }))
-  await until(() => hook)
-  const [, ms] = await timed(() => hook.runOcr(file, { words: true }))
-  await until(() => hook.progress === 1 && !hook.isRunning)
-  return { proposal: parseMedicineText(hook.suggestion, { words: hook.words, known: [] }), text: hook.suggestion, ms }
 }
 
 async function pointed(file, zones) {
@@ -164,8 +141,7 @@ window.measure = async ({ name, type, base64, zones, tapTargets }) => {
   tapped = tapTargets
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   const file = new File([bytes], name, { type })
-  // One after the other: each time is measured with no other reading running in the page.
-  return { current: await today(file), next: await pointed(file, zones) }
+  return pointed(file, zones)
 }
 window.closeReader = () => reader.close()
 window.ready = true
@@ -178,7 +154,7 @@ const harness = {
   configureServer(server) {
     server.middlewares.use('/__medir', (_request, response) => {
       response.setHeader('content-type', 'text/html; charset=utf-8')
-      response.end('<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module" src="/@id/__x00__virtual:medir"></script>')
+      response.end('<!doctype html><meta charset="utf-8"><script type="module" src="/@id/__x00__virtual:medir"></script>')
     })
   },
 }
@@ -203,7 +179,7 @@ async function startServer(require) {
     logLevel: 'error',
     plugins: [harness],
     // Listed up front: a dependency found halfway would reload the page in the middle of a measure.
-    optimizeDeps: { include: ['react', 'react-dom/client', 'tesseract.js'] },
+    optimizeDeps: { include: ['tesseract.js'] },
     server: { host: '127.0.0.1', port, strictPort: true },
   })
   await server.listen()
@@ -231,19 +207,18 @@ function nameAmong(name, words) {
   return name.split(/\s+/).filter(Boolean).every((part) => detected.has(bare(part)))
 }
 
-function score(zones, { current, next }) {
-  const row = { current: {}, next: {}, tap: {}, zoneMs: {}, currentMs: current.ms, detectMs: next.detectMs }
+function score(zones, { words, detectMs, readings, taps }) {
+  const row = { zone: {}, tap: {}, zoneMs: {}, detectMs }
   for (const target of TARGETS) {
     const expected = zones[target]
     if (!expected) continue
-    const reading = next.readings[target]
-    row.current[target] = isRight(target, expected, current.proposal[target])
-    row.next[target] = isRight(target, expected, target === 'expires' ? reading.value?.expires : reading.value?.text)
+    const reading = readings[target]
+    row.zone[target] = isRight(target, expected, target === 'expires' ? reading.value?.expires : reading.value?.text)
     row.zoneMs[target] = reading.ms
-    const tap = next.taps[target]
+    const tap = taps[target]
     if (tap) row.tap[target] = isRight(target, expected, tap.value?.text)
   }
-  if (zones.name) row.detected = nameAmong(zones.name.text, next.words)
+  if (zones.name) row.detected = nameAmong(zones.name.text, words)
   return row
 }
 
@@ -289,8 +264,8 @@ async function measureBrowser(type, url, folder, photos) {
 }
 
 const mark = (value) => (value === undefined ? '-' : value ? 'sí' : 'no')
-/** current/zone, and /tap for the data that can be tapped («-»: not annotated, or nothing to tap). */
-const cell = (row, target) => [row.current, row.next, ...(TAPPED.includes(target) ? [row.tap] : [])].map((way) => mark(way[target])).join('/')
+/** zone, and /tap for the data that can be tapped («-»: not annotated, or nothing to tap). */
+const cell = (row, target) => [row.zone, ...(TAPPED.includes(target) ? [row.tap] : [])].map((way) => mark(way[target])).join('/')
 const median = (values) => (values.length ? [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] : '-')
 
 function table(rows) {
@@ -299,19 +274,19 @@ function table(rows) {
 }
 
 function photoRows(browsers) {
-  const header = ['foto', 'navegador', 'nombre', 'concentr.', 'caducidad', 'nombre detectado', 'actual ms', 'detección ms', 'zonas ms (n/c/f)']
+  const header = ['foto', 'navegador', 'nombre', 'concentr.', 'caducidad', 'nombre detectado', 'detección ms', 'zonas ms (n/c/f)']
   const rows = browsers.flatMap(({ name, results }) =>
     results.map(({ file, row, error }) =>
       error
-        ? [file, name, `ERROR: ${error}`, '', '', '', '', '', '']
-        : [file, name, cell(row, 'name'), cell(row, 'strength'), cell(row, 'expires'), mark(row.detected), row.currentMs, row.detectMs, TARGETS.map((t) => row.zoneMs[t] ?? '-').join('/')],
+        ? [file, name, `ERROR: ${error}`, '', '', '', '', '']
+        : [file, name, cell(row, 'name'), cell(row, 'strength'), cell(row, 'expires'), mark(row.detected), row.detectMs, TARGETS.map((t) => row.zoneMs[t] ?? '-').join('/')],
     ),
   )
   return [header, ...rows.sort((a, b) => a[0].localeCompare(b[0]))]
 }
 
 function totalRows(browsers, photos) {
-  const header = ['navegador', 'dato', 'actual', 'zona', 'toque', 'había qué tocar']
+  const header = ['navegador', 'dato', 'zona', 'toque', 'había qué tocar']
   return [
     header,
     ...browsers.flatMap(({ name, results }) => {
@@ -320,14 +295,14 @@ function totalRows(browsers, photos) {
       const count = (kind, target) => `${rows.filter((r) => r[kind][target]).length} de ${annotated(target)}`
       // Right taps are counted over the boxes that had something to tap; the last column says how many had.
       const tappable = (target) => rows.filter((r) => r.tap[target] !== undefined).length
-      const data = (label, target) => [name, label, count('current', target), count('next', target), `${rows.filter((r) => r.tap[target]).length} de ${tappable(target)}`, `${tappable(target)} de ${annotated(target)}`]
+      const data = (label, target) => [name, label, count('zone', target), `${rows.filter((r) => r.tap[target]).length} de ${tappable(target)}`, `${tappable(target)} de ${annotated(target)}`]
       return [
         data('nombre', 'name'),
         data('concentración', 'strength'),
-        [name, 'caducidad', count('current', 'expires'), count('next', 'expires'), '-', '-'],
-        [name, 'nombre detectado', '-', `${rows.filter((r) => r.detected).length} de ${annotated('name')}`, '-', '-'],
-        [name, 'mediana: toda la foto (ms)', median(rows.map((r) => r.currentMs)), median(rows.map((r) => r.detectMs)), '-', '-'],
-        [name, 'mediana: una zona (ms)', '-', median(rows.flatMap((r) => Object.values(r.zoneMs))), '-', '-'],
+        [name, 'caducidad', count('zone', 'expires'), '-', '-'],
+        [name, 'nombre detectado', `${rows.filter((r) => r.detected).length} de ${annotated('name')}`, '-', '-'],
+        [name, 'mediana: toda la foto (ms)', median(rows.map((r) => r.detectMs)), '-', '-'],
+        [name, 'mediana: una zona (ms)', median(rows.flatMap((r) => Object.values(r.zoneMs))), '-', '-'],
       ]
     }),
   ]
@@ -355,7 +330,7 @@ async function main() {
     await server.close()
   }
   writeFileSync(join(folder, 'resultados.json'), JSON.stringify(browsers, null, 2))
-  console.log(`${photos.length} fotos. Nombre y concentración: actual/zona/toque. Caducidad: actual/zona.`)
+  console.log(`${photos.length} fotos. Nombre y concentración: zona/toque. Caducidad: zona.`)
   console.log(`Los tiempos se toman con lecturas en paralelo (${PAGES_PER_BROWSER} páginas en cada uno de ${BROWSERS.length} navegadores).\n`)
   console.log(table(photoRows(browsers)))
   console.log(`\nTotales\n${table(totalRows(browsers, photos))}`)
