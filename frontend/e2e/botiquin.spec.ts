@@ -87,6 +87,24 @@ for (const design of designs) {
       await expect(page.getByRole('definition')).toHaveText(['—', '0 cajas', 'mar 2027'])
     })
 
+    test('the six units fit their buttons, and ampoules are saved', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/botiquin/nuevo')
+      const units = page.getByRole('group', { name: 'Unidad' }).getByRole('button')
+      await expect(units).toHaveText(['cajas', 'tabletas', 'frascos', 'sobres', 'ampolletas', 'ml'])
+      // No word is wider than its button, also on the narrowest phone.
+      for (const width of design.viewport.width < 900 ? [320, design.viewport.width] : [design.viewport.width]) {
+        await page.setViewportSize({ width, height: design.viewport.height })
+        expect(await units.evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent))).toEqual([])
+      }
+      await page.getByLabel('Nombre', { exact: true }).fill('Vitamina K')
+      await page.getByLabel('Cantidad').fill('3')
+      await page.getByRole('button', { name: 'ampolletas' }).click()
+      await page.getByRole('button', { name: 'Guardar en el botiquín' }).click()
+      await expect(page.getByText('3 ampolletas')).toBeVisible()
+    })
+
     test('«Agregar al botiquín» from a consultation brings the prescription’s name', async ({ page }) => {
       await allowClerkOn(page)
       const owner = await seedChild(page)

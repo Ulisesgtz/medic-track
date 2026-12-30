@@ -1,8 +1,8 @@
 // specs/062-botiquin: the family's medicine cabinet, as the API answers it (contracts/api.md).
 
-export type CabinetUnit = 'box' | 'tablet' | 'bottle' | 'ml'
+export type CabinetUnit = 'box' | 'tablet' | 'bottle' | 'sachet' | 'ampoule' | 'ml'
 
-export const CABINET_UNITS: CabinetUnit[] = ['box', 'tablet', 'bottle', 'ml']
+export const CABINET_UNITS: CabinetUnit[] = ['box', 'tablet', 'bottle', 'sachet', 'ampoule', 'ml']
 
 /** The expiry date as the parent typed it: month and year, the day only if they wrote it. Only a datum (Principio I). */
 export interface Expires {

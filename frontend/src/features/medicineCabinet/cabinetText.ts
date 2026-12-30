@@ -136,16 +136,20 @@ const UNIT_ONE: Record<CabinetUnit, string> = {
   box: 'caja',
   tablet: 'tableta',
   bottle: 'frasco',
+  sachet: 'sobre',
+  ampoule: 'ampolleta',
   ml: 'ml',
 }
 const UNIT_MANY: Record<CabinetUnit, string> = {
   box: 'cajas',
   tablet: 'tabletas',
   bottle: 'frascos',
+  sachet: 'sobres',
+  ampoule: 'ampolletas',
   ml: 'ml',
 }
 
-/** The chips of the form: «cajas», «tabletas», «frascos», «ml». */
+/** The chips of the form: «cajas», «tabletas», «frascos», «sobres», «ampolletas», «ml». */
 export const unitLabel = (unit: CabinetUnit) => UNIT_MANY[unit]
 
 /** «2 frascos», «1 caja», «100 ml»; only the number or only the unit's name when the other was left empty, '' with neither. */

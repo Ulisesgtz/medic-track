@@ -17,6 +17,7 @@ import {
 } from './cabinetText'
 import { CabinetApiError, createCabinetItem, deleteCabinetItem, fetchCabinet, fetchCabinetItem, fetchCabinetPhoto, updateCabinetItem } from './api'
 import { account, item, stubApi } from './cabinet.test-utils'
+import { CABINET_UNITS } from './types'
 import type { Account } from '../home/types'
 
 const asAccount = (a: unknown) => a as Account
@@ -84,6 +85,12 @@ describe('cabinetText (Principio I)', () => {
     expect(quantityText(0, 'box')).toBe('0 cajas')
     expect(quantityText(null, 'bottle')).toBe('frascos')
     expect(quantityText(null, null)).toBe('')
+    expect(quantityText(1, 'sachet')).toBe('1 sobre')
+    expect(quantityText(2, 'sachet')).toBe('2 sobres')
+    expect(quantityText(1, 'ampoule')).toBe('1 ampolleta')
+    expect(quantityText(3, 'ampoule')).toBe('3 ampolletas')
+    expect(quantityText(null, 'ampoule')).toBe('ampolletas')
+    expect(CABINET_UNITS.map(unitLabel)).toEqual(['cajas', 'tabletas', 'frascos', 'sobres', 'ampolletas', 'ml'])
     expect(unitLabel('tablet')).toBe('tabletas')
     expect(listCount(7, 7, false)).toBe('7 medicamentos')
     expect(listCount(2, 7, true)).toBe('2 de 7 medicamentos')
