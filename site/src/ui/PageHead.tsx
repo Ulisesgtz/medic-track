@@ -17,7 +17,8 @@ interface ColumnsProps {
   children: ReactNode
 }
 
-function Columns({ figures, className, children }: ColumnsProps) {
+/** El texto y, a su derecha (debajo en teléfono), los personajes: la rejilla de los encabezados, los cierres y «Tus derechos». */
+export function Columns({ figures, className, children }: ColumnsProps) {
   return (
     <div className={cn(BOX, 'grid grid-cols-1', !!figures && 'tab:grid-cols-[minmax(0,1fr)_auto] tab:gap-12')}>
       <div className={cn('flex min-w-0 flex-col items-start', className)}>{children}</div>

@@ -3,7 +3,8 @@ import { Faq } from './pages/Faq.tsx'
 import { Features } from './pages/Features.tsx'
 import { Home } from './pages/Home.tsx'
 import { Install } from './pages/Install.tsx'
-import { PrivacyNotice, PrivacyAndSecurity, Terms } from './pages/Legal.tsx'
+import { PrivacyNotice, Terms } from './pages/Legal.tsx'
+import { Privacy } from './pages/Privacy.tsx'
 import { NotFound } from './pages/NotFound.tsx'
 import { Plans } from './pages/Plans.tsx'
 import type { ArticleMeta } from './seo.tsx'
@@ -102,7 +103,7 @@ export const PAGES: Page[] = [
     index: true,
     ogImage: '/og/privacidad.png',
     breadcrumbs: crumbs('Privacidad y seguridad', '/privacidad'),
-    component: PrivacyAndSecurity,
+    component: Privacy,
   },
   {
     path: '/preguntas-frecuentes',

@@ -32,6 +32,14 @@ export const PRIVACY_FIGURES = (
   </>
 )
 
+/** Privacidad, «Tus derechos»: la abuela y el menor, asomando del borde de la sección. */
+export const RIGHTS_FIGURES = (
+  <>
+    <Peg who="abuela" className="-mb-[70px] w-[124px] min-w-0" />
+    <Peg who="mateo" className="-mb-10 w-[112px] min-w-0" />
+  </>
+)
+
 const BUBBLE = 'rounded-[22px] px-[18px] py-3 text-[17px] font-extrabold'
 
 /** Preguntas: dos globos de conversación sobre papá y mamá. */
