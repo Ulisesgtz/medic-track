@@ -45,6 +45,31 @@ describe('cabinetText (Principio I)', () => {
     for (const s of every) expect(s).not.toMatch(/caducad|vencid|se puede usar|no usar|tirar|urgente|alerta|debes|deber[ií]as|recomend|peligr/i)
   })
 
+  it('has the photo screen’s sentences of the contract, with «haz clic en» and the mouse on the web (specs/113)', () => {
+    const { picker } = CABINET
+    expect(picker.ask.name).toEqual({ phone: 'Toca el nombre del medicamento', web: 'Haz clic en el nombre del medicamento' })
+    expect(picker.ask.strength).toEqual({ phone: 'Toca la concentración', web: 'Haz clic en la concentración' })
+    expect(picker.ask.expires).toEqual({ phone: 'Toca la fecha de caducidad', web: 'Haz clic en la fecha de caducidad' })
+    expect(picker.help).toEqual({ phone: 'Si no está marcado, pasa el dedo encima.', web: 'Si no está marcado, arrastra el ratón encima.' })
+    expect(picker.noTextHelp).toEqual({ phone: 'Pasa el dedo sobre el dato para leerlo.', web: 'Arrastra el ratón sobre el dato para leerlo.' })
+    expect([picker.searching, picker.noText, picker.read, picker.unreadable, picker.unreadableHelp, picker.badDate, picker.badDateHelp, picker.moving, picker.now]).toEqual([
+      'Buscando el texto de la foto…',
+      'No encontramos texto.',
+      'Leímos esto. Corrígelo si hace falta.',
+      'No pudimos leer ahí.',
+      'Marca otra vez o escríbelo a mano.',
+      'No pudimos leer la fecha.',
+      'Marca otra vez o elígela a mano.',
+      'Estás moviendo la foto. Quita «Mover la foto» para marcar.',
+      'Ahora',
+    ])
+    expect(`${picker.currentLead} «100 mg»${picker.currentRest}`).toBe('Ahora dice «100 mg». Se cambia si usas lo leído.')
+    expect(picker.willBe).toBe('Se pondrá')
+    expect(picker.known('Tempra')).toBe('Ya lo escribiste antes: «Tempra»')
+    expect([picker.use, picker.skip, picker.done, picker.zoomIn, picker.zoomOut, picker.rotate, picker.move]).toEqual(['Usar', 'Saltar', 'Listo', 'Acercar', 'Alejar', 'Girar', 'Mover la foto'])
+    expect([CABINET.photoKept, CABINET.openPhoto, CABINET.changePhoto, CABINET.readFromPhoto]).toEqual(['Ábrela para leer otro dato. Se guarda con el medicamento.', 'Abrir la foto', 'Cambiar foto', 'Leer de la foto'])
+  })
+
   it('writes the date only as typed, with the quantity’s words', () => {
     expect(expiresDate({ year: 2027, month: 3, day: null })).toBe('mar 2027')
     expect(expiresLine({ year: 2027, month: 3, day: 12 })).toBe('Caduca: 12 mar 2027')
