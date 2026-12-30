@@ -11,7 +11,7 @@
 | `name` | TEXT NOT NULL | 1–120 caracteres (recortado) |
 | `strength` | TEXT NOT NULL DEFAULT '' | ≤ 60 |
 | `quantity` | INTEGER NULL | 0–999 |
-| `unit` | TEXT NULL | `box` / `tablet` / `bottle` / `ml` |
+| `unit` | TEXT NULL | `box` / `tablet` / `bottle` / `sachet` / `ampoule` / `ml` |
 | `expires_year` | INTEGER NULL | 2000–2100 |
 | `expires_month` | INTEGER NULL | 1–12 |
 | `expires_day` | INTEGER NULL | 1–31 y una fecha válida para su mes (lo revisa el servicio) |
@@ -25,6 +25,8 @@
 Cambio del dueño, 2026-12-30 (migración `0049_cabinet_optional_fields.sql`): solo el nombre es obligatorio. `quantity`, `unit`,
 `expires_year` y `expires_month` aceptan NULL (vacío); el CHECK `medicine_cabinet_items_expiry_together` pide año y mes juntos
 (los dos NULL o ninguno) y no deja día sin mes.
+
+Cambio del dueño, 2026-12-30 (migración `0050_cabinet_units.sql`): dos unidades más, `sachet` (sobre) y `ampoule` (ampolleta).
 
 Índice: `(account_id)`. Tope de 200 por `account_id`, revisado en la transacción con la fila de la cuenta `FOR UPDATE`.
 

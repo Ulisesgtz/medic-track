@@ -33,6 +33,9 @@ Solo `name` es obligatorio (cambio del dueño, 2026-12-30). `quantity`, `unit` y
 `""`) quedan vacíos, y en las respuestas van como `null`. `expires` con algo escrito pide `year` y `month`. En `PUT`, mandar un
 dato vacío lo vacía.
 
+`unit`: `box`, `tablet`, `bottle`, `sachet` (sobres), `ampoule` (ampolletas) o `ml` (sobres y ampolletas: cambio del dueño,
+2026-12-30).
+
 - `400 validation_error` (`details[{field, message}]`: `name`, `strength`, `quantity`, `unit`, `expires`, `note`, `photoBase64`).
 - `422 freemium_consultation_limit_exceeded` `reason: "medicine_cabinet"`: la dueña no está en `paid`.
 - `422 cabinet_limit_exceeded` `limit: 200`.
