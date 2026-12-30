@@ -76,7 +76,8 @@ export const s = StyleSheet.create({
   },
   brand: { flexDirection: 'row', alignItems: 'center' },
   logo: { width: px(24), height: px(24), borderRadius: px(6), marginRight: px(8) },
-  brandName: { fontSize: px(16), fontWeight: 800, letterSpacing: px(16 * -0.03) },
+  // The wordmark of a 16 px letter (logoShape.ts).
+  brandName: { width: px(16 * 4.603), height: px(16 * 0.878) },
   headerName: { fontSize: px(15), fontWeight: 800 },
   footerRule: {
     position: 'absolute',
