@@ -101,6 +101,12 @@ export function formatLongDate(isoDate: string): string {
   return month ? `${Number(match[3])} de ${month} de ${match[1]}` : isoDate
 }
 
+/** `2026-11-24` es «24 nov 2026»: la fecha de las tarjetas del blog. */
+export function formatShortDate(isoDate: string): string {
+  const [day, , month, , year] = formatLongDate(isoDate).split(' ')
+  return year ? `${day} ${month.slice(0, 3)} ${year}` : isoDate
+}
+
 /** La línea bajo el título: la fecha del estado legal, o el relleno entre corchetes mientras no la haya. */
 export function updatedLine(status: LegalStatus): string {
   return `Última actualización: ${status.date ? formatLongDate(status.date) : '[fecha de publicación]'}`

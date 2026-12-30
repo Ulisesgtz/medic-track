@@ -68,10 +68,15 @@ export async function cutFigures(page: Page): Promise<string[]> {
       const face = figure.querySelector('[data-face]') ?? figure
       face.scrollIntoView({ block: 'center', behavior: 'instant' })
       const box = face.getBoundingClientRect()
-      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2
+      const hit = document.elementFromPoint(x, y)
+      // El enlace que cubre una tarjeta (su `::after`, transparente) no tapa a la vista: ahí el punto cae fuera de la caja del enlace.
+      const own = hit?.getBoundingClientRect()
+      const stretched = hit?.tagName === 'A' && !!figure.closest('article')?.contains(hit) && (x < own!.left || x > own!.right || y < own!.top || y > own!.bottom)
       // `scrollIntoView` también desplaza las cajas `overflow: hidden`: se regresan para no falsear la siguiente medida.
       for (const up of clippers(figure)) up.scrollTop = 0
-      return !(figure.closest('svg') ?? figure).contains(hit)
+      return !stretched && !(figure.closest('svg') ?? figure).contains(hit)
     }
     const problem = (figure: Element): string | null => {
       const box = figure.getBoundingClientRect()

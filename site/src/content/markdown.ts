@@ -13,15 +13,15 @@ const STYLES: Record<MarkdownStyle, { p: string; li: string; h3: string; ul: str
     ul: 'm-0 flex flex-col gap-3 pl-[22px]',
   },
   article: {
-    p: 'm-0 text-[17px] leading-[1.6] text-pretty text-copy web:text-[19px]',
-    li: 'text-[17px] leading-[1.6] text-copy web:text-[19px]',
-    h3: 'mt-1 mb-0 text-xl font-extrabold text-ink',
-    ul: 'm-0 flex flex-col gap-1.5 pl-[22px]',
+    p: 'm-0 text-[19px] leading-[1.65] text-pretty text-copy',
+    li: 'text-[19px] leading-[1.65] text-copy',
+    h3: 'mt-2 mb-0 text-xl font-extrabold text-ink',
+    ul: 'm-0 flex flex-col gap-2 pl-6',
   },
   // El párrafo de entrada de un artículo: un punto más grande que el cuerpo.
   lead: {
-    p: 'm-0 text-lg leading-[1.6] text-pretty text-copy web:text-xl',
-    li: 'text-lg leading-[1.6] text-copy web:text-xl',
+    p: 'm-0 text-[23px] leading-normal font-semibold text-pretty text-ink',
+    li: 'text-[23px] leading-normal font-semibold text-ink',
     h3: 'mt-1 mb-0 text-xl font-extrabold text-ink',
     ul: 'm-0 flex flex-col gap-1.5 pl-[22px]',
   },

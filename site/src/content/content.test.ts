@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BlogFormatError, blogDir, loadArticles, parseArticle, readyArticles } from './blog.ts'
-import { datedStatus, formatLongDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
+import { datedStatus, formatLongDate, formatShortDate, parseLegal, readLegalDoc, readLegalStatus, updatedLine } from './legal.ts'
 import { anchorId, createMarked, plainText, slugify } from './markdown.ts'
 import { page, renderDoc } from '../test-utils.tsx'
 
@@ -136,8 +136,8 @@ describe('markdown', () => {
 
   it('el estilo de artículo usa letras más grandes que el legal', () => {
     const html = createMarked('article').parse('Hola\n\n- uno\n- dos')
-    expect(html).toContain('web:text-[19px]')
-    expect(createMarked('legal').parse('Hola')).not.toContain('web:text-[19px]')
+    expect(html).toContain('text-[19px]')
+    expect(createMarked('legal').parse('Hola')).not.toContain('text-[19px]')
   })
 
   it('un enlace con comillas no rompe el atributo', () => {
@@ -294,5 +294,13 @@ describe.each([
     const paragraph = copy.querySelector('details p') as Element
     paragraph.textContent = (paragraph.textContent ?? '').replace(/\S+\s/, '')
     expect(pageWords(copy)).not.toEqual(expected)
+  })
+})
+
+describe('formatShortDate', () => {
+  it('es la fecha corta de las tarjetas del blog; una mal escrita se queda igual', () => {
+    expect(formatShortDate('2026-11-24')).toBe('24 nov 2026')
+    expect(formatShortDate('2027-01-05')).toBe('5 ene 2027')
+    expect(formatShortDate('mañana')).toBe('mañana')
   })
 })
