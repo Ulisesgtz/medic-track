@@ -48,3 +48,26 @@ export function numberLines(boxes: Box[]): number[] {
 export function orderForReading(words: DetectedWord[]): DetectedWord[] {
   return [...words].sort((a, b) => a.line - b.line || a.box.left - b.box.left)
 }
+
+export interface Point {
+  x: number
+  y: number
+}
+
+/** Where the photo is drawn on its stage: screen pixels per photo pixel, and the place of its top left corner. */
+export interface ScreenView {
+  scale: number
+  left: number
+  top: number
+}
+
+/** A point of the stage in the photo's pixels. */
+export function toPhotoPoint(view: ScreenView, point: Point): Point {
+  if (!view.scale) return { x: 0, y: 0 }
+  return { x: (point.x - view.left) / view.scale, y: (point.y - view.top) / view.scale }
+}
+
+/** A box of the photo as it shows on the stage. */
+export function toScreenBox(view: ScreenView, box: Box): Box {
+  return { left: view.left + box.left * view.scale, top: view.top + box.top * view.scale, width: box.width * view.scale, height: box.height * view.scale }
+}
