@@ -20,6 +20,7 @@ export default defineConfig({
         'src/vite-env.d.ts',
         // Entradas de línea de comandos: solo llaman a funciones probadas.
         'scripts/og.ts',
+        'scripts/brand.ts',
       ],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },

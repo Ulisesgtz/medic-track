@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
-    "og": "tsx scripts/og.ts"
+    "og": "tsx scripts/og.ts",
+    "brand": "tsx scripts/brand.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.0",
