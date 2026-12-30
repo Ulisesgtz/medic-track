@@ -147,7 +147,7 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 ## Fase 8: Pulido y aspectos transversales
 
 - [X] T051 Imágenes para compartir (R14): plantillas nuevas en `site/src/pages/Og.tsx`, textos en `site/src/ogCards.ts` y `npm run build && npm run og`. Mismos nombres y 1200×630.
-- [ ] T052 **Enseñar al dueño las imágenes para compartir** (`site/public/og/`) y esperar su visto bueno antes del PR (no venían en el mock).
+- [X] T052 **Enseñar al dueño las imágenes para compartir** (`site/public/og/`) y esperar su visto bueno antes del PR (no venían en el mock). Aprobadas por el dueño el 2026-12-29.
 - [X] T053 Retirar de `site/src/ui/` y `site/src/theme.css` lo que ya nadie usa (`screens/`, `PhoneFrame.tsx`, `Card.tsx`, `SectionHeading.tsx`, `Page.tsx`, `layout/Breadcrumbs.tsx`, tokens y sombras). Comprobar antes cada uno con una búsqueda.
 - [X] T054 Comparación final de las 11 clases de página con su mock a 390, 900 y 1440 px, y cerrar `referencia/desviaciones.md` (SC-001, SC-002).
 - [X] T055 [P] Lighthouse móvil de todas las páginas: 95 o más en las cuatro notas. Anotar la tabla en `specs/112-rediseno-sitio/quickstart.md`, con la salvedad de Kaspersky (SC-004).
