@@ -40,9 +40,9 @@ describe('Header', () => {
   })
 
   it.each([
-    ['/', 'bg-bright', 'fill-brand-tile'],
-    ['/funciones', 'bg-bright', 'fill-brand-tile'],
-    ['/404', 'bg-bright', 'fill-brand-tile'],
+    ['/', 'bg-sky', 'fill-brand-tile'],
+    ['/funciones', 'bg-sky', 'fill-brand-tile'],
+    ['/404', 'bg-sky', 'fill-brand-tile'],
     ['/privacidad', 'bg-ink', 'fill-bright'],
     ['/aviso-de-privacidad', 'bg-hint', 'fill-brand-tile'],
     ['/terminos', 'bg-hint', 'fill-brand-tile'],

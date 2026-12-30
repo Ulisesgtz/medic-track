@@ -62,10 +62,10 @@ function Brand() {
   )
 }
 
-/** El diseño del inicio: fondo cian, el H1 de la portada y la familia asomando del borde de abajo. */
+/** El diseño del inicio: fondo celeste, el H1 de la portada y la familia asomando del borde de abajo. */
 function OgHome({ title, url }: OgCardData) {
   return (
-    <div role="img" aria-label="Imagen para compartir de la página de inicio" className="relative h-[630px] w-[1200px] overflow-hidden bg-bright font-sans text-ink">
+    <div role="img" aria-label="Imagen para compartir de la página de inicio" className="relative h-[630px] w-[1200px] overflow-hidden bg-sky font-sans text-ink">
       <div className="absolute top-[72px] right-[72px] left-[72px] flex items-center justify-between">
         <Brand />
         <span className="text-[28px] font-extrabold">{url}</span>

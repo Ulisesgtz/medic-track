@@ -230,7 +230,7 @@ describe('Documentos legales', () => {
   describe('/privacidad', () => {
     const root = oneH1('/privacidad')
 
-    it('cada explicación va en su bloque, en tinta sobre el fondo cian y en texto corrido en las demás', () => {
+    it('cada explicación va en su bloque, en tinta sobre el fondo celeste y en texto corrido en las demás', () => {
       const explanations = (id: string) => [...doc('/privacidad').querySelectorAll(`#${id} li h3`)].map((title) => title.nextElementSibling)
       for (const [id, color, other] of [['lo-que-si-hacemos', 'text-copy', 'text-ink'], ['lo-que-nunca-hacemos', 'text-ink', 'text-copy']]) {
         const blocks = explanations(id).filter((block) => block !== null)

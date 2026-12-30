@@ -6,7 +6,7 @@ import { MobileMenu } from './MobileMenu.tsx'
 import { APP_PATHS, NAV_ITEMS, headerTone, type HeaderTone } from './nav.ts'
 
 const TONES: Record<HeaderTone, { header: string; text: string; button: string }> = {
-  cyan: { header: 'bg-bright', text: 'text-ink', button: cn('border-ink text-ink', OUTLINE_STATES) },
+  sky: { header: 'bg-sky', text: 'text-ink', button: cn('border-ink text-ink', OUTLINE_STATES) },
   ink: { header: 'tone-ink bg-ink', text: 'text-surface', button: cn('border-surface text-surface', INK_OUTLINE_STATES) },
   light: { header: 'bg-hint', text: 'text-ink', button: cn('border-ink text-ink', OUTLINE_STATES) },
 }

@@ -22,7 +22,7 @@ describe('PageHead', () => {
     expect(screen.getByText('Todo por tema.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Consultas' })).toHaveAttribute('href', '#consultas')
     expect(screen.getByText('figura').parentElement).toHaveAttribute('aria-hidden', 'true')
-    expect(container.firstElementChild).toHaveClass('bg-bright')
+    expect(container.firstElementChild).toHaveClass('bg-sky')
   })
 
   it('sin anclas ni figuras no dibuja sus cajas', () => {
@@ -40,11 +40,11 @@ describe('PageHead', () => {
 })
 
 describe('PageClose', () => {
-  it('cierra en cian con su título y «Crear cuenta gratis» hacia la app', () => {
+  it('cierra en celeste con su título y «Crear cuenta gratis» hacia la app', () => {
     const { container } = inPage(<PageClose title="Empieza gratis con 1 hijo" figures={<span>figura</span>} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Empieza gratis con 1 hijo' })).toHaveClass('font-display', 'web:text-[52px]')
     expect(screen.getByRole('link', { name: 'Crear cuenta gratis' })).toHaveAttribute('href', 'https://app.pedi-track.com/signup')
     expect(screen.getByText('figura').parentElement).toHaveAttribute('aria-hidden', 'true')
-    expect(container.firstElementChild).toHaveClass('bg-bright')
+    expect(container.firstElementChild).toHaveClass('bg-sky')
   })
 })

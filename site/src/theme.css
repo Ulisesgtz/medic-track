@@ -137,6 +137,7 @@
 
 /* Solo del sitio (spec 112, data-model.md): texto corrido, personajes y dibujos del mock. */
 @theme {
+  --color-sky: #a5f3fc; /* celeste: los fondos grandes de marca (encabezado, portada, cierres); `bright` es solo para acentos */
   --color-copy: #2f4d54; /* texto corrido */
   --color-copy-muted: #5b7980; /* guion de «No incluido» y adornos; nunca texto */
   --color-skin-1: #d99a6c;
