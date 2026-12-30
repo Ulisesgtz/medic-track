@@ -533,3 +533,19 @@ func TestWrite_NoCSVCellStartsWithAFormulaCharacter(t *testing.T) {
 	require.GreaterOrEqual(t, seen, 6, "the formula reached a CSV of every seeded table")
 	require.Contains(t, string(files["datos.json"]), `=HYPERLINK(\"https://x\")`, "the JSON keeps the text as written")
 }
+
+// specs/062, the owner's change of 2026-12-30: a medicine with only its name leaves the other cells empty (never «ml»).
+func TestCollect_AMedicineWithOnlyItsNameHasEmptyCells(t *testing.T) {
+	pool := testPool(t)
+	f := seedFamily(t, pool)
+	_, err := pool.Exec(context.Background(),
+		`UPDATE medicine_cabinet_items SET quantity = NULL, unit = NULL, expires_year = NULL, expires_month = NULL, expires_day = NULL WHERE id = $1`, f.Cabinet)
+	require.NoError(t, err)
+
+	e, err := Collect(context.Background(), pool, Own(f.Owner), exportNow)
+	require.NoError(t, err)
+	cabinet := table(t, e, "botiquin")
+	for _, name := range []string{"cantidad", "unidad", "caducidad"} {
+		require.Nil(t, column(t, cabinet, 0, name), name)
+	}
+}

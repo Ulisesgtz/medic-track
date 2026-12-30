@@ -236,7 +236,7 @@ func collect(ctx context.Context, q Querier, scope Scope, now time.Time) (*Expor
 			name, sql string
 			columns   []string
 		}{"botiquin", `SELECT b.id::text, b.name, nullif(b.strength, ''), b.quantity::text,
-				CASE b.unit WHEN 'box' THEN 'cajas' WHEN 'tablet' THEN 'tabletas' WHEN 'bottle' THEN 'frascos' ELSE 'ml' END,
+				CASE b.unit WHEN 'box' THEN 'cajas' WHEN 'tablet' THEN 'tabletas' WHEN 'bottle' THEN 'frascos' WHEN 'ml' THEN 'ml' END,
 				b.expires_year::text || '-' || lpad(b.expires_month::text, 2, '0') || COALESCE('-' || lpad(b.expires_day::text, 2, '0'), ''),
 				nullif(b.note, ''), CASE WHEN ` + photos.HasCabinetPhotoSQL("b") + ` THEN 'fotos/botiquin/' || b.id::text ELSE NULL END
 			FROM medicine_cabinet_items b WHERE b.account_id = $1 ORDER BY lower(b.name), b.id`,

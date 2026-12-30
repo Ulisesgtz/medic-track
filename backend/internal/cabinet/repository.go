@@ -43,9 +43,22 @@ var itemSelect = `
 
 func scan(row pgx.Row) (Item, error) {
 	var it Item
-	err := row.Scan(&it.ID, &it.Name, &it.Strength, &it.Quantity, &it.Unit, &it.Expires.Year, &it.Expires.Month, &it.Expires.Day,
+	var year, month, day *int
+	err := row.Scan(&it.ID, &it.Name, &it.Strength, &it.Quantity, &it.Unit, &year, &month, &day,
 		&it.Note, &it.HasPhoto, &it.CreatedBy, &it.CreatedAt, &it.UpdatedBy, &it.UpdatedAt)
+	// The table keeps month and year together (medicine_cabinet_items_expiry_together).
+	if year != nil && month != nil {
+		it.Expires = &Expires{Year: *year, Month: *month, Day: day}
+	}
 	return it, err
+}
+
+// expiresColumns are what a row stores for the expiry date: every column NULL when it was left empty.
+func expiresColumns(e *Expires) (year, month, day *int) {
+	if e == nil {
+		return nil, nil, nil
+	}
+	return &e.Year, &e.Month, e.Day
 }
 
 // List is the family's cabinet, alphabetical by name — never by the expiry date.
@@ -116,12 +129,13 @@ func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in 
 	}
 	var id uuid.UUID
 	bytes, object, size, kind := photo.columns()
+	year, month, day := expiresColumns(in.Expires)
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO medicine_cabinet_items
 			(account_id, name, strength, quantity, unit, expires_year, expires_month, expires_day, note, photo, created_by_account_id,
 			 photo_object, photo_size, photo_type)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
-		accountID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, bytes, actor,
+		accountID, in.Name, in.Strength, in.Quantity, in.Unit, year, month, day, in.Note, bytes, actor,
 		object, size, kind,
 	).Scan(&id); err != nil {
 		return uuid.Nil, fmt.Errorf("adding the medicine: %w", err)
@@ -175,7 +189,8 @@ func (r *Repository) Update(ctx context.Context, accountID, itemID, actor uuid.U
 	}
 
 	set := `photo, photo_object = photo_object, photo_size = photo_size, photo_type = photo_type`
-	args := []any{accountID, itemID, in.Name, in.Strength, in.Quantity, in.Unit, in.Expires.Year, in.Expires.Month, in.Expires.Day, in.Note, actor}
+	year, month, day := expiresColumns(in.Expires)
+	args := []any{accountID, itemID, in.Name, in.Strength, in.Quantity, in.Unit, year, month, day, in.Note, actor}
 	if !photo.Keep {
 		bytes, object, size, kind := photo.Photo.columns() // Remove has none: every column NULL
 		if photo.Remove {

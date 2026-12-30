@@ -10001,7 +10001,12 @@ const docTemplate = `{
                     "example": "Ana"
                 },
                 "expires": {
-                    "$ref": "#/definitions/CabinetExpires"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CabinetExpires"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "hasPhoto": {
                     "type": "boolean",
@@ -10020,6 +10025,7 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer",
+                    "x-nullable": true,
                     "example": 2
                 },
                 "strength": {
@@ -10028,6 +10034,7 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string",
+                    "x-nullable": true,
                     "example": "bottle"
                 },
                 "updatedAt": {
@@ -10044,7 +10051,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "expires": {
-                    "$ref": "#/definitions/CabinetExpires"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CabinetExpires"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "name": {
                     "type": "string",
@@ -10058,7 +10070,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "quantity": {
+                    "description": "Quantity, Unit and Expires are optional: absent or null (also \"\" for the unit) = left empty.",
                     "type": "integer",
+                    "x-nullable": true,
                     "example": 2
                 },
                 "strength": {
@@ -10073,6 +10087,7 @@ const docTemplate = `{
                         "bottle",
                         "ml"
                     ],
+                    "x-nullable": true,
                     "example": "bottle"
                 }
             }

@@ -30,19 +30,38 @@ func Validate(in Input) (Input, ValidationErrors) {
 	if utf8.RuneCountInString(in.Strength) > 60 {
 		add("strength", "La concentración puede tener hasta 60 caracteres.")
 	}
-	if in.Quantity < 0 || in.Quantity > 999 {
+	if in.Quantity != nil && (*in.Quantity < 0 || *in.Quantity > 999) {
 		add("quantity", "La cantidad va de 0 a 999.")
 	}
-	if !slices.Contains(Units, in.Unit) {
+	if in.Unit != nil && *in.Unit == "" {
+		in.Unit = nil
+	}
+	if in.Unit != nil && !slices.Contains(Units, *in.Unit) {
 		add("unit", "Elige la unidad.")
 	}
-	if !validExpires(in.Expires) {
-		add("expires", "Elige el mes y el año de la caducidad.")
+	if in.Expires != nil && *in.Expires == (Expires{}) {
+		in.Expires = nil
+	}
+	if message := expiresError(in.Expires); message != "" {
+		add("expires", message)
 	}
 	if utf8.RuneCountInString(in.Note) > 500 {
 		add("note", "La nota puede tener hasta 500 caracteres.")
 	}
 	return in, errs
+}
+
+// expiresError is what is wrong with an expiry date, "" when it is empty or complete and real.
+func expiresError(e *Expires) string {
+	switch {
+	case e == nil:
+		return ""
+	case e.Year == 0 || e.Month == 0:
+		return "Elige el mes y el año, o deja la fecha vacía."
+	case !validExpires(*e):
+		return "Elige el mes y el año de la caducidad."
+	}
+	return ""
 }
 
 func validExpires(e Expires) bool {

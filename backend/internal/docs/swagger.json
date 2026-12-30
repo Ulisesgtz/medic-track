@@ -9993,7 +9993,12 @@
                     "example": "Ana"
                 },
                 "expires": {
-                    "$ref": "#/definitions/CabinetExpires"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CabinetExpires"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "hasPhoto": {
                     "type": "boolean",
@@ -10012,6 +10017,7 @@
                 },
                 "quantity": {
                     "type": "integer",
+                    "x-nullable": true,
                     "example": 2
                 },
                 "strength": {
@@ -10020,6 +10026,7 @@
                 },
                 "unit": {
                     "type": "string",
+                    "x-nullable": true,
                     "example": "bottle"
                 },
                 "updatedAt": {
@@ -10036,7 +10043,12 @@
             "type": "object",
             "properties": {
                 "expires": {
-                    "$ref": "#/definitions/CabinetExpires"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CabinetExpires"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "name": {
                     "type": "string",
@@ -10050,7 +10062,9 @@
                     "type": "string"
                 },
                 "quantity": {
+                    "description": "Quantity, Unit and Expires are optional: absent or null (also \"\" for the unit) = left empty.",
                     "type": "integer",
+                    "x-nullable": true,
                     "example": 2
                 },
                 "strength": {
@@ -10065,6 +10079,7 @@
                         "bottle",
                         "ml"
                     ],
+                    "x-nullable": true,
                     "example": "bottle"
                 }
             }

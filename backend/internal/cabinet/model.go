@@ -46,13 +46,13 @@ type Expires struct {
 	Day   *int
 }
 
-// Input is a medicine as the form sends it.
+// Input is a medicine as the form sends it. Only the name is required: a nil quantity, unit or expiry date is one left empty.
 type Input struct {
 	Name     string
 	Strength string
-	Quantity int
-	Unit     string
-	Expires  Expires
+	Quantity *int
+	Unit     *string
+	Expires  *Expires
 	Note     string
 }
 
@@ -61,9 +61,9 @@ type Item struct {
 	ID        uuid.UUID
 	Name      string
 	Strength  string
-	Quantity  int
-	Unit      string
-	Expires   Expires
+	Quantity  *int
+	Unit      *string
+	Expires   *Expires
 	Note      string
 	HasPhoto  bool
 	CreatedBy string

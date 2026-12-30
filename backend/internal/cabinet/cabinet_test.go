@@ -53,23 +53,25 @@ func newAccount(t *testing.T, pool *pgxpool.Pool, plan account.Plan) uuid.UUID {
 
 func intp(n int) *int { return &n }
 
+func strp(s string) *string { return &s }
+
 func med(name string) cabinet.Input {
-	return cabinet.Input{Name: name, Strength: "160 mg/5 ml", Quantity: 2, Unit: "bottle", Expires: cabinet.Expires{Year: 2027, Month: 3}}
+	return cabinet.Input{Name: name, Strength: "160 mg/5 ml", Quantity: intp(2), Unit: strp("bottle"), Expires: &cabinet.Expires{Year: 2027, Month: 3}}
 }
 
 // jpeg is a bare JPEG signature: enough for imagecheck.
 var jpeg = append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte{1}, 32)...)
 
 func TestValidate(t *testing.T) {
-	in, errs := cabinet.Validate(cabinet.Input{Name: "  Paracetamol  ", Strength: " 500 mg ", Quantity: 0, Unit: "tablet",
-		Expires: cabinet.Expires{Year: 2027, Month: 2, Day: intp(28)}, Note: " cajón "})
+	in, errs := cabinet.Validate(cabinet.Input{Name: "  Paracetamol  ", Strength: " 500 mg ", Quantity: intp(0), Unit: strp("tablet"),
+		Expires: &cabinet.Expires{Year: 2027, Month: 2, Day: intp(28)}, Note: " cajón "})
 	require.Empty(t, errs)
 	require.Equal(t, "Paracetamol", in.Name)
 	require.Equal(t, "500 mg", in.Strength)
 	require.Equal(t, "cajón", in.Note)
 
-	_, errs = cabinet.Validate(cabinet.Input{Name: " ", Strength: strings.Repeat("x", 61), Quantity: 1000, Unit: "jar",
-		Expires: cabinet.Expires{Year: 2027, Month: 2, Day: intp(30)}, Note: strings.Repeat("n", 501)})
+	_, errs = cabinet.Validate(cabinet.Input{Name: " ", Strength: strings.Repeat("x", 61), Quantity: intp(1000), Unit: strp("jar"),
+		Expires: &cabinet.Expires{Year: 2027, Month: 2, Day: intp(30)}, Note: strings.Repeat("n", 501)})
 	fields := []string{}
 	for _, e := range errs {
 		fields = append(fields, e.Field)
@@ -77,11 +79,11 @@ func TestValidate(t *testing.T) {
 	require.Equal(t, []string{"name", "strength", "quantity", "unit", "expires", "note"}, fields)
 	require.Contains(t, errs.Error(), "name")
 
-	for _, e := range []cabinet.Expires{{Year: 1999, Month: 1}, {Year: 2027, Month: 13}, {Year: 2027, Month: 1, Day: intp(0)}} {
-		_, errs = cabinet.Validate(cabinet.Input{Name: "x", Unit: "ml", Expires: e})
+	for _, e := range []*cabinet.Expires{{Year: 1999, Month: 1}, {Year: 2027, Month: 13}, {Year: 2027, Month: 1, Day: intp(0)}} {
+		_, errs = cabinet.Validate(cabinet.Input{Name: "x", Unit: strp("ml"), Expires: e})
 		require.Len(t, errs, 1)
 	}
-	_, errs = cabinet.Validate(cabinet.Input{Name: strings.Repeat("ñ", 121), Unit: "ml", Expires: cabinet.Expires{Year: 2027, Month: 1}})
+	_, errs = cabinet.Validate(cabinet.Input{Name: strings.Repeat("ñ", 121), Unit: strp("ml"), Expires: &cabinet.Expires{Year: 2027, Month: 1}})
 	require.Equal(t, "name", errs[0].Field)
 }
 
@@ -127,12 +129,12 @@ func TestRepository_AlphabeticalEditRemovePhoto(t *testing.T) {
 	require.Equal(t, jpeg, photo)
 
 	edit := med("Loratadina")
-	edit.Quantity = 1
+	edit.Quantity = intp(1)
 	edit.Expires.Day = intp(12)
 	it, err = svc.Update(ctx, owner, it.ID, owner, edit, nil)
 	require.NoError(t, err)
 	require.True(t, it.HasPhoto)
-	require.Equal(t, 1, it.Quantity)
+	require.Equal(t, 1, *it.Quantity)
 	require.Equal(t, 12, *it.Expires.Day)
 	require.Equal(t, "Ana", *it.UpdatedBy)
 	require.NotNil(t, it.UpdatedAt)
@@ -306,13 +308,14 @@ func TestHandler(t *testing.T) {
 	require.NotNil(t, item["updatedAt"])
 
 	// Invalid bodies: field errors by name, never the values.
-	code, bad := call(t, r, http.MethodPost, base, `{"name":"Secreto","unit":"jar","expires":{"year":2027,"month":3}}`)
+	code, bad := call(t, r, http.MethodPost, base, `{"name":"Secreto","quantity":1000,"unit":"jar","expires":{"year":2027}}`)
 	require.Equal(t, http.StatusBadRequest, code)
 	require.Contains(t, fmt.Sprint(bad["details"]), "quantity")
 	require.Contains(t, fmt.Sprint(bad["details"]), "unit")
+	require.Contains(t, fmt.Sprint(bad["details"]), "expires")
 	code, _ = call(t, r, http.MethodPut, base+"/"+id, `{"name":"","quantity":1,"unit":"ml","expires":{"year":2027,"month":1}}`)
 	require.Equal(t, http.StatusBadRequest, code)
-	code, _ = call(t, r, http.MethodPut, base+"/"+id, `{"name":"x","unit":"ml","expires":{"year":2027,"month":1}}`)
+	code, _ = call(t, r, http.MethodPut, base+"/"+id, `{"name":"x","quantity":1.5}`)
 	require.Equal(t, http.StatusBadRequest, code)
 	code, _ = call(t, r, http.MethodPost, base, `{`)
 	require.Equal(t, http.StatusBadRequest, code)
