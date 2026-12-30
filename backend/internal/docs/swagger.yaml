@@ -444,7 +444,9 @@ definitions:
         example: Ana
         type: string
       expires:
-        $ref: '#/definitions/CabinetExpires'
+        allOf:
+        - $ref: '#/definitions/CabinetExpires'
+        x-nullable: true
       hasPhoto:
         example: true
         type: boolean
@@ -459,12 +461,14 @@ definitions:
       quantity:
         example: 2
         type: integer
+        x-nullable: true
       strength:
         example: 160 mg/5 ml
         type: string
       unit:
         example: bottle
         type: string
+        x-nullable: true
       updatedAt:
         example: "2026-11-07T18:00:00Z"
         type: string
@@ -475,7 +479,9 @@ definitions:
   CabinetItemInput:
     properties:
       expires:
-        $ref: '#/definitions/CabinetExpires'
+        allOf:
+        - $ref: '#/definitions/CabinetExpires'
+        x-nullable: true
       name:
         example: Paracetamol infantil
         type: string
@@ -486,8 +492,11 @@ definitions:
           absent = unchanged, "" = removed.'
         type: string
       quantity:
+        description: 'Quantity, Unit and Expires are optional: absent or null (also
+          "" for the unit) = left empty.'
         example: 2
         type: integer
+        x-nullable: true
       strength:
         example: 160 mg/5 ml
         type: string
@@ -496,9 +505,12 @@ definitions:
         - box
         - tablet
         - bottle
+        - sachet
+        - ampoule
         - ml
         example: bottle
         type: string
+        x-nullable: true
     type: object
   CabinetList:
     properties:

@@ -33,6 +33,21 @@ describe('CabinetItemPage', () => {
     expect(within(viewer).getByRole('img')).toBeInTheDocument()
   })
 
+  it('shows «—» for the data left empty, and 0 as a quantity', async () => {
+    stubApi({
+      'GET /accounts/me': { body: account() },
+      'GET /accounts/a1/medicine-cabinet/m1': { body: item({ strength: '', quantity: null, unit: null, expires: null }) },
+    })
+    const first = renderAt(PATH, <CabinetItemPage />, ROUTE)
+    await screen.findByRole('heading', { name: 'Paracetamol infantil', level: 1 })
+    expect(screen.getAllByRole('definition').map((d) => d.textContent)).toEqual(['—', '—', '—'])
+    first.unmount()
+
+    stubApi({ 'GET /accounts/me': { body: account() }, 'GET /accounts/a1/medicine-cabinet/m1': { body: item({ quantity: 0, unit: null }) } })
+    renderAt(PATH, <CabinetItemPage />, ROUTE)
+    expect(await screen.findByText('0')).toBeInTheDocument()
+  })
+
   it('says the photo could not be loaded when the storage does not answer (specs/084)', async () => {
     stubApi({
       'GET /accounts/me': { body: account() },

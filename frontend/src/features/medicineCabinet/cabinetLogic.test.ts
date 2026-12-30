@@ -17,6 +17,7 @@ import {
 } from './cabinetText'
 import { CabinetApiError, createCabinetItem, deleteCabinetItem, fetchCabinet, fetchCabinetItem, fetchCabinetPhoto, updateCabinetItem } from './api'
 import { account, item, stubApi } from './cabinet.test-utils'
+import { CABINET_UNITS } from './types'
 import type { Account } from '../home/types'
 
 const asAccount = (a: unknown) => a as Account
@@ -38,6 +39,8 @@ describe('cabinetText (Principio I)', () => {
     noResults('x'),
     quantityText(1, 'box'),
     quantityText(20, 'tablet'),
+    quantityText(0, null),
+    quantityText(null, 'box'),
     shortcutName('Amoxicilina'),
   )
 
@@ -76,6 +79,18 @@ describe('cabinetText (Principio I)', () => {
     expect(quantityText(2, 'bottle')).toBe('2 frascos')
     expect(quantityText(1, 'bottle')).toBe('1 frasco')
     expect(quantityText(100, 'ml')).toBe('100 ml')
+    // Each on its own: the number, or the unit's name; nothing when both were left empty. 0 is a quantity.
+    expect(quantityText(2, null)).toBe('2')
+    expect(quantityText(0, null)).toBe('0')
+    expect(quantityText(0, 'box')).toBe('0 cajas')
+    expect(quantityText(null, 'bottle')).toBe('frascos')
+    expect(quantityText(null, null)).toBe('')
+    expect(quantityText(1, 'sachet')).toBe('1 sobre')
+    expect(quantityText(2, 'sachet')).toBe('2 sobres')
+    expect(quantityText(1, 'ampoule')).toBe('1 ampolleta')
+    expect(quantityText(3, 'ampoule')).toBe('3 ampolletas')
+    expect(quantityText(null, 'ampoule')).toBe('ampolletas')
+    expect(CABINET_UNITS.map(unitLabel)).toEqual(['cajas', 'tabletas', 'frascos', 'sobres', 'ampolletas', 'ml'])
     expect(unitLabel('tablet')).toBe('tabletas')
     expect(listCount(7, 7, false)).toBe('7 medicamentos')
     expect(listCount(2, 7, true)).toBe('2 de 7 medicamentos')
@@ -112,12 +127,14 @@ describe('cabinetForm', () => {
 
   it('checks what the server checks', () => {
     expect(validate(full)).toEqual({})
-    expect(validate(EMPTY_VALUES)).toEqual({
-      name: CABINET.required.name,
-      quantity: CABINET.required.quantity,
-      unit: CABINET.required.unit,
-      expires: CABINET.required.expires,
-    })
+    // Only the name is required (the owner's change of 2026-12-30).
+    expect(validate(EMPTY_VALUES)).toEqual({ name: CABINET.required.name })
+    expect(validate({ ...EMPTY_VALUES, name: 'Zinc' })).toEqual({})
+    expect(validate({ ...EMPTY_VALUES, name: 'Zinc', quantity: '0' })).toEqual({})
+    expect(validate({ ...EMPTY_VALUES, name: 'Zinc', unit: 'ml' })).toEqual({})
+    for (const half of [{ month: '3' }, { year: '2027' }, { day: '12' }, { year: '2027', day: '12' }]) {
+      expect(validate({ ...EMPTY_VALUES, name: 'Zinc', ...half })).toEqual({ expires: 'Elige el mes y el año, o deja la fecha vacía.' })
+    }
     expect(validate({ ...full, quantity: '1000' }).quantity).toBeDefined()
     expect(validate({ ...full, month: '2', day: '30' }).expires).toBe(CABINET.required.day)
     expect(validate({ ...full, day: '12' })).toEqual({})
@@ -132,7 +149,11 @@ describe('cabinetForm', () => {
       expires: { year: 2027, month: 3, day: null },
       note: 'cajón',
     })
-    expect(toInput({ ...full, day: '12' }).expires.day).toBe(12)
+    expect(toInput({ ...full, day: '12' }).expires?.day).toBe(12)
+    expect(toInput({ ...EMPTY_VALUES, name: 'Zinc' })).toEqual({ name: 'Zinc', strength: '', quantity: null, unit: null, expires: null, note: '' })
+    expect(toInput({ ...EMPTY_VALUES, name: 'Zinc', quantity: '0' }).quantity).toBe(0)
+    expect(valuesOf(item({ quantity: null, unit: null, expires: null }))).toMatchObject({ quantity: '', unit: '', month: '', year: '', day: '' })
+    expect(valuesOf(item({ quantity: 0 })).quantity).toBe('0')
     expect(valuesOf(item({ expires: { year: 2027, month: 3, day: 12 } }))).toMatchObject({ name: 'Paracetamol infantil', quantity: '2', unit: 'bottle', day: '12' })
     expect(valuesOf(item()).day).toBe('')
     expect(isDirty(full, full)).toBe(false)

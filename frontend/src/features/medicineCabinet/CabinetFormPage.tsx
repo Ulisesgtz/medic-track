@@ -208,9 +208,12 @@ export function CabinetFormPage() {
         <div className="flex flex-col gap-1.5">
           {/* As tall as the label beside it on the web, with or without «Leer de la foto». */}
           <label htmlFor="cabinet-quantity" className={`${label} ${desktop && box.readable ? 'flex min-h-11 items-center' : ''}`}>
-            {CABINET.quantity}
+            <span>
+              {CABINET.quantity}
+              {optional}
+            </span>
           </label>
-          <div className={`flex gap-2 ${desktop ? 'flex-col' : 'items-center'}`}>
+          <div className={`flex gap-2 ${desktop ? 'flex-col' : 'flex-wrap items-center'}`}>
             {/* The field is `w-full` inside its own 96 px box on the phone: with both widths on the input the unit chips got squeezed to nothing and overlapped. */}
             <div className={desktop ? '' : 'w-24 flex-none'}>
               <input
@@ -223,7 +226,8 @@ export function CabinetFormPage() {
                 aria-invalid={!!errors.quantity}
               />
             </div>
-            <div role="group" aria-label={CABINET.unit} className="grid flex-1 grid-cols-2 gap-1.5">
+            {/* On a narrow phone (320 px) the units go under the quantity: beside it «ampolletas» would not fit. */}
+            <div role="group" aria-label={CABINET.unit} className={`grid flex-1 grid-cols-2 gap-1.5 ${desktop ? '' : 'min-w-[200px]'}`}>
               {CABINET_UNITS.map((u) => {
                 const on = values.unit === u
                 return (
@@ -246,7 +250,10 @@ export function CabinetFormPage() {
       </div>
       <fieldset className="flex flex-col gap-1.5">
         <legend className={`flex w-full flex-wrap items-center gap-2 ${box.readable ? '' : 'mb-1.5'}`}>
-          <span className={label}>{CABINET.expires}</span>
+          <span className={label}>
+            {CABINET.expires}
+            {optional}
+          </span>
           {mark('expires')}
           {readAction('expires')}
         </legend>

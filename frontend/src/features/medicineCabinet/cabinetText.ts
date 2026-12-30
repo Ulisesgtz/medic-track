@@ -125,9 +125,8 @@ export const CABINET = {
   shortcut: 'Agregar al botiquín',
   required: {
     name: 'Escribe el nombre del medicamento.',
-    quantity: 'Escribe la cantidad (de 0 a 999).',
-    unit: 'Elige la unidad.',
-    expires: 'Elige el mes y el año de la caducidad.',
+    quantity: 'La cantidad va de 0 a 999.',
+    expires: 'Elige el mes y el año, o deja la fecha vacía.',
     day: 'Ese día no existe en ese mes.',
   },
   labels: { strength: 'Concentración', quantity: 'Cantidad', expires: 'Caduca', note: 'Nota' },
@@ -137,20 +136,26 @@ const UNIT_ONE: Record<CabinetUnit, string> = {
   box: 'caja',
   tablet: 'tableta',
   bottle: 'frasco',
+  sachet: 'sobre',
+  ampoule: 'ampolleta',
   ml: 'ml',
 }
 const UNIT_MANY: Record<CabinetUnit, string> = {
   box: 'cajas',
   tablet: 'tabletas',
   bottle: 'frascos',
+  sachet: 'sobres',
+  ampoule: 'ampolletas',
   ml: 'ml',
 }
 
-/** The chips of the form: «cajas», «tabletas», «frascos», «ml». */
+/** The chips of the form: «cajas», «tabletas», «frascos», «sobres», «ampolletas», «ml». */
 export const unitLabel = (unit: CabinetUnit) => UNIT_MANY[unit]
 
-/** «2 frascos», «1 caja», «20 tabletas», «100 ml». */
-export function quantityText(quantity: number, unit: CabinetUnit): string {
+/** «2 frascos», «1 caja», «100 ml»; only the number or only the unit's name when the other was left empty, '' with neither. */
+export function quantityText(quantity: number | null, unit: CabinetUnit | null): string {
+  if (quantity === null) return unit ? UNIT_MANY[unit] : ''
+  if (!unit) return String(quantity)
   return `${quantity} ${quantity === 1 ? UNIT_ONE[unit] : UNIT_MANY[unit]}`
 }
 

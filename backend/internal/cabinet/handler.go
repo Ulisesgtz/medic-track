@@ -38,29 +38,30 @@ type expiresJSON struct {
 } // @name CabinetExpires
 
 type inputRequest struct {
-	Name     string      `json:"name" example:"Paracetamol infantil"`
-	Strength string      `json:"strength" example:"160 mg/5 ml"`
-	Quantity *int        `json:"quantity" example:"2"`
-	Unit     string      `json:"unit" example:"bottle" enums:"box,tablet,bottle,ml"`
-	Expires  expiresJSON `json:"expires"`
-	Note     string      `json:"note"`
+	Name     string `json:"name" example:"Paracetamol infantil"`
+	Strength string `json:"strength" example:"160 mg/5 ml"`
+	// Quantity, Unit and Expires are optional: absent or null (also "" for the unit) = left empty.
+	Quantity *int         `json:"quantity" example:"2" extensions:"x-nullable"`
+	Unit     *string      `json:"unit" example:"bottle" enums:"box,tablet,bottle,sachet,ampoule,ml" extensions:"x-nullable"`
+	Expires  *expiresJSON `json:"expires" extensions:"x-nullable"`
+	Note     string       `json:"note"`
 	// PhotoBase64 when creating: absent or "" = no photo. When editing: absent = unchanged, "" = removed.
 	PhotoBase64 *string `json:"photoBase64"`
 } // @name CabinetItemInput
 
 type itemResponse struct {
-	ID        string      `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
-	Name      string      `json:"name" example:"Paracetamol infantil"`
-	Strength  string      `json:"strength" example:"160 mg/5 ml"`
-	Quantity  int         `json:"quantity" example:"2"`
-	Unit      string      `json:"unit" example:"bottle"`
-	Expires   expiresJSON `json:"expires"`
-	Note      string      `json:"note"`
-	HasPhoto  bool        `json:"hasPhoto" example:"true"`
-	CreatedBy string      `json:"createdBy" example:"Ana"`
-	CreatedAt string      `json:"createdAt" example:"2026-11-06T18:00:00Z"`
-	UpdatedBy *string     `json:"updatedBy" example:"Luis"`
-	UpdatedAt *string     `json:"updatedAt" example:"2026-11-07T18:00:00Z"`
+	ID        string       `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
+	Name      string       `json:"name" example:"Paracetamol infantil"`
+	Strength  string       `json:"strength" example:"160 mg/5 ml"`
+	Quantity  *int         `json:"quantity" example:"2" extensions:"x-nullable"`
+	Unit      *string      `json:"unit" example:"bottle" extensions:"x-nullable"`
+	Expires   *expiresJSON `json:"expires" extensions:"x-nullable"`
+	Note      string       `json:"note"`
+	HasPhoto  bool         `json:"hasPhoto" example:"true"`
+	CreatedBy string       `json:"createdBy" example:"Ana"`
+	CreatedAt string       `json:"createdAt" example:"2026-11-06T18:00:00Z"`
+	UpdatedBy *string      `json:"updatedBy" example:"Luis"`
+	UpdatedAt *string      `json:"updatedAt" example:"2026-11-07T18:00:00Z"`
 	// CanEdit: the session may edit and remove (owner or Tutor of a paid family).
 	CanEdit bool `json:"canEdit" example:"true"`
 } // @name CabinetItem
@@ -85,9 +86,12 @@ type errorDoc struct {
 func toResponse(it Item, canEdit bool) itemResponse {
 	out := itemResponse{
 		ID: it.ID.String(), Name: it.Name, Strength: it.Strength, Quantity: it.Quantity, Unit: it.Unit,
-		Expires: expiresJSON{Year: it.Expires.Year, Month: it.Expires.Month, Day: it.Expires.Day}, Note: it.Note,
+		Note:     it.Note,
 		HasPhoto: it.HasPhoto, CreatedBy: it.CreatedBy, CreatedAt: it.CreatedAt.UTC().Format(time.RFC3339), UpdatedBy: it.UpdatedBy,
 		CanEdit: canEdit,
+	}
+	if e := it.Expires; e != nil {
+		out.Expires = &expiresJSON{Year: e.Year, Month: e.Month, Day: e.Day}
 	}
 	if it.UpdatedAt != nil {
 		at := it.UpdatedAt.UTC().Format(time.RFC3339)
@@ -96,14 +100,12 @@ func toResponse(it Item, canEdit bool) itemResponse {
 	return out
 }
 
-func inputOf(req inputRequest) (Input, ValidationErrors) {
-	in := Input{Name: req.Name, Strength: req.Strength, Unit: req.Unit, Note: req.Note,
-		Expires: Expires{Year: req.Expires.Year, Month: req.Expires.Month, Day: req.Expires.Day}}
-	if req.Quantity == nil {
-		return in, ValidationErrors{{Field: "quantity", Message: "Escribe la cantidad."}}
+func inputOf(req inputRequest) Input {
+	in := Input{Name: req.Name, Strength: req.Strength, Quantity: req.Quantity, Unit: req.Unit, Note: req.Note}
+	if e := req.Expires; e != nil {
+		in.Expires = &Expires{Year: e.Year, Month: e.Month, Day: e.Day}
 	}
-	in.Quantity = *req.Quantity
-	return in, nil
+	return in
 }
 
 func levelOf(ctx context.Context) (uuid.UUID, bool) {
@@ -222,17 +224,11 @@ func (h *Handler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	in, verrs := inputOf(req)
-	if verrs != nil {
-		_, more := Validate(in)
-		h.writeError(ctx, w, append(more, verrs...), actor, "")
-		return
-	}
 	photo := ""
 	if req.PhotoBase64 != nil {
 		photo = *req.PhotoBase64
 	}
-	it, err := h.service.Create(ctx, accountID, actor, in, photo)
+	it, err := h.service.Create(ctx, accountID, actor, inputOf(req), photo)
 	if err != nil {
 		h.writeError(ctx, w, err, actor, "Could not add the medicine")
 		return
@@ -305,13 +301,7 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	in, verrs := inputOf(req)
-	if verrs != nil {
-		_, more := Validate(in)
-		h.writeError(ctx, w, append(more, verrs...), actor, "")
-		return
-	}
-	it, err := h.service.Update(ctx, accountID, itemID, actor, in, req.PhotoBase64)
+	it, err := h.service.Update(ctx, accountID, itemID, actor, inputOf(req), req.PhotoBase64)
 	if err != nil {
 		h.writeError(ctx, w, err, actor, "Could not edit the medicine")
 		return

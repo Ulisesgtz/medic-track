@@ -63,8 +63,8 @@ export function CabinetItemPage() {
   const rows = item
     ? [
         { l: CABINET.labels.strength, v: item.strength || '—' },
-        { l: CABINET.labels.quantity, v: quantityText(item.quantity, item.unit) },
-        { l: CABINET.labels.expires, v: expiresDate(item.expires) },
+        { l: CABINET.labels.quantity, v: quantityText(item.quantity, item.unit) || '—' },
+        { l: CABINET.labels.expires, v: item.expires ? expiresDate(item.expires) : '—' },
         ...(item.note ? [{ l: CABINET.labels.note, v: item.note }] : []),
       ]
     : []
@@ -86,7 +86,7 @@ export function CabinetItemPage() {
     )
 
   const data = item && (
-    <div className={`${card} flex min-w-0 flex-1 flex-col self-start overflow-hidden`}>
+    <div className={`${card} flex min-w-0 flex-col overflow-hidden ${desktop ? 'flex-1 self-start' : ''}`}>
       <dl>
         {rows.map((r, i) => (
           <div

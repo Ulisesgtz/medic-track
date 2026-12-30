@@ -32,11 +32,11 @@ export function valuesOf(item: CabinetItem): CabinetValues {
   return {
     name: item.name,
     strength: item.strength,
-    quantity: String(item.quantity),
-    unit: item.unit,
-    month: String(item.expires.month),
-    year: String(item.expires.year),
-    day: item.expires.day ? String(item.expires.day) : '',
+    quantity: item.quantity === null ? '' : String(item.quantity),
+    unit: item.unit ?? '',
+    month: item.expires ? String(item.expires.month) : '',
+    year: item.expires ? String(item.expires.year) : '',
+    day: item.expires?.day ? String(item.expires.day) : '',
     note: item.note,
   }
 }
@@ -52,17 +52,23 @@ export function yearOptions(now: Date, saved?: string): number[] {
 
 export type CabinetErrors = Partial<Record<'name' | 'quantity' | 'unit' | 'expires' | 'strength' | 'note' | 'photoBase64', string>>
 
+/** An expiry date is empty or has month and year; the day is only of a date that exists. */
+function expiresError({ month, year, day }: CabinetValues): string | undefined {
+  if (!month && !year && !day) return undefined
+  if (!month || !year) return CABINET.required.expires
+  if (!day) return undefined
+  const d = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+  return d.getUTCMonth() === Number(month) - 1 ? undefined : CABINET.required.day
+}
+
+/** Only the name is required; what is written is checked. */
 export function validate(v: CabinetValues): CabinetErrors {
   const errors: CabinetErrors = {}
   if (!v.name.trim()) errors.name = CABINET.required.name
   const q = Number(v.quantity)
-  if (v.quantity.trim() === '' || !Number.isInteger(q) || q < 0 || q > 999) errors.quantity = CABINET.required.quantity
-  if (!v.unit) errors.unit = CABINET.required.unit
-  if (!v.month || !v.year) errors.expires = CABINET.required.expires
-  else if (v.day) {
-    const d = new Date(Date.UTC(Number(v.year), Number(v.month) - 1, Number(v.day)))
-    if (d.getUTCMonth() !== Number(v.month) - 1) errors.expires = CABINET.required.day
-  }
+  if (v.quantity.trim() !== '' && !(Number.isInteger(q) && q >= 0 && q <= 999)) errors.quantity = CABINET.required.quantity
+  const expires = expiresError(v)
+  if (expires) errors.expires = expires
   return errors
 }
 
@@ -70,9 +76,9 @@ export function toInput(v: CabinetValues): CabinetInput {
   return {
     name: v.name.trim(),
     strength: v.strength.trim(),
-    quantity: Number(v.quantity),
-    unit: v.unit as CabinetUnit,
-    expires: { year: Number(v.year), month: Number(v.month), day: v.day ? Number(v.day) : null },
+    quantity: v.quantity.trim() === '' ? null : Number(v.quantity),
+    unit: v.unit || null,
+    expires: v.month && v.year ? { year: Number(v.year), month: Number(v.month), day: v.day ? Number(v.day) : null } : null,
     note: v.note.trim(),
   }
 }

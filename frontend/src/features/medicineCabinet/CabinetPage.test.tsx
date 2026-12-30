@@ -45,6 +45,31 @@ describe('CabinetPage', () => {
     expect(screen.getByText('Ningún medicamento del botiquín se llama «xyz».')).toBeInTheDocument()
   })
 
+  const BARE = { quantity: null, unit: null, expires: null }
+
+  it('a medicine with only its name has no empty lines on the phone', async () => {
+    api(account(), { items: [item({ name: 'Zinc', strength: '', ...BARE })], canAdd: true, canEdit: true, limit: 200 })
+    renderAt('/botiquin', <CabinetPage />, '/botiquin')
+    const row = await screen.findByRole('link', { name: /Zinc/ })
+    expect(row).toHaveTextContent(/^Zinc›$/)
+  })
+
+  it('on the phone the second line joins only what there is', async () => {
+    const items = [item({ id: 'm1', name: 'Zinc', ...BARE }), item({ id: 'm2', name: 'Suero', strength: '', quantity: 0, unit: null })]
+    api(account(), { items, canAdd: true, canEdit: true, limit: 200 })
+    renderAt('/botiquin', <CabinetPage />, '/botiquin')
+    expect(await screen.findByText('160 mg/5 ml')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+  })
+
+  it('on the web each column without data shows «—»', async () => {
+    stubWeb(true)
+    api(account(), { items: [item({ name: 'Zinc', strength: '', ...BARE })], canAdd: true, canEdit: true, limit: 200 })
+    renderAt('/botiquin', <CabinetPage />, '/botiquin')
+    await screen.findByText('1 medicamento')
+    expect(screen.getAllByText('—')).toHaveLength(3)
+  })
+
   it('has the web design: a row of columns with who added it', async () => {
     stubWeb(true)
     api()

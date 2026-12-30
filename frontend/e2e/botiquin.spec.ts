@@ -57,6 +57,54 @@ for (const design of designs) {
       await expect(page.getByRole('main').getByText('Paracetamol infantil')).toHaveCount(0)
     })
 
+    test('a medicine is saved with only its name and its data is added later', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/botiquin/nuevo')
+      await page.getByLabel('Nombre', { exact: true }).fill('Gasas estériles')
+      await page.getByRole('button', { name: 'Guardar en el botiquín' }).click()
+      await expect(page.getByRole('heading', { name: 'Gasas estériles', level: 1 })).toBeVisible()
+      // Concentración, cantidad and caducidad, empty.
+      await expect(page.getByRole('definition')).toHaveText(['—', '—', '—'])
+      // With next to nothing written the card still takes the phone's width.
+      if (design.viewport.width < 900) expect((await page.locator('dl').boundingBox())!.width).toBeGreaterThan(320)
+
+      await page.getByRole('link', { name: '← Botiquín' }).click()
+      const row = page.getByRole('main').getByRole('link', { name: /Gasas estériles/ })
+      // The web keeps its columns with «—»; the phone draws no empty line.
+      if (design.viewport.width >= 900) await expect(row.getByText('—', { exact: true })).toHaveCount(3)
+      else await expect(row).toHaveText('Gasas estériles›')
+
+      await row.click()
+      await page.getByRole('link', { name: 'Editar' }).click()
+      await page.getByLabel('Cantidad').fill('0')
+      await page.getByRole('button', { name: 'cajas' }).click()
+      await page.getByLabel('Mes').selectOption('3')
+      await page.getByRole('button', { name: 'Guardar cambios' }).click()
+      await expect(page.getByText('Elige el mes y el año, o deja la fecha vacía.')).toBeVisible()
+      await page.getByLabel('Año').selectOption('2027')
+      await page.getByRole('button', { name: 'Guardar cambios' }).click()
+      await expect(page.getByRole('definition')).toHaveText(['—', '0 cajas', 'mar 2027'])
+    })
+
+    test('the six units fit their buttons, and ampoules are saved', async ({ page }) => {
+      await allowClerkOn(page)
+      await seedChild(page, { withConsultation: false })
+      await page.goto('/botiquin/nuevo')
+      const units = page.getByRole('group', { name: 'Unidad' }).getByRole('button')
+      await expect(units).toHaveText(['cajas', 'tabletas', 'frascos', 'sobres', 'ampolletas', 'ml'])
+      // No word is wider than its button, also on the narrowest phone.
+      for (const width of design.viewport.width < 900 ? [320, design.viewport.width] : [design.viewport.width]) {
+        await page.setViewportSize({ width, height: design.viewport.height })
+        expect(await units.evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent))).toEqual([])
+      }
+      await page.getByLabel('Nombre', { exact: true }).fill('Vitamina K')
+      await page.getByLabel('Cantidad').fill('3')
+      await page.getByRole('button', { name: 'ampolletas' }).click()
+      await page.getByRole('button', { name: 'Guardar en el botiquín' }).click()
+      await expect(page.getByText('3 ampolletas')).toBeVisible()
+    })
+
     test('«Agregar al botiquín» from a consultation brings the prescription’s name', async ({ page }) => {
       await allowClerkOn(page)
       const owner = await seedChild(page)

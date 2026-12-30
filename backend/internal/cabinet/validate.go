@@ -13,36 +13,79 @@ import (
 
 const maxPhotoBytes = 5 << 20
 
-// Validate trims the texts and checks every field of a medicine. The messages are fixed and never repeat what was written.
+// Validate trims the texts and checks every field of a medicine; only the name is required. The messages are fixed and never
+// repeat what was written.
 func Validate(in Input) (Input, ValidationErrors) {
+	in = clean(in)
+	var errs ValidationErrors
+	for _, f := range []struct{ field, message string }{
+		{"name", nameError(in.Name)},
+		{"strength", lengthError(in.Strength, 60, "La concentración puede tener hasta 60 caracteres.")},
+		{"quantity", quantityError(in.Quantity)},
+		{"unit", unitError(in.Unit)},
+		{"expires", expiresError(in.Expires)},
+		{"note", lengthError(in.Note, 500, "La nota puede tener hasta 500 caracteres.")},
+	} {
+		if f.message != "" {
+			errs = append(errs, httpx.FieldError{Field: f.field, Message: f.message})
+		}
+	}
+	return in, errs
+}
+
+// clean trims the texts and turns an optional datum with nothing written (unit "", an expiry date of zeros) into nil.
+func clean(in Input) Input {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Strength = strings.TrimSpace(in.Strength)
 	in.Note = strings.TrimSpace(in.Note)
-	var errs ValidationErrors
-	add := func(field, message string) { errs = append(errs, httpx.FieldError{Field: field, Message: message}) }
+	if in.Unit != nil && *in.Unit == "" {
+		in.Unit = nil
+	}
+	if in.Expires != nil && *in.Expires == (Expires{}) {
+		in.Expires = nil
+	}
+	return in
+}
 
-	switch n := utf8.RuneCountInString(in.Name); {
-	case n == 0:
-		add("name", "Escribe el nombre del medicamento.")
-	case n > 120:
-		add("name", "El nombre puede tener hasta 120 caracteres.")
+func nameError(name string) string {
+	if name == "" {
+		return "Escribe el nombre del medicamento."
 	}
-	if utf8.RuneCountInString(in.Strength) > 60 {
-		add("strength", "La concentración puede tener hasta 60 caracteres.")
+	return lengthError(name, 120, "El nombre puede tener hasta 120 caracteres.")
+}
+
+func lengthError(text string, max int, message string) string {
+	if utf8.RuneCountInString(text) > max {
+		return message
 	}
-	if in.Quantity < 0 || in.Quantity > 999 {
-		add("quantity", "La cantidad va de 0 a 999.")
+	return ""
+}
+
+func quantityError(q *int) string {
+	if q != nil && (*q < 0 || *q > 999) {
+		return "La cantidad va de 0 a 999."
 	}
-	if !slices.Contains(Units, in.Unit) {
-		add("unit", "Elige la unidad.")
+	return ""
+}
+
+func unitError(u *string) string {
+	if u != nil && !slices.Contains(Units, *u) {
+		return "Elige la unidad."
 	}
-	if !validExpires(in.Expires) {
-		add("expires", "Elige el mes y el año de la caducidad.")
+	return ""
+}
+
+// expiresError is what is wrong with an expiry date, "" when it is empty or complete and real.
+func expiresError(e *Expires) string {
+	switch {
+	case e == nil:
+		return ""
+	case e.Year == 0 || e.Month == 0:
+		return "Elige el mes y el año, o deja la fecha vacía."
+	case !validExpires(*e):
+		return "Elige el mes y el año de la caducidad."
 	}
-	if utf8.RuneCountInString(in.Note) > 500 {
-		add("note", "La nota puede tener hasta 500 caracteres.")
-	}
-	return in, errs
+	return ""
 }
 
 func validExpires(e Expires) bool {

@@ -89,7 +89,8 @@ El botiquín es del plan completo. Un Cuidador lo ve pero no lo cambia. En el pl
 - Dos personas editan el mismo medicamento a la vez: gana la última que guarda (sin historial de versiones).
 - Alguien abre el detalle de un medicamento que otra persona quitó: «No se encontró este medicamento.» con un regreso a la lista.
 - Fecha de caducidad sin día: se guarda mes y año y se muestra «mar 2027»; con día, «12 mar 2027».
-- Cantidad cero se permite (se acabó pero se quiere recordar).
+- Cantidad cero se permite (se acabó pero se quiere recordar) y no es lo mismo que sin cantidad.
+- Solo cantidad se muestra «2»; solo unidad, su nombre («frascos»). Caducidad empezada sin mes o sin año: «Elige el mes y el año, o deja la fecha vacía.» (cambio del dueño, 2026-12-30).
 - Foto que el teléfono no puede reducir (HEIC): se guarda como está, igual que las recetas.
 - Un nombre muy largo se acomoda sin salirse de la pantalla.
 - Una persona que pertenece a una familia como invitada ve el botiquín de esa familia, no uno propio.
@@ -99,7 +100,7 @@ El botiquín es del plan completo. Un Cuidador lo ve pero no lo cambia. En el pl
 ### Requisitos Funcionales
 
 - **FR-001**: Cada familia DEBE tener un solo botiquín compartido: el de la cuenta dueña de la familia; una cuenta sin familia tiene el suyo; una persona invitada ve el de la familia a la que pertenece.
-- **FR-002**: Un medicamento DEBE tener nombre (obligatorio, como lo escribe el padre), concentración (opcional), cantidad (número de 0 a 999 y unidad: cajas, tabletas, frascos o ml), caducidad (mes y año obligatorios, día opcional), nota (opcional), foto (opcional) y quién lo agregó y cuándo.
+- **FR-002**: Un medicamento DEBE tener nombre (obligatorio, como lo escribe el padre), concentración, cantidad (número de 0 a 999), unidad (cajas, tabletas, frascos, sobres, ampolletas o ml; sobres y ampolletas, cambio del dueño, 2026-12-30), caducidad (mes y año, con día opcional), nota y foto —**todos opcionales**— y quién lo agregó y cuándo. *Cambio del dueño, 2026-12-30: solo el nombre es obligatorio.* La cantidad y la unidad son independientes (0 es una cantidad, distinta de vacía). La caducidad se deja vacía entera o lleva mes y año. Un dato vacío se muestra como «—» (en el renglón del teléfono no se dibuja), sin decir que falta.
 - **FR-003**: La lista DEBE ir en orden alfabético por nombre, sin distinguir mayúsculas ni acentos, y **nunca** ordenarse, agruparse, colorearse ni marcarse por la fecha de caducidad.
 - **FR-004**: La caducidad DEBE mostrarse solo como «Caduca: mar 2027» / «Caduca: 12 mar 2027», con el mismo estilo que la cantidad; ningún texto de la app dice que algo caducó, venció o se puede o no usar (Principio I).
 - **FR-005**: El buscador DEBE filtrar por nombre sin distinguir mayúsculas ni acentos, en el teléfono, sin pedir nada al servidor.
