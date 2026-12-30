@@ -134,11 +134,11 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 
 **Prueba Independiente**: `/instalar`, el blog con las guías de muestra, un artículo y una dirección inexistente, junto a su mock.
 
-- [ ] T046 [US5] Ajustar primero `site/e2e/instalar-404.spec.ts` y `site/e2e/blog.spec.ts`: cuatro pasos por teléfono con la dirección de la app, guía más reciente destacada, blog con una sola guía sin huecos, blog ausente sin guías listas, estado 404, `axe` y `checkWidths`.
-- [ ] T047 [P] [US5] Pasos en `site/content/installSteps.ts` y página `site/src/pages/Install.tsx`, con sus ocho dibujos en `site/src/ui/art/install.tsx`. La dirección sale de `appOrigin`; el dibujo del icono usa `LogoMark`.
-- [ ] T048 [P] [US5] `site/src/pages/Blog.tsx`: listado con la primera destacada, artículo con «En esta guía», aviso fijo y «Sigue leyendo». Conservar los campos de `contracts/contenido.md` de la spec 080. Actualizar `Blog.test.tsx`.
-- [ ] T049 [P] [US5] `site/src/pages/NotFound.tsx`: la cápsula dormida como cero (adorno), el H1 y los enlaces a Funciones, Planes, Preguntas y el inicio.
-- [ ] T050 [US5] Actualizar los casos de estas páginas en `site/src/pages/interior.test.tsx`.
+- [X] T046 [US5] Ajustar primero `site/e2e/instalar-404.spec.ts` y `site/e2e/blog.spec.ts`: cuatro pasos por teléfono con la dirección de la app, guía más reciente destacada, blog con una sola guía sin huecos, blog ausente sin guías listas, estado 404, `axe` y `checkWidths`.
+- [X] T047 [P] [US5] Pasos en `site/content/installSteps.ts` y página `site/src/pages/Install.tsx`, con sus ocho dibujos en `site/src/ui/art/install.tsx`. La dirección sale de `appOrigin`; el dibujo del icono usa `LogoMark`.
+- [X] T048 [P] [US5] `site/src/pages/Blog.tsx`: listado con la primera destacada, artículo con «En esta guía», aviso fijo y «Sigue leyendo». Conservar los campos de `contracts/contenido.md` de la spec 080. Actualizar `Blog.test.tsx`.
+- [X] T049 [P] [US5] `site/src/pages/NotFound.tsx`: la cápsula dormida como cero (adorno), el H1 y los enlaces a Funciones, Planes, Preguntas y el inicio.
+- [X] T050 [US5] Actualizar los casos de estas páginas en `site/src/pages/interior.test.tsx`.
 
 **Punto de control**: ninguna página usa ya el diseño anterior. `crapper`, `dryer`, commit y push.
 
