@@ -114,8 +114,9 @@ describe('menu', () => {
     expect((document.getElementById('menu') as HTMLElement).dataset.js).toBeUndefined()
   })
 
-  it('es el único JavaScript del navegador y pesa 3 KB o menos comprimido', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/menu.ts'))
+  it('es el único JavaScript del navegador (con legal.ts) y entre los dos pesan 3 KB o menos comprimidos', () => {
+    const source = ['src/menu.ts', 'src/legal.ts'].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8')).join('')
+    expect(source).toContain("from './legal.ts'")
     expect(gzipSync(source).length).toBeLessThanOrEqual(3 * 1024)
   })
 })

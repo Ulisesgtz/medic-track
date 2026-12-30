@@ -2,58 +2,67 @@ import { datedStatus, readLegalDoc, readLegalStatus, updatedLine, type LegalDoc 
 import { useSite } from '../site.ts'
 import { Heading } from '../ui/Heading.tsx'
 import { BOX, PageHead } from '../ui/PageHead.tsx'
-import { PRIVACY_FIGURES } from '../ui/art/Figures.tsx'
 import { cn } from '../ui/cn.ts'
 
-// La plantilla «Lg» de «Sitio publico - Legal» (Privacidad y seguridad, Aviso de privacidad y Términos): el encabezado con el H1 y la fecha de la
-// última actualización, y las secciones. En la web, el índice «Contenido» a la izquierda con un enlace a cada sección. El texto sale de
-// legal/*.md (src/content/legal.ts); la nota de borrador solo se muestra fuera de producción.
+// La plantilla de los documentos (spec 112; referencia/Legal*): Aviso de privacidad y Términos. El encabezado con el H1 y la fecha, el
+// índice «Contenido» y cada sección plegable. Todas salen abiertas en el HTML (se lee e imprime entero sin JavaScript); src/legal.ts las
+// cierra en pantallas angostas. El texto sale de legal/*.md (src/content/legal.ts); la nota de borrador solo se muestra fuera de producción.
 
 /** El texto de un documento ya convertido a HTML por `marked` a partir de un archivo del repositorio (no de un visitante). */
 function Html({ html, className }: { html: string; className?: string }) {
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
+  return <div className={className} dangerouslySetInnerHTML={{ __html: linkEmails(html) }} />
 }
 
-const BODY = 'flex flex-col gap-2.5'
+/** El cuerpo como lo pide el mock: los enlaces en tinta, las negritas del color del texto y las listas numeradas más adentro. */
+const BODY =
+  'flex flex-col gap-3 wrap-anywhere [&_a]:font-[inherit] [&_a]:text-ink [&_h3]:text-[19px] [&_h3]:font-bold [&_ol]:pl-10 [&_strong]:text-copy'
 
-export function Legal({ doc }: { doc: LegalDoc }) {
+/** En el mock, el correo en negritas es un enlace para escribir; el documento solo lo trae en negritas. */
+const linkEmails = (html: string) => html.replace(/(<strong[^>]*>)([^<\s]+@[^<\s]+)(<\/strong>)/g, '$1<a href="mailto:$2" class="underline">$2</a>$3')
+
+export function Legal({ doc }: { doc: Exclude<LegalDoc, 'privacidad-y-seguridad'> }) {
   const { production } = useSite()
   const content = readLegalDoc(doc)
-  const updated = updatedLine(datedStatus(doc, readLegalStatus()))
-  // «Privacidad y seguridad» es una página de marca (tinta, con su entrada arriba); los otros dos, documentos.
-  const branded = doc === 'privacidad-y-seguridad'
   return (
     <>
-      {branded ? (
-        <PageHead tone="ink" leadHtml={content.introHtml} note={updated} figures={PRIVACY_FIGURES} />
-      ) : (
-        <PageHead tone="light" note={updated} />
-      )}
-      <div className="bg-canvas pt-7 pb-14 web:pt-14 web:pb-24">
-        <div className={cn(BOX, 'grid grid-cols-1 items-start web:grid-cols-[300px_1fr] web:gap-14')}>
-          <nav
-            aria-label="Contenido"
-            className="hidden self-start web:sticky web:top-4 web:flex web:flex-col web:gap-0.5 web:rounded-[20px] web:border web:border-line web:bg-surface web:p-4"
-          >
-            <span className="pb-2 text-[19px] font-extrabold text-ink">Contenido</span>
+      <PageHead tone="light" note={updatedLine(datedStatus(doc, readLegalStatus()))} />
+      <div className="bg-surface pt-14 pb-[52px] tab:pb-24">
+        <div
+          data-legal
+          className={cn(
+            BOX,
+            'grid grid-cols-1 items-start gap-[30px] tab:grid-cols-[200px_minmax(0,1fr)] tab:gap-10 web:grid-cols-[270px_minmax(0,1fr)] web:gap-[72px]',
+          )}
+        >
+          <nav aria-label="Contenido" className="flex min-w-0 flex-col items-start wrap-anywhere">
+            <span className="mb-2 text-[19px] font-extrabold text-ink">Contenido</span>
             {content.sections.map((section) => (
-              <a key={section.id} href={`#${section.id}`} className="flex min-h-11 items-center text-[15px] font-bold text-action no-underline">
+              <a key={section.id} href={`#${section.id}`} className="flex min-h-11 items-center py-2 text-base leading-[1.35] font-semibold text-action underline underline-offset-4">
                 {section.title}
               </a>
             ))}
+            {/* Sin JavaScript todo está abierto y el botón no haría nada: lo muestra src/legal.ts donde cierra secciones. */}
+            <button type="button" data-open-all hidden className="mt-3 min-h-11 rounded-[22px] border-2 border-ink px-5 text-base font-bold text-ink">
+              Abrir todas
+            </button>
           </nav>
-          <article className="flex max-w-[660px] flex-col gap-9">
+          <article className="max-w-[760px] min-w-0">
             {!production && (
-              <div role="note" className="rounded-[14px] border border-hint-border bg-hint px-4 py-3.5 text-[15px] leading-[1.5] font-semibold text-ink">
+              <div role="note" className="mb-3.5 rounded-[28px] bg-pending-soft px-[26px] py-5 text-[17px] leading-normal font-semibold text-ink">
                 Borrador para revisión legal: un abogado debe revisarlo antes de publicarse. Lo que va entre corchetes lo completa PediTrack.
               </div>
             )}
-            {!branded && content.introHtml && <Html html={content.introHtml} className={BODY} />}
+            {content.introHtml && <Html html={content.introHtml} className={cn(BODY, 'pt-3')} />}
             {content.sections.map((section) => (
-              <section key={section.id} id={section.id} className={cn('flex scroll-mt-4 flex-col', branded ? 'gap-5' : 'gap-3')}>
-                <Heading size={branded ? 'inner' : 'legal'}>{section.title}</Heading>
-                <Html html={section.html} className={BODY} />
-              </section>
+              <details key={section.id} id={section.id} open className="scroll-mt-4 border-b-2 border-hint-border">
+                {/* La letra también aquí: de ella sale el tamaño del triángulo, como en el mock. */}
+                <summary className="cursor-pointer py-5 font-display text-[22px] leading-[1.15] text-ink tab:text-[26px]">
+                  <Heading size="legal" className="inline">
+                    {section.title}
+                  </Heading>
+                </summary>
+                <Html html={section.html} className={cn(BODY, 'pb-4')} />
+              </details>
             ))}
           </article>
         </div>
@@ -62,6 +71,5 @@ export function Legal({ doc }: { doc: LegalDoc }) {
   )
 }
 
-export const PrivacyAndSecurity = () => <Legal doc="privacidad-y-seguridad" />
 export const PrivacyNotice = () => <Legal doc="aviso-de-privacidad" />
 export const Terms = () => <Legal doc="terminos-y-condiciones" />

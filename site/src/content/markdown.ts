@@ -7,10 +7,10 @@ export type MarkdownStyle = 'legal' | 'article' | 'lead'
 
 const STYLES: Record<MarkdownStyle, { p: string; li: string; h3: string; ul: string }> = {
   legal: {
-    p: 'm-0 text-base leading-[1.6] text-pretty text-copy',
-    li: 'text-base leading-[1.6] text-copy',
+    p: 'm-0 text-[17px] leading-[1.6] text-pretty text-copy',
+    li: 'text-[17px] leading-[1.6] text-copy',
     h3: 'mt-1 mb-0 text-lg font-extrabold text-ink',
-    ul: 'm-0 flex flex-col gap-1.5 pl-[22px]',
+    ul: 'm-0 flex flex-col gap-3 pl-[22px]',
   },
   article: {
     p: 'm-0 text-[17px] leading-[1.6] text-pretty text-copy web:text-[19px]',

@@ -184,17 +184,26 @@ describe('404', () => {
 })
 
 describe('Documentos legales', () => {
-  for (const path of ['/privacidad', '/aviso-de-privacidad', '/terminos']) {
+  for (const path of ['/aviso-de-privacidad', '/terminos']) {
     describe(path, () => {
       const root = oneH1(path)
 
       it('fecha en el encabezado, secciones con ancla e índice «Contenido» que las enlaza', () => {
         expect(text(root.querySelector('main'))).toContain('Última actualización:')
-        const sections = [...root.querySelectorAll('main article section')]
+        const sections = [...root.querySelectorAll('main article details')]
         expect(sections.length).toBeGreaterThan(4)
+        // Todas salen abiertas y con su H2 dentro del summary (spec 112, R10).
+        expect(sections.every((section) => section.hasAttribute('open') && section.querySelector('summary > h2') !== null)).toBe(true)
+        expect(root.querySelector('button[data-open-all]')?.hasAttribute('hidden')).toBe(true)
         const links = [...root.querySelectorAll('nav[aria-label="Contenido"] a')]
         expect(links).toHaveLength(sections.length)
         for (const link of links) expect(root.getElementById((link.getAttribute('href') as string).slice(1)), text(link)).not.toBeNull()
+      })
+
+      it('los correos en negritas son enlaces para escribir', () => {
+        const emails = [...root.querySelectorAll('details strong')].filter((node) => /^\S+@\S+$/.test(node.textContent ?? ''))
+        for (const email of emails) expect(email.querySelector('a')?.getAttribute('href')).toBe(`mailto:${email.textContent}`)
+        if (path === '/aviso-de-privacidad') expect(emails.length).toBeGreaterThan(0)
       })
 
       it('la nota de borrador solo sale fuera de producción', () => {
@@ -204,6 +213,40 @@ describe('Documentos legales', () => {
       })
     })
   }
+
+  describe('/privacidad', () => {
+    const root = oneH1('/privacidad')
+
+    it('fecha en el encabezado y las cinco secciones con su ancla, sin índice', () => {
+      expect(text(root.querySelector('main'))).toContain('Última actualización:')
+      expect([...root.querySelectorAll('main section')].map((section) => section.id)).toEqual([
+        'lo-que-si-hacemos',
+        'lo-que-nunca-hacemos',
+        'como-protegemos-tu-informacion',
+        'quien-nos-ayuda-a-dar-el-servicio',
+        'tus-derechos',
+      ])
+      expect(root.querySelector('nav[aria-label="Contenido"]')).toBeNull()
+    })
+
+    it('cada promesa con su título y su adorno, los proveedores en una tabla y el correo como botón', () => {
+      expect(root.querySelectorAll('#lo-que-si-hacemos li h3')).toHaveLength(8)
+      expect(root.querySelectorAll('#lo-que-nunca-hacemos li h3')).toHaveLength(7)
+      for (const item of root.querySelectorAll('main li')) expect(item.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+      const table = root.querySelector('main table')
+      expect([...table!.querySelectorAll('thead th[scope="col"]')].map(text)).toEqual(['Quién', 'Para qué'])
+      expect(table!.querySelectorAll('tbody th[scope="row"]')).toHaveLength(7)
+      const mail = root.querySelector('#tus-derechos a[href="mailto:privacidad@pedi-track.com"]')
+      expect(text(mail)).toBe('privacidad@pedi-track.com')
+      expect(text(root.querySelector('#tus-derechos'))).not.toContain('¿Dudas?')
+    })
+
+    it('la nota de borrador solo sale fuera de producción, al principio de la primera sección', () => {
+      expect(root.querySelector('[role="note"]')).toBeNull()
+      const preview = renderDoc(page('/privacidad'), { production: false }).doc
+      expect(text(preview.querySelector('#lo-que-si-hacemos [role="note"]'))).toContain('Borrador para revisión legal')
+    })
+  })
 
   it('privacidad dice dónde se descarga y se elimina, y la analítica sin cookies', () => {
     const all = text(doc('/privacidad').querySelector('main'))
@@ -215,7 +258,7 @@ describe('Documentos legales', () => {
   })
 
   it('los enlaces internos de los documentos son rutas del sitio, no archivos', () => {
-    const hrefs = ['/privacidad', '/terminos'].flatMap((path) => [...doc(path).querySelectorAll('main article a')].map((link) => link.getAttribute('href') ?? ''))
+    const hrefs = ['/privacidad', '/terminos'].flatMap((path) => [...doc(path).querySelectorAll('main section a, main article a')].map((link) => link.getAttribute('href') ?? ''))
     expect(hrefs).toContain('/aviso-de-privacidad')
     expect(hrefs.filter((href) => href.endsWith('.md'))).toEqual([])
   })

@@ -1,6 +1,8 @@
 // El único JavaScript del navegador (spec 080, R2; spec 112, R9). Mejora el botón «Menú»: sin él, «#menu» abre el panel con
 // :target; con él el enlace pasa a ser un botón «Menú» / «Cerrar». El panel se despliega en su lugar, sin tapar la página.
 
+import { initLegal } from './legal.ts'
+
 export function initMenu(doc: Document = document): void {
   const link = doc.getElementById('menu-toggle')
   const panel = doc.getElementById('menu')
@@ -33,3 +35,4 @@ export function initMenu(doc: Document = document): void {
 }
 
 initMenu()
+initLegal()
