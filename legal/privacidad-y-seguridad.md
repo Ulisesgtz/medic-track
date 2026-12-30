@@ -31,7 +31,7 @@ guardarías: solo la usamos para que la app funcione, nunca la vendemos y siempr
 
 - **No vendemos ni rentamos tus datos**, a nadie.
 - **No mostramos anuncios** ni usamos tu información para publicidad.
-- **No mandamos tus recetas a servicios de inteligencia artificial** para leerlas.
+- **No mandamos tus recetas a servicios de inteligencia artificial para leerlas.**
 - **No interpretamos tu información**: PediTrack no diagnostica ni da consejos médicos. Registra y te recuerda; no
   sustituye a tu médico.
 - **No guardamos tu contraseña.** El inicio de sesión lo maneja un proveedor especializado ([Clerk](https://clerk.com)).
@@ -42,10 +42,10 @@ guardarías: solo la usamos para que la app funcione, nunca la vendemos y siempr
 
 ## Cómo protegemos tu información
 
-- **Conexión cifrada** (HTTPS) entre tu teléfono y nuestros servidores.
+- **Conexión cifrada.** Entre tu teléfono y nuestros servidores (HTTPS).
 - **Cada petición se revisa**: el servidor comprueba en cada momento quién eres y qué puedes ver; si alguien deja la
   familia, pierde el acceso al instante.
-- **Los textos de salud no viajan en las direcciones** de las páginas ni quedan en nuestros registros técnicos de errores.
+- **Los textos de salud no viajan en las direcciones de las páginas.** Tampoco quedan en nuestros registros técnicos de errores.
 - **Fotos y archivos cifrados**: se cifran antes de guardarse. [Publicar cuando el almacenamiento cifrado esté activo en
   producción; ver `RESPALDOS.md`, «Las fotos».]
 - **Respaldos cifrados**: las copias de seguridad de la base de datos se cifran antes de guardarse. [Activar cuando el
