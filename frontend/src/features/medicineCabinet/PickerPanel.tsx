@@ -77,11 +77,12 @@ function ReviewField({ target, label, review }: { target: Target; label: string;
   )
 }
 
-/** The question and its help, or the shortcut to a known name. */
-function Question({ web, message, known, onKnown }: Pick<Props, 'web' | 'message' | 'known' | 'onKnown'>) {
+/** The question, the bar while the app works, and the help or the shortcut to a known name. */
+function Question({ web, message, progress, known, onKnown }: Pick<Props, 'web' | 'message' | 'progress' | 'known' | 'onKnown'>) {
   return (
     <div aria-live="polite" className="flex flex-col gap-2">
       {message.ask && <p className={`${web ? 'text-[24px]' : 'text-[20px]'} leading-[1.2] font-black tracking-[-0.02em] text-ink`}>{message.ask}</p>}
+      {message.busy && <Busy progress={progress} label={message.ask ?? ''} />}
       {known ? (
         <button type="button" onClick={onKnown} className="min-h-11 w-full cursor-pointer rounded-[14px] border-[1.5px] border-hint-border bg-hint px-3.5 text-left text-[15px] font-extrabold text-action">
           {picker.known(known)}
@@ -116,11 +117,10 @@ function boxClass({ web, target, review }: Pick<Props, 'web' | 'target' | 'revie
 }
 
 export function PickerPanel(props: Props) {
-  const { target, label, message, progress, review } = props
+  const { target, label, review } = props
   return (
     <div className={boxClass(props)}>
       <Question {...props} />
-      {message.busy && <Busy progress={progress} label={message.ask ?? ''} />}
       {review && <ReviewField target={target} label={label} review={review} />}
       <Actions {...props} />
     </div>

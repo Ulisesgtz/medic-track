@@ -25,11 +25,14 @@ export function ReadFromPhoto({ target, onRead }: { target: Target; onRead: (fro
 
 export function FieldHead({ id, mark, action, children }: { id: string; mark: ReactNode; action: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={id} className="text-[14px] font-bold text-ink">
-        {children}
-      </label>
-      {mark}
+    // The mark drops under the label when they don't fit; «Leer de la foto» stays at the right.
+    <div className="flex flex-wrap items-center gap-x-2">
+      <div className="flex min-w-min flex-1 flex-wrap items-center gap-x-2 gap-y-0">
+        <label htmlFor={id} className="text-[14px] font-bold text-ink">
+          {children}
+        </label>
+        {mark}
+      </div>
       {action}
     </div>
   )

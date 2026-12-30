@@ -78,16 +78,16 @@ la zona de un nombre sin recuadro.
 
 ### Pruebas
 
-- [ ] T014 [US1] Crear `frontend/e2e/botiquin-foto.spec.ts`, a 390 y 1280 px, con una imagen hecha para la prueba en `frontend/e2e/fixtures/caja-prueba.png` (marca inventada): elegir la foto no llena campos; tocar el nombre, usarlo, completar a mano y guardar; axe en claro y oscuro. Debe fallar antes de T019
-- [ ] T015 [US2] En `frontend/e2e/botiquin-foto.spec.ts`: marcar la zona del nombre y usar la lectura; marcar una parte sin texto avisa y no propone; con la foto acercada, moverla no marca nada; ninguna petición lleva la foto ni texto mientras se lee (SC-007)
+- [X] T014 [US1] Crear `frontend/e2e/botiquin-foto.spec.ts`, a 390 y 1280 px, con una imagen hecha para la prueba en `frontend/e2e/fixtures/caja-prueba.png` (marca inventada): elegir la foto no llena campos; tocar el nombre, usarlo, completar a mano y guardar; axe en claro y oscuro. Debe fallar antes de T019
+- [X] T015 [US2] En `frontend/e2e/botiquin-foto.spec.ts`: marcar la zona del nombre y usar la lectura; marcar una parte sin texto avisa y no propone; con la foto acercada, moverla no marca nada; ninguna petición lleva la foto ni texto mientras se lee (SC-007)
 
 ### Implementación
 
-- [ ] T016 [P] [US1] Textos de la pantalla en `M/cabinetText.ts` (tabla del contrato, sección 3), en versión de teléfono y web. Los textos actuales no se tocan hasta T019. La prueba de redacción de `M/cabinetLogic.test.ts` cubre los nuevos
-- [ ] T017 [P] [US2] Prueba y código de `M/usePhotoGestures.ts` (`usePhotoGestures.test.ts`), con las conversiones entre pantalla y foto en `B/geometry.ts` (R5): un toque elige la palabra más cercana a 22 px o menos, y en un hueco no hace nada; arrastrar más de 10 px marca una zona; menos de 10 px por lado cuenta como toque; dos dedos acercan y mueven sin marcar; con «Mover la foto» activo, arrastrar mueve
-- [ ] T018 [US1] [US2] Prueba y código de `M/BoxPhotoPicker.tsx` (`BoxPhotoPicker.test.tsx`), según el diseño aprobado y el contrato, sección 3, por ahora con el nombre. Diálogo con `useDialogKeyboard` y `useBodyScrollLock`; teléfono o web con `useIsDesktop`, nunca los dos. Palabras como botones con `aria-pressed`, una sola parada de tabulador y flechas; elegir varias y quitarlas; última zona reemplaza a la anterior; lectura corregible antes de «Usar»; avisos con `aria-live`; Acercar, Alejar, Girar y Mover la foto de 44 px; lo elegido se distingue sin depender del color; «Ahora dice «…»» si el campo ya tiene texto; se puede marcar una zona mientras se detecta
-- [ ] T019 [US1] [US2] `M/cabinetForm.ts` y `M/CabinetFormPage.tsx` (contrato, sección 4): elegir foto llama a `open` y abre `BoxPhotoPicker` sin tocar los campos; `acceptReading` reemplaza el campo y pone «Leído de tu foto», que se quita al editar; cerrar conserva lo aceptado; el recuadro de la foto permite volver a abrirla. Se quitan `applyProposal` y los textos de «Propusimos nombre, concentración y caducidad», y se cambian los `photoHelp*`. Una foto que no se puede mostrar no abre la pantalla y se guarda igual (R7). `CabinetFormPage.test.tsx`: se reemplazan las pruebas del llenado automático y se agregan: nada se llena solo, texto ya escrito, cambio de foto, llegada desde una consulta y edición con foto nueva y con foto guardada
-- [ ] T020 [US1] [US2] Comparar la app con el diseño aprobado, a 390 y 1280 px, en claro y oscuro, sección por sección, y anotar cada diferencia y su motivo en `specs/113-tocar-dato-en-foto-botiquin/referencia/desviaciones.md`
+- [X] T016 [P] [US1] Textos de la pantalla en `M/cabinetText.ts` (tabla del contrato, sección 3), en versión de teléfono y web. Los textos actuales no se tocan hasta T019. La prueba de redacción de `M/cabinetLogic.test.ts` cubre los nuevos
+- [X] T017 [P] [US2] Prueba y código de `M/usePhotoGestures.ts` (`usePhotoGestures.test.ts`), con las conversiones entre pantalla y foto en `B/geometry.ts` (R5): un toque elige la palabra más cercana a 22 px o menos, y en un hueco no hace nada; arrastrar más de 10 px marca una zona; menos de 10 px por lado cuenta como toque; dos dedos acercan y mueven sin marcar; con «Mover la foto» activo, arrastrar mueve
+- [X] T018 [US1] [US2] Prueba y código de `M/BoxPhotoPicker.tsx` (`BoxPhotoPicker.test.tsx`), según el diseño aprobado y el contrato, sección 3, por ahora con el nombre. Diálogo con `useDialogKeyboard` y `useBodyScrollLock`; teléfono o web con `useIsDesktop`, nunca los dos. Palabras como botones con `aria-pressed`, una sola parada de tabulador y flechas; elegir varias y quitarlas; última zona reemplaza a la anterior; lectura corregible antes de «Usar»; avisos con `aria-live`; Acercar, Alejar, Girar y Mover la foto de 44 px; lo elegido se distingue sin depender del color; «Ahora dice «…»» si el campo ya tiene texto; se puede marcar una zona mientras se detecta
+- [X] T019 [US1] [US2] `M/cabinetForm.ts` y `M/CabinetFormPage.tsx` (contrato, sección 4): elegir foto llama a `open` y abre `BoxPhotoPicker` sin tocar los campos; `acceptReading` reemplaza el campo y pone «Leído de tu foto», que se quita al editar; cerrar conserva lo aceptado; el recuadro de la foto permite volver a abrirla. Se quitan `applyProposal` y los textos de «Propusimos nombre, concentración y caducidad», y se cambian los `photoHelp*`. Una foto que no se puede mostrar no abre la pantalla y se guarda igual (R7). `CabinetFormPage.test.tsx`: se reemplazan las pruebas del llenado automático y se agregan: nada se llena solo, texto ya escrito, cambio de foto, llegada desde una consulta y edición con foto nueva y con foto guardada
+- [X] T020 [US1] [US2] Comparar la app con el diseño aprobado, a 390 y 1280 px, en claro y oscuro, sección por sección, y anotar cada diferencia y su motivo en `specs/113-tocar-dato-en-foto-botiquin/referencia/desviaciones.md`
 - [ ] T021 [US1] [US2] Cierre: `crapper` y `dryer` sobre lo tocado, cobertura > 90 %, `scripts/e2e-local.sh` completo (y `botiquin-foto.spec.ts` con `E2E_PROJECT=webkit`) y abrir el PR 1 a `develop`
 
 **Punto de control**: el dueño prueba en su teléfono, en DEV, los puntos 1 a 5 de quickstart.md. En esta entrega concentración y
@@ -101,9 +101,9 @@ caducidad se escriben a mano.
 
 **Prueba independiente**: señalar «500 mg» y «CAD 03/27» y verlos en sus campos; repetir saltando ambos.
 
-- [ ] T022 [US3] En `frontend/e2e/botiquin-foto.spec.ts`: los tres datos seguidos; saltar la caducidad y leerla después con «Leer de la foto». Debe fallar antes de T023
-- [ ] T023 [US3] `M/BoxPhotoPicker.tsx` y su prueba: nombre, concentración y caducidad en ese orden, siempre diciendo cuál se pide; «Saltar» en cada uno; en caducidad se muestra la fecha entendida («mar 2027») y, si no hay una posible, «No pudimos leer la fecha…» sin proponer nada. Al corregir el texto de la fecha se vuelve a validar
-- [ ] T024 [US3] `M/cabinetForm.ts`, `M/CabinetFormPage.tsx` y sus pruebas: aceptar la caducidad reemplaza mes, año y día (vacío si no hay); «Leer de la foto» en los tres campos, solo con una foto recién elegida, abre la pantalla para ese dato. Cantidad, unidad y nota nunca cambian desde la foto
+- [X] T022 [US3] En `frontend/e2e/botiquin-foto.spec.ts`: los tres datos seguidos; saltar la caducidad y leerla después con «Leer de la foto». Debe fallar antes de T023
+- [X] T023 [US3] `M/BoxPhotoPicker.tsx` y su prueba: nombre, concentración y caducidad en ese orden, siempre diciendo cuál se pide; «Saltar» en cada uno; en caducidad se muestra la fecha entendida («mar 2027») y, si no hay una posible, «No pudimos leer la fecha…» sin proponer nada. Al corregir el texto de la fecha se vuelve a validar
+- [X] T024 [US3] `M/cabinetForm.ts`, `M/CabinetFormPage.tsx` y sus pruebas: aceptar la caducidad reemplaza mes, año y día (vacío si no hay); «Leer de la foto» en los tres campos, solo con una foto recién elegida, abre la pantalla para ese dato. Cantidad, unidad y nota nunca cambian desde la foto
 
 **Punto de control**: el recorrido completo de quickstart.md, sección 3, funciona.
 
@@ -116,7 +116,7 @@ caducidad se escriben a mano.
 **Prueba independiente**: con «Tempra» ya registrado, elegir otra foto de la misma caja, ver el atajo y comprobar que el campo
 sigue vacío hasta tocarlo.
 
-- [ ] T025 [US4] Prueba y código en `M/BoxPhotoPicker.tsx` y `M/CabinetFormPage.tsx`: `matchKnown`, exportada de `M/parseMedicineText.ts`, compara las palabras detectadas con los nombres del botiquín y de las consultas en caché; si hay uno, aparece «Ya lo escribiste antes: «…»» y un toque lo pone como se guardó. Sin coincidencia no aparece nada
+- [X] T025 [US4] Prueba y código en `M/BoxPhotoPicker.tsx` y `M/CabinetFormPage.tsx`: `matchKnown`, exportada de `M/parseMedicineText.ts`, compara las palabras detectadas con los nombres del botiquín y de las consultas en caché; si hay uno, aparece «Ya lo escribiste antes: «…»» y un toque lo pone como se guardó. Sin coincidencia no aparece nada
 
 ---
 

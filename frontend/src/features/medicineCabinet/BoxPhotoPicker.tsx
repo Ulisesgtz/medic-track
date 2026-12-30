@@ -89,7 +89,7 @@ export function BoxPhotoPicker({ reader, targets, values, accepted, knownName, o
     </button>
   )
   const data = <PickerData web={web} current={target} values={values} accepted={accepted} />
-  const stage = <PhotoStage web={web} photo={reader.photo} words={reader.words} selection={pick.selection} moving={moving} gestures={gestures} onWord={pick.tapWord} />
+  const stage = <PhotoStage web={web} searching={reader.status === 'detecting'} photo={reader.photo} words={reader.words} selection={pick.selection} moving={moving} gestures={gestures} onWord={pick.tapWord} />
   const tools = (
     <PickerTools
       web={web}
@@ -121,8 +121,8 @@ export function BoxPhotoPicker({ reader, targets, values, accepted, knownName, o
   const props = { role: 'dialog', 'aria-modal': true, 'aria-label': CABINET.photoLabel, ref: dialog }
   return createPortal(
     web ? (
-      <div className="fixed inset-0 z-50 grid place-items-center bg-band/60 p-4">
-        <div {...props} className="grid h-[720px] max-h-full w-[1120px] max-w-full grid-cols-[minmax(0,1fr)_384px] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[24px] bg-surface">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-band/60 p-4">
+        <div {...props} className="grid h-full max-h-[720px] w-full max-w-[1120px] grid-cols-[minmax(0,1fr)_384px] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[24px] bg-surface font-medium">
           <div className="flex min-h-0 min-w-0 flex-col bg-band">
             {stage}
             {tools}
@@ -138,7 +138,7 @@ export function BoxPhotoPicker({ reader, targets, values, accepted, knownName, o
         </div>
       </div>
     ) : (
-      <div {...props} className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-band pt-[env(safe-area-inset-top)] text-body">
+      <div {...props} className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-band pt-[env(safe-area-inset-top)] font-medium text-body">
         <div className="flex h-[60px] flex-none items-center justify-between pr-4 pl-5">
           {title}
           {done}

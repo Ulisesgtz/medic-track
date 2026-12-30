@@ -183,17 +183,21 @@ export function CabinetFormPage() {
     </span>
   )
 
+  // With «Leer de la foto» the label row is 44 px tall and the field follows it; on the web the strength gets the mock's wider column.
+  const block = `flex flex-col ${box.readable ? '' : 'gap-1.5'}`
+  const pair = `grid grid-cols-2 gap-4 ${box.readable ? 'xl:grid-cols-[314px_minmax(0,1fr)]' : ''}`
+
   const fields = (
     <div className="flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-1.5">
+      <div className={block}>
         <FieldHead id="cabinet-name" mark={mark('name')} action={readAction('name')}>
           {CABINET.name}
         </FieldHead>
         <input id="cabinet-name" value={values.name} maxLength={120} placeholder={CABINET.namePlaceholder} onChange={(e) => set('name', e.target.value)} className={fieldClass('name')} aria-invalid={!!errors.name} />
         {errors.name && <p className={errorText}>{errors.name}</p>}
       </div>
-      <div className={desktop ? 'grid grid-cols-2 gap-4' : 'flex flex-col gap-[18px]'}>
-        <div className="flex flex-col gap-1.5">
+      <div className={desktop ? pair : 'flex flex-col gap-[18px]'}>
+        <div className={block}>
           <FieldHead id="cabinet-strength" mark={mark('strength')} action={readAction('strength')}>
             {CABINET.strength}
             {optional}
@@ -241,7 +245,7 @@ export function CabinetFormPage() {
         </div>
       </div>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 flex w-full flex-wrap items-center gap-2">
+        <legend className={`flex w-full flex-wrap items-center gap-2 ${box.readable ? '' : 'mb-1.5'}`}>
           <span className={label}>{CABINET.expires}</span>
           {mark('expires')}
           {readAction('expires')}

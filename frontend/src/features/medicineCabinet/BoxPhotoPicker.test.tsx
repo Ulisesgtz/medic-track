@@ -234,6 +234,14 @@ describe('BoxPhotoPicker', () => {
     expect(input()).toHaveValue('Paracetamol')
   })
 
+  it('dims the photo once it has looked for the text, also when it found none, not while looking', () => {
+    const { unmount } = render(<Harness words={[]} status="detecting" />)
+    expect(screen.queryByTestId('dim')).not.toBeInTheDocument()
+    unmount()
+    render(<Harness words={[]} />)
+    expect(screen.getByTestId('dim')).toBeInTheDocument()
+  })
+
   it('with no words it asks to mark the place', () => {
     render(<Harness words={[]} />)
     expect(screen.getByText('No encontramos texto.')).toBeInTheDocument()

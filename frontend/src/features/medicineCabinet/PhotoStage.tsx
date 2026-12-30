@@ -8,7 +8,7 @@ import type { usePhotoGestures } from './usePhotoGestures'
 // only color) and the marked zone dashed. The words are buttons for keyboard and screen reader; fingers are read by the stage.
 
 /** A word this tall on screen, with the whole photo in sight, gets a thin border; smaller print is only lit. */
-const BIG_LETTER = 11
+const BIG_LETTER = 9
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /** The box with a little air, for the light and the borders. */
@@ -41,11 +41,13 @@ interface LayerProps {
   words: DetectedWord[]
   chosen: number[]
   zone: Box | null
+  /** While the text is still being looked for the photo is shown as it is. */
+  searching: boolean
   /** Screen pixels per photo pixel with the whole photo in sight. */
   fit: number
 }
 
-function Marks({ photo, words, chosen, zone, fit }: LayerProps) {
+function Marks({ photo, words, chosen, zone, searching, fit }: LayerProps) {
   const mask = useId()
   return (
     <svg viewBox={`0 0 ${photo.width} ${photo.height}`} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
@@ -56,7 +58,7 @@ function Marks({ photo, words, chosen, zone, fit }: LayerProps) {
         ))}
         {zone && <rect x={zone.left} y={zone.top} width={zone.width} height={zone.height} fill="black" />}
       </mask>
-      {(words.length > 0 || zone) && <rect width={photo.width} height={photo.height} mask={`url(#${mask})`} className="fill-on-bright opacity-50" />}
+      {(!searching || zone) && <rect data-testid="dim" width={photo.width} height={photo.height} mask={`url(#${mask})`} className="fill-on-bright opacity-50" />}
       {words.map((w) => {
         if (chosen.includes(w.id)) {
           return (
@@ -129,6 +131,7 @@ function WordButtons({ photo, words, chosen, onWord, onFocusWord }: WordsProps) 
 
 interface Props {
   web: boolean
+  searching: boolean
   photo: BoxPhoto | null
   words: DetectedWord[]
   selection: Selection | null
@@ -143,7 +146,7 @@ function pointedAt(selection: Selection | null, draft: Box | null): { chosen: nu
   return { chosen: [], zone: draft ?? selection?.box ?? null }
 }
 
-export function PhotoStage({ web, photo, words, selection, moving, gestures, onWord }: Props) {
+export function PhotoStage({ web, searching, photo, words, selection, moving, gestures, onWord }: Props) {
   const { stageRef, handlers, view, draft, reveal } = gestures
   const ordered = orderForReading(words)
   const { chosen, zone } = pointedAt(selection, draft)
@@ -154,7 +157,7 @@ export function PhotoStage({ web, photo, words, selection, moving, gestures, onW
       {photo && (
         <div className="absolute" style={{ left: view.left, top: view.top, width: photo.width * view.scale, height: photo.height * view.scale }}>
           <img src={photo.url} alt={CABINET.photoLabel} draggable={false} className="pointer-events-none h-full w-full max-w-none" />
-          <Marks photo={photo} words={ordered} chosen={chosen} zone={zone} fit={gestures.fit} />
+          <Marks photo={photo} words={ordered} chosen={chosen} zone={zone} searching={searching} fit={gestures.fit} />
           {first && <Check box={first.box} photo={photo} />}
           <WordButtons photo={photo} words={ordered} chosen={chosen} onWord={onWord} onFocusWord={reveal} />
         </div>
