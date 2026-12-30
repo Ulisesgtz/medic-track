@@ -69,3 +69,15 @@ A petición del dueño se adelantaron los encabezados y la letra de títulos de 
 Términos no tiene mock propio: usa la plantilla del aviso.
 
 **Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px): fuera de esta lista, de la fecha del encabezado (20) y del pie, mismos textos, tamaños, colores y renglones que el mock; un renglón del aviso puede partir en otra palabra.
+
+## Instalar, blog y 404 (fase 7, 2026-12-29)
+
+| # | Dónde | El mock | El sitio | Motivo |
+|---|---|---|---|---|
+| 34 | Blog, guía sin dibujo propio | No lo define (sus tres guías tienen el suyo) | Portada con mamá y el bebé sobre ámbar claro | Una guía nueva no sale con un cuadro vacío |
+| 35 | Blog y «Sigue leyendo», cuando queda una sola guía en la rejilla | No lo define | A lo ancho: portada a la izquierda y texto a la derecha | Sin huecos (Historia 5) |
+| 36 | Instalar, dibujos | Alto fijo de 260 px | 260 px como mínimo | Con la letra al 200 % el menú dibujado crece y no se corta (FR-025) |
+
+El artículo ya no lleva la tarjeta «Ver planes» ni el enlace «Funciones de PediTrack»: el mock cierra con «Crear cuenta gratis».
+
+**Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px, con las tres guías reales en una copia de prueba): fuera de esta lista, de la 17 a la 19 y del pie, igual que el mock; algún renglón parte en otra palabra.
