@@ -154,7 +154,7 @@ description: "Tareas de la spec 112: rediseño del sitio público y logo único"
 - [X] T056 [P] `mutator` una vez, sobre `logoShape.ts`, `menu.ts`, `legal.ts`, `characters.ts`, `ChildPicker.tsx` y `Privacy.tsx`; agregar las pruebas que falten.
 - [X] T057 [P] Documentos: `site/CLAUDE.md` (mock vigente, cortes, letra, `npm run brand`, `legal.ts`), `frontend/CLAUDE.md` (`Wordmark`), `specs/005-identidad-visual-front-end/design-tokens.md` («Logo e iconos»), `specs/080-sitio-publico/referencia/desviaciones.md` (nota: sustituida por la 112), entrada en `FEATURES.md` y la de `BACKLOG.md` como hecha.
 - [X] T058 Suite completa de quickstart.md una vez, en grupos paralelos, y `SITE_ENV=production npm run build` fallando solo por los pendientes del dueño.
-- [ ] T059 Abrir el PR a `develop` con capturas junto al mock y la lista de desviaciones.
+- [X] T059 Abrir el PR a `develop` con capturas junto al mock y la lista de desviaciones. PR: https://github.com/Ulisesgtz/medic-track/pull/152
 - [ ] T060 Pendiente del dueño, ya en DEV: instalar la app en un iPhone (borrando antes la anterior) y en un Android, recibir un aviso y un correo, y generar un PDF (SC-006). Dejarlo en `FEATURES.md` como paso pendiente.
 
 ---
