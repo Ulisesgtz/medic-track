@@ -17,7 +17,7 @@ import (
 const MaxItems = 200
 
 // Units a quantity is counted in.
-var Units = []string{"box", "tablet", "bottle", "ml"}
+var Units = []string{"box", "tablet", "bottle", "sachet", "ampoule", "ml"}
 
 var (
 	// ErrItemNotFound: no medicine with that id in this family's cabinet.

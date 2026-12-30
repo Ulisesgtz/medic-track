@@ -549,3 +549,15 @@ func TestCollect_AMedicineWithOnlyItsNameHasEmptyCells(t *testing.T) {
 		require.Nil(t, column(t, cabinet, 0, name), name)
 	}
 }
+
+func TestCollect_EveryUnitOfTheCabinetInSpanish(t *testing.T) {
+	pool := testPool(t)
+	f := seedFamily(t, pool)
+	for unit, word := range map[string]string{"box": "cajas", "tablet": "tabletas", "bottle": "frascos", "sachet": "sobres", "ampoule": "ampolletas", "ml": "ml"} {
+		_, err := pool.Exec(context.Background(), `UPDATE medicine_cabinet_items SET unit = $1 WHERE id = $2`, unit, f.Cabinet)
+		require.NoError(t, err)
+		e, err := Collect(context.Background(), pool, Own(f.Owner), exportNow)
+		require.NoError(t, err)
+		require.Equal(t, word, *column(t, table(t, e, "botiquin"), 0, "unidad"))
+	}
+}

@@ -505,6 +505,8 @@ definitions:
         - box
         - tablet
         - bottle
+        - sachet
+        - ampoule
         - ml
         example: bottle
         type: string

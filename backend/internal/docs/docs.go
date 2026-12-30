@@ -10085,6 +10085,8 @@ const docTemplate = `{
                         "box",
                         "tablet",
                         "bottle",
+                        "sachet",
+                        "ampoule",
                         "ml"
                     ],
                     "x-nullable": true,

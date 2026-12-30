@@ -42,7 +42,7 @@ type inputRequest struct {
 	Strength string `json:"strength" example:"160 mg/5 ml"`
 	// Quantity, Unit and Expires are optional: absent or null (also "" for the unit) = left empty.
 	Quantity *int         `json:"quantity" example:"2" extensions:"x-nullable"`
-	Unit     *string      `json:"unit" example:"bottle" enums:"box,tablet,bottle,ml" extensions:"x-nullable"`
+	Unit     *string      `json:"unit" example:"bottle" enums:"box,tablet,bottle,sachet,ampoule,ml" extensions:"x-nullable"`
 	Expires  *expiresJSON `json:"expires" extensions:"x-nullable"`
 	Note     string       `json:"note"`
 	// PhotoBase64 when creating: absent or "" = no photo. When editing: absent = unchanged, "" = removed.

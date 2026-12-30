@@ -108,3 +108,27 @@ func TestDatabase_ExpiryMonthAndYearGoTogether(t *testing.T) {
 		require.ErrorContains(t, err, "medicine_cabinet_items_expiry_together", bad)
 	}
 }
+
+// The owner's change of 2026-12-30: «sobres» and «ampolletas» are units too.
+func TestHandler_SachetsAndAmpoules(t *testing.T) {
+	pool := testPool(t)
+	owner := newAccount(t, pool, account.PlanPaid)
+	r := router(pool, &capture{}, access.Full, owner)
+	base := "/accounts/" + owner.String() + "/medicine-cabinet"
+
+	for _, unit := range []string{"sachet", "ampoule"} {
+		code, item := call(t, r, http.MethodPost, base, `{"name":"Zinc","quantity":3,"unit":"`+unit+`"}`)
+		require.Equal(t, http.StatusCreated, code, item)
+		code, item = call(t, r, http.MethodGet, base+"/"+item["id"].(string), "")
+		require.Equal(t, http.StatusOK, code)
+		require.Equal(t, unit, item["unit"])
+	}
+}
+
+func TestDatabase_RefusesAnUnknownUnit(t *testing.T) {
+	pool := testPool(t)
+	owner := newAccount(t, pool, account.PlanPaid)
+	_, err := pool.Exec(context.Background(),
+		`INSERT INTO medicine_cabinet_items (account_id, name, unit, created_by_account_id) VALUES ($1, 'Zinc', 'jar', $1)`, owner)
+	require.ErrorContains(t, err, "medicine_cabinet_items_unit")
+}
