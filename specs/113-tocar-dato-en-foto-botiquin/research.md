@@ -167,4 +167,5 @@ Mismas 10 fotos, mismos textos y mismas zonas; el código de `beeabe9`, medido u
 **Comprobación propuesta con unas 5 cajas nuevas**, sin cambiar el código antes de medir: si el nombre sale bien en 4 de 5 o más en los
 dos navegadores, se construye la pantalla; con 2 o menos en alguno, se deja de autorrellenar; en otro caso decide el dueño.
 
-**Decisión del dueño (T011)**: pendiente.
+**Decisión del dueño (T011, 2026-12-29)**: construir la pantalla ya, con la lectura actual y **sin** la comprobación con cajas nuevas.
+Queda sin saberse si la meta se cumple con otras cajas; los números de arriba son los únicos que hay.
