@@ -17,6 +17,10 @@ describe('screen and photo', () => {
     expect(toScreenBox(view, { left: 500, top: 500, width: 100, height: 50 })).toEqual({ left: 200, top: 100, width: 20, height: 10 })
   })
 
+  it('a photo wider than the stage fits by its width', () => {
+    expect(viewOf({ width: 2000, height: 1000 }, stage, FIT)).toEqual({ scale: 0.2, left: 0, top: 100 })
+  })
+
   it('a stage with no size yet shows nothing and converts without dividing by zero', () => {
     const view = viewOf(photo, { width: 0, height: 0 }, FIT)
     expect(view.scale).toBe(0)
@@ -52,6 +56,22 @@ describe('zoom and move', () => {
     expect(camera.zoom).toBe(2)
     expect(toPhotoPoint(viewOf(photo, stage, camera), { x: 200, y: 150 }).y).toBeCloseTo(1000)
     expect(pinch(photo, stage, camera, [middle, middle], [middle, middle]).zoom).toBe(2)
+  })
+
+  it('what was between the two fingers stays between them, across and down', () => {
+    const camera = zoomAt(photo, stage, FIT, 3, middle)
+    const held = toPhotoPoint(viewOf(photo, stage, camera), { x: 150, y: 160 })
+    const after = pinch(photo, stage, camera, [{ x: 100, y: 100 }, { x: 200, y: 220 }], [{ x: 130, y: 80 }, { x: 250, y: 224 }])
+    expect(after.zoom).toBeCloseTo(3.6)
+    const now = toPhotoPoint(viewOf(photo, stage, after), { x: 190, y: 152 })
+    expect(now.x).toBeCloseTo(held.x)
+    expect(now.y).toBeCloseTo(held.y)
+  })
+
+  it('a box that touches the edges of the stage is in sight', () => {
+    expect(reveal(photo, stage, FIT, { left: 0, top: 0, ...photo })).toBe(FIT)
+    const wide = { width: 2000, height: 1000 }
+    expect(reveal(wide, stage, FIT, { left: 0, top: 0, ...wide })).toBe(FIT)
   })
 
   it('brings a word that is out of sight to the middle, and leaves a visible one alone', () => {

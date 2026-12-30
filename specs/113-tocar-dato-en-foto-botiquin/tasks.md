@@ -123,7 +123,7 @@ sigue vacío hasta tocarlo.
 ## Fase 8: Pulido y cierre
 
 - [X] T026 Quitar lo que ya nadie usa: en `M/parseMedicineText.ts`, elegir el nombre por tamaño de letra o renglón limpio y `parseMedicineText`; en `C/useOcrSuggestion.ts`, la opción `words`; y sus pruebas. `scripts/medir-lectura-cajas.mjs` deja de comparar con la forma anterior. Las pruebas de recetas y cartilla siguen en verde sin cambiar sus afirmaciones (FR-021)
-- [ ] T027 `mutator` sobre `B/` y `M/usePhotoGestures.ts`, una sola vez; reforzar las pruebas que dejen pasar cambios
+- [X] T027 `mutator` sobre `B/` y `M/usePhotoGestures.ts`, una sola vez; reforzar las pruebas que dejen pasar cambios. *Hecho, también sobre `M/photoView.ts`: 481 de 495 cambios detectados. De los 14 restantes, 11 eran huecos y ya los cubren pruebas nuevas (foto apaisada, centro del pellizco, bordes de lo visible, dedo que tiembla, giro a mano); 3 no cambian nada observable (`canvas.ts` 80 y 94, contador inicial en `session.ts` 36)*
 - [X] T028 [P] Documentos: entrada de la 113 en `FEATURES.md`; actualizar `frontend/CLAUDE.md`; cerrar en `BACKLOG.md` la idea de las 3 o 4 palabras y conservar la lista de COFEPRIS; nota en `specs/062-botiquin/spec.md` de que la 113 reemplaza su FR-009 y su Historia 2
 - [X] T029 Suite completa (`npx vitest run --coverage` en `frontend/` y `scripts/e2e-local.sh`), `crapper` y `dryer`, y abrir el PR 2 a `develop`
 - [ ] T030 Recorrido de quickstart.md, sección 3, en un iPhone y un Android reales, en DEV. Anotar en `specs/113-tocar-dato-en-foto-botiquin/quickstart.md` los toques (SC-004), el tiempo de lectura (SC-005) y el registro completo con teclado (SC-006). *Lo hace el dueño con la guía*

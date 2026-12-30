@@ -246,6 +246,33 @@ describe('useBoxReader', () => {
     expect(result.current.words.map((w) => w.text)).toEqual(['TEMPRA', '500'])
   })
 
+  it('two presses look for the words only once more, on the photo as it ended', async () => {
+    const { result } = await opened()
+    const pages = () => recognize.mock.calls.filter(([, mode]) => mode === '11').length
+    const before = pages()
+    await act(async () => {
+      await Promise.all([result.current.rotate(), result.current.rotate()])
+    })
+    expect(pages() - before).toBe(1)
+  })
+
+  it('a photo turned by hand stays that way, even with no words found, and its progress starts again', async () => {
+    const { result } = await opened()
+    const detection = later<Recognition>()
+    recognize.mockReturnValueOnce(detection.promise).mockResolvedValue({ text: '', confidence: 10, blocks: null })
+    let turning!: Promise<void>
+    act(() => {
+      turning = result.current.rotate()
+    })
+    expect(result.current).toMatchObject({ status: 'detecting', progress: 0, words: [] })
+    await act(async () => {
+      detection.resolve({ text: '', confidence: 10, blocks: null })
+      await turning
+    })
+    expect(orientation.rotatedCopy).toHaveBeenCalledTimes(1)
+    expect(result.current).toMatchObject({ status: 'ready', words: [] })
+  })
+
   it('rotate keeps the photo when it cannot be turned, and does nothing without one', async () => {
     const empty = renderHook(() => useBoxReader())
     await act(async () => {

@@ -102,6 +102,19 @@ describe('usePhotoGestures', () => {
     expect(view()).toBe('0.50 0 0')
   })
 
+  it.each([
+    ['trembles', 43, 42],
+    ['slides exactly 10 px', 50, 40],
+  ])('with «Mover la foto» a finger that %s does not move it, and still picks', (_name, x, y) => {
+    render(<Stage moving />)
+    fireEvent.click(screen.getByText('in'))
+    down(40, 40)
+    move(x, y)
+    expect(view()).toBe('0.75 -100 -100')
+    up(x, y)
+    expect(onWord).toHaveBeenCalledWith(7)
+  })
+
   it('a cancelled pointer leaves nothing behind', () => {
     render(<Stage />)
     down(200, 200)
