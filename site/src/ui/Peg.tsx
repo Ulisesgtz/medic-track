@@ -6,6 +6,8 @@ interface PegProps {
   eyes?: 'open' | 'closed'
   /** El ancho (y si encoge o los márgenes con que asoma); el alto sale de las proporciones de cada quien. */
   className?: string
+  /** Unidades del lienzo que se alarga el cuerpo, sin mover la cara (las imágenes para compartir). */
+  stretch?: number
 }
 
 const LINE = 'fill-none stroke-ink [stroke-linecap:round]'
@@ -44,16 +46,16 @@ function Features({ character }: { character: Character }) {
 }
 
 /** Un personaje de cuerpo de cápsula. Siempre es adorno: lo que haya que decir va en el texto de al lado. */
-export function Peg({ who, eyes = 'open', className }: PegProps) {
+export function Peg({ who, eyes = 'open', className, stretch = 0 }: PegProps) {
   const character = CHARACTERS[who]
   return (
-    <svg viewBox={`-20 -24 140 ${character.height}`} aria-hidden="true" className={cn('block h-auto', className)}>
+    <svg viewBox={`-20 -24 140 ${character.height + stretch}`} aria-hidden="true" className={cn('block h-auto', className)}>
       <g data-figure={who}>
         {character.buns?.map((bun) => (
           <circle key={bun.cx} cx={bun.cx} cy={bun.cy} r={bun.r} className={character.hair} />
         ))}
         <path data-face d="M0 92V50a50 50 0 0 1 100 0v42z" className={character.skin} />
-        <path d={`M0 92h100V${character.body}a50 50 0 0 1-100 0z`} className={character.clothes} />
+        <path d={`M0 92h100V${character.body + stretch}a50 50 0 0 1-100 0z`} className={character.clothes} />
         <rect x="0" y="88" width="100" height="7" className="fill-surface" />
         <Hair character={character} />
         <Eyes closed={eyes === 'closed'} />

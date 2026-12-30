@@ -24,6 +24,8 @@ export interface OgCardData {
 const FAMILY: CharacterId[] = ['abuela', 'papa', 'mama', 'sofia', 'mateo', 'leo']
 const FAMILY_WIDTH = 160
 const PEG_WIDTH = 190
+/** Lo que se hunde quien, con la boca en la zona segura, quedaría flotando sobre el borde (el bebé, en la familia). */
+const TUCK = 16
 
 /**
  * Cuántos px se hunde un personaje bajo el borde: su base redonda, o menos si así la boca saldría de la zona segura (los pequeños).
@@ -34,12 +36,21 @@ export function sinkFor(who: CharacterId, width: number): number {
   return Math.floor(Math.min(50 * scale, (CHARACTERS[who].body - 35) * scale - 72))
 }
 
+/** Los px que se alarga el cuerpo de quien no puede hundirse sin sacar la boca de la zona segura: así el borde lo corta igual. */
+export function stretchFor(who: CharacterId, width: number): number {
+  const sink = sinkFor(who, width)
+  return sink > 0 ? 0 : TUCK - sink
+}
+
 function Pegs({ who, width, eyes }: { who: CharacterId[]; width: number; eyes?: 'closed' }) {
-  return who.map((one) => (
-    <div key={one} className="flex-none" style={{ width, marginBottom: -sinkFor(one, width) }}>
-      <Peg who={one} eyes={eyes} className="w-full" />
-    </div>
-  ))
+  return who.map((one) => {
+    const stretch = stretchFor(one, width)
+    return (
+      <div key={one} className="flex-none" style={{ width, marginBottom: -(sinkFor(one, width) + stretch) }}>
+        <Peg who={one} eyes={eyes} stretch={(stretch * 140) / width} className="w-full" />
+      </div>
+    )
+  })
 }
 
 function Brand() {

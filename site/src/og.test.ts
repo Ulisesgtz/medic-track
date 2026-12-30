@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { builtPages } from './build.ts'
 import { ogCards } from './ogCards.ts'
-import { OgCard, sinkFor } from './pages/Og.tsx'
+import { OgCard, sinkFor, stretchFor } from './pages/Og.tsx'
 import { CHARACTERS, type CharacterId } from './ui/characters.ts'
 import { WORDMARK } from './ui/logoShape.ts'
 import { PAGES } from './pages.ts'
@@ -96,6 +96,16 @@ describe('imágenes para compartir', () => {
         expect(sinkFor(who, width)).toBeLessThanOrEqual(50 * scale) // nunca se hunde más que su base redonda
       }
     }
+  })
+
+  it('todos asoman cortados por el borde: al bebé, que flotaba, se le alarga el cuerpo sin moverle la cara', () => {
+    for (const who of Object.keys(CHARACTERS) as CharacterId[]) {
+      for (const width of [160, 190]) expect(sinkFor(who, width) + stretchFor(who, width), `${who} a ${width}`).toBeGreaterThan(0)
+    }
+    expect([stretchFor('leo', 160), stretchFor('leo', 190), stretchFor('sofia', 160)]).toEqual([20, 0, 0])
+    const leo = draw('inicio').querySelector('[data-figure="leo"]')!.closest('svg')!
+    expect(leo.getAttribute('viewBox')).toBe('-20 -24 140 186.5')
+    expect(leo.parentElement!.style.marginBottom).toBe('-16px')
   })
 
   it('las dos llevan el nombre como trazo, no con la letra de la página (spec 112, R4)', () => {
