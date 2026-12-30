@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cabinetAccess } from './cabinetAccess'
-import { EMPTY_VALUES, applyProposal, isDirty, toInput, validate, valuesOf, yearOptions } from './cabinetForm'
+import { EMPTY_VALUES, acceptReading, isDirty, shownValues, toInput, validate, valuesOf, yearOptions } from './cabinetForm'
 import {
   CABINET,
   addedBy,
@@ -43,6 +43,31 @@ describe('cabinetText (Principio I)', () => {
 
   it('never says a medicine expired, can or can’t be used, nor advises', () => {
     for (const s of every) expect(s).not.toMatch(/caducad|vencid|se puede usar|no usar|tirar|urgente|alerta|debes|deber[ií]as|recomend|peligr/i)
+  })
+
+  it('has the photo screen’s sentences of the contract, with «haz clic en» and the mouse on the web (specs/113)', () => {
+    const { picker } = CABINET
+    expect(picker.ask.name).toEqual({ phone: 'Toca el nombre del medicamento', web: 'Haz clic en el nombre del medicamento' })
+    expect(picker.ask.strength).toEqual({ phone: 'Toca la concentración', web: 'Haz clic en la concentración' })
+    expect(picker.ask.expires).toEqual({ phone: 'Toca la fecha de caducidad', web: 'Haz clic en la fecha de caducidad' })
+    expect(picker.help).toEqual({ phone: 'Si no está marcado, pasa el dedo encima.', web: 'Si no está marcado, arrastra el ratón encima.' })
+    expect(picker.noTextHelp).toEqual({ phone: 'Pasa el dedo sobre el dato para leerlo.', web: 'Arrastra el ratón sobre el dato para leerlo.' })
+    expect([picker.searching, picker.noText, picker.read, picker.unreadable, picker.unreadableHelp, picker.badDate, picker.badDateHelp, picker.moving, picker.now]).toEqual([
+      'Buscando el texto de la foto…',
+      'No encontramos texto.',
+      'Leímos esto. Corrígelo si hace falta.',
+      'No pudimos leer ahí.',
+      'Marca otra vez o escríbelo a mano.',
+      'No pudimos leer la fecha.',
+      'Marca otra vez o elígela a mano.',
+      'Estás moviendo la foto. Quita «Mover la foto» para marcar.',
+      'Ahora',
+    ])
+    expect(`${picker.currentLead} «100 mg»${picker.currentRest}`).toBe('Ahora dice «100 mg». Se cambia si usas lo leído.')
+    expect(picker.willBe).toBe('Se pondrá')
+    expect(picker.known('Tempra')).toBe('Ya lo escribiste antes: «Tempra»')
+    expect([picker.use, picker.skip, picker.done, picker.zoomIn, picker.zoomOut, picker.rotate, picker.move]).toEqual(['Usar', 'Saltar', 'Listo', 'Acercar', 'Alejar', 'Girar', 'Mover la foto'])
+    expect([CABINET.photoKept, CABINET.openPhoto, CABINET.changePhoto, CABINET.readFromPhoto]).toEqual(['Ábrela para leer otro dato. Se guarda con el medicamento.', 'Abrir la foto', 'Cambiar foto', 'Leer de la foto'])
   })
 
   it('writes the date only as typed, with the quantity’s words', () => {
@@ -114,17 +139,20 @@ describe('cabinetForm', () => {
     expect(isDirty({ ...full, note: 'x' }, full)).toBe(true)
   })
 
-  it('the reading only fills what is empty, never the quantity', () => {
-    const proposal = { name: 'Amoxicilina', strength: '250 mg/5 ml', expires: { year: 2027, month: 2, day: 1 } }
-    expect(applyProposal(EMPTY_VALUES, proposal)).toEqual({
-      values: { ...EMPTY_VALUES, name: 'Amoxicilina', strength: '250 mg/5 ml', month: '2', year: '2027', day: '1' },
-      proposed: ['name', 'strength', 'expires'],
-    })
-    const written = applyProposal({ ...EMPTY_VALUES, name: 'Mío', month: '5' }, { ...proposal, expires: { year: 2027, month: 2, day: null } })
-    expect(written.values.name).toBe('Mío')
-    expect(written.values.month).toBe('5')
-    expect(written.proposed).toEqual(['strength'])
-    expect(applyProposal(EMPTY_VALUES, {}).proposed).toEqual([])
+  it('an accepted reading replaces its field, cut to the field’s length; the date replaces month, year and day', () => {
+    const v = { ...EMPTY_VALUES, name: 'Mío', strength: '1 g', day: '12', quantity: '2', unit: 'box' as const, note: 'cajón' }
+    expect(acceptReading(v, { target: 'name', text: 'a'.repeat(130) })).toEqual({ ...v, name: 'a'.repeat(120) })
+    expect(acceptReading(v, { target: 'strength', text: 'b'.repeat(70) })).toEqual({ ...v, strength: 'b'.repeat(60) })
+    expect(acceptReading(v, { target: 'expires', text: '03/27', expires: { year: 2027, month: 3, day: null } })).toEqual({ ...v, month: '3', year: '2027', day: '' })
+    expect(acceptReading(v, { target: 'expires', text: '1/3/27', expires: { year: 2027, month: 3, day: 1 } })).toMatchObject({ day: '1' })
+    expect(acceptReading(v, { target: 'expires', text: 'nada' })).toBe(v)
+  })
+
+  it('writes what the three readable fields say now', () => {
+    expect(shownValues(EMPTY_VALUES)).toEqual({ name: '', strength: '', expires: '' })
+    expect(shownValues({ ...EMPTY_VALUES, name: 'Zinc', month: '3', year: '2027' })).toEqual({ name: 'Zinc', strength: '', expires: 'mar 2027' })
+    expect(shownValues({ ...EMPTY_VALUES, day: '12', month: '3', year: '2027' }).expires).toBe('12 mar 2027')
+    expect(shownValues({ ...EMPTY_VALUES, year: '2027' }).expires).toBe('2027')
   })
 
   it('offers three years back and ten ahead, plus the saved one', () => {

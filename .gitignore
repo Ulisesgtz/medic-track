@@ -27,3 +27,6 @@ Thumbs.db
 # Herramientas de ub-mode (crapper, dryer, mutator): reportes y carpetas de trabajo
 .metrics/
 target/
+
+# Fotos de cajas reales del dueño para medir la lectura (specs/113): nunca se suben
+fotos-cajas/

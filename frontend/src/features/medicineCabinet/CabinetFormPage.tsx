@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FreemiumLimitModal } from '../account-signup/FreemiumLimitModal'
 import { useCurrentAccount } from '../auth/useCurrentAccount'
 import { blobToBase64, shrinkPhoto } from '../consultations/shrinkPhoto'
-import { useOcrSuggestion } from '../consultations/useOcrSuggestion'
 import { useSidebarSession } from '../home/useSidebarSession'
 import { RoutinePageFrame } from '../supplements/RoutineFormPage'
 import { useDiscardGuard } from '../../shared/ui/useDiscardGuard'
@@ -15,26 +13,28 @@ import { pageHeaderButton } from '../../shared/ui/pageHeaderButton'
 import { CabinetApiError } from './api'
 import { PHOTO_STORAGE_TEXT } from '../../shared/photoStorage'
 import { cabinetAccess } from './cabinetAccess'
-import { EMPTY_VALUES, applyProposal, isDirty, toInput, validate, valuesOf, yearOptions, type CabinetErrors, type CabinetValues, type ProposedField } from './cabinetForm'
+import { EMPTY_VALUES, acceptReading, isDirty, shownValues, toInput, validate, valuesOf, yearOptions, type CabinetErrors, type CabinetValues, type ProposedField } from './cabinetForm'
 import { CABINET, MONTHS, fromConsultation, unitLabel } from './cabinetText'
-import { useCabinet, useCabinetItem, useCabinetPhoto, useSaveCabinetItem } from './hooks'
-import { parseMedicineText } from './parseMedicineText'
+import { useCabinetItem, useCabinetPhoto, useSaveCabinetItem } from './hooks'
 import { CABINET_UNITS, type FromConsultation } from './types'
 import { selectedFill } from '../../shared/ui/selection'
-
-type PhotoState = 'none' | 'reading' | 'read' | 'noText' | 'saved'
+import type { Reading, Target } from './boxReader/types'
+import { BoxPhotoBox } from './BoxPhotoBox'
+import { photoOfBox } from './photoOfBox'
+import { BoxPhotoPicker } from './BoxPhotoPicker'
+import { TARGETS } from './targets'
+import { FieldHead, ReadFromPhoto, FieldTag } from './FieldHead'
+import { useBoxPhoto } from './useBoxPhoto'
+import { useKnownName } from './useKnownName'
 
 const label = 'text-[14px] font-bold text-ink'
 const optional = <span className="font-medium text-muted"> {CABINET.optional}</span>
-const tag = (text: string) => <span className="rounded-full border border-hint-border bg-hint px-[9px] py-0.5 text-[12px] font-extrabold text-action">{text}</span>
 const errorText = 'text-[13px] font-semibold text-error'
-const outline = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[14px] border-2 border-action px-3 text-[15px] font-extrabold text-action hover:bg-hint'
-const textButton = 'min-h-11 cursor-pointer self-start text-[15px] font-extrabold text-action hover:underline'
 
 /**
  * `/botiquin/nuevo` and `/botiquin/:itemId/editar` (specs/062, mock pantalla 3): the medicine as a page. The box's photo is optional;
- * with one, the text is read **in the phone** and only PROPOSES the name, the strength and the expiry date (marked «Leído de tu foto»,
- * never over what the parent wrote, never the quantity) — nothing is saved until «Guardar». From a consultation the name comes from
+ * with one, the parent points on it at the name, the strength and the expiry date (specs/113) and it is read **in the phone**; only
+ * what they accept reaches a field, marked «Leído de tu foto» — nothing is saved until «Guardar». From a consultation the name comes from
  * the prescription (the router's state, never the address). Leaving with something typed asks first.
  */
 export function CabinetFormPage() {
@@ -52,9 +52,9 @@ export function CabinetFormPage() {
   const itemQuery = useCabinetItem(editing ? access.ownerId : undefined, itemId)
   const savedPhoto = useCabinetPhoto(access.ownerId, itemId, editing && !!itemQuery.data?.hasPhoto)
   const save = useSaveCabinetItem(ownerId, itemId)
-  const ocr = useOcrSuggestion()
-  const queryClient = useQueryClient()
-  const cabinet = useCabinet(access.ownerId)
+  const box = useBoxPhoto()
+  const { file } = box
+  const knownName = useKnownName(box.reader.words, access.ownerId)
 
   const startValues = fromRx ? { ...EMPTY_VALUES, name: fromRx.name } : EMPTY_VALUES
   const [initial, setInitial] = useState<CabinetValues>(startValues)
@@ -63,10 +63,6 @@ export function CabinetFormPage() {
   const [errors, setErrors] = useState<CabinetErrors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [planOpen, setPlanOpen] = useState(false)
-  const [file, setFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [photoRemoved, setPhotoRemoved] = useState(false)
-  const [photo, setPhoto] = useState<PhotoState>('none')
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
   const saveRef = useRef<HTMLButtonElement>(null)
@@ -79,37 +75,10 @@ export function CabinetFormPage() {
       const v = valuesOf(itemQuery.data)
       setInitial(v)
       setValues(v)
-      if (itemQuery.data.hasPhoto) setPhoto('saved')
     }
   }, [itemQuery.data])
 
-  // The reading of a new photo finished: propose what it found into the fields still empty at that moment.
-  const valuesRef = useRef(values)
-  // Names the family already wrote: the cabinet's and the medications of the consultations already in the cache (no new request).
-  const knownRef = useRef<string[]>([])
-  useEffect(() => {
-    valuesRef.current = values
-    const fromConsultations = queryClient.getQueriesData<{ medications?: { name: string }[] }>({ queryKey: ['consultation'] }).flatMap(([, d]) => d?.medications?.map((m) => m.name) ?? [])
-    knownRef.current = [...(cabinet.data?.items.map((i) => i.name) ?? []), ...fromConsultations]
-  })
-  const reading = ocr.isRunning
-  const wasReading = useRef(false)
-  useEffect(() => {
-    if (reading) {
-      wasReading.current = true
-      return
-    }
-    if (!wasReading.current) return
-    wasReading.current = false
-    const { values: next, proposed: filled } = applyProposal(valuesRef.current, parseMedicineText(ocr.suggestion, { words: ocr.words, known: knownRef.current }))
-    setValues(next)
-    setProposed(filled)
-    setPhoto(filled.length > 0 ? 'read' : 'noText')
-  }, [reading, ocr.suggestion, ocr.words])
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
-
-  const dirty = isDirty(values, initial) || !!file || photoRemoved
+  const dirty = isDirty(values, initial) || !!file || box.removed
   useUnsavedWork(dirty && !save.isSuccess)
 
   const backTo = fromRx ? `/consultations/${fromRx.consultationId}` : editing ? `/botiquin/${itemId}` : '/botiquin'
@@ -125,12 +94,12 @@ export function CabinetFormPage() {
   }
 
   const choose = (picked: File | undefined) => {
-    if (!picked) return
-    setFile(picked)
-    setPhotoRemoved(false)
-    setPreview(URL.createObjectURL(picked))
-    setPhoto('reading')
-    void ocr.runOcr(picked, { words: true })
+    if (picked) box.choose(picked)
+  }
+
+  const accept = (reading: Reading) => {
+    setValues((v) => acceptReading(v, reading))
+    setProposed((p) => [...p.filter((f) => f !== reading.target), reading.target])
   }
 
   const submit = async () => {
@@ -140,7 +109,7 @@ export function CabinetFormPage() {
     if (Object.keys(found).length > 0) return
     const input = toInput(values)
     if (file) input.photoBase64 = await blobToBase64(await shrinkPhoto(file))
-    else if (editing && photoRemoved) input.photoBase64 = ''
+    else if (editing && box.removed) input.photoBase64 = ''
     save.mutate(input, {
       onSuccess: (saved) => navigate(`/botiquin/${saved.id}`, { replace: true }),
       onError: (e) => {
@@ -157,79 +126,22 @@ export function CabinetFormPage() {
   }
 
   const isProposed = (f: ProposedField) => proposed.includes(f)
-  const fieldTag = (f: ProposedField) => (isProposed(f) ? tag(CABINET.readTag) : f === 'name' && fromRx && values.name === fromRx.name ? tag(CABINET.recipeTag) : null)
-  const fieldClass = (f: ProposedField) => (isProposed(f) || (f === 'name' && fromRx && values.name === fromRx.name) ? fieldCabinetProposed : fieldCabinet)
-  const head = (text: ReactNode, f?: ProposedField, id?: string) => (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={id} className={label}>
-        {text}
-      </label>
-      {f && fieldTag(f)}
-    </div>
-  )
+  const fromRecipe = (f: ProposedField) => f === 'name' && !!fromRx && values.name === fromRx.name
+  const markText = (f: ProposedField) => (isProposed(f) ? CABINET.readTag : fromRecipe(f) ? CABINET.recipeTag : null)
+  const mark = (f: ProposedField) => {
+    const text = markText(f)
+    return text && <FieldTag text={text} />
+  }
+  const fieldClass = (f: ProposedField) => (isProposed(f) || fromRecipe(f) ? fieldCabinetProposed : fieldCabinet)
+  const readAction = (target: Target) => box.readable && <ReadFromPhoto target={target} onRead={(from) => box.ask([target], from)} />
 
-  const photoBox = (() => {
-    const src = preview ?? (photo === 'saved' && savedPhoto.data ? `data:image/jpeg;base64,${savedPhoto.data.photoBase64}` : null)
-    if (photo === 'none' || photoRemoved)
-      return (
-        <div className="flex flex-col gap-2.5 rounded-[18px] border-[1.5px] border-dashed border-hint-border bg-surface p-4">
-          <span className="text-[14px] leading-normal text-body">{desktop ? CABINET.photoHelpWeb : CABINET.photoHelpPhone}</span>
-          {desktop ? (
-            <button type="button" onClick={() => galleryRef.current?.click()} className={`${outline} self-start px-5`}>
-              {CABINET.choosePhoto}
-            </button>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => cameraRef.current?.click()} className={outline}>
-                {CABINET.takePhoto}
-              </button>
-              <button type="button" onClick={() => galleryRef.current?.click()} className={outline}>
-                {CABINET.galleryPhoto}
-              </button>
-            </div>
-          )}
-        </div>
-      )
-    const read = photo === 'read'
-    return (
-      <div aria-live="polite" className={`flex items-start gap-3.5 rounded-[18px] border-[1.5px] p-3.5 ${read ? 'border-action bg-hint' : photo === 'noText' ? 'border-calendar-muted bg-surface' : 'border-hint-border bg-surface'}`}>
-        <span className="h-24 w-[72px] flex-none overflow-hidden rounded-xl border border-hint-border bg-hint">{src && <img src={src} alt={CABINET.photoLabel} className="h-full w-full object-cover" />}</span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          {photo === 'reading' && (
-            <>
-              <span className="text-[16px] font-extrabold text-ink">{CABINET.readingTitle}</span>
-              <span className="text-[14px] leading-normal text-body">{desktop ? CABINET.readingWeb : CABINET.readingPhone}</span>
-              <div role="progressbar" aria-label={CABINET.readingTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ocr.progress * 100)} className="mt-1 h-1.5 overflow-hidden rounded-full bg-hint-edge">
-                <div className="h-full rounded-full bg-action" style={{ width: `${Math.max(8, Math.round(ocr.progress * 100))}%` }} />
-              </div>
-            </>
-          )}
-          {read && (
-            <>
-              <span className="text-[16px] font-extrabold text-ink">{CABINET.readTitle}</span>
-              <span className="text-[14px] leading-normal text-body">{desktop ? CABINET.readWeb : CABINET.readPhone}</span>
-            </>
-          )}
-          {photo === 'noText' && (
-            <>
-              <span className="text-[16px] font-extrabold text-ink">{CABINET.noTextTitle}</span>
-              <span className="text-[14px] leading-normal text-body">{CABINET.noTextBody}</span>
-            </>
-          )}
-          <div className="flex flex-wrap gap-x-4">
-            <button type="button" onClick={() => galleryRef.current?.click()} className={textButton}>
-              {CABINET.changePhoto}
-            </button>
-            {photo === 'saved' && (
-              <button type="button" onClick={() => setPhotoRemoved(true)} className={textButton}>
-                {CABINET.removePhoto}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  })()
+  const shown = photoOfBox({
+    file: !!file,
+    readable: box.readable,
+    preview: box.preview,
+    hasSaved: !!itemQuery.data?.hasPhoto && !box.removed,
+    savedBase64: savedPhoto.data?.photoBase64,
+  })
 
   const photoSection = (
     <section aria-label={CABINET.photoLabel} className="flex flex-col gap-2.5">
@@ -237,7 +149,16 @@ export function CabinetFormPage() {
         {CABINET.photoLabel}
         {optional}
       </span>
-      {photoBox}
+      <BoxPhotoBox
+        desktop={desktop}
+        kind={shown.kind}
+        src={shown.src}
+        openRef={box.openButton}
+        onCamera={() => cameraRef.current?.click()}
+        onGallery={() => galleryRef.current?.click()}
+        onOpen={(from) => box.ask(TARGETS, from)}
+        onRemove={box.remove}
+      />
       {errors.photoBase64 && <p className={errorText}>{errors.photoBase64}</p>}
       {/* Without `capture` the phone offers the library too; only «Tomar foto» goes to the camera (the gallery always works). */}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden data-testid="cabinet-camera" onChange={(e) => choose(e.target.files?.[0])} />
@@ -262,28 +183,31 @@ export function CabinetFormPage() {
     </span>
   )
 
+  // With «Leer de la foto» the label row is 44 px tall and the field follows it; on the web the strength gets the mock's wider column.
+  const block = `flex flex-col ${box.readable ? '' : 'gap-1.5'}`
+  const pair = `grid grid-cols-2 gap-4 ${box.readable ? 'xl:grid-cols-[314px_minmax(0,1fr)]' : ''}`
+
   const fields = (
     <div className="flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-1.5">
-        {head(CABINET.name, 'name', 'cabinet-name')}
+      <div className={block}>
+        <FieldHead id="cabinet-name" mark={mark('name')} action={readAction('name')}>
+          {CABINET.name}
+        </FieldHead>
         <input id="cabinet-name" value={values.name} maxLength={120} placeholder={CABINET.namePlaceholder} onChange={(e) => set('name', e.target.value)} className={fieldClass('name')} aria-invalid={!!errors.name} />
         {errors.name && <p className={errorText}>{errors.name}</p>}
       </div>
-      <div className={desktop ? 'grid grid-cols-2 gap-4' : 'flex flex-col gap-[18px]'}>
-        <div className="flex flex-col gap-1.5">
-          {head(
-            <>
-              {CABINET.strength}
-              {optional}
-            </>,
-            'strength',
-            'cabinet-strength',
-          )}
+      <div className={desktop ? pair : 'flex flex-col gap-[18px]'}>
+        <div className={block}>
+          <FieldHead id="cabinet-strength" mark={mark('strength')} action={readAction('strength')}>
+            {CABINET.strength}
+            {optional}
+          </FieldHead>
           <input id="cabinet-strength" value={values.strength} maxLength={60} placeholder={CABINET.strengthPlaceholder} onChange={(e) => set('strength', e.target.value)} className={fieldClass('strength')} />
           {errors.strength && <p className={errorText}>{errors.strength}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="cabinet-quantity" className={label}>
+          {/* As tall as the label beside it on the web, with or without «Leer de la foto». */}
+          <label htmlFor="cabinet-quantity" className={`${label} ${desktop && box.readable ? 'flex min-h-11 items-center' : ''}`}>
             {CABINET.quantity}
           </label>
           <div className={`flex gap-2 ${desktop ? 'flex-col' : 'items-center'}`}>
@@ -321,9 +245,10 @@ export function CabinetFormPage() {
         </div>
       </div>
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 flex flex-wrap items-center gap-2">
+        <legend className={`flex w-full flex-wrap items-center gap-2 ${box.readable ? '' : 'mb-1.5'}`}>
           <span className={label}>{CABINET.expires}</span>
-          {fieldTag('expires')}
+          {mark('expires')}
+          {readAction('expires')}
         </legend>
         <div className={desktop ? 'grid grid-cols-[repeat(3,160px)] gap-2' : 'grid grid-cols-3 gap-2'}>
           <div className="flex flex-col gap-1">
@@ -421,6 +346,18 @@ export function CabinetFormPage() {
           {fields}
           <StickyActionBar variant="phone">{saveButton}</StickyActionBar>
         </>
+      )}
+      {box.asking && (
+        <BoxPhotoPicker
+          reader={box.reader}
+          targets={box.asking}
+          values={shownValues(values)}
+          accepted={proposed}
+          knownName={knownName}
+          opener={box.opener}
+          onAccept={accept}
+          onClose={box.done}
+        />
       )}
       {planOpen && <FreemiumLimitModal reason="medicine_cabinet" opener={saveRef} onStayFree={() => setPlanOpen(false)} onViewPlans={() => navigate('/planes')} />}
       {guard.dialog}

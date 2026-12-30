@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta: leer un dato de la foto (spec 113)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap">
+<style>
+/* Los mismos tokens de frontend/src/index.css, claro y oscuro. */
+:root{--ink:#04252b;--action:#0e7490;--bright:#22d3ee;--confirmed:#047857;--canvas:#f8feff;--surface:#fff;--hint:#ecfeff;--hint-border:#a5f3fc;--body:#1f3d44;--muted:#475569;--calendar-muted:#64748b;--hint-edge:#cffafe;--band:#04252b;--on-band:#a5f3fc;--on-band-soft:#cffafe;--on-bright:#04252b;--line:#cfe8ec}
+:root[data-theme=dark]{color-scheme:dark;--ink:#e6f6f8;--action:#22d3ee;--canvas:#011b20;--surface:#0a2f37;--hint:#0c3a42;--hint-border:#33899a;--body:#c3dde2;--muted:#9db8bf;--calendar-muted:#9db0bd;--hint-edge:#1d5763;--band:#0b3b44;--line:#1d4a53}
+*{box-sizing:border-box;margin:0}
+body{font:500 16px/1.5 Figtree,system-ui,sans-serif;background:var(--canvas);color:var(--body);padding:32px 24px 80px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--bright);outline-offset:2px}
+/* La hoja de la propuesta */
+.sheet{max-width:1280px;margin:0 auto}
+.sheet h1{font-size:32px;font-weight:900;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
+.sheet h2{font-size:24px;font-weight:900;letter-spacing:-.02em;color:var(--ink);margin:56px 0 4px}
+.sheet .lead{max-width:68ch;margin-top:10px}
+.theme{min-height:44px;margin-top:16px;padding:0 18px;border:2px solid var(--action);border-radius:14px;color:var(--action);font-weight:800}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,390px);gap:44px 35px;margin-top:20px}
+.webs{display:grid;gap:48px;margin-top:20px}
+figure{min-width:0}
+figcaption{margin-bottom:12px}
+figcaption b{display:block;font-size:17px;font-weight:800;color:var(--ink)}
+.phones figcaption{min-height:98px}
+figcaption span{font-size:15px;line-height:1.45;display:block;max-width:74ch}
+/* Piezas compartidas */
+.solid,.outline{min-height:48px;border-radius:16px;font-weight:800;font-size:16px;padding:0 20px}
+.solid{background:var(--confirmed);color:#fff}
+.outline{border:2px solid var(--action);color:var(--action)}
+.field{display:flex;align-items:center;width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--calendar-muted);background:var(--surface);color:var(--ink);padding:0 14px;font-size:16px}
+.field.got{border:2px solid var(--action);background:var(--hint)}
+.field.empty{color:var(--calendar-muted)}
+.ask{font-size:20px;font-weight:900;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.help{font-size:15px;line-height:1.4}
+.tiny{font-size:14px;line-height:1.35}
+.tiny b{color:var(--ink)}
+.known{min-height:44px;width:100%;border-radius:14px;background:var(--hint);border:1.5px solid var(--hint-border);color:var(--action);font-weight:800;font-size:15px;text-align:left;padding:0 14px}
+.bar{height:6px;border-radius:9px;background:var(--hint-edge);overflow:hidden}.bar i{display:block;height:100%;width:45%;background:var(--action);border-radius:9px}
+.photo{position:relative;background:var(--band);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
+.photo svg{display:block;width:100%;height:100%}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);background:var(--band);color:#fff}
+.tools button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;line-height:1.1}
+.tools svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tools .on{background:var(--bright);color:var(--on-bright);border-radius:14px}
+.done{min-height:44px;border:2px solid var(--bright);color:var(--bright);border-radius:14px;padding:0 18px;font-weight:800;font-size:15px}
+/* Teléfono, 390 × 844 */
+.phone{width:390px;height:844px;border-radius:30px;overflow:hidden;background:var(--band);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(4,37,43,.16)}
+.phone .top{height:60px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px;color:#fff;font-size:17px;font-weight:800}
+.slots{flex:none;display:grid;grid-template-columns:repeat(3,1fr);padding:0 12px;gap:6px}
+.slot{height:52px;padding:4px 8px 0;border-bottom:3px solid transparent;color:var(--on-band);font-size:13px;font-weight:600;line-height:1.3;min-width:0}
+.slot b{display:block;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.now{border-color:var(--bright);color:#fff;font-weight:800}
+.phone .photo{flex:1}
+.phone .tools{flex:none;padding:0 8px}
+.panel{flex:none;height:212px;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px}
+.panel .acts{margin-top:auto;display:flex;gap:10px}.panel .acts>*{flex:1}
+/* Web, 1280 × 800 */
+.web{width:1280px;height:800px;background:rgba(4,37,43,.62);border-radius:14px;display:grid;place-items:center;overflow:hidden}
+.dialog{width:1120px;height:720px;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1fr 384px;background:var(--surface)}
+.dialog .left{display:flex;flex-direction:column;background:var(--band);min-width:0;min-height:0}
+.dialog .left .photo{flex:1}
+.dialog .tools{display:flex;justify-content:center;gap:8px;padding:8px}
+.dialog .tools button{flex-direction:row;gap:8px;min-height:44px;padding:0 16px;font-size:15px}
+.side{padding:24px 28px 28px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.side .head{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--ink);font-size:17px;margin-bottom:8px}
+.side .done{border-color:var(--action);color:var(--action)}
+.side .ask{font-size:24px}
+.side .acts{display:flex;gap:10px}.side .acts>*{flex:1}
+.side dl{margin:auto 0 0;border-top:1.5px solid var(--line)}
+.side dl div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1.5px solid var(--line);font-size:15px}
+.side dt{color:var(--muted);font-weight:600}.side .now dt{color:var(--ink);font-weight:800}
+.side dd{margin:0;color:var(--ink);font-weight:800;text-align:right}
+/* Formulario */
+.form{background:var(--canvas);height:844px;padding:22px 20px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.form h3{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.lab{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);min-height:44px}
+.lab button{margin-left:auto;min-height:44px;color:var(--action);font-weight:800;font-size:15px}
+.tag{border:1px solid var(--hint-border);background:var(--hint);color:var(--action);border-radius:99px;padding:2px 9px;font-size:13px;font-weight:800;white-space:nowrap}
+.card{display:flex;gap:14px;border:1.5px solid var(--hint-border);background:var(--surface);border-radius:18px;padding:14px}
+.thumb{width:72px;height:96px;border-radius:12px;overflow:hidden;flex:none}
+.card b{color:var(--ink);font-weight:800}.card .links{display:flex;gap:18px}.card .links button{min-height:44px;color:var(--action);font-weight:800;font-size:15px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.webform{width:1280px;background:var(--canvas);border-radius:14px;box-shadow:0 0 0 1.5px var(--line);padding:32px 40px;display:grid;grid-template-columns:300px 560px;gap:32px;align-items:start}
+.webform .pair{display:grid;grid-template-columns:314px 1fr;gap:16px}
+.webform .links{flex-direction:column;gap:0;align-items:flex-start}.lab,.links button{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>Leer un dato de la foto</h1>
+  <p class="lead">Propuesta para el botiquín, en teléfono (390 px) y web (1280 px). La foto se oscurece un poco y lo que se puede tocar queda iluminado. Nada llega al formulario hasta usar «Usar». La caja y su marca son inventadas.</p>
+  <button class="theme" id="theme" type="button">Ver en modo oscuro</button>
+  <h2>Teléfono</h2><div class="phones" id="phones"></div>
+  <h2>Web</h2><div class="webs" id="webs"></div>
+</div>
+<script>
+const SMALL=['Vía de administración: oral. Agítese antes de usarse.','Consérvese a no más de 30 °C en lugar seco.','No se deje al alcance de los niños. Lea el','instructivo anexo. Hecho en México por','Laboratorios Ficticios, S.A. de C.V.'];
+const DENSE=['Cada 100 ml contienen: paracetamol 3.2 g','Vehículo cbp 100 ml. Contiene azúcar.','Reg. No. 000M00 SSA VI. Venta libre.','Su uso es responsabilidad de quien lo compra.'];
+let n=0;
+const NS='http://www.w3.org/2000/svg';
+// La caja de ejemplo: una «foto» de 900 × 1200. `det:false` es un texto que la app no detectó.
+function wordsOf({logo=true,dense=false}={}){
+  const w=[{t:'Nubrelix',x:150,y:470,s:148,f:'#fff',k:900,det:logo,id:'name'},{t:'Ficticios',x:590,y:255,s:34,f:'#fff',k:700},
+    {t:'Paracetamol',x:150,y:640,s:62,f:'#17324d',k:800,id:'sub'},{t:'Suspensión',x:150,y:705,s:40,f:'#17324d',k:600},{t:'infantil',x:375,y:705,s:40,f:'#17324d',k:600},
+    {t:'160',x:150,y:800,s:66,f:'#c2410c',k:900,id:'st'},{t:'mg/5',x:276,y:800,s:66,f:'#c2410c',k:900,id:'st'},{t:'ml',x:462,y:800,s:66,f:'#c2410c',k:900,id:'st'},
+    {t:'CAD',x:520,y:1072,s:36,f:'#222',k:700,m:1,id:'ex'},{t:'03/27',x:612,y:1072,s:36,f:'#222',k:700,m:1,id:'ex'}];
+  (dense?[...SMALL,...DENSE]:SMALL).forEach((l,i)=>{let x=150;for(const t of l.split(' ')){w.push({t,x,y:(dense?838:865)+i*(dense?23:27),s:dense?19:21,f:'#333',k:500,flow:i});x+=1}});
+  return w;
+}
+function photo(host,o={}){
+  const id='p'+(++n),svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox',o.view||'0 0 900 1200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Foto de la caja');
+  if(o.cover)svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  const words=wordsOf(o);
+  svg.innerHTML=`<defs><linearGradient id="${id}t" x2="1" y2="1"><stop stop-color="#b98d62"/><stop offset="1" stop-color="#8d6440"/></linearGradient><linearGradient id="${id}b" x2="1" y2="1"><stop stop-color="#2563b8"/><stop offset="1" stop-color="#123f86"/></linearGradient><mask id="${id}m"><rect width="900" height="1200" fill="#fff"/><g></g></mask></defs>
+  <rect width="900" height="1200" fill="url(#${id}t)"/><path d="M0 210h900M0 560h900M0 930h900" stroke="#7a5535" stroke-width="3" opacity=".5"/>
+  <path d="M110 190h680l32 26v910H142l-32-26z" fill="#000" opacity=".28"/><path d="M790 190l30 24v900l-30-24z" fill="#cfd6dc"/><rect x="110" y="190" width="680" height="900" fill="#fbfcfd"/><rect x="110" y="190" width="680" height="370" fill="url(#${id}b)"/><path d="M110 520q340 90 680-20v60H110z" fill="#fbfcfd"/><circle cx="690" cy="730" r="62" fill="#fcd34d"/><path d="M110 190l230 0-200 900h-30z" fill="#fff" opacity=".07"/><g class="t"></g>
+  ${o.plain?'':`<rect width="900" height="1200" fill="#04252b" opacity=".5" mask="url(#${id}m)"/>`}<g class="r"></g>`;
+  host.append(svg);
+  const g=svg.querySelector('.t'),hole=svg.querySelector('mask g'),marks=svg.querySelector('.r');let row=-1,cursor=0;
+  const S=o.view?+o.view.split(' ')[2]/351:900/351; // píxeles de la foto por píxel de pantalla en el teléfono
+  for(const w of words){
+    const t=document.createElementNS(NS,'text');
+    if(w.flow!==undefined){if(w.flow!==row){row=w.flow;cursor=150}w.x=cursor}
+    for(const[k,v]of Object.entries({x:w.x,y:w.y,'font-size':w.s,fill:w.f,'font-weight':w.k,'font-family':w.m?'Courier New,monospace':'Figtree,sans-serif'}))t.setAttribute(k,v);
+    t.textContent=w.t;g.append(t);const len=t.getComputedTextLength();
+    if(w.flow!==undefined)cursor+=len+w.s*.3;
+    if(o.plain||o.searching||o.blank||w.det===false)continue;
+    const pad=w.s*(w.s>30?.1:.05),b={x:w.x-pad,y:w.y-w.s*.78-pad,width:len+2*pad,height:w.s*(/[gjpqy/,]/.test(w.t)?1:.82)+2*pad},on=(o.pick||[]).includes(w.id);
+    const rect=(p,a)=>{const r=document.createElementNS(NS,'rect');for(const[k,v]of Object.entries({...b,rx:Math.min(10,w.s*.15),...a}))r.setAttribute(k,v);p.append(r)};
+    rect(hole,{fill:'#000'});
+    if(on){rect(marks,{fill:'none',stroke:'#04252b','stroke-width':7*S/1.6});rect(marks,{fill:'none',stroke:'#22d3ee','stroke-width':3.5*S/1.3});}
+    else if(w.s>30)rect(marks,{fill:'none',stroke:'#fff','stroke-width':1.2*S,opacity:.85});
+    if(on&&w.id!==o._last){o._last=w.id;marks.insertAdjacentHTML('beforeend',`<g transform="translate(${b.x-9*S} ${b.y-7*S}) scale(${S})"><circle r="11" fill="#22d3ee" stroke="#04252b" stroke-width="2"/><path d="M-5 0l3.5 4L5-4" fill="none" stroke="#04252b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`)}
+  }
+  if(o.zone){const[x,y,w,h]=o.zone;hole.insertAdjacentHTML('beforeend',`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#000"/>`);
+    marks.insertAdjacentHTML('beforeend',`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="#04252b" stroke-width="${5*S}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="#22d3ee" stroke-width="${3*S}" stroke-dasharray="${9*S} ${6*S}"/>`)}
+}
+const I={in:'<path d="M12 5v14M5 12h14"/>',out:'<path d="M5 12h14"/>',turn:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'};
+const tools=on=>`<div class="tools">${[['in','Acercar'],['out','Alejar'],['turn','Girar'],['move','Mover la foto']].map(([k,l])=>`<button type="button" class="${on&&k==='move'?'on':''}" ${k==='move'?`aria-pressed="${!!on}"`:''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${l}</button>`).join('')}</div>`;
+const NAMES=['Nombre','Concentración','Caducidad'],SHOWN={name:0,strength:1,expires:2};
+const skip='<button type="button" class="outline">Saltar</button>',use='<button type="button" class="solid">Usar</button>';
+const acts=(...b)=>`<div class="acts">${b.join('')}</div>`;
+const read=(v,extra='')=>`<span class="help">Leímos esto. Corrígelo si hace falta.</span><div class="field got">${v}</div>${extra}${acts(skip,use)}`;
+const P='<span class="help">Si no está marcado, pasa el dedo encima.</span>',W='<span class="help">Si no está marcado, arrastra el ratón encima.</span>';
+const states=[
+ {t:'Buscando el texto',c:'Se abre al elegir la foto. Ya se puede marcar una zona sin esperar.',at:0,ph:{searching:1,plain:1},p:`<span class="ask">Buscando el texto de la foto…</span><div class="bar"><i></i></div>${P}${acts(skip)}`},
+ {t:'Tocar el nombre',c:'Las palabras detectadas quedan iluminadas. El formulario sigue vacío.',at:0,ph:{},p:v=>`<span class="ask">${v?'Haz clic en':'Toca'} el nombre del medicamento</span>${v?W:P}${acts(skip)}`},
+ {t:'Palabra elegida',c:'Borde grueso y palomita, no solo color. Lo leído se corrige ahí mismo antes de usarlo.',at:0,ph:{pick:['name']},p:read('Nubrelix')},
+ {t:'El nombre no se detectó: marcar la zona',c:'El logotipo no quedó iluminado. Se pasa el dedo encima y la app lee solo esa parte.',at:0,ph:{logo:false,zone:[135,335,640,170]},p:read('Nubrelix')},
+ {t:'No se pudo leer',c:'No propone nada. Se marca otra vez, o se salta para escribirlo a mano.',at:0,ph:{logo:false,zone:[600,650,175,160]},p:`<span class="ask">No pudimos leer ahí.</span><span class="help">Marca otra vez o escríbelo a mano.</span>${acts(skip)}`},
+ {t:'La foto no tiene texto detectado',c:'Todavía se puede marcar una zona.',at:0,ph:{blank:1},p:v=>`<span class="ask">No encontramos texto.</span><span class="help">${v?'Arrastra el ratón':'Pasa el dedo'} sobre el dato para leerlo.</span>${acts(skip)}`},
+ {t:'Un nombre que ya escribiste',c:'Es un atajo: no se pone hasta tocarlo.',at:0,ph:{},p:v=>`<span class="ask">${v?'Haz clic en':'Toca'} el nombre del medicamento</span><button type="button" class="known">Ya lo escribiste antes: «Nubrelix»</button>${acts(skip)}`},
+ {t:'Concentración, con el campo ya escrito',c:'Varias palabras se juntan en orden. Avisa antes de cambiar lo que ya estaba.',at:1,got:['Nubrelix'],ph:{pick:['st']},p:read('160 mg/5 ml','<span class="tiny">Ahora dice <b>«100 mg»</b>. Se cambia si usas lo leído.</span>')},
+ {t:'Caducidad',c:'Muestra la fecha que entendió. Si no hay una fecha posible, lo dice y no propone nada.',at:2,got:['Nubrelix','160 mg/5 ml'],ph:{pick:['ex']},p:read('CAD 03/27','<span class="tiny">Se pondrá <b>mar 2027</b></span>')},
+ {t:'Caja con mucha letra chica, acercada',c:'La letra chica se ilumina sin borde, para no llenar la foto de rayas. Con «Mover la foto» activo, un dedo mueve la foto.',at:0,ph:{dense:1,view:'130 560 480 640'},move:1,p:v=>`<span class="ask">${v?'Haz clic en':'Toca'} el nombre del medicamento</span><span class="help">Estás moviendo la foto. Quita «Mover la foto» para marcar.</span>${acts(skip)}`},
+];
+const fig=(host,s)=>{const f=document.createElement('figure');f.innerHTML=`<figcaption><b>${s.t}</b><span>${s.c}</span></figcaption>`;host.append(f);return f};
+const val=(s,i)=>(s.got||[])[i];
+const thumb='<div class="thumb"></div>';
+const again='<button type="button">Leer de la foto</button>',tag='<span class="tag">Leído de tu foto</span>',opt=' <span style="font-weight:500;color:var(--muted)">(opcional)</span>';
+const card=`<div class="card">${thumb}<div><b>Foto de la caja</b><p class="help">Ábrela para leer otro dato. Se guarda con el medicamento.</p><div class="links"><button type="button">Abrir la foto</button><button type="button">Cambiar foto</button></div></div></div>`;
+const fName=`<div><div class="lab">Nombre ${tag}${again}</div><div class="field got">Nubrelix</div></div>`;
+const fSt=`<div><div class="lab"><span>Concentración${opt}</span>${again}</div><div class="field empty">Ej. 160 mg/5 ml</div></div>`;
+const fEx=`<div><div class="lab">Caducidad ${again}</div><div class="three"><div class="field empty">Mes</div><div class="field empty">Año</div><div class="field empty">Día</div></div></div>`;
+const fQ=`<div><div class="lab">Cantidad</div><div class="field empty">0</div></div>`;
+const formState={t:'De vuelta en el formulario',c:'Se usó el nombre y se saltó lo demás. Cada dato ofrece «Leer de la foto» mientras la foto sea nueva; la cantidad, no. Unidad y nota quedan como hoy y no se dibujan.'};
+async function draw(){
+  await document.fonts.load('900 40px Figtree').catch(()=>0);await document.fonts.ready;
+  for(const s of states){const f=fig(phones,s),d=document.createElement('div');d.className='phone';
+    d.innerHTML=`<div class="top"><span>Foto de la caja</span><button type="button" class="done">Listo</button></div><div class="slots">${NAMES.map((l,i)=>`<div class="slot ${i===s.at?'now':''}" ${i===s.at?'aria-current="step"':''}>${l}<b>${val(s,i)?'✓ '+val(s,i):'—'}</b></div>`).join('')}</div><div class="photo"></div>${tools(s.move)}<div class="panel">${typeof s.p==='function'?s.p(0):s.p}</div>`;
+    f.append(d);photo(d.querySelector('.photo'),{...s.ph})}
+  const f=fig(phones,formState);f.insertAdjacentHTML('beforeend',`<div class="phone"><div class="form"><h3>Agregar al botiquín</h3>${card}${fName}${fSt}${fQ}${fEx}</div></div>`);photo(f.querySelector('.thumb'),{plain:1,cover:1});
+  for(const s of states){const f=fig(webs,s),d=document.createElement('div');d.className='web';const p=(typeof s.p==='function'?s.p(1):s.p).replace(P,W);
+    d.innerHTML=`<div class="dialog"><div class="left"><div class="photo"></div>${tools(s.move)}</div><div class="side"><div class="head"><span>Foto de la caja</span><button type="button" class="done">Listo</button></div>${p}<dl>${NAMES.map((l,i)=>`<div class="${i===s.at?'now':''}"><dt>${l}</dt><dd>${val(s,i)?'✓ '+val(s,i):i===s.at?'Ahora':'—'}</dd></div>`).join('')}</dl></div></div>`;
+    f.append(d);const ph={...s.ph};if(ph.view)ph.view='130 560 660 580';photo(d.querySelector('.photo'),ph)}
+  const g=fig(webs,formState);g.insertAdjacentHTML('beforeend',`<div class="webform">${card}<div>${fName}<div class="pair" style="margin:14px 0">${fSt}${fQ}</div>${fEx}</div></div>`);photo(g.querySelector('.thumb'),{plain:1,cover:1});
+  document.body.dataset.ready=1;
+}
+theme.onclick=()=>{const r=document.documentElement,dark=r.dataset.theme!=='dark';r.dataset.theme=dark?'dark':'light';theme.textContent=dark?'Ver en modo claro':'Ver en modo oscuro'};
+draw();
+</script>
+</body>
+</html>
