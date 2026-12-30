@@ -54,3 +54,18 @@ A petición del dueño se adelantaron los encabezados y la letra de títulos de 
 | 27 | Planes y Funciones con la letra al 200 % | No lo define | Las tomas dibujadas pasan de renglón y las palabras largas de la tabla pueden partirse | FR-025: nada se corta |
 
 **Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px): fuera de esta lista y del pie, todas las secciones miden y dicen lo mismo que el mock.
+
+## Privacidad, Aviso y Términos (fase 6, 2026-12-29)
+
+| # | Dónde | El mock | El sitio | Motivo |
+|---|---|---|---|---|
+| 28 | Privacidad, nota de borrador | No la dibuja | Sale al principio de la primera sección, solo en la vista previa, con el estilo del mock `Legal` | Sigue siendo un borrador hasta que lo revise un abogado (spec 080) |
+| 29 | Privacidad, pendientes entre corchetes y fila «[Better Stack]» | Los omite | Se ven, y bloquean producción | Supuesto de la spec: los completa el dueño |
+| 30 | Privacidad, «Clerk» | Texto | Enlace a clerk.com, en tinta y subrayado | El documento trae el enlace; sobre cian, el color de los enlaces no llega a 4.5:1 |
+| 31 | Aviso y Términos, hasta 820 px | Sin botón | «Abrir todas», entre el índice y el texto | No todos los navegadores encuentran texto en una sección cerrada (R10) |
+| 32 | Aviso y Términos, índice | Entradas más juntas | 44 px de alto por entrada; el índice mide más | Tamaño mínimo para tocar |
+| 33 | Aviso, tabla de encargados (sección 5) | Lista sin encabezados | Igual que el mock: no se leen «Encargado», «Servicio» y «Ubicación de servidores», que sí están en el archivo | Así se mostraba ya; el resto del texto es idéntico, palabra por palabra |
+
+Términos no tiene mock propio: usa la plantilla del aviso.
+
+**Medido el 2026-12-29** (texto por texto a 390, 900 y 1440 px): fuera de esta lista, de la fecha del encabezado (20) y del pie, mismos textos, tamaños, colores y renglones que el mock; un renglón del aviso puede partir en otra palabra.
