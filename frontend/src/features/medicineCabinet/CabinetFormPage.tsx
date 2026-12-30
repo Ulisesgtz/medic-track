@@ -208,7 +208,10 @@ export function CabinetFormPage() {
         <div className="flex flex-col gap-1.5">
           {/* As tall as the label beside it on the web, with or without «Leer de la foto». */}
           <label htmlFor="cabinet-quantity" className={`${label} ${desktop && box.readable ? 'flex min-h-11 items-center' : ''}`}>
-            {CABINET.quantity}
+            <span>
+              {CABINET.quantity}
+              {optional}
+            </span>
           </label>
           <div className={`flex gap-2 ${desktop ? 'flex-col' : 'items-center'}`}>
             {/* The field is `w-full` inside its own 96 px box on the phone: with both widths on the input the unit chips got squeezed to nothing and overlapped. */}
@@ -246,7 +249,10 @@ export function CabinetFormPage() {
       </div>
       <fieldset className="flex flex-col gap-1.5">
         <legend className={`flex w-full flex-wrap items-center gap-2 ${box.readable ? '' : 'mb-1.5'}`}>
-          <span className={label}>{CABINET.expires}</span>
+          <span className={label}>
+            {CABINET.expires}
+            {optional}
+          </span>
           {mark('expires')}
           {readAction('expires')}
         </legend>

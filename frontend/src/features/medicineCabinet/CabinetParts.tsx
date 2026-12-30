@@ -35,6 +35,8 @@ export function Thumb({ hasPhoto }: { hasPhoto: boolean }) {
 /** One medicine of the list: the whole row is the link (84 px phone / 76 px web). The date has the quantity's style (Principio I). */
 export function CabinetRow({ item, desktop, first }: { item: CabinetItem; desktop: boolean; first: boolean }) {
   const quantity = quantityText(item.quantity, item.unit)
+  const expires = item.expires && expiresLine(item.expires)
+  const details = [item.strength, quantity].filter(Boolean).join(' · ')
   const border = first ? '' : 'border-t border-hint-edge'
   if (desktop)
     return (
@@ -47,8 +49,8 @@ export function CabinetRow({ item, desktop, first }: { item: CabinetItem; deskto
           <span className="text-[17px] font-extrabold text-ink [overflow-wrap:anywhere]">{item.name}</span>
           <span className="text-[14px] text-body">{item.strength || '—'}</span>
         </span>
-        <span className="text-[15px] text-body">{quantity}</span>
-        <span className="text-[15px] text-body">{expiresLine(item.expires)}</span>
+        <span className="text-[15px] text-body">{quantity || '—'}</span>
+        <span className="text-[15px] text-body">{expires ?? '—'}</span>
         <span className="text-[14px] text-muted">{addedBy(item.createdBy, item.createdAt)}</span>
         <span aria-hidden="true" className="text-[22px] font-extrabold text-action">
           ›
@@ -60,8 +62,8 @@ export function CabinetRow({ item, desktop, first }: { item: CabinetItem; deskto
       <Thumb hasPhoto={item.hasPhoto} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[17px] font-extrabold text-ink [overflow-wrap:anywhere]">{item.name}</span>
-        <span className="text-[14px] text-body">{item.strength ? `${item.strength} · ${quantity}` : quantity}</span>
-        <span className="text-[14px] text-body">{expiresLine(item.expires)}</span>
+        {details && <span className="text-[14px] text-body">{details}</span>}
+        {expires && <span className="text-[14px] text-body">{expires}</span>}
       </span>
       <span aria-hidden="true" className="flex-none text-[22px] font-extrabold text-action">
         ›

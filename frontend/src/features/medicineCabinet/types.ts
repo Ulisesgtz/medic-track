@@ -15,9 +15,10 @@ export interface CabinetItem {
   id: string
   name: string
   strength: string
-  quantity: number
-  unit: CabinetUnit
-  expires: Expires
+  /** Only the name is required: null is a datum left empty (0 is a quantity). */
+  quantity: number | null
+  unit: CabinetUnit | null
+  expires: Expires | null
   note: string
   hasPhoto: boolean
   createdBy: string
@@ -37,9 +38,9 @@ export interface CabinetList {
 export interface CabinetInput {
   name: string
   strength: string
-  quantity: number
-  unit: CabinetUnit
-  expires: Expires
+  quantity: number | null
+  unit: CabinetUnit | null
+  expires: Expires | null
   note: string
   /** Creating: absent = no photo. Editing: absent = unchanged, "" = removed. */
   photoBase64?: string
