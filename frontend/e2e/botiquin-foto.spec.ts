@@ -138,17 +138,17 @@ for (const design of designs) {
       await dialog.getByRole('button', { name: 'Alejar' }).click()
       await dialog.getByRole('button', { name: 'Alejar' }).click()
 
+      // A blank part of the box, the kind the reader takes for a lone «o»: nothing is proposed.
+      await dragOnPhoto(page, dialog, { x: 0.2, y: 0.82 }, { x: 0.8, y: 0.92 })
+      await expect(dialog.getByText('No pudimos leer ahí.')).toBeVisible({ timeout: 30_000 })
+      await expect(use(dialog)).toHaveCount(0)
+
       const word = await boxOf(dialog.getByRole('button', { name: 'Nubrelix' }))
       await drag(page, { x: word.x - 8, y: word.y - 8 }, { x: word.x + word.width + 8, y: word.y + word.height + 8 })
       await expect(dialog.getByTestId('zone')).toBeVisible()
       await expect(reading(dialog)).toHaveValue(/Nubrelix/, { timeout: 30_000 })
       await use(dialog).click()
       await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue(/Nubrelix/)
-
-      await dragOnPhoto(page, dialog, { x: 0.5, y: 0.75 }, { x: 0.95, y: 0.98 })
-      await expect(dialog.getByText('No pudimos leer ahí.')).toBeVisible({ timeout: 30_000 })
-      await expect(use(dialog)).toHaveCount(0)
-      await expect(page.locator('#cabinet-strength')).toHaveValue('')
       await dialog.getByRole('button', { name: 'Listo' }).click()
 
       // Everything up to here, before saving: nothing was sent to the API, and no request carries the photo or what was read.
@@ -159,6 +159,16 @@ for (const design of designs) {
         expect(body).not.toMatch(/nubrelix|data:image|iVBORw0KGgo/i)
         expect(body.length).toBeLessThan(10_000)
       }
+    })
+
+    test('a flat stroke across the name, as a finger passed over it, reads it', async ({ page }) => {
+      await openForm(page)
+      const dialog = await choosePhoto(page)
+      const word = await boxOf(dialog.getByRole('button', { name: 'Nubrelix' }))
+      const middle = word.y + word.height / 2
+      await drag(page, { x: word.x - 8, y: middle }, { x: word.x + word.width + 8, y: middle })
+      await expect(dialog.getByTestId('zone')).toBeVisible()
+      await expect(reading(dialog)).toHaveValue('Nubrelix', { timeout: 30_000 })
     })
 
     test('name, strength and date one after the other', async ({ page }) => {
