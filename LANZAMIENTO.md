@@ -224,13 +224,42 @@ Después de la Fase 3 (necesita el dominio del API).
   - La lista de proveedores del Aviso (punto 5) sale en la página sin los encabezados «Encargado», «Servicio» y «Ubicación de
     servidores», que sí están en `legal/aviso-de-privacidad.md`. Preguntarle si deben verse.
 - [ ] **COFEPRIS**: verificación de que la app está exenta (`BACKLOG.md`, «Producto / Legal»).
-- [ ] **IMPI**: registro de la marca, clases 9 y 42 (puede seguir en trámite al lanzar).
+- [ ] **IMPI**: registro de la marca, clases 9 y 42 (puede seguir en trámite al lanzar). **$2,813.77 por clase con IVA,
+  $5,627.54 las dos**: la [tarifa](https://www.gob.mx/cms/uploads/attachment/file/959396/1._Acuerdo.Tarifa_15.03.24.pdf)
+  ($2,695.18 + IVA) menos el 10 % de Marca en Línea. La [página del IMPI](https://www.gob.mx/impi/documentos/registro-de-marcas)
+  no menciona el descuento: revisar el total antes de pagar.
+  - [ ] Decidir con el abogado el titular (persona o empresa) **antes de pagar**.
+  - [ ] Repetir la búsqueda fonética de «PediTrack» en [Marcanet 2.0](https://marcanet2.impi.gob.mx/fonetica) (la última es
+    del 2026-09-14). Desde el 2027-01-01 el buscador podría pasar a `marcanet.impi.gob.mx`.
+  - [ ] Crear la cuenta PASE con CURP, correo y contraseña en el [portal del IMPI](https://eservicios.impi.gob.mx/seimpi/).
+  - [ ] En **Marca en Línea → Nueva solicitud**, una solicitud para la clase 9 y otra para la 42
+    ([manual](https://marcaenlinea.impi.gob.mx/MarcaEnLinea/resources/pdf/Manual-de-usuario.pdf)).
+  - [ ] Pagar cada una dentro del mismo sistema, con tarjeta (no hay un enlace de pago aparte).
+  - [ ] Firmar **después de pagar**, con la CURP o la e.firma (no es obligatoria), y guardar los acuses.
+  - [ ] Dar seguimiento al expediente: el IMPI responde en 4 a 6 meses.
 - [ ] **INDAUTOR**: registro de derecho de autor del código de la app como «programa de computación» (y, si se decide,
-  del sitio público y del logo como obra artística). El derecho nace al crear la obra; el registro da la prueba con fecha
-  de autoría y titularidad. Se entrega una muestra del código fuente (se pueden tapar partes) y una descripción breve;
-  confirmar requisitos y tarifa vigentes en el sitio del INDAUTOR. Con el abogado: a nombre de quién va (persona o
-  empresa, y la cesión si se forma una), la cesión por escrito del logo si lo hizo alguien más, y cómo describir la
-  autoría humana del código hecho con ayuda de IA (puede seguir en trámite al lanzar).
+  del sitio público y del logo como obra artística, cada uno con su propio pago). El derecho nace al crear la obra; el
+  registro da la prueba con fecha de autoría y titularidad (puede seguir en trámite al lanzar). **$367 por obra en 2026.**
+  INDARELIN está [suspendido desde el 2026-02-18](https://dof.gob.mx/nota_detalle.php?codigo=5781649&fecha=06/03/2026): el
+  trámite va por correo ([ficha INDAUTOR-01-001](https://www.gob.mx/public/tramites/detalleTramite.xhtml?homoclave=INDAUTOR-01-001)).
+  - [ ] Con el abogado: a nombre de quién va (persona o empresa, y la cesión si se forma una; inscribirla cuesta $1,927), la
+    cesión por escrito del logo si lo hizo alguien más, y cómo describir la autoría humana del código hecho con ayuda de IA.
+  - [ ] Confirmar la cuota de 2027 en la [lista de precios](https://www.indautor.gob.mx/servicios/registro/registro.php).
+  - [ ] Confirmar al 55 3601 8200 qué muestra del código piden, si se pueden tapar partes y si va una descripción breve. Una
+    [guía de la UdeG de 2022](https://abogaciageneral.udg.mx/sites/default/files/adjuntos/guia-de-usuario-registro-de-obra-2022_0.pdf)
+    pide las 10 primeras y 10 últimas páginas si pasa de 50; no se encontró en una fuente vigente del INDAUTOR.
+  - [ ] Pagar en el banco con la
+    [hoja de ayuda](https://www.indautor.gob.mx/documentos/REGISTRO/hoja_de_ayuda/hapINDAUTOR-01-001.pdf): clave de referencia
+    `514000810`, cadena de la dependencia `0001001IA10001`. Quizá también en la banca en línea («Pago de DPA») de un
+    [banco autorizado por el SAT](https://wwwmat.sat.gob.mx/declaracion/20425/bancos-autorizados-para-recibir-pagos-de-contribuciones-federales);
+    el INDAUTOR no lo confirma.
+  - [ ] Llenar y firmar a mano el formato [RPDA-01](https://www.indautor.gob.mx/documentos/REGISTRO/formatos/RPDA01.pdf) (y el
+    [anexo A1](https://www.indautor.gob.mx/documentos/REGISTRO/formatos/RPDA01A1.pdf) si hay más de un autor).
+  - [ ] Enviar formato, comprobante y código en PDF (sin contraseña ni enlaces a la nube) a `registro.obras@cultura.gob.mx`.
+  - [ ] Revisar ese correo a diario: si piden correcciones hay **5 días hábiles** o desechan el trámite. Plazo oficial de
+    respuesta: 15 días hábiles.
+- Los datos del IMPI y del INDAUTOR se consultaron el 2026-12-28. Los dos están en días inhábiles hasta el 2027-01-05:
+  presentar desde el 6 de enero.
 
 ## Fase 12 · Ensayo general
 
