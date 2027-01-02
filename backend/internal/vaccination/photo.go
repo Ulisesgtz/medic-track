@@ -56,6 +56,10 @@ func (r *Repository) AddPhoto(ctx context.Context, childID, actor uuid.UUID, pho
 	// The photo goes to the bucket BEFORE the transaction: if it does not answer nothing is saved (specs/084, FR-010).
 	var ref *photos.Ref
 	if r.photos.Enabled() {
+		// A full card is refused before uploading anything (specs/114); the transaction asks again with the child's row locked.
+		if err := checkPhotoRoom(ctx, r.pool, childID); err != nil {
+			return nil, err
+		}
 		saved, err := r.photos.Save(ctx, photo)
 		if err != nil {
 			return nil, err
@@ -82,12 +86,8 @@ func (r *Repository) addPhoto(ctx context.Context, childID, actor uuid.UUID, pho
 	} else if err != nil {
 		return nil, fmt.Errorf("locking the child: %w", err)
 	}
-	var kept int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM vaccine_card_photos WHERE child_id = $1`, childID).Scan(&kept); err != nil {
-		return nil, fmt.Errorf("counting the photos: %w", err)
-	}
-	if kept >= MaxPhotosPerChild {
-		return nil, ErrPhotoLimit
+	if err := checkPhotoRoom(ctx, tx, childID); err != nil {
+		return nil, err
 	}
 	var meta PhotoMeta
 	meta.ChildID = childID
@@ -109,6 +109,20 @@ func (r *Repository) addPhoto(ctx context.Context, childID, actor uuid.UUID, pho
 		return nil, fmt.Errorf("committing the photo: %w", err)
 	}
 	return &meta, nil
+}
+
+// checkPhotoRoom is ErrPhotoLimit when the child already keeps MaxPhotosPerChild photos of the card.
+func checkPhotoRoom(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, childID uuid.UUID) error {
+	var kept int
+	if err := q.QueryRow(ctx, `SELECT count(*) FROM vaccine_card_photos WHERE child_id = $1`, childID).Scan(&kept); err != nil {
+		return fmt.Errorf("counting the photos: %w", err)
+	}
+	if kept >= MaxPhotosPerChild {
+		return ErrPhotoLimit
+	}
+	return nil
 }
 
 // ListPhotos is the child's photos in the order they were saved, without the images.

@@ -504,9 +504,9 @@ func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string,
 // already keeps MaxPhotosPerAccount of them — then a photo is refused (ErrPhotoLimit) and one without it is saved. The
 // caller has already locked the account row, so two requests can't both take the last place. A person's own consultations
 // count in the same cap: it is the same account (specs/058).
-func checkPhotoCap(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, c *Consultation) error {
+func checkPhotoCap(ctx context.Context, q querier, accountID uuid.UUID, c *Consultation) error {
 	var kept int
-	err := tx.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		SELECT count(*) FROM consultations co WHERE co.account_id = $1 AND `+photos.HasPhotoSQL("co")+`
 	`, accountID).Scan(&kept)
 	if err != nil {
@@ -519,6 +519,39 @@ func checkPhotoCap(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, c *Consu
 		return ValidationErrors{{Field: "photoBase64", Message: "prescription photo is required"}}
 	}
 	return nil
+}
+
+// askPhotoRoom is the cheap check before the bucket is used (specs/114): an account that keeps its most photos is refused
+// (ErrPhotoLimit) without uploading anything. The writing transaction checks again with the account locked.
+func (r *Repository) askPhotoRoom(ctx context.Context, accountID uuid.UUID) error {
+	return checkPhotoCap(ctx, r.pool, accountID, &Consultation{Photo: []byte{0}}) // any photo: only whether one more fits
+}
+
+// askPhotoRoomOfChild is askPhotoRoom for a new consultation of a child (ErrChildNotFound if there is none).
+func (r *Repository) askPhotoRoomOfChild(ctx context.Context, childID uuid.UUID) error {
+	accountID, _, err := accountPlanOf(ctx, r.pool, childID, false)
+	if err != nil {
+		return err
+	}
+	return r.askPhotoRoom(ctx, accountID)
+}
+
+// askPhotoRoomForEdit is askPhotoRoom for an edit: replacing the photo a consultation already has takes no new place. A
+// consultation that does not exist is left to the edit itself to answer.
+func (r *Repository) askPhotoRoomForEdit(ctx context.Context, id uuid.UUID) error {
+	var accountID uuid.UUID
+	var hasPhoto bool
+	err := r.pool.QueryRow(ctx, `SELECT co.account_id, `+photos.HasPhotoSQL("co")+` FROM consultations co WHERE co.id = $1`, id).Scan(&accountID, &hasPhoto)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading the consultation's photo: %w", err)
+	}
+	if hasPhoto {
+		return nil
+	}
+	return r.askPhotoRoom(ctx, accountID)
 }
 
 // generateDoseSchedule computes every expected dose datetime for a
