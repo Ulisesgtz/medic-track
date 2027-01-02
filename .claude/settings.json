@@ -1,0 +1,17 @@
+{
+  "skillOverrides": {
+    "claude-win11-speckit-update-skill": "user-invocable-only",
+    "speckit-updater": "user-invocable-only",
+    "git-pushing": "user-invocable-only",
+    "create-pr": "user-invocable-only",
+    "cloudflare-workers-expert": "user-invocable-only",
+    "go-concurrency-patterns": "name-only",
+    "database-migrations-sql-migrations": "name-only",
+    "gdpr-data-handling": "name-only",
+    "seo-technical": "name-only",
+    "tanstack-query-expert": "name-only",
+    "typescript-expert": "name-only",
+    "wcag-audit-patterns": "name-only",
+    "ui-a11y": "name-only"
+  }
+}
