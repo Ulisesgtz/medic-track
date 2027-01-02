@@ -183,3 +183,44 @@ func TestChain(t *testing.T) {
 	send(Chain(mark("first"), nil, mark("second"))(ok204), "203.0.113.9:1", "")
 	require.Equal(t, []string{"first", "second"}, order)
 }
+
+func TestAtOnce_FinishingOneGivesBackOnlyThatPlace(t *testing.T) {
+	p := &places{perPerson: 2, held: map[string]int{}}
+	require.Zero(t, p.take("ana"))
+	require.Zero(t, p.take("ana"))
+	p.giveBack("ana")
+	require.Zero(t, p.take("ana"), "one place came back")
+	require.Equal(t, http.StatusTooManyRequests, p.take("ana"), "and only one")
+	p.giveBack("ana")
+	p.giveBack("ana")
+	require.Empty(t, p.held, "nobody running leaves nothing in memory")
+	require.Zero(t, p.busy)
+}
+
+func TestPerPerson_ALimitOfOneIsALimitAndLocalNeverCounts(t *testing.T) {
+	for _, h := range []http.Handler{
+		PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 1, 0)(ok204),
+		PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 0, 1)(ok204),
+	} {
+		for i := 0; i < 3; i++ {
+			require.Equal(t, 204, send(h, "127.0.0.1:1", "ana").Code)
+		}
+		require.Equal(t, 204, send(h, "203.0.113.9:1", "ana").Code)
+		require.Equal(t, 429, send(h, "203.0.113.9:1", "ana").Code)
+	}
+}
+
+func TestLimiter_TheWindowEndsExactlyAtItsSpan(t *testing.T) {
+	l := New(1, time.Minute)
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	l.now = func() time.Time { return now }
+	h := Middleware(l, httpx.NewResponder(noopRecorder{}), 0)(ok204)
+	require.Equal(t, 204, send(h, "203.0.113.9:1", "").Code)
+	require.Equal(t, "61", send(h, "203.0.113.9:1", "").Header().Get("Retry-After"), "the seconds left, rounded up")
+	now = now.Add(time.Minute)
+	l.sweep(now)
+	require.Empty(t, l.clients)
+	require.Equal(t, 204, send(h, "203.0.113.9:1", "").Code)
+	now = now.Add(time.Minute)
+	require.Equal(t, 204, send(h, "203.0.113.9:1", "").Code)
+}
