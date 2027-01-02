@@ -1,11 +1,13 @@
-// Package ratelimit limits how many requests one client address can make in a window (specs/037). It is in memory and per
-// process: enough to stop a script from hammering the public routes (the "Tomada" button, the invitation preview) or
-// from filling the database, without a new service. A deployment with several API instances limits each one apart.
+// Package ratelimit limits how many requests one client address can make in a window (specs/037), and how many files one
+// signed-in person can send or download (specs/114). It is in memory and per process: enough to stop a script from
+// hammering the public routes, filling the database or running up the traffic bill, without a new service. A deployment
+// with several API instances limits each one apart.
 package ratelimit
 
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,8 +16,13 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/httpx"
 )
 
-// maxClients bounds the memory: past it, the expired windows are swept before a new client is counted.
-const maxClients = 100_000
+// maxClients bounds the memory: the table never holds more. A full one is swept of expired windows at most once every
+// sweepEvery; while it stays full, a new client passes without being counted (an attack of that size is stopped in front
+// of the API, not here).
+const (
+	maxClients = 100_000
+	sweepEvery = time.Second
+)
 
 type window struct {
 	start time.Time
@@ -29,6 +36,7 @@ type Limiter struct {
 	span    time.Duration
 	now     func() time.Time
 	clients map[string]*window
+	swept   time.Time // the last sweep of a full table
 }
 
 // New returns a Limiter that allows limit requests per client every span.
@@ -43,8 +51,8 @@ func (l *Limiter) Allow(key string) (bool, time.Duration) {
 	now := l.now()
 	w, ok := l.clients[key]
 	if !ok || now.Sub(w.start) >= l.span {
-		if !ok && len(l.clients) >= maxClients {
-			l.sweep(now)
+		if !ok && !l.hasRoom(now) {
+			return true, 0
 		}
 		l.clients[key] = &window{start: now, count: 1}
 		return true, 0
@@ -54,6 +62,15 @@ func (l *Limiter) Allow(key string) (bool, time.Duration) {
 	}
 	w.count++
 	return true, 0
+}
+
+// hasRoom says whether one more client fits in the table, sweeping a full one if its turn has come.
+func (l *Limiter) hasRoom(now time.Time) bool {
+	if len(l.clients) >= maxClients && now.Sub(l.swept) >= sweepEvery {
+		l.swept = now
+		l.sweep(now)
+	}
+	return len(l.clients) < maxClients
 }
 
 func (l *Limiter) sweep(now time.Time) {
@@ -92,25 +109,49 @@ func ClientIP(r *http.Request, hops int) string {
 	return host
 }
 
-// Middleware answers 429 (with Retry-After) to a client over the limiter's limit. Loopback addresses are never limited:
-// they are the developer's own machine and the E2E suite. The 429 is NOT written to error_logs: anyone can provoke it,
-// and logging it would give a script another way to fill the table.
+// addressKey is what an address counts as: an IPv6 one by its /64 (a single home gets that whole block, so each address
+// apart would be no limit at all); an IPv4 one, also when written as ::ffff:a.b.c.d, whole. Anything else, as it came.
+func addressKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	block, _ := addr.Prefix(64) // 64 is always a valid length for an IPv6 address
+	return block.String()
+}
+
+// isLocal says whether the request comes from this same machine: the developer's and the E2E suite, never limited.
+func isLocal(r *http.Request, hops int) bool {
+	addr, err := netip.ParseAddr(ClientIP(r, hops))
+	return err == nil && addr.Unmap().IsLoopback()
+}
+
+// refuse answers a request over a limit, saying when to try again. NOT written to error_logs: anyone can provoke it, and
+// logging it would give a script another way to fill the table.
+func refuse(w http.ResponseWriter, responder *httpx.Responder, status int, wait time.Duration, code, message string) {
+	w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+	responder.WriteJSONErrorUnlogged(w, status, code, message)
+}
+
+func tooMany(w http.ResponseWriter, responder *httpx.Responder, wait time.Duration) {
+	refuse(w, responder, http.StatusTooManyRequests, wait, "too_many_requests", "Too many requests, try again in a moment")
+}
+
+// Middleware answers 429 (with Retry-After) to a client address over the limiter's limit. Loopback is never limited.
 func Middleware(l *Limiter, responder *httpx.Responder, hops int) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip := ClientIP(r, hops)
-			if parsed := net.ParseIP(ip); parsed != nil && parsed.IsLoopback() {
-				next.ServeHTTP(w, r)
-				return
+			if !isLocal(r, hops) {
+				if ok, wait := l.Allow(addressKey(ClientIP(r, hops))); !ok {
+					tooMany(w, responder, wait)
+					return
+				}
 			}
-			ok, wait := l.Allow(ip)
-			if ok {
-				next.ServeHTTP(w, r)
-				return
-			}
-			seconds := int(wait.Seconds()) + 1
-			w.Header().Set("Retry-After", strconv.Itoa(seconds))
-			responder.WriteJSONErrorUnlogged(w, http.StatusTooManyRequests, "too_many_requests", "Too many requests, try again in a moment")
+			next.ServeHTTP(w, r)
 		})
 	}
 }
