@@ -417,6 +417,29 @@ Nada urge con los usuarios de hoy; revisarlo antes de abrir al público:
 - **Correo**: Resend gratis manda 100 al día (el tope compartido de `internal/mailer` es 95 para invitaciones); con más
   familias hay que pasar al plan de pago de Resend y subir los topes de `internal/mailer`.
 
+## Seguridad antes de abrir al público (anotado 2027-01-01)
+
+Salió de revisar si SDD alcanza para producción: las specs no sustituyen estos controles. Ya existen `govulncheck` (en cada
+PR y cada lunes), la búsqueda de secretos de GitHub con bloqueo al hacer push, y la revisión de CodeRabbit. Falta:
+
+- **Modelo de amenazas de toda la app** (primero: dice qué debe probar lo demás): datos de salud de menores, accesos de la
+  familia y del hijo, liga del pediatra, fotos y documentos en R2, pagos, respaldos y claves de operación. Por cada uno, quién
+  podría abusar, cómo, qué control lo impide y qué prueba lo comprueba.
+- **Prueba de intrusión externa**, hecha por alguien ajeno al proyecto, contra un entorno aparte con datos de prueba (nunca
+  producción ni los datos de los probadores). Después del modelo de amenazas y antes del lanzamiento. Decisión del dueño: con
+  quién y cuánto gastar.
+- **Análisis estático del código**: CodeQL no está configurado en GitHub y cubre Go y TypeScript; es gratis mientras el
+  repositorio sea público. Ver primero cuántos avisos da y después decidir si bloquea los PR.
+- **Vulnerabilidades en dependencias de npm** (`frontend/` y `site/`): `govulncheck` solo revisa Go y las alertas de Dependabot
+  están apagadas. Encenderlas, o agregar una revisión semanal como la de Go.
+- **Sección «Amenazas» en `.specify/templates/spec-template.md`**: la constitución 1.8.0 la pide en las specs de riesgo alto y la
+  plantilla todavía no la trae.
+
+El repositorio es **público**: los hallazgos sin corregir del modelo de amenazas y de la prueba de intrusión no se escriben
+aquí ni en `specs/`; van en un lugar privado.
+
+La prueba de carga y el límite de peticiones por réplica están en «Escalar a muchos usuarios», arriba.
+
 ## Ideas de la revisión de la app (anotado 2026-11-10)
 
 Salieron de una revisión de lectura del backlog, la constitución, las rutas del API, el service worker y `DEPLOY.md`

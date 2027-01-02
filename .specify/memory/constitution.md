@@ -1,5 +1,19 @@
 <!--
 Sync Impact Report
+Version change: 1.7.0 → 1.8.0 (2027-01-01, owner's decision)
+Modified principles: none
+Added sections: "Niveles de especificación según el riesgo" under "Flujo de
+  Desarrollo" — low / medium / high risk decide how much is written before
+  implementing; high risk keeps the full Spec Kit flow and adds a threats
+  section to spec.md. Replaces "every new feature goes through specify →
+  plan → tasks, except trivial fixes".
+Modified content: "Control de Versiones" — the numbered-folder rule applies
+  to the documents each level asks for.
+Removed sections: none
+Templates: .specify/templates/spec-template.md has no "Amenazas" section
+  yet; until it does, the section is added by hand in high-risk specs.
+
+Previous report
 Version change: 1.2.0 → 1.7.0 (combines the 1.3.0 coverage-principle
   addition, the 1.3.1 PostgreSQL confirmation, the 1.4.0 E2E-testing
   addition, the 1.5.0 backend-security-coder addition, the 1.6.0
@@ -171,8 +185,8 @@ el coverage unitario esté en verde.
 
 ## Flujo de Desarrollo
 
-- Toda feature nueva pasa primero por `/speckit-specify` → `/speckit-plan` → `/speckit-tasks`
-  antes de implementar, salvo fixes triviales.
+- Cuánta especificación lleva un cambio depende de su riesgo: ver «Niveles de especificación según
+  el riesgo», abajo.
 - Cambios que toquen el Principio I (registra, nunca interpreta) o el Principio II (privacidad)
   MUST requerir confirmación explícita del usuario antes de implementarse, sin importar el tamaño
   del cambio.
@@ -181,8 +195,36 @@ el coverage unitario esté en verde.
   tipo de trabajo, no una restricción — se puede usar otra skill global si el caso lo amerita, pero
   estas son el punto de partida esperado.
 
+### Niveles de especificación según el riesgo
+
+| Nivel | Qué cambios | Qué se escribe antes de implementar |
+|---|---|---|
+| **Bajo** | Textos, estilos y arreglos que devuelven la app a lo que ya debía hacer | Nada: prueba y PR |
+| **Medio** | Una pantalla o un endpoint normal, sin nada de la lista del nivel alto | Un `spec.md` de una página: qué se quiere, qué queda fuera y criterios de aceptación comprobables. Sin `plan.md` ni `tasks.md` |
+| **Alto** | Cualquier cosa de la lista de abajo | `/speckit-specify` → `/speckit-plan` → `/speckit-tasks`, con la sección «Amenazas» en el `spec.md` |
+
+- Un cambio MUST ir en el nivel **alto** si toca cualquiera de estos puntos, aunque sea pequeño:
+  - **Datos de salud:** qué se captura, dónde se guarda, a dónde se envía o con quién se comparte.
+    Una pantalla que solo muestra datos que esa misma persona ya podía ver no cuenta por sí sola.
+  - **Accesos:** inicio de sesión, permisos, invitaciones, ligas compartidas.
+  - **Pagos** y reglas del plan.
+  - **Migraciones** de base de datos.
+  - **Borrado** de datos, cuentas o archivos.
+- La sección **«Amenazas»** MUST decir, en pocas líneas: qué dato o acción se protege, quién podría
+  abusar de ella y cómo, qué control lo impide, qué prueba automática lo comprueba y qué riesgo se
+  acepta.
+- El agente MUST decir el nivel y su razón antes de empezar; el usuario puede cambiarlo. En la duda
+  entre dos niveles se usa el más alto. Si a medio camino el cambio toca algo de la lista, MUST
+  detenerse y subir de nivel.
+- El nivel medio se implementa directo desde su `spec.md`: `/speckit-implement` no aplica, porque
+  exige `plan.md` y `tasks.md`.
+- El nivel solo cambia cuánto se escribe. Los Principios I a VI, la cobertura, las E2E y el PR hacia
+  `develop` aplican igual en los tres.
+- Las specs anteriores a la versión 1.8.0 se quedan como están.
+
 ### Control de Versiones (Git / GitHub)
-- Cada spec, plan y tasks MUST vivir en su propia carpeta numerada correlativamente
+- Cada spec, plan y tasks, cuando su nivel de riesgo los pide, MUST vivir en su propia carpeta
+  numerada correlativamente
   (`specs/001-nombre-feature/`, `specs/002-siguiente-feature/`, ...) — esto ya lo genera
   automáticamente `/speckit-specify` y sirve como registro histórico de cambios.
 - Cada carpeta numerada MUST tener su propia rama de Git, nombrada
@@ -209,4 +251,4 @@ semántico: MAJOR para remoción/redefinición incompatible de principios; MINOR
 secciones nuevas; PATCH para aclaraciones, correcciones de redacción o reorganizaciones sin cambio
 de significado.
 
-**Version**: 1.7.0 | **Ratified**: 2026-09-14 | **Last Amended**: 2026-09-15
+**Version**: 1.8.0 | **Ratified**: 2026-09-14 | **Last Amended**: 2027-01-01
