@@ -56,8 +56,8 @@ los datos de hoy es imperceptible.
 ## Criterios de éxito
 
 - **CE-001**: las pruebas de quién recibe un aviso pasan sin cambiarlas.
-- **CE-002**: una prueba revisa con `EXPLAIN` que las tres consultas y la lista de rutinas no recorren `accounts` ni
-  `supplement_routines` enteras.
+- **CE-002**: con `EXPLAIN`, una prueba revisa que las tres consultas no recorren `accounts` entera y otra, que las listas de
+  rutinas (por hijo y por cuenta) no recorren `supplement_routines` entera.
 - **CE-003**: se repite la medición de los avisos con 5 000 y con 200 mil cuentas y se anotan aquí los números.
 
   Medido el 2027-01-02 en la computadora del dueño, con el código real y 500 avisos a la misma hora (una vuelta cada 30 s):
