@@ -420,7 +420,7 @@ Nada urge con los usuarios de hoy; revisarlo antes de abrir al público:
 ## Seguridad antes de abrir al público (anotado 2027-01-01)
 
 Salió de revisar si SDD alcanza para producción: las specs no sustituyen estos controles. Ya existen `govulncheck` (en cada
-PR y cada lunes), la búsqueda de secretos de GitHub con bloqueo al hacer push, y la revisión de CodeRabbit. Falta:
+PR y cada lunes) y la búsqueda de secretos de GitHub con bloqueo al hacer push. Falta:
 
 - **Modelo de amenazas de toda la app** (primero: dice qué debe probar lo demás): datos de salud de menores, accesos de la
   familia y del hijo, liga del pediatra, fotos y documentos en R2, pagos, respaldos y claves de operación. Por cada uno, quién
@@ -432,6 +432,9 @@ PR y cada lunes), la búsqueda de secretos de GitHub con bloqueo al hacer push, 
   repositorio sea público. Ver primero cuántos avisos da y después decidir si bloquea los PR.
 - **Vulnerabilidades en dependencias de npm** (`frontend/` y `site/`): `govulncheck` solo revisa Go y las alertas de Dependabot
   están apagadas. Encenderlas, o agregar una revisión semanal como la de Go.
+- **CodeRabbit ya no revisa solo**: el último PR que revisó fue el 138 (2026-12-16); desde entonces omite la revisión automática,
+  que en repositorios públicos con menos de 10 estrellas hay que pedir a mano. Decidir: pedirla con «@coderabbitai review» en los
+  PR de riesgo alto, pagar un plan o usar otra revisión.
 - **Sección «Amenazas» en `.specify/templates/spec-template.md`**: la constitución 1.8.0 la pide en las specs de riesgo alto y la
   plantilla todavía no la trae.
 
