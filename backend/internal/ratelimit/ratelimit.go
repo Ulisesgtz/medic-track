@@ -26,13 +26,13 @@ const (
 
 type window struct {
 	start time.Time
-	count int
+	count int64
 }
 
-// Limiter allows `limit` requests per client in each fixed window.
+// Limiter allows `limit` units (requests, or bytes) per client in each fixed window.
 type Limiter struct {
 	mu      sync.Mutex
-	limit   int
+	limit   int64
 	span    time.Duration
 	now     func() time.Time
 	clients map[string]*window
@@ -41,11 +41,14 @@ type Limiter struct {
 
 // New returns a Limiter that allows limit requests per client every span.
 func New(limit int, span time.Duration) *Limiter {
-	return &Limiter{limit: limit, span: span, now: time.Now, clients: map[string]*window{}}
+	return &Limiter{limit: int64(limit), span: span, now: time.Now, clients: map[string]*window{}}
 }
 
 // Allow counts one request of key. When it is over the limit it says how long until the window ends.
-func (l *Limiter) Allow(key string) (bool, time.Duration) {
+func (l *Limiter) Allow(key string) (bool, time.Duration) { return l.AllowN(key, 1) }
+
+// AllowN counts n units of key, all or none: a refused request adds nothing.
+func (l *Limiter) AllowN(key string, n int64) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -54,13 +57,13 @@ func (l *Limiter) Allow(key string) (bool, time.Duration) {
 		if !ok && !l.hasRoom(now) {
 			return true, 0
 		}
-		l.clients[key] = &window{start: now, count: 1}
-		return true, 0
+		w = &window{start: now}
+		l.clients[key] = w
 	}
-	if w.count >= l.limit {
+	if w.count+n > l.limit {
 		return false, w.start.Add(l.span).Sub(now)
 	}
-	w.count++
+	w.count += n
 	return true, 0
 }
 
@@ -124,9 +127,13 @@ func addressKey(ip string) string {
 	return block.String()
 }
 
-// isLocal says whether the request comes from this same machine: the developer's and the E2E suite, never limited.
-func isLocal(r *http.Request, hops int) bool {
-	addr, err := netip.ParseAddr(ClientIP(r, hops))
+// isLocal says whether the request is a direct connection from this same machine (the developer's and the E2E suite), never
+// limited. With an X-Forwarded-For something stands in front (a proxy or a tunnel), so a local connection proves nothing.
+func isLocal(r *http.Request) bool {
+	if r.Header.Get("X-Forwarded-For") != "" {
+		return false
+	}
+	addr, err := netip.ParseAddr(ClientIP(r, 0))
 	return err == nil && addr.Unmap().IsLoopback()
 }
 
@@ -145,7 +152,7 @@ func tooMany(w http.ResponseWriter, responder *httpx.Responder, wait time.Durati
 func Middleware(l *Limiter, responder *httpx.Responder, hops int) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !isLocal(r, hops) {
+			if !isLocal(r) {
 				if ok, wait := l.Allow(addressKey(ClientIP(r, hops))); !ok {
 					tooMany(w, responder, wait)
 					return

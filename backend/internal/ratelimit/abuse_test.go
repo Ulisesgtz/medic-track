@@ -79,7 +79,7 @@ func TestLimiter_NeverGrowsPastTheMaximumAndSweepsOnceASecond(t *testing.T) {
 }
 
 func TestPerPerson_HourAndDayOfEachPerson(t *testing.T) {
-	h := PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 120, 400)(ok204)
+	h := PerPerson(httpx.NewResponder(noopRecorder{}), testWho, 120, 400)(ok204)
 	for i := 0; i < 120; i++ {
 		require.Equal(t, 204, send(h, "203.0.113.9:1", "ana").Code)
 	}
@@ -92,7 +92,7 @@ func TestPerPerson_HourAndDayOfEachPerson(t *testing.T) {
 	require.Equal(t, 204, send(h, "203.0.113.9:1", "").Code, "no person: the session guard answers that, not the limit")
 
 	// The day's window alone.
-	day := PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 0, 2)(ok204)
+	day := PerPerson(httpx.NewResponder(noopRecorder{}), testWho, 0, 2)(ok204)
 	require.Equal(t, 204, send(day, "203.0.113.9:1", "ana").Code)
 	require.Equal(t, 204, send(day, "203.0.113.9:1", "ana").Code)
 	refused := send(day, "203.0.113.9:1", "ana")
@@ -101,7 +101,7 @@ func TestPerPerson_HourAndDayOfEachPerson(t *testing.T) {
 	require.NoError(t, err)
 	require.Greater(t, wait, int(time.Hour.Seconds()))
 
-	require.Nil(t, PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 0, 0), "0 turns it off")
+	require.Nil(t, PerPerson(httpx.NewResponder(noopRecorder{}), testWho, 0, 0), "0 turns it off")
 }
 
 // hold starts a request that stays inside the handler until the returned function is called.
@@ -122,7 +122,7 @@ func hold(mw func(http.Handler) http.Handler, person string) (release func() int
 }
 
 func TestAtOnce_ThreePerPersonAndATotal(t *testing.T) {
-	mw := AtOnce(httpx.NewResponder(noopRecorder{}), 0, testWho, 3, 4)
+	mw := AtOnce(httpx.NewResponder(noopRecorder{}), testWho, 3, 4)
 	now := mw(ok204)
 	var held []func() int
 	for i := 0; i < 3; i++ {
@@ -146,11 +146,11 @@ func TestAtOnce_ThreePerPersonAndATotal(t *testing.T) {
 		require.Equal(t, 204, release())
 	}
 
-	require.Nil(t, AtOnce(httpx.NewResponder(noopRecorder{}), 0, testWho, 0, 0), "0 turns it off")
+	require.Nil(t, AtOnce(httpx.NewResponder(noopRecorder{}), testWho, 0, 0), "0 turns it off")
 }
 
 func TestAtOnce_ThePlaceIsGivenBackWhenTheHandlerPanics(t *testing.T) {
-	mw := AtOnce(httpx.NewResponder(noopRecorder{}), 0, testWho, 1, 1)
+	mw := AtOnce(httpx.NewResponder(noopRecorder{}), testWho, 1, 1)
 	boom := mw(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") }))
 	require.Panics(t, func() { send(boom, "203.0.113.9:1", "ana") })
 	require.Equal(t, 204, send(mw(ok204), "203.0.113.9:1", "ana").Code)
@@ -158,11 +158,11 @@ func TestAtOnce_ThePlaceIsGivenBackWhenTheHandlerPanics(t *testing.T) {
 
 func TestAtOnce_EachLimitAlone(t *testing.T) {
 	responder := httpx.NewResponder(noopRecorder{})
-	onlyTotal := AtOnce(responder, 0, testWho, 0, 1)
+	onlyTotal := AtOnce(responder, testWho, 0, 1)
 	release := hold(onlyTotal, "ana")
 	require.Equal(t, 503, send(onlyTotal(ok204), "203.0.113.9:1", "beto").Code)
 	release()
-	onlyPerson := AtOnce(responder, 0, testWho, 1, 0)
+	onlyPerson := AtOnce(responder, testWho, 1, 0)
 	a, b := hold(onlyPerson, "ana"), hold(onlyPerson, "beto")
 	require.Equal(t, 429, send(onlyPerson(ok204), "203.0.113.9:1", "ana").Code)
 	require.Equal(t, 204, a())
@@ -199,8 +199,8 @@ func TestAtOnce_FinishingOneGivesBackOnlyThatPlace(t *testing.T) {
 
 func TestPerPerson_ALimitOfOneIsALimitAndLocalNeverCounts(t *testing.T) {
 	for _, h := range []http.Handler{
-		PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 1, 0)(ok204),
-		PerPerson(httpx.NewResponder(noopRecorder{}), 0, testWho, 0, 1)(ok204),
+		PerPerson(httpx.NewResponder(noopRecorder{}), testWho, 1, 0)(ok204),
+		PerPerson(httpx.NewResponder(noopRecorder{}), testWho, 0, 1)(ok204),
 	} {
 		for i := 0; i < 3; i++ {
 			require.Equal(t, 204, send(h, "127.0.0.1:1", "ana").Code)

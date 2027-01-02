@@ -17,8 +17,8 @@ type Who func(context.Context) (string, bool)
 const busyWait = 5 * time.Second
 
 // personOf is who the request is counted as; false for a local connection, never limited, or with nobody signed in.
-func personOf(r *http.Request, who Who, hops int) (string, bool) {
-	if isLocal(r, hops) {
+func personOf(r *http.Request, who Who) (string, bool) {
+	if isLocal(r) {
 		return "", false
 	}
 	return who(r.Context())
@@ -26,7 +26,7 @@ func personOf(r *http.Request, who Who, hops int) (string, bool) {
 
 // PerPerson answers 429 to a person over perHour requests in an hour or perDay in a day. 0 turns a window off; with both
 // off it returns nil.
-func PerPerson(responder *httpx.Responder, hops int, who Who, perHour, perDay int) func(http.Handler) http.Handler {
+func PerPerson(responder *httpx.Responder, who Who, perHour, perDay int) func(http.Handler) http.Handler {
 	var windows []*Limiter
 	if perHour > 0 {
 		windows = append(windows, New(perHour, time.Hour))
@@ -39,7 +39,7 @@ func PerPerson(responder *httpx.Responder, hops int, who Who, perHour, perDay in
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if person, ok := personOf(r, who, hops); ok {
+			if person, ok := personOf(r, who); ok {
 				if wait, over := count(windows, person); over {
 					tooMany(w, responder, wait)
 					return
@@ -58,6 +58,35 @@ func count(windows []*Limiter, key string) (time.Duration, bool) {
 		}
 	}
 	return 0, false
+}
+
+// unknownLength is what a request that does not say its size counts as: the largest body a route with a file takes.
+const unknownLength = 14 << 20
+
+// BytesPerDay answers 429 to a person whose request bodies of the day would pass max bytes, so one account cannot spend the
+// whole app's daily cap of the bucket. It counts the declared Content-Length (the server reads no more than that); 0 turns
+// it off (nil).
+func BytesPerDay(responder *httpx.Responder, who Who, max int64) func(http.Handler) http.Handler {
+	if max <= 0 {
+		return nil
+	}
+	day := New(0, 24*time.Hour)
+	day.limit = max
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if person, ok := personOf(r, who); ok {
+				size := r.ContentLength
+				if size < 0 {
+					size = unknownLength
+				}
+				if ok, wait := day.AllowN(person, size); !ok {
+					tooMany(w, responder, wait)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // places are the requests running right now: how many each person holds and how many there are in all.
@@ -96,14 +125,14 @@ func (p *places) giveBack(person string) {
 // AtOnce lets each person run perPerson requests at the same time and the whole process total of them. The place is taken
 // before the handler (and so before the body is read) and given back when it ends, also by a panic. 0 turns a limit off;
 // with both off it returns nil.
-func AtOnce(responder *httpx.Responder, hops int, who Who, perPerson, total int) func(http.Handler) http.Handler {
+func AtOnce(responder *httpx.Responder, who Who, perPerson, total int) func(http.Handler) http.Handler {
 	if perPerson <= 0 && total <= 0 {
 		return nil
 	}
 	p := &places{perPerson: perPerson, total: total, held: map[string]int{}}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			person, ok := personOf(r, who, hops)
+			person, ok := personOf(r, who)
 			if !ok {
 				next.ServeHTTP(w, r)
 				return

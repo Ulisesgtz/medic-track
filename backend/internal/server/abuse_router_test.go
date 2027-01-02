@@ -262,7 +262,7 @@ func TestRouter_EveryFileRouteHasItsLimit(t *testing.T) {
 func TestRouter_LimitsEachPersonOnTheFileRoutes(t *testing.T) {
 	responder := httpx.NewResponder(noopRecorder{})
 	per := func(n int) func(http.Handler) http.Handler {
-		return ratelimit.PerPerson(responder, 1, authmw.ClerkUserIDFromContext, n, 0)
+		return ratelimit.PerPerson(responder, authmw.ClerkUserIDFromContext, n, 0)
 	}
 	w := newWorld(t, func(d *server.Deps) {
 		d.UploadLimit, d.DownloadLimit, d.ExportLimit = per(2), per(2), per(1)
@@ -324,12 +324,14 @@ func TestRouter_TheDailyCapAnswers503WithoutLoggingIt(t *testing.T) {
 	consultationBody := `{"doctorName":"Dra. López","consultDate":"` + time.Now().Format("2006-01-02") +
 		`","photoBase64":"` + jpg + `","recordOnly":true,"medications":[{"name":"Paracetamol","frequencyHours":8,"durationDays":1}]}`
 	child := "/children/" + w.childA.String()
+	var version time.Time // the edit has to be of the version in force, or it is a 409 before the bucket
+	require.NoError(t, pool.QueryRow(context.Background(), `SELECT coalesce(edited_at, created_at) FROM consultations WHERE id = $1`, w.consultationA).Scan(&version))
 	uploads := []struct{ method, path, body string }{
 		{http.MethodPost, child + "/consultations", consultationBody},
 		{http.MethodPost, child + "/vaccine-card-photos", `{"photoBase64":"` + jpg + `"}`},
 		{http.MethodPost, "/accounts/" + w.accountA.String() + "/medicine-cabinet", `{"name":"Jarabe","photoBase64":"` + jpg + `"}`},
 		{http.MethodPost, child + "/document-uploads", `{"dataBase64":"` + jpg + `","kind":"photo","name":"a.jpg"}`},
-		{http.MethodPut, "/consultations/" + w.consultationA.String(), `{"expectedVersion":"2027-01-01T00:00:00Z",` + consultationBody[1:]},
+		{http.MethodPut, "/consultations/" + w.consultationA.String(), `{"expectedVersion":"` + version.Format(time.RFC3339Nano) + `",` + consultationBody[1:]},
 	}
 	count := func() (n int) {
 		require.NoError(t, w.pool.QueryRow(context.Background(), `
