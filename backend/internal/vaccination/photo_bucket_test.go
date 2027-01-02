@@ -78,19 +78,16 @@ func TestPhotosBucket_StorageDownSavesNothing(t *testing.T) {
 	require.Empty(t, list)
 }
 
-func TestPhotosBucket_TheLimitRefusalQueuesTheUploadedObject(t *testing.T) {
+func TestPhotosBucket_TheTransactionFailingAfterTheUploadQueuesTheObject(t *testing.T) {
 	svc, store, f := newBucketService(t)
 	pool := testPool(t)
 	ctx := context.Background()
-	for i := 0; i < vaccination.MaxPhotosPerChild; i++ {
-		_, err := svc.AddPhoto(ctx, f.childID, f.accountID, b64(jpegHead))
-		require.NoError(t, err)
-	}
-	_, err := svc.AddPhoto(ctx, f.childID, f.accountID, b64(jpegHead))
-	require.ErrorIs(t, err, vaccination.ErrPhotoLimit)
+
+	_, err := svc.AddPhoto(ctx, uuid.New(), f.accountID, b64(jpegHead)) // no such child: found out inside the transaction
+	require.ErrorIs(t, err, vaccination.ErrChildNotFound)
 
 	list, _ := store.List(ctx, "p/")
-	require.Len(t, list, vaccination.MaxPhotosPerChild+1, "the refused one was uploaded first")
+	require.Len(t, list, 1, "it was uploaded before the transaction")
 	var queued int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM photo_object_deletions WHERE object_key = ANY($1)`, keysOf(list)).Scan(&queued))
 	require.Equal(t, 1, queued, "and it is queued, not kept")
@@ -136,4 +133,19 @@ func TestPhotosBucket_ReadingWithTheStorageDownIs503AndAMissingPhotoStays404(t *
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/children/"+f.childID.String()+"/vaccine-card-photos",
 		strings.NewReader(`{"photoBase64":"`+b64(jpegHead)+`"}`)))
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code, "saving with the storage down")
+}
+
+// specs/114: with the card full, another photo is refused before anything goes to the bucket.
+func TestPhotosBucket_AtTheCapNothingIsUploaded(t *testing.T) {
+	svc, store, f := newBucketService(t)
+	ctx := context.Background()
+	for i := 0; i < vaccination.MaxPhotosPerChild; i++ {
+		_, err := svc.AddPhoto(ctx, f.childID, f.accountID, b64(jpegHead))
+		require.NoError(t, err)
+	}
+	_, err := svc.AddPhoto(ctx, f.childID, f.accountID, b64(jpegHead))
+	require.ErrorIs(t, err, vaccination.ErrPhotoLimit)
+	list, err := store.List(ctx, photos.ObjectPrefix)
+	require.NoError(t, err)
+	require.Len(t, list, vaccination.MaxPhotosPerChild, "no upload for the refused one")
 }

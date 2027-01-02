@@ -161,7 +161,7 @@ func (h *Handler) GetOwnOverview(w http.ResponseWriter, r *http.Request) {
 //	@Failure		403			{object}	sessionErrorResponseDoc	"The session cannot see this person's consultations"
 //	@Router			/accounts/{accountId}/consultations/search [post]
 func (h *Handler) SearchOwnConsultations(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxSearchBodyBytes)
 	accountID, ok := h.responder.RouteUUID(w, r, "accountId", accountNotFoundBody(), nil)
 	if !ok {
 		return

@@ -42,6 +42,12 @@ func (s *Service) Create(ctx context.Context, accountID, actor uuid.UUID, in Inp
 	if len(errs) > 0 {
 		return Item{}, errs
 	}
+	if s.repo.photos.Enabled() && len(photo) > 0 {
+		// What would be refused is refused before uploading anything (specs/114); the transaction asks again with the lock.
+		if err := s.repo.askRoom(ctx, accountID); err != nil {
+			return Item{}, err
+		}
+	}
 	saved, err := s.savePhoto(ctx, photo)
 	if err != nil {
 		return Item{}, err
@@ -69,7 +75,7 @@ func (s *Service) Update(ctx context.Context, accountID, itemID, actor uuid.UUID
 		return Item{}, errs
 	}
 	var err error
-	if change.Photo, err = s.savePhoto(ctx, change.Photo.Bytes); err != nil {
+	if change.Photo, err = s.savePhotoOfItem(ctx, accountID, itemID, change.Photo.Bytes); err != nil {
 		return Item{}, err
 	}
 	if err := s.repo.Update(ctx, accountID, itemID, actor, clean, change); err != nil {
@@ -90,6 +96,16 @@ func (s *Service) savePhoto(ctx context.Context, raw []byte) (Photo, error) {
 		return Photo{}, err
 	}
 	return Photo{Bytes: raw, Ref: &ref}, nil
+}
+
+// savePhotoOfItem is savePhoto for an edit: nothing is uploaded for a medicine that is not there (specs/114).
+func (s *Service) savePhotoOfItem(ctx context.Context, accountID, itemID uuid.UUID, raw []byte) (Photo, error) {
+	if s.repo.photos.Enabled() && len(raw) > 0 {
+		if _, err := s.repo.Get(ctx, accountID, itemID); err != nil {
+			return Photo{}, err
+		}
+	}
+	return s.savePhoto(ctx, raw)
 }
 
 // discard queues the object of a photo whose medicine was not saved.

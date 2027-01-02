@@ -33,30 +33,8 @@ One line per folder; **the full description of every file and of each feature fo
 
 ## Feature folders
 
-Each one has its own section in **`frontend/MAP.md`** (components, hooks, rules, tests). Read it before changing that feature.
-
-- `src/features/account-signup/` — signup and plan-limit pop-up
-- `src/features/auth/` — session, login, password recovery
-- `src/features/home/` — home page, sidebar, add-child
-- `src/features/family/` — compartir con la familia (spec 032)
-- `src/features/supplements/` — suplementos y actividades (specs 033 y 035)
-- `src/features/appointments/` — próxima cita (spec 033, parte 2)
-- `src/features/vaccinations/` — cartilla de vacunación (spec 046)
-- `src/features/doctors/` — directorio de doctores de la familia (spec 099)
-- `src/features/medicineCabinet/` — botiquín de la casa (spec 062); señalar el dato en la foto de la caja, sin llenado automático (spec 113, `boxReader/`)
-- `src/features/childProfile/` — editar los datos del hijo (spec 064)
-- `src/features/growth/` — curvas de crecimiento (specs 063 y 065)
-- `src/features/illnessLog/` — bitácora de temperatura y síntomas (spec 082)
-- `src/features/family/merge/` — unir y ocultar hijos (spec 074)
-- `src/features/childRecord/` — ficha del hijo (spec 073)
-- `src/features/plans/` — planes y plan completo (spec 034)
-- `src/features/childDevice/` — el teléfono del hijo (spec 047)
-- `src/features/account/` — Mi cuenta, descargar y eliminar (spec 070)
-- `src/features/reminders/` — dose reminders (spec 011)
-- `src/features/consultations/` — child detail, consultations, doses
-- `src/features/documents/` — documentos y estudios (spec 103)
-- `src/features/legal/` — Términos, Aviso de privacidad y su aceptación (spec 111); `/terminos` y `/aviso-de-privacidad` son públicas; `AcceptanceGate` (en `App.tsx`) pide aceptar encima de las pantallas sin desmontarlas
-- `src/features/doctorLink/` — liga de solo lectura para el médico (spec 105); `/medico#<token>` es pública, fuera de `RequireSession` y de `PERSISTED_ROOTS`
+Each one has its own section in **`frontend/MAP.md`** (components, hooks, rules, tests). Read it before changing that feature:
+`account-signup`, `auth`, `home`, `family`, `supplements`, `appointments`, `vaccinations`, `doctors`, `medicineCabinet`, `childProfile`, `growth`, `illnessLog`, `family/merge`, `childRecord`, `plans`, `childDevice`, `account`, `reminders`, `consultations`, `documents`, `legal`, `doctorLink` (all under `src/features/`).
 
 ## Web y móvil: dos diseños, nunca mezclados
 
@@ -112,17 +90,11 @@ Las pantallas **no cambian**: la foto sigue viajando y llegando en base64 por la
 
 ## E2E con Clerk
 
-Las pruebas E2E usan la instancia de **desarrollo** de Clerk de verdad (nada de mocks de auth):
+Usan la instancia de **desarrollo** de Clerk de verdad. Antes de escribir o arreglar una E2E lee `frontend/MAP.md`, «E2E con Clerk». Lo básico:
 
-- `global.setup.ts` (`globalSetup` de `playwright.config.ts`) llama `clerkSetup()` (token de pruebas de `@clerk/testing`) y, antes y después de la corrida, borra los usuarios de Clerk con el marcador `peditrack-e2e` de **más de 10 minutos** (restos de una corrida interrumpida); cada prueba borra los suyos al terminar (el `test` de `helpers.ts`). Un 404 al borrar cuenta como borrado. En CI la suite va en **cinco jobs a la vez** (`frontend-e2e`, matriz: Chromium en tres partes con `--shard`, Firefox y WebKit; cada uno con su API y su base, e instala solo su navegador), y el job «Frontend — Playwright E2E gate» solo dice si los cinco pasaron. Ya no hay cola para todo el repo: el grupo de `concurrency` es por rama y job, y un push nuevo a un PR cancela su corrida vieja. Ninguna corrida borra usuarios de otra: cada prueba borra los suyos y la limpieza solo quita los marcados de más de 10 minutos. Un spec lento conviene partirlo en varios `test` (el reparto es por prueba, `fullyParallel`). `clerkApi.ts` rechaza cualquier `CLERK_SECRET_KEY` que no sea `sk_test_`.
-- Los correos salen de `uniqueEmail()` (`…peditrack-e2e…+clerk_test@example.com`): Clerk no manda correo real y acepta el código fijo `424242` (`finishEmailVerificationIfAsked` lo escribe si el formulario lo pide).
-- Toda prueba que envía un formulario de Clerk desde la página llama `allowClerkOn(page)` (testing token: salta el CAPTCHA del registro). `signUp(page)` usa el formulario real; `seedChild(page)` / `seedAccount(page, children)` crean el usuario por la API de Clerk, inician sesión con `clerk.signIn` (ticket, sin formulario) y crean cuenta/hijo/consulta por la API de PediTrack con el token de esa sesión (`sessionToken`, `apiPost`).
-- Localmente las llaves se leen de `frontend/.env.local` (`VITE_CLERK_PUBLISHABLE_KEY`) y `backend/.env.local` (`CLERK_SECRET_KEY`); en CI vienen de los secretos `VITE_CLERK_PUBLISHABLE_KEY` y `CLERK_SECRET_KEY`.
-- `autenticacion.spec.ts` cubre login/logout con contraseña, el mensaje único de credenciales inválidas y que una sesión recibe 403 en los datos de otra cuenta (401 sin sesión).
-- Clerk limita las peticiones de la instancia de desarrollo (429 "Too Many Requests"), y ese límite lo comparten todas las corridas, locales y de CI. Toda llamada a su API (`clerkFetch`) y `signInAs` pasan por `retryWhileRateLimited` (`clerkApi.ts`): reintenta con espera creciente y solo por 429. En CI cada prueba tiene 60 s para dejar lugar a esas esperas.
-- Los avisos `[Clerk Testing] FAPI request failed … Test ended` al final de una prueba son ruido inofensivo.
-- **Las cuentas de las E2E son de pago por omisión** (spec 030): `seedAccount`/`seedChild` aceptan `plan` (`'paid'` por omisión) y lo ponen con `setAccountPlan` de `helpers.ts`, que escribe `accounts.plan` directo en la base del backend con `pg` (`DATABASE_URL`; en local, las credenciales de desarrollo de `backend/CLAUDE.md`) — no hay endpoint para cambiar un plan. Así las reglas del plan gratuito (un hijo, un tratamiento activo a la vez, sin «solo registro») no estorban a las pruebas de otra cosa; las de esas reglas piden `plan: 'free'` (`plan-gratuito-consultas.spec.ts`, `modal-plan-gratuito-*.spec.ts`). El registro por la interfaz sí crea cuentas gratuitas.
-- **Los service workers van bloqueados en todas las E2E** (`serviceWorkers: 'block'` en `playwright.config.ts`): con el de la app (spec 011) controlando la página, en WebKit `page.route` deja de ver las peticiones a Clerk, el token de pruebas no llega y registro/login se quedan colgados (fallaban las 68 pruebas de WebKit en CI). `recordatorios.spec.ts` simula el registro del service worker junto con el permiso y la suscripción; no quitar el bloqueo para "probar el worker de verdad".
+- Correos con `uniqueEmail()`; cuentas con `seedAccount`/`seedChild` (de pago por omisión, `plan: 'free'` si se prueba el gratis).
+- Toda prueba que envía un formulario de Clerk llama `allowClerkOn(page)`; toda llamada a su API pasa por `retryWhileRateLimited`.
+- Los service workers van bloqueados en todas, salvo las que los prueban.
 
 ## Running tests
 

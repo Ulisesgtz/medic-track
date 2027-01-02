@@ -152,7 +152,7 @@ func (s *Service) CreateConsultation(ctx context.Context, childID uuid.UUID, inp
 	if err != nil {
 		return nil, err
 	}
-	if err := s.savePhoto(ctx, c); err != nil {
+	if err := s.savePhoto(ctx, c, func() error { return s.repo.askBeforeUploadOfChild(ctx, childID, c) }); err != nil {
 		return nil, err
 	}
 	if err := s.repo.Create(ctx, childID, c); err != nil {
@@ -169,7 +169,7 @@ func (s *Service) CreateOwnConsultation(ctx context.Context, accountID uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	if err := s.savePhoto(ctx, c); err != nil {
+	if err := s.savePhoto(ctx, c, func() error { return s.repo.askBeforeUploadOfPerson(ctx, accountID) }); err != nil {
 		return nil, err
 	}
 	if err := s.repo.CreateOwn(ctx, accountID, c); err != nil {
@@ -181,9 +181,13 @@ func (s *Service) CreateOwnConsultation(ctx context.Context, accountID uuid.UUID
 
 // savePhoto uploads the photo to the bucket BEFORE the transaction that records it (specs/084): if the bucket does not answer
 // nothing is saved (photos.ErrStorageUnavailable). Without the bucket configured the photo stays in the database as before.
-func (s *Service) savePhoto(ctx context.Context, c *Consultation) error {
+// `room` is asked first, so a photo that would be refused is not uploaded.
+func (s *Service) savePhoto(ctx context.Context, c *Consultation, room func() error) error {
 	if !s.repo.photos.Enabled() || len(c.Photo) == 0 {
 		return nil
+	}
+	if err := room(); err != nil {
+		return err
 	}
 	ref, err := s.repo.photos.Save(ctx, c.Photo)
 	if errors.Is(err, photos.ErrNotAnImage) {

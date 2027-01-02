@@ -111,13 +111,14 @@ func TestBucket_StorageDownSavesNothingAndSaysSo(t *testing.T) {
 
 func TestBucket_TheTransactionFailingAfterTheUploadQueuesTheObject(t *testing.T) {
 	w := newBucketWorld(t)
-	fillPhotos(t, w.pool, w.child, consultation.MaxPhotosPerAccount)
+	in := consultationInput("no_such_symptom") // found out inside the transaction
+	in.Photo = realPhoto(2)
 
-	_, err := w.create(t, realPhoto(2))
-	require.ErrorIs(t, err, consultation.ErrPhotoLimit)
+	_, err := w.svc.CreateConsultation(context.Background(), w.child, in)
+	require.ErrorIs(t, err, consultation.ErrSymptomNotAvailable)
 
 	list, _ := w.store.List(context.Background(), "p/")
-	require.Len(t, list, 1, "it was uploaded before the cap was checked")
+	require.Len(t, list, 1, "it was uploaded before the transaction")
 	require.True(t, queuedKey(t, w.pool, list[0].Key), "and queued for deletion")
 }
 
