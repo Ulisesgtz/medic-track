@@ -291,6 +291,10 @@ Nada urge con los usuarios de hoy; revisarlo antes de abrir al público:
 - **Envío de avisos push**: hoy 8 envíos a la vez por copia; con muchas tomas a la misma hora (08:00) los avisos se
   atrasan. Medirlo en la prueba de carga y subir la concurrencia o repartirlo.
 
+- **Avisos e índices** — `specs/115-avisos-e-indices/` (aprobada, riesgo alto). Meta del dueño: 5 000 usuarios; los avisos
+  dejaban de salir a tiempo desde unas 3 000 familias activas. **Hecho** en la spec 115 (2027-01-02); lo que sigue es el envío.
+- **Topes de abuso en la app**. **Hecho** en la spec 114 (2027-01-02); quedan los pasos del dueño en `BACKLOG.md`.
+
 ## Seguridad antes de abrir al público (anotado 2027-01-01)
 
 - **Sección «Amenazas» en `.specify/templates/spec-template.md`**: la constitución 1.8.0 la pide en las specs de riesgo alto y la

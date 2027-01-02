@@ -6,11 +6,9 @@ Al empezar un punto se dice su nivel de riesgo (constitución, «Niveles de espe
 
 ## Qué sigue, en orden
 
-1. **Avisos e índices** — `specs/115-avisos-e-indices/` (aprobada, riesgo alto). Meta del dueño: 5 000 usuarios; hoy los avisos
-   dejan de salir a tiempo desde unas 3 000 familias activas.
-2. **Topes de gasto y de abuso**: la spec 114 y los pasos del dueño de «Seguridad antes de abrir al público».
-3. **Lanzamiento a producción** (`LANZAMIENTO.md`) y **«Antes del primer cobro real»**.
-4. **Modelo de amenazas** y prueba de intrusión externa.
+1. **Topes de gasto**: los pasos del dueño de «Seguridad antes de abrir al público» (los topes de la app ya están, spec 114).
+2. **Lanzamiento a producción** (`LANZAMIENTO.md`) y **«Antes del primer cobro real»**.
+3. **Modelo de amenazas** y prueba de intrusión externa.
 
 ## Pendientes de decisión (preguntas abiertas al usuario)
 
@@ -147,15 +145,15 @@ se hace aparte en `bugfix/083-revision-antes-de-lanzar`; todo lo de aquí queda 
 Medido en la computadora del dueño con 200 mil familias sembradas (3 M de tomas), el API limitado a 4 núcleos y Postgres en
 el mismo equipo; solo las seis lecturas del inicio, sin red ni teléfonos reales:
 
-| Qué | Hoy | Con la spec 115 |
+| Qué | Antes | Con la spec 115 |
 |---|---|---|
 | Inicio | 200–300 peticiones/s, p95 1.4 s | 4 400–4 500 peticiones/s, p95 28 ms |
-| Avisos de tomas | 3 000 cuentas × 300 tomas: 17 s por vuelta (hay una cada 30 s) | 200 mil cuentas × 300 tomas: 0.3 s |
+| Avisos de tomas, 500 a la misma hora (una vuelta cada 30 s) | 5 000 cuentas: 19.8 s; 200 mil: más de 45 s | 5 000 cuentas: 0.17 s; 200 mil: 0.51 s |
 
 **Meta del dueño (2027-01-01): unos 5 000 usuarios.** Con la spec 115 alcanza de sobra; lo que sigue de esta lista solo urge si se
 pasa de unos 20 000. (Para 500 mil al día se estimaron 15 600 a la vez y 2 000–2 500 peticiones/s.)
 
-- **Avisos e índices** — spec 115. Después de ella el límite pasa a ser el envío: 500 avisos por vuelta de 30 s y 8 a la vez
+- **Envío de avisos**: con la spec 115 hecha, el límite es el envío: 500 avisos por vuelta de 30 s y 8 a la vez
   (≈ 1 000 por minuto, y agregar réplicas no suma); lo que no sale en 60 minutos ya no se manda.
 - **Conexiones a Postgres**: el API usa el número por omisión (4 o los núcleos que haya) y no hay `statement_timeout`. Con 4
   conexiones rinde 1 800 peticiones/s; con 20, 4 400. Fijarlos por variable de entorno.

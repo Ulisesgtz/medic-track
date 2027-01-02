@@ -88,7 +88,7 @@ func (r *Repository) ListPersonal(ctx context.Context, accountID uuid.UUID, kind
 	if err != nil {
 		return nil, fmt.Errorf("reading the account's plan: %w", err)
 	}
-	return r.listWhere(ctx, paid, `r.child_id IS NULL AND r.account_id = $1 AND r.kind = $2`, accountID, kind, from, to)
+	return r.listWhere(ctx, paid, byAccountWhere, accountID, kind, from, to)
 }
 
 // NoticeSeen says whether the account already pressed «Entendido» on the first-time notice of the personal section.

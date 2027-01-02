@@ -24,3 +24,19 @@ func SignRawForTests(secret, raw string) string {
 
 // SenderClient exposes the HTTP client a WebPushSender posts with.
 func SenderClient(s *WebPushSender) any { return s.client }
+
+// The bodies of the `cand` CTEs, for the comparison with the previous queries (specs/115).
+const (
+	MedicationCandidates  = medicationCandidates
+	SupplementCandidates  = supplementCandidates
+	AppointmentCandidates = appointmentCandidates
+)
+
+// The claim statements, to look at their plans (specs/115).
+func ClaimStatements() map[string]string {
+	return map[string]string{
+		"medications":  claimDueDosesSQL,
+		"supplements":  claimDueSupplementDosesSQL,
+		"appointments": claimDueAppointmentNoticesSQL,
+	}
+}
