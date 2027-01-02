@@ -595,6 +595,8 @@ func (h *Handler) writeCreateConsultationError(ctx context.Context, w http.Respo
 		}}, "One or more fields are invalid"), nil)
 	case errors.As(err, &planErr):
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, planLimitBody(planErr.Reason), nil)
+	case errors.Is(err, photos.ErrDailyLimit):
+		h.responder.WriteJSONUnlogged(w, http.StatusServiceUnavailable, photos.UnavailableBody())
 	case errors.Is(err, photos.ErrStorageUnavailable):
 		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), nil)
 	case errors.Is(err, ErrPhotoLimit):

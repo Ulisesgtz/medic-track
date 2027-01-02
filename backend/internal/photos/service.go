@@ -44,6 +44,8 @@ type Service struct {
 	timeout   time.Duration
 	retryWait time.Duration
 	newName   func() string
+	now       func() time.Time
+	cap       *dailyCap // nil = no daily cap
 }
 
 // NewService builds the service: the first identity encrypts what is new and all of them open. db may be nil (no Discard).
@@ -56,6 +58,7 @@ func NewService(store objectstore.Store, db Execer, identities []*age.X25519Iden
 		store: store, recipient: identities[0].Recipient(), ids: ids, db: db,
 		timeout: 10 * time.Second, retryWait: 200 * time.Millisecond,
 		newName: func() string { return ObjectPrefix + uuid.NewString() },
+		now:     time.Now,
 	}
 }
 
@@ -73,16 +76,22 @@ func (s *Service) Save(ctx context.Context, img []byte) (Ref, error) {
 }
 
 // SaveFile is Save for a file whose caller already checked its signature and decided its kind (a document's PDF or photo): it
-// encrypts and uploads with the same time limit, and answers ErrStorageUnavailable when the bucket does not.
+// encrypts and uploads with the same time limit, and answers ErrStorageUnavailable when the bucket does not. It is the one
+// door into the bucket, so the daily cap lives here (ErrDailyLimit).
 func (s *Service) SaveFile(ctx context.Context, data []byte, kind string) (Ref, error) {
 	sealed, err := Seal(data, s.recipient)
 	if err != nil {
 		return Ref{}, ErrStorageUnavailable
 	}
+	giveBack, err := s.reserve(int64(len(sealed)))
+	if err != nil {
+		return Ref{}, err
+	}
 	name := s.newName()
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	if err := s.store.Put(ctx, name, bytes.NewReader(sealed), int64(len(sealed))); err != nil {
+		giveBack()
 		return Ref{}, ErrStorageUnavailable
 	}
 	return Ref{Object: name, Size: len(data), Type: kind}, nil

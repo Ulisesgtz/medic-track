@@ -240,6 +240,9 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 	var conflict *ConflictError
 	status, body := http.StatusInternalServerError, any(nil)
 	switch {
+	case errors.Is(err, photos.ErrDailyLimit):
+		h.responder.WriteJSONUnlogged(w, http.StatusServiceUnavailable, photos.UnavailableBody())
+		return
 	case errors.As(err, &verrs):
 		status, body = http.StatusBadRequest, httpx.ValidationBody("Invalid document", verrs)
 	case errors.As(err, &conflict):
