@@ -103,6 +103,17 @@
 - **[Entidad 1]**: [Qué representa, atributos clave sin detalles de implementación]
 - **[Entidad 2]**: [Qué representa, relaciones con otras entidades]
 
+## Amenazas *(obligatorio en riesgo alto; quitar la sección en los demás)*
+
+<!-- Constitución, «Niveles de especificación según el riesgo». Pocas líneas. El repositorio es público: no describir aquí fallas que sigan abiertas. -->
+
+| Qué se protege | Quién abusaría y cómo | Control que lo impide | Prueba que lo comprueba |
+|---|---|---|---|
+| [dato o acción] | [persona sin cuenta, cuenta gratis, familiar con menos permiso] | [control] | [prueba automática] |
+
+- **Saturación y costo**: [qué cuesta una petición, cuántas puede mandar una persona y qué tope lo corta]
+- **Riesgo que se acepta**: [cuál y por qué]
+
 ## Criterios de Éxito *(obligatorio)*
 
 <!--
