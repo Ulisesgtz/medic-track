@@ -66,8 +66,10 @@ los datos de hoy es imperceptible.
   |---|---|---|---|
   | 5 000 | Tomas | 19.8 s | 0.17 s |
   | 5 000 | Suplementos | 22.7 s | 0.08 s |
+  | 5 000 | Citas | 18.5 s | 0.23 s |
   | 200 mil | Tomas | no terminó en 45 s (cortada) | 0.51 s |
   | 200 mil | Suplementos | no terminó en 45 s (cortada) | 0.26 s |
+  | 200 mil | Citas | no terminó en 45 s (cortada) | 0.49 s |
 
   Las dos versiones se midieron con los índices de la `0051` ya creados, una sola corrida cada una.
 
