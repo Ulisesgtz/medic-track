@@ -204,6 +204,11 @@ aquí ni en `specs/`; van en un lugar privado.
 
 La prueba de carga y el límite de peticiones por réplica están en «Escalar a muchos usuarios», arriba.
 
+- **Quitar siempre la ubicación de las fotos** (anotado 2027-01-02): al reducirlas (`shrinkPhoto.ts`) se pierden los datos ocultos,
+  como el lugar donde se tomaron, pero si se sube la original (un HEIC que el navegador no abre, o una que no quedó más ligera)
+  pueden ir incluidos. Quitarlos también ahí, sin volver ilegible la foto, y decidir si el servidor lo repite por si alguien se
+  salta la app. Aplica a recetas, cartilla, botiquín y fotos de estudios; ver también los PDF. Riesgo alto: cambia qué se guarda.
+
 **Gasto y saturación** (revisión del 2027-01-01; los topes de la app son la spec 114). Pasos del dueño:
 
 - **Límite de gasto en Railway** (Workspace → Usage): correo de aviso y límite duro. El límite duro **apaga todo** al llegar;
