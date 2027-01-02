@@ -1,8 +1,11 @@
 # Especificación: avisos e índices para crecer
 
-**Rama**: `feature/115-avisos-e-indices` · **Creado**: 2027-01-01 · **Estado**: Propuesta, espera el visto bueno del dueño
+**Rama**: `feature/115-avisos-e-indices` · **Creado**: 2027-01-01 · **Estado**: Aprobada por el dueño el 2027-01-01, recortada
 
 **Nivel de riesgo: alto**, porque lleva una migración y toca a quién le llega un aviso. No cambia ninguna regla: cambia cuánto tarda.
+
+**Meta (dueño, 2027-01-01)**: unos **5 000 usuarios**, no 500 mil, y conservar la mejora de rendimiento que ya se midió. Lo que
+solo hace falta a gran escala (repartir el envío, conexiones, cola) queda en `BACKLOG.md`.
 
 ## Problema (medido el 2027-01-01)
 
@@ -23,24 +26,21 @@ Base desechable con 200 mil familias, 220 mil hijos y 3 M de tomas; API limitado
 2. **La lista de rutinas recorre la tabla entera.** `supplement_routines` solo tiene índices parciales de las rutinas
    activas, y el inicio pide también las pausadas y terminadas: 120–140 ms por petición, contra 1–5 ms con índice. El inicio
    completo pasó de 200–300 a 4 400–4 500 peticiones por segundo al agregar dos índices.
-3. **El envío tiene un tope fijo**: 500 avisos por vuelta y 8 a la vez, unos 1 000 por minuto. Lo que no sale en 60 minutos
-   ya no se manda, y agregar réplicas no suma.
+
+Con 5 000 familias los avisos ya se atrasarían: el trabajo de una vuelta pasaría de los 30 s. El envío (unos 1 000 avisos por
+minuto) sí alcanza para esa meta: unos 500 a la misma hora salen en el primer minuto.
 
 ## Qué se quiere
 
 - **RF-001**: el aviso de medicamentos, suplementos y citas llega **exactamente a las mismas personas** que hoy, una sola vez
   por toma y persona.
 - **RF-002**: reclamar 500 avisos tarda menos de 1 s con 200 mil cuentas, en las tres consultas.
-- **RF-003**: una vuelta reclama lotes hasta vaciar lo que toca, sin esperar 30 s entre lotes. El número de envíos a la vez se
-  fija por variable de entorno y el servicio de avisos del navegador lento de una persona no detiene a los demás.
-- **RF-004**: con 50 mil avisos a la misma hora, el 95 % sale en los primeros 5 minutos.
-- **RF-005**: una migración que solo agrega dos índices a `supplement_routines`: por hijo y por cuenta, con su tipo.
-- **RF-006**: el número de conexiones y el tiempo máximo de una consulta (`statement_timeout`) se fijan por variable de
-  entorno, con valores por omisión seguros. Las migraciones y los respaldos no llevan ese tiempo máximo.
+- **RF-003**: una migración que solo agrega dos índices a `supplement_routines`: por hijo y tipo, y por cuenta y tipo.
 
 ## Fuera de alcance
 
-Cola externa de mensajes, proceso aparte para los avisos, límites compartidos entre réplicas y cambiar los textos de los avisos.
+Cambiar cuántos avisos se reclaman o se envían a la vez, conexiones y `statement_timeout`, cola externa, límites compartidos
+entre réplicas y los textos de los avisos.
 
 ## Amenazas
 
@@ -48,7 +48,7 @@ Cola externa de mensajes, proceso aparte para los avisos, límites compartidos e
 |---|---|---|---|
 | Que nadie reciba avisos del hijo de otra familia | Un familiar que ya salió, o un error al reescribir la consulta | Las mismas condiciones de acceso, ahora por identificador | Comparar consulta vieja y nueva sobre los mismos datos: dueña, tutor, cuidador, hijo, persona que salió, cuenta en borrado, hijo oculto, consulta propia con y sin permiso |
 | Un solo aviso por toma y persona | Dos réplicas a la vez | La llave única de `dose_reminders` | Dos reclamos al mismo tiempo no repiten ninguno |
-| Que el API siga respondiendo a la hora pico | Muchas tomas a las 8:00 | Lotes con tope y envíos a la vez limitados | Prueba con 50 mil avisos y un servicio de envío simulado |
+| Que el API siga respondiendo a la hora pico | Muchas tomas a las 8:00 | La consulta ya no recorre todas las cuentas; sigue el tope de 500 por vuelta | `EXPLAIN` en una prueba, y la medición repetida |
 
 **Riesgo que se acepta**: crear los índices bloquea las escrituras de `supplement_routines` unos segundos en el despliegue; con
 los datos de hoy es imperceptible.
@@ -58,7 +58,7 @@ los datos de hoy es imperceptible.
 - **CE-001**: las pruebas de quién recibe un aviso pasan sin cambiarlas.
 - **CE-002**: una prueba revisa con `EXPLAIN` que las tres consultas y la lista de rutinas no recorren `accounts` ni
   `supplement_routines` enteras.
-- **CE-003**: se repite la medición con 200 mil familias y se anotan aquí los números.
+- **CE-003**: se repite la medición de los avisos con 5 000 y con 200 mil cuentas y se anotan aquí los números.
 
 ## Qué se sabe y qué no
 

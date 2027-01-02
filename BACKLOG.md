@@ -6,8 +6,8 @@ Al empezar un punto se dice su nivel de riesgo (constitución, «Niveles de espe
 
 ## Qué sigue, en orden
 
-1. **Avisos e índices para crecer** — `specs/115-avisos-e-indices/spec.md` (propuesta; riesgo alto). Los avisos dejan de
-   salir a tiempo desde unas 3 000 familias activas.
+1. **Avisos e índices** — `specs/115-avisos-e-indices/` (aprobada, riesgo alto). Meta del dueño: 5 000 usuarios; hoy los avisos
+   dejan de salir a tiempo desde unas 3 000 familias activas.
 2. **Topes de gasto y de abuso**: la spec 114 y los pasos del dueño de «Seguridad antes de abrir al público».
 3. **Lanzamiento a producción** (`LANZAMIENTO.md`) y **«Antes del primer cobro real»**.
 4. **Modelo de amenazas** y prueba de intrusión externa.
@@ -16,7 +16,6 @@ Al empezar un punto se dice su nivel de riesgo (constitución, «Niveles de espe
 
 No se construye nada de esto hasta que el dueño responda.
 
-- **Aprobar la spec 115** (avisos e índices).
 - **Tope total de espacio por cuenta** en fotos y documentos, y cuánto en cada plan: hoy hay topes por tipo, y los documentos
   del plan completo son los que más espacio permiten.
 - **Límite de gasto mensual en Railway**: la cantidad (al llegar, apaga todo).
@@ -153,7 +152,8 @@ el mismo equipo; solo las seis lecturas del inicio, sin red ni teléfonos reales
 | Inicio | 200–300 peticiones/s, p95 1.4 s | 4 400–4 500 peticiones/s, p95 28 ms |
 | Avisos de tomas | 3 000 cuentas × 300 tomas: 17 s por vuelta (hay una cada 30 s) | 200 mil cuentas × 300 tomas: 0.3 s |
 
-Para **500 mil usuarios activos al día** se estiman 15 600 a la vez en la hora pico y 2 000–2 500 peticiones/s.
+**Meta del dueño (2027-01-01): unos 5 000 usuarios.** Con la spec 115 alcanza de sobra; lo que sigue de esta lista solo urge si se
+pasa de unos 20 000. (Para 500 mil al día se estimaron 15 600 a la vez y 2 000–2 500 peticiones/s.)
 
 - **Avisos e índices** — spec 115. Después de ella el límite pasa a ser el envío: 500 avisos por vuelta de 30 s y 8 a la vez
   (≈ 1 000 por minuto, y agregar réplicas no suma); lo que no sale en 60 minutos ya no se manda.
