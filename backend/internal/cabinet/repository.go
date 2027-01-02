@@ -104,6 +104,32 @@ func (r *Repository) PaidPlan(ctx context.Context, accountID uuid.UUID) (bool, e
 	return paid, nil
 }
 
+// checkRoom is what adding asks: the paid plan (ErrPlanRequired) and a place under the cap (ErrLimit).
+func checkRoom(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, accountID uuid.UUID, paid bool) error {
+	if !paid {
+		return ErrPlanRequired
+	}
+	var kept int
+	if err := q.QueryRow(ctx, `SELECT count(*) FROM medicine_cabinet_items WHERE account_id = $1`, accountID).Scan(&kept); err != nil {
+		return fmt.Errorf("counting the cabinet: %w", err)
+	}
+	if kept >= MaxItems {
+		return ErrLimit
+	}
+	return nil
+}
+
+// askRoom is checkRoom outside a transaction, to ask before the bucket is used.
+func (r *Repository) askRoom(ctx context.Context, accountID uuid.UUID) error {
+	paid, err := r.PaidPlan(ctx, accountID)
+	if err != nil {
+		return err
+	}
+	return checkRoom(ctx, r.pool, accountID, paid)
+}
+
 // Create adds a medicine. One transaction with the owner's account row locked, so two people adding at once are checked one
 // after the other: the paid plan (ErrPlanRequired) and the cap (ErrLimit).
 func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in Input, photo Photo) (uuid.UUID, error) {
@@ -117,15 +143,8 @@ func (r *Repository) Create(ctx context.Context, accountID, actor uuid.UUID, in 
 	if err := tx.QueryRow(ctx, `SELECT plan FROM accounts WHERE id = $1 FOR UPDATE`, accountID).Scan(&plan); err != nil {
 		return uuid.Nil, fmt.Errorf("locking the account: %w", err)
 	}
-	if plan != "paid" {
-		return uuid.Nil, ErrPlanRequired
-	}
-	var kept int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM medicine_cabinet_items WHERE account_id = $1`, accountID).Scan(&kept); err != nil {
-		return uuid.Nil, fmt.Errorf("counting the cabinet: %w", err)
-	}
-	if kept >= MaxItems {
-		return uuid.Nil, ErrLimit
+	if err := checkRoom(ctx, tx, accountID, plan == "paid"); err != nil {
+		return uuid.Nil, err
 	}
 	var id uuid.UUID
 	bytes, object, size, kind := photo.columns()

@@ -152,7 +152,7 @@ func (s *Service) CreateConsultation(ctx context.Context, childID uuid.UUID, inp
 	if err != nil {
 		return nil, err
 	}
-	if err := s.savePhoto(ctx, c, func() error { return s.repo.askPhotoRoomOfChild(ctx, childID) }); err != nil {
+	if err := s.savePhoto(ctx, c, func() error { return s.repo.askBeforeUploadOfChild(ctx, childID, c) }); err != nil {
 		return nil, err
 	}
 	if err := s.repo.Create(ctx, childID, c); err != nil {
@@ -169,7 +169,7 @@ func (s *Service) CreateOwnConsultation(ctx context.Context, accountID uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	if err := s.savePhoto(ctx, c, func() error { return s.repo.askPhotoRoom(ctx, accountID) }); err != nil {
+	if err := s.savePhoto(ctx, c, func() error { return s.repo.askBeforeUploadOfPerson(ctx, accountID) }); err != nil {
 		return nil, err
 	}
 	if err := s.repo.CreateOwn(ctx, accountID, c); err != nil {

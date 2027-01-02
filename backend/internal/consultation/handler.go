@@ -37,6 +37,9 @@ const maxRequestBodyBytes = 11 << 20 // 11 MiB
 // maxSmallBodyBytes caps the bodies that are a number or two (extend a treatment): nothing in them needs more.
 const maxSmallBodyBytes = 4 << 10 // 4 KiB
 
+// maxSearchBodyBytes caps the history search: a text, a few names and dates.
+const maxSearchBodyBytes = 64 << 10 // 64 KiB
+
 type doseResponse struct {
 	ID          string `json:"id" example:"a1b2c3d4-0000-0000-0000-000000000000"`
 	ScheduledAt string `json:"scheduledAt" example:"2026-01-15T08:00:00Z"`
@@ -670,7 +673,7 @@ func PlanLimitBody(reason string) map[string]string { return planLimitBody(reaso
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/children/{childId}/consultations/search [post]
 func (h *Handler) SearchConsultations(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxSearchBodyBytes)
 
 	childID, ok := h.responder.RouteUUID(w, r, "childId", childNotFoundBody(), nil)
 	if !ok {
@@ -862,7 +865,7 @@ type updateDoseRequest struct {
 //	@Failure		403		{object}	sessionErrorResponseDoc	"The session does not own this resource"
 //	@Router			/consultations/{consultationId}/doses/{doseId} [patch]
 func (h *Handler) UpdateDose(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxSmallBodyBytes)
 
 	consultationID, ok := h.responder.RouteUUID(w, r, "consultationId", doseNotFoundBody(), nil)
 	if !ok {

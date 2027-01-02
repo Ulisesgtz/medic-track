@@ -61,7 +61,7 @@ func (s *Service) UpdateConsultation(ctx context.Context, id uuid.UUID, in Updat
 		return nil, errs
 	}
 	if s.repo.photos.Enabled() && len(in.Photo) > 0 {
-		if err := s.repo.askPhotoRoomForEdit(ctx, id); err != nil {
+		if err := s.repo.askBeforeUploadOfEdit(ctx, id, in.ExpectedVersion); err != nil {
 			return nil, err
 		}
 		ref, err := s.repo.photos.Save(ctx, in.Photo)
