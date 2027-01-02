@@ -60,6 +60,17 @@ los datos de hoy es imperceptible.
   `supplement_routines` enteras.
 - **CE-003**: se repite la medición de los avisos con 5 000 y con 200 mil cuentas y se anotan aquí los números.
 
+  Medido el 2027-01-02 en la computadora del dueño, con el código real y 500 avisos a la misma hora (una vuelta cada 30 s):
+
+  | Cuentas | Avisos | Antes | Ahora |
+  |---|---|---|---|
+  | 5 000 | Tomas | 19.8 s | 0.17 s |
+  | 5 000 | Suplementos | 22.7 s | 0.08 s |
+  | 200 mil | Tomas | no terminó en 45 s (cortada) | 0.51 s |
+  | 200 mil | Suplementos | no terminó en 45 s (cortada) | 0.26 s |
+
+  Las dos versiones se midieron con los índices de la `0051` ya creados, una sola corrida cada una.
+
 ## Qué se sabe y qué no
 
 La medición cubre las seis lecturas del inicio. No cubre la red, los teléfonos, Clerk, la subida de fotos ni Railway: eso queda
