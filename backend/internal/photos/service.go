@@ -91,7 +91,13 @@ func (s *Service) SaveFile(ctx context.Context, data []byte, kind string) (Ref, 
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	if err := s.store.Put(ctx, name, bytes.NewReader(sealed), int64(len(sealed))); err != nil {
-		giveBack()
+		if ctx.Err() != nil {
+			// Cut by the deadline or by the client leaving: the object may be there. Its bytes stay counted and its name is queued
+			// (Discard detaches from the ended context).
+			s.Discard(ctx, name)
+		} else {
+			giveBack()
+		}
 		return Ref{}, ErrStorageUnavailable
 	}
 	return Ref{Object: name, Size: len(data), Type: kind}, nil
