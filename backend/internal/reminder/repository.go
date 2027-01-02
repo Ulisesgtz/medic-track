@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childhidden"
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
 )
@@ -97,16 +96,7 @@ func (r *Repository) ClaimDueDoses(ctx context.Context, now time.Time, window ti
 		pairs AS (
 			SELECT cand.id AS dose_id, a.id AS account_id, cand.scheduled_at
 			FROM cand
-			JOIN accounts a ON a.id = cand.owner_id
-			   OR (cand.child_id IS NOT NULL AND EXISTS (
-				SELECT 1 FROM family_members fm
-				WHERE fm.account_id = a.id AND fm.family_account_id = cand.owner_id AND fm.status = 'active'
-				  AND (fm.role <> 'child' OR fm.child_id = cand.child_id)
-			   ))
-			   -- A person's own dose (specs/058): besides the person, only who asked for its reminders and still sees it.
-			   OR (cand.child_id IS NULL
-			       AND EXISTS (SELECT 1 FROM own_consultation_reminder_optins o WHERE o.consultation_id = cand.consultation_id AND o.account_id = a.id)
-			       AND (`+access.OwnLevelSQL("cand.owner_id")+`) >= 1)
+			`+recipientsJoin(ownRecipientsBranch)+`
 			WHERE EXISTS (
 				SELECT 1 FROM reminder_devices rd
 				WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.scheduled_at

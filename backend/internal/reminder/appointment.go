@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Ulisesgtz/medic-track/backend/internal/access"
 	"github.com/Ulisesgtz/medic-track/backend/internal/childhidden"
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
 )
@@ -28,17 +27,7 @@ func (r *Repository) ClaimDueAppointmentNotices(ctx context.Context, now time.Ti
 		pairs AS (
 			SELECT cand.notice_id, a.id AS account_id, cand.fire_at
 			FROM cand
-			JOIN accounts a ON a.id = cand.owner_id
-			   OR (cand.child_id IS NOT NULL AND EXISTS (
-				SELECT 1 FROM family_members fm
-				WHERE fm.account_id = a.id AND fm.family_account_id = cand.owner_id AND fm.status = 'active'
-				  AND (fm.role <> 'child' OR fm.child_id = cand.child_id)
-			   ))
-			   -- A person's own appointment (specs/058): besides the person, only who asked for the reminders of its consultation
-			   -- and still sees it; one with no consultation, nobody else.
-			   OR (cand.child_id IS NULL
-			       AND EXISTS (SELECT 1 FROM own_consultation_reminder_optins o WHERE o.consultation_id = cand.consultation_id AND o.account_id = a.id)
-			       AND (`+access.OwnLevelSQL("cand.owner_id")+`) >= 1)
+			`+recipientsJoin(ownRecipientsBranch)+`
 			WHERE EXISTS (
 				SELECT 1 FROM reminder_devices rd
 				WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.fire_at

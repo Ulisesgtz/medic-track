@@ -152,6 +152,8 @@ func TestClaims_ReachExactlyThePeopleOfThePreviousQueries(t *testing.T) {
 		optIn(t, pool, ownConsultation, p.accountID)
 	}
 	_, unasked := owner.ownDose(t, pool, now.Add(-4*time.Minute))
+	// Having asked only counts for the person's own: on a child's consultation it reaches nobody (the owner of another family
+	// that the person belongs to would pass the permission of the own consultations, which are shared).
 	// A person who does not share: nobody else, even if they asked.
 	private := newFamily(t, pool, nil)
 	privateTutor := private.addMember(t, pool, "tutor", "active", nil)
@@ -171,6 +173,11 @@ func TestClaims_ReachExactlyThePeopleOfThePreviousQueries(t *testing.T) {
 
 	appointment := owner.appointment(t, pool, now, 2*time.Hour, "scheduled")
 	childNotice := notice(t, pool, appointment, now.Add(-2*time.Minute), now.Add(-time.Hour), 122)
+	var childConsultation, appointmentConsultation uuid.UUID
+	require.NoError(t, pool.QueryRow(ctx, `SELECT consultation_id FROM medications WHERE id = $1`, owner.medicationID).Scan(&childConsultation))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT consultation_id FROM consultation_appointments WHERE id = $1`, appointment).Scan(&appointmentConsultation))
+	optIn(t, pool, childConsultation, boss.accountID)
+	optIn(t, pool, appointmentConsultation, boss.accountID)
 	muteAppointment(t, pool, appointment, muted.accountID)
 	notice(t, pool, hider.appointment(t, pool, now, 2*time.Hour, "scheduled"), now.Add(-2*time.Minute), now.Add(-time.Hour), 122)
 	ownNotice := ownAppointment(t, pool, now, owner.accountID, &ownConsultation)

@@ -31,12 +31,7 @@ func (r *Repository) ClaimDueSupplementDoses(ctx context.Context, now time.Time,
 		pairs AS (
 			SELECT cand.id AS dose_id, a.id AS account_id, cand.scheduled_at
 			FROM cand
-			JOIN accounts a ON a.id = cand.owner_id
-			   OR (cand.child_id IS NOT NULL AND EXISTS (
-				SELECT 1 FROM family_members fm
-				WHERE fm.account_id = a.id AND fm.family_account_id = cand.owner_id AND fm.status = 'active'
-				  AND (fm.role <> 'child' OR fm.child_id = cand.child_id)
-			   ))
+			`+recipientsJoin("")+`
 			WHERE EXISTS (
 				SELECT 1 FROM reminder_devices rd
 				WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.scheduled_at
