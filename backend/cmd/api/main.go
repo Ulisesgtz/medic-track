@@ -148,6 +148,8 @@ func main() {
 		photoControl = photos.NewMemoryControl(photoStore, responder)
 		log.Printf("fotos cifradas en el bucket: %s", photoSettings.Config)
 		photoReporter := jobreport.New(errorLogRepo, "photos")
+		// specs/114: the most the whole app sends to the bucket in a UTC day. PHOTO_UPLOAD_GB_PER_DAY=0 turns the cap off.
+		photoService.WithDailyLimit(int64(envInt("PHOTO_UPLOAD_GB_PER_DAY", 50))<<30, photoReporter)
 		go (&photos.Deleter{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.DeleterInterval)
 		go (&photos.Sweeper{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.SweepInterval)
 	} else {
@@ -341,6 +343,10 @@ func main() {
 		strictMW = ratelimit.Middleware(ratelimit.New(strictLimit, time.Minute), responder, proxyHops)
 	}
 
+	// Limits per signed-in person on what moves files (specs/114), apart from the ones per address; the defaults are in
+	// ratelimit.NewFileLimits and each variable set to 0 turns its own limit off.
+	fileLimits := ratelimit.NewFileLimits(responder, authmw.ClerkUserIDFromContext, envInt)
+
 	// The app's own error reports (specs/072): a limit of its own, apart from the strict one, so a flood of them never blocks
 	// "Tomada" or the invitations. CLIENT_ERRORS_PER_MINUTE=0 does not register the route at all.
 	var clientErrorsHandler *clienterror.Handler
@@ -361,6 +367,9 @@ func main() {
 		ClientErrorsLimit: clientErrorsMW,
 		RateLimit:         generalMW,
 		StrictRateLimit:   strictMW,
+		UploadLimit:       fileLimits.Upload,
+		DownloadLimit:     fileLimits.Download,
+		ExportLimit:       fileLimits.Export,
 		Responder:         responder,
 		Catalog:           catalogHandler,
 		Account:           accountHandler,

@@ -468,7 +468,7 @@ func accountPlanOf(ctx context.Context, q querier, childID uuid.UUID, lock bool)
 //
 // Only the children's consultations count (specs/058 research R4): a person's own consultation is the paid plan's, and with
 // the plan lapsed it must not keep the account from registering a child's. The caller has locked the account row.
-func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string, c *Consultation, now time.Time) error {
+func checkPlan(ctx context.Context, q querier, accountID uuid.UUID, plan string, c *Consultation, now time.Time) error {
 	if plan == planPaid {
 		return nil
 	}
@@ -482,7 +482,7 @@ func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string,
 	}
 
 	var active bool
-	err := tx.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1
 			FROM doses d
@@ -504,9 +504,9 @@ func checkPlan(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, plan string,
 // already keeps MaxPhotosPerAccount of them — then a photo is refused (ErrPhotoLimit) and one without it is saved. The
 // caller has already locked the account row, so two requests can't both take the last place. A person's own consultations
 // count in the same cap: it is the same account (specs/058).
-func checkPhotoCap(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, c *Consultation) error {
+func checkPhotoCap(ctx context.Context, q querier, accountID uuid.UUID, c *Consultation) error {
 	var kept int
-	err := tx.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		SELECT count(*) FROM consultations co WHERE co.account_id = $1 AND `+photos.HasPhotoSQL("co")+`
 	`, accountID).Scan(&kept)
 	if err != nil {
@@ -519,6 +519,61 @@ func checkPhotoCap(ctx context.Context, tx pgx.Tx, accountID uuid.UUID, c *Consu
 		return ValidationErrors{{Field: "photoBase64", Message: "prescription photo is required"}}
 	}
 	return nil
+}
+
+// askPhotoRoom is the cheap check before the bucket is used (specs/114): an account that keeps its most photos is refused
+// (ErrPhotoLimit) without uploading anything. The writing transaction checks again with the account locked.
+func (r *Repository) askPhotoRoom(ctx context.Context, accountID uuid.UUID) error {
+	return checkPhotoCap(ctx, r.pool, accountID, &Consultation{Photo: []byte{0}}) // any photo: only whether one more fits
+}
+
+// askBeforeUploadOfChild is what a new consultation of a child would be refused for, asked before its photo is uploaded:
+// the child (ErrChildNotFound), the free plan's rules and then the photo cap, in the order the transaction asks them.
+func (r *Repository) askBeforeUploadOfChild(ctx context.Context, childID uuid.UUID, c *Consultation) error {
+	accountID, plan, err := accountPlanOf(ctx, r.pool, childID, false)
+	if err != nil {
+		return err
+	}
+	if err := checkPlan(ctx, r.pool, accountID, plan, c, r.now()); err != nil {
+		return err
+	}
+	return r.askPhotoRoom(ctx, accountID)
+}
+
+// askBeforeUploadOfPerson is askBeforeUploadOfChild for a person's own consultation.
+func (r *Repository) askBeforeUploadOfPerson(ctx context.Context, accountID uuid.UUID) error {
+	paid, err := personalPlanOf(ctx, r.pool, accountID, false)
+	if err != nil {
+		return err
+	}
+	if !paid {
+		return &PlanLimitError{Reason: PlanLimitOwnConsultations}
+	}
+	return r.askPhotoRoom(ctx, accountID)
+}
+
+// askBeforeUploadOfEdit is the same for an edit: one made on an old version is refused (ErrEditConflict), and then the
+// photo cap, which replacing the photo a consultation already has does not touch. A consultation that does not exist is
+// left to the edit itself to answer.
+func (r *Repository) askBeforeUploadOfEdit(ctx context.Context, id uuid.UUID, expected time.Time) error {
+	var accountID uuid.UUID
+	var hasPhoto bool
+	var version time.Time
+	err := r.pool.QueryRow(ctx, `SELECT co.account_id, `+photos.HasPhotoSQL("co")+`, coalesce(co.edited_at, co.created_at)
+		FROM consultations co WHERE co.id = $1`, id).Scan(&accountID, &hasPhoto, &version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading the consultation's photo: %w", err)
+	}
+	if !version.Equal(expected) {
+		return ErrEditConflict
+	}
+	if hasPhoto {
+		return nil
+	}
+	return r.askPhotoRoom(ctx, accountID)
 }
 
 // generateDoseSchedule computes every expected dose datetime for a
@@ -895,16 +950,7 @@ func (r *Repository) EndTreatment(ctx context.Context, consultationID, medicatio
 		}
 	}
 
-	c, err := r.GetByID(ctx, consultationID)
-	if err != nil {
-		return nil, err
-	}
-	for i := range c.Medications {
-		if c.Medications[i].ID == medicationID {
-			return &c.Medications[i], nil
-		}
-	}
-	return nil, ErrMedicationNotFound
+	return r.medicationOf(ctx, consultationID, medicationID)
 }
 
 // ExtendTreatment adds `doses` doses to the end of a medication, only because the parent decided so (specs/020): in
@@ -945,8 +991,9 @@ func (r *Repository) ExtendTreatment(ctx context.Context, consultationID, medica
 }
 
 // medicationOf reads the consultation and answers one of its medications, ErrMedicationNotFound if it has none with that id.
+// The photo is not read: nothing of it is answered (specs/114).
 func (r *Repository) medicationOf(ctx context.Context, consultationID, medicationID uuid.UUID) (*Medication, error) {
-	c, err := r.GetByID(ctx, consultationID)
+	c, err := r.GetByIDWithoutPhoto(ctx, consultationID)
 	if err != nil {
 		return nil, err
 	}

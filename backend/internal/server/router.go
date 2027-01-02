@@ -115,6 +115,11 @@ type Deps struct {
 	// or that guess a secret (the "Tomada" button, the invitation preview, accept and decline). Nil = no limit (tests).
 	RateLimit       func(http.Handler) http.Handler
 	StrictRateLimit func(http.Handler) http.Handler
+	// UploadLimit, DownloadLimit and ExportLimit are the limits per signed-in person (specs/114) of the routes that receive a
+	// photo or a file, of those that deliver one, and of the two downloads of all one's data. Nil = no limit (tests).
+	UploadLimit   func(http.Handler) http.Handler
+	DownloadLimit func(http.Handler) http.Handler
+	ExportLimit   func(http.Handler) http.Handler
 	// RequireSession verifies the Clerk session (authmw.RequireSession in
 	// production; tests inject one that verifies against a local key).
 	RequireSession func(http.Handler) http.Handler
@@ -131,6 +136,14 @@ func NewHandler(d Deps) *chi.Mux {
 	}
 	root.Mount("/", NewRouter(d))
 	return root
+}
+
+// orPass is the limit, or a middleware that does nothing when there is none.
+func orPass(limit func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	if limit != nil {
+		return limit
+	}
+	return func(next http.Handler) http.Handler { return next }
 }
 
 // NewRouter registers every route. Only the catalog is public; everything
@@ -155,10 +168,10 @@ func NewRouter(d Deps) *chi.Mux {
 	if d.RateLimit != nil {
 		r.Use(d.RateLimit)
 	}
-	strict := func(next http.Handler) http.Handler { return next }
-	if d.StrictRateLimit != nil {
-		strict = d.StrictRateLimit
-	}
+	strict := orPass(d.StrictRateLimit)
+	// specs/114: each route that receives or delivers a file takes one of these AFTER its access guard
+	// (abuse_router_test.go lists every route: a new one has to say which it takes).
+	uploads, downloads, exports := orPass(d.UploadLimit), orPass(d.DownloadLimit), orPass(d.ExportLimit)
 
 	r.Get("/catalog/countries", d.Catalog.ListCountries)
 	r.Get("/catalog/countries/{countryCode}/states", d.Catalog.ListStates)
@@ -175,11 +188,7 @@ func NewRouter(d Deps) *chi.Mux {
 	// The app reports its own errors here (specs/072): public, under the general limit and a limit of its own that nothing
 	// else shares (a flood of reports must never use up "Tomada" or the invitations). Every rejection is unlogged.
 	if d.ClientErrors != nil {
-		limit := func(next http.Handler) http.Handler { return next }
-		if d.ClientErrorsLimit != nil {
-			limit = d.ClientErrorsLimit
-		}
-		r.With(limit).Post("/client-errors", d.ClientErrors.Submit)
+		r.With(orPass(d.ClientErrorsLimit)).Post("/client-errors", d.ClientErrors.Submit)
 	}
 
 	// Operation queries: not for parents, so no Clerk session — a single key held by the server (ops.RequireKey), and
@@ -294,18 +303,18 @@ func NewRouter(d Deps) *chi.Mux {
 			r.With(ownsAccount).Post("/accounts/{accountId}/deletion/cancel", d.AccountDeletion.CancelDeletion)
 		}
 		if d.DataExport != nil {
-			r.With(ownsAccount, strict).Post("/accounts/{accountId}/data-export", d.DataExport.ExportOwn)
-			r.With(strict).Post("/family/children-export", d.DataExport.ExportFamilyChildren)
+			r.With(ownsAccount, strict, exports).Post("/accounts/{accountId}/data-export", d.DataExport.ExportOwn)
+			r.With(strict, exports).Post("/family/children-export", d.DataExport.ExportFamilyChildren)
 		}
 		r.Post("/accounts", d.Account.CreateAccount)
 		r.With(ownsAccount).Get("/accounts/{accountId}", d.Account.GetAccount)
 		r.With(fullAccount).Post("/accounts/{accountId}/children", d.Account.AddChild)
 		r.With(seesAccount).Get("/accounts/{accountId}/medicine-cabinet", d.Cabinet.ListItems)
-		r.With(fullAccount).Post("/accounts/{accountId}/medicine-cabinet", d.Cabinet.CreateItem)
+		r.With(fullAccount, uploads).Post("/accounts/{accountId}/medicine-cabinet", d.Cabinet.CreateItem)
 		r.With(seesAccount).Get("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.GetItem)
-		r.With(fullAccount).Put("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.UpdateItem)
+		r.With(fullAccount, uploads).Put("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.UpdateItem)
 		r.With(fullAccount).Delete("/accounts/{accountId}/medicine-cabinet/{itemId}", d.Cabinet.DeleteItem)
-		r.With(seesAccount).Get("/accounts/{accountId}/medicine-cabinet/{itemId}/photo", d.Cabinet.GetPhoto)
+		r.With(seesAccount, downloads).Get("/accounts/{accountId}/medicine-cabinet/{itemId}/photo", d.Cabinet.GetPhoto)
 		// Specs/099: the family's directory of doctors. Any plan; the level is the family's (owner and Tutors write).
 		r.With(seesAccount).Get("/accounts/{accountId}/doctors", d.Doctors.ListDoctors)
 		r.With(fullAccount).Post("/accounts/{accountId}/doctors", d.Doctors.CreateDoctor)
@@ -371,13 +380,13 @@ func NewRouter(d Deps) *chi.Mux {
 		// Specs/031: the paid plan's history. Search is a POST so the typed text stays out of the address (and the logs).
 		r.With(seesChild).Post("/children/{childId}/consultations/search", d.Consultation.SearchConsultations)
 		r.With(seesChild).Get("/children/{childId}/history-options", d.Consultation.HistoryOptions)
-		r.With(fullChild).Post("/children/{childId}/consultations", d.Consultation.CreateConsultation)
-		r.With(seesConsultation).Get("/consultations/{consultationId}", d.Consultation.GetConsultation)
+		r.With(fullChild, uploads).Post("/children/{childId}/consultations", d.Consultation.CreateConsultation)
+		r.With(seesConsultation, downloads).Get("/consultations/{consultationId}", d.Consultation.GetConsultation)
 		// The prescription photo alone, for the history's PDF (specs/050), which asks for each photo apart.
-		r.With(seesConsultation).Get("/consultations/{consultationId}/photo", d.Consultation.GetPhoto)
+		r.With(seesConsultation, downloads).Get("/consultations/{consultationId}/photo", d.Consultation.GetPhoto)
 		r.With(seesConsultation).Patch("/consultations/{consultationId}/doses/{doseId}", d.Consultation.UpdateDose)
 		// Specs/051: editing a saved consultation (any plan; the free plan's one-active-treatment rule still applies).
-		r.With(fullConsultation).Put("/consultations/{consultationId}", d.Consultation.UpdateConsultation)
+		r.With(fullConsultation, uploads).Put("/consultations/{consultationId}", d.Consultation.UpdateConsultation)
 		r.With(fullConsultation).Post("/consultations/{consultationId}/medications/{medicationId}/end", d.Consultation.EndTreatment)
 		r.With(fullConsultation).Post("/consultations/{consultationId}/medications/{medicationId}/extend", d.Consultation.ExtendTreatment)
 		// Specs/095: registering that an «en caso de» medication was given needs only to see the consultation (a Caregiver
@@ -388,7 +397,7 @@ func NewRouter(d Deps) *chi.Mux {
 
 		// A person's own consultations and appointments (specs/058); each one is then reached through its ordinary route.
 		r.With(seesPerson).Get("/accounts/{accountId}/consultations", d.Consultation.ListOwnConsultations)
-		r.With(fullPerson).Post("/accounts/{accountId}/consultations", d.Consultation.CreateOwnConsultation)
+		r.With(fullPerson, uploads).Post("/accounts/{accountId}/consultations", d.Consultation.CreateOwnConsultation)
 		r.With(seesPerson).Get("/accounts/{accountId}/overview", d.Consultation.GetOwnOverview)
 		r.With(seesPerson).Get("/accounts/{accountId}/as-needed", d.Consultation.ListAsNeededForPerson)
 		r.With(seesPerson).Get("/accounts/{accountId}/appointments", d.Appointment.ForPerson)
@@ -440,8 +449,8 @@ func NewRouter(d Deps) *chi.Mux {
 		r.With(fullChild).Patch("/children/{childId}/vaccinations/{vaccinationId}", d.Vaccination.UpdateVaccination)
 		r.With(fullChild).Delete("/children/{childId}/vaccinations/{vaccinationId}", d.Vaccination.DeleteVaccination)
 		r.With(seesChild).Get("/children/{childId}/vaccine-card-photos", d.Vaccination.ListPhotos)
-		r.With(fullChild).Post("/children/{childId}/vaccine-card-photos", d.Vaccination.AddPhoto)
-		r.With(seesChild).Get("/children/{childId}/vaccine-card-photos/{photoId}", d.Vaccination.GetPhoto)
+		r.With(fullChild, uploads).Post("/children/{childId}/vaccine-card-photos", d.Vaccination.AddPhoto)
+		r.With(seesChild, downloads).Get("/children/{childId}/vaccine-card-photos/{photoId}", d.Vaccination.GetPhoto)
 		r.With(fullChild).Delete("/children/{childId}/vaccine-card-photos/{photoId}", d.Vaccination.DeletePhoto)
 		// Specs/063: the growth record. Reading (and the chart, which asks the paid plan itself) is Mark; writing down, correcting,
 		// removing and choosing the WHO table are Full, on any plan. Never under /child-device.
@@ -471,21 +480,21 @@ func NewRouter(d Deps) *chi.Mux {
 		if d.Documents != nil {
 			r.With(seesChild).Get("/children/{childId}/documents", d.Documents.List)
 			r.With(seesChild).Get("/children/{childId}/documents/{documentId}", d.Documents.Get)
-			r.With(seesChild).Get("/children/{childId}/documents/{documentId}/files/{fileId}", d.Documents.File)
+			r.With(seesChild, downloads).Get("/children/{childId}/documents/{documentId}/files/{fileId}", d.Documents.File)
 			r.With(fullChild).Post("/children/{childId}/documents", d.Documents.Create)
 			r.With(fullChild).Put("/children/{childId}/documents/{documentId}", d.Documents.Update)
 			r.With(fullChild).Delete("/children/{childId}/documents/{documentId}", d.Documents.Delete)
-			r.With(fullChild).Post("/children/{childId}/document-uploads", d.Documents.Upload)
+			r.With(fullChild, uploads).Post("/children/{childId}/document-uploads", d.Documents.Upload)
 			r.With(fullChild).Delete("/children/{childId}/document-uploads/{uploadId}", d.Documents.DeleteUpload)
 			// The person's own documents (spec 103, US4): private. The person reads and writes; a Tutor of their family only reads, and
 			// only while they share their consultations (`access.OwnLevelSQL`); a Caregiver, a Child-role member and the phone never.
 			r.With(seesPerson).Get("/accounts/{accountId}/documents", d.Documents.List)
 			r.With(seesPerson).Get("/accounts/{accountId}/documents/{documentId}", d.Documents.Get)
-			r.With(seesPerson).Get("/accounts/{accountId}/documents/{documentId}/files/{fileId}", d.Documents.File)
+			r.With(seesPerson, downloads).Get("/accounts/{accountId}/documents/{documentId}/files/{fileId}", d.Documents.File)
 			r.With(fullPerson).Post("/accounts/{accountId}/documents", d.Documents.Create)
 			r.With(fullPerson).Put("/accounts/{accountId}/documents/{documentId}", d.Documents.Update)
 			r.With(fullPerson).Delete("/accounts/{accountId}/documents/{documentId}", d.Documents.Delete)
-			r.With(fullPerson).Post("/accounts/{accountId}/document-uploads", d.Documents.Upload)
+			r.With(fullPerson, uploads).Post("/accounts/{accountId}/document-uploads", d.Documents.Upload)
 			r.With(fullPerson).Delete("/accounts/{accountId}/document-uploads/{uploadId}", d.Documents.DeleteUpload)
 		}
 		// Specs/064: correcting the child's own data (names, birth date, height, weight) is Full; the service asks the paid plan

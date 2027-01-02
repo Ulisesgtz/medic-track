@@ -154,6 +154,8 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 		h.responder.WriteJSON(ctx, w, http.StatusUnprocessableEntity, map[string]string{
 			"error": "freemium_consultation_limit_exceeded", "message": "The medicine cabinet is part of the paid plan", "reason": "medicine_cabinet",
 		}, actorPtr(actor))
+	case errors.Is(err, photos.ErrDailyLimit):
+		h.responder.WriteJSONUnlogged(w, http.StatusServiceUnavailable, photos.UnavailableBody())
 	case errors.Is(err, photos.ErrStorageUnavailable):
 		h.responder.WriteJSON(ctx, w, http.StatusServiceUnavailable, photos.UnavailableBody(), actorPtr(actor))
 	case errors.Is(err, ErrLimit):
