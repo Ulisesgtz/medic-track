@@ -31,3 +31,12 @@ const (
 	SupplementCandidates  = supplementCandidates
 	AppointmentCandidates = appointmentCandidates
 )
+
+// The claim statements, to look at their plans (specs/115).
+func ClaimStatements() map[string]string {
+	return map[string]string{
+		"medications":  claimDueDosesSQL,
+		"supplements":  claimDueSupplementDosesSQL,
+		"appointments": claimDueAppointmentNoticesSQL,
+	}
+}

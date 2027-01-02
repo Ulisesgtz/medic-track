@@ -78,6 +78,47 @@ func (r *Repository) DeactivateByID(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// claimDueDosesSQL is the statement of ClaimDueDoses ($1 is `now`, $2 the window in seconds).
+var claimDueDosesSQL = `
+	WITH cand AS (
+		`+medicationCandidates+`
+	),
+	pairs AS (
+		SELECT cand.id AS dose_id, a.id AS account_id, cand.scheduled_at
+		FROM cand
+		`+recipientsJoin(ownRecipientsBranch)+`
+		WHERE EXISTS (
+			SELECT 1 FROM reminder_devices rd
+			WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.scheduled_at
+		)
+		  -- Specs/070: an account scheduled for deletion gets no reminder (others of the same child still do).
+		  AND NOT `+deletionstate.PendingAccountSQL("a.id")+`
+		  -- Specs/074: nor of a child its owner hid (the child's own phone still gets it).
+		  AND `+childhidden.NotHiddenChildSQL("cand.child_id")+`
+		  AND NOT EXISTS (SELECT 1 FROM dose_reminders dr WHERE dr.dose_id = cand.id AND dr.account_id = a.id)
+		ORDER BY cand.scheduled_at, a.id
+		LIMIT 500
+	),
+	claimed AS (
+		INSERT INTO dose_reminders (dose_id, account_id, sent_at)
+		SELECT dose_id, account_id, $1 FROM pairs
+		ON CONFLICT (dose_id, account_id) DO NOTHING
+		RETURNING dose_id, account_id
+	),
+	stamp AS (
+		UPDATE doses SET reminder_sent_at = $1
+		WHERE id IN (SELECT dose_id FROM claimed) AND reminder_sent_at IS NULL
+		RETURNING id
+	)
+	SELECT cand.id, cand.scheduled_at, cand.consultation_id, cand.name,
+	       CASE WHEN cand.child_id IS NULL AND claimed.account_id <> cand.owner_id THEN cand.person_name ELSE cand.first_name END,
+	       claimed.account_id, a.reminder_detail
+	FROM claimed
+	JOIN cand ON cand.id = claimed.dose_id
+	JOIN accounts a ON a.id = claimed.account_id
+	ORDER BY cand.scheduled_at, claimed.account_id
+`
+
 // ClaimDueDoses claims, in one statement, every (dose, person) pair whose reminder is due at `now` and returns them
 // (research.md R5, and specs/032-compartir-con-familia for the "per person"). A dose is not taken, scheduled in
 // (now-window, now], not "sin registrar" and not canceled; each person with at least see-and-mark access to its child
@@ -89,45 +130,7 @@ func (r *Repository) DeactivateByID(ctx context.Context, id uuid.UUID) error {
 // left or was removed (their membership is no longer active) is not a recipient from the next tick on.
 // `doses.reminder_sent_at` is still written, for whoever reads it, but no longer decides anything.
 func (r *Repository) ClaimDueDoses(ctx context.Context, now time.Time, window time.Duration) ([]DueDose, error) {
-	rows, err := r.pool.Query(ctx, `
-		WITH cand AS (
-			`+medicationCandidates+`
-		),
-		pairs AS (
-			SELECT cand.id AS dose_id, a.id AS account_id, cand.scheduled_at
-			FROM cand
-			`+recipientsJoin(ownRecipientsBranch)+`
-			WHERE EXISTS (
-				SELECT 1 FROM reminder_devices rd
-				WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.scheduled_at
-			)
-			  -- Specs/070: an account scheduled for deletion gets no reminder (others of the same child still do).
-			  AND NOT `+deletionstate.PendingAccountSQL("a.id")+`
-			  -- Specs/074: nor of a child its owner hid (the child's own phone still gets it).
-			  AND `+childhidden.NotHiddenChildSQL("cand.child_id")+`
-			  AND NOT EXISTS (SELECT 1 FROM dose_reminders dr WHERE dr.dose_id = cand.id AND dr.account_id = a.id)
-			ORDER BY cand.scheduled_at, a.id
-			LIMIT 500
-		),
-		claimed AS (
-			INSERT INTO dose_reminders (dose_id, account_id, sent_at)
-			SELECT dose_id, account_id, $1 FROM pairs
-			ON CONFLICT (dose_id, account_id) DO NOTHING
-			RETURNING dose_id, account_id
-		),
-		stamp AS (
-			UPDATE doses SET reminder_sent_at = $1
-			WHERE id IN (SELECT dose_id FROM claimed) AND reminder_sent_at IS NULL
-			RETURNING id
-		)
-		SELECT cand.id, cand.scheduled_at, cand.consultation_id, cand.name,
-		       CASE WHEN cand.child_id IS NULL AND claimed.account_id <> cand.owner_id THEN cand.person_name ELSE cand.first_name END,
-		       claimed.account_id, a.reminder_detail
-		FROM claimed
-		JOIN cand ON cand.id = claimed.dose_id
-		JOIN accounts a ON a.id = claimed.account_id
-		ORDER BY cand.scheduled_at, claimed.account_id
-	`, now, window.Seconds())
+	rows, err := r.pool.Query(ctx, claimDueDosesSQL, now, window.Seconds())
 	if err != nil {
 		return nil, fmt.Errorf("claiming due doses: %w", err)
 	}

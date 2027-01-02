@@ -247,13 +247,23 @@ func (r *Repository) ListByChild(ctx context.Context, childID uuid.UUID, kind Ki
 		return nil, fmt.Errorf("reading the account's plan: %w", err)
 	}
 
-	return r.listWhere(ctx, plan == planPaid, `r.child_id = $1 AND r.kind = $2`, childID, kind, from, to)
+	return r.listWhere(ctx, plan == planPaid, byChildWhere, childID, kind, from, to)
+}
+
+// The routines of a list ($1 is the owner, $2 the kind); migration 0051 has the index of each one (specs/115).
+const (
+	byChildWhere   = `r.child_id = $1 AND r.kind = $2`
+	byAccountWhere = `r.child_id IS NULL AND r.account_id = $1 AND r.kind = $2`
+)
+
+func listSQL(where string) string {
+	return routineSelect + ` WHERE ` + where + ` ORDER BY r.created_at, r.id`
 }
 
 // listWhere reads the routines that match `where` (two positional arguments: the owner and the kind) with the doses of
 // [from, to), their progress and the numbers the section needs; `paid` is the plan the list reports.
 func (r *Repository) listWhere(ctx context.Context, paid bool, where string, arg uuid.UUID, kind Kind, from, to time.Time) (*RoutineList, error) {
-	rows, err := r.pool.Query(ctx, routineSelect+` WHERE `+where+` ORDER BY r.created_at, r.id`, arg, string(kind))
+	rows, err := r.pool.Query(ctx, listSQL(where), arg, string(kind))
 	if err != nil {
 		return nil, fmt.Errorf("listing routines: %w", err)
 	}

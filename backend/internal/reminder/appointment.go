@@ -9,6 +9,44 @@ import (
 	"github.com/Ulisesgtz/medic-track/backend/internal/deletionstate"
 )
 
+// claimDueAppointmentNoticesSQL is the statement of ClaimDueAppointmentNotices ($1 is `now`, $2 the window in seconds).
+var claimDueAppointmentNoticesSQL = `
+	WITH cand AS (
+		`+appointmentCandidates+`
+	),
+	pairs AS (
+		SELECT cand.notice_id, a.id AS account_id, cand.fire_at
+		FROM cand
+		`+recipientsJoin(ownRecipientsBranch)+`
+		WHERE EXISTS (
+			SELECT 1 FROM reminder_devices rd
+			WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.fire_at
+		)
+		  -- Specs/070: an account scheduled for deletion gets no reminder (others of the same child still do).
+		  AND NOT `+deletionstate.PendingAccountSQL("a.id")+`
+		  -- Specs/074: nor of a child its owner hid (the child's own phone still gets it).
+		  AND `+childhidden.NotHiddenChildSQL("cand.child_id")+`
+		  AND NOT EXISTS (SELECT 1 FROM appointment_muted am WHERE am.appointment_id = cand.appointment_id AND am.account_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM appointment_notice_reminders nr WHERE nr.notice_id = cand.notice_id AND nr.account_id = a.id)
+		ORDER BY cand.fire_at, a.id
+		LIMIT 500
+	),
+	claimed AS (
+		INSERT INTO appointment_notice_reminders (notice_id, account_id, sent_at)
+		SELECT notice_id, account_id, $1 FROM pairs
+		ON CONFLICT (notice_id, account_id) DO NOTHING
+		RETURNING notice_id, account_id
+	)
+	SELECT cand.notice_id, cand.fire_at, cand.appointment_id, cand.consultation_id, cand.starts_at,
+	       (EXTRACT(EPOCH FROM (cand.starts_at - cand.fire_at)) / 60)::int, cand.doctor_name, cand.note,
+	       CASE WHEN cand.child_id IS NULL AND claimed.account_id <> cand.owner_id THEN cand.person_name ELSE cand.first_name END,
+	       claimed.account_id, a.reminder_detail
+	FROM claimed
+	JOIN cand ON cand.notice_id = claimed.notice_id
+	JOIN accounts a ON a.id = claimed.account_id
+	ORDER BY cand.fire_at, claimed.account_id
+`
+
 // ClaimDueAppointmentNotices is ClaimDueDoses for the notices of a consultation's next appointment (specs/033, part 2): it claims,
 // in one statement, every (notice, person) pair whose notice goes off at `now`. The appointment is still scheduled and hasn't
 // started; the notice fired in (now-window, now] and was **not already past when it was saved** (`fire_at > created_at`: a notice
@@ -20,42 +58,7 @@ import (
 // The owner's plan is deliberately not asked: reminders of an appointment created while the plan was paid keep coming if it
 // lapses (FR-020). A done or canceled appointment, or an edit that dropped the notice, stops them at once.
 func (r *Repository) ClaimDueAppointmentNotices(ctx context.Context, now time.Time, window time.Duration) ([]DueDose, error) {
-	rows, err := r.pool.Query(ctx, `
-		WITH cand AS (
-			`+appointmentCandidates+`
-		),
-		pairs AS (
-			SELECT cand.notice_id, a.id AS account_id, cand.fire_at
-			FROM cand
-			`+recipientsJoin(ownRecipientsBranch)+`
-			WHERE EXISTS (
-				SELECT 1 FROM reminder_devices rd
-				WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.fire_at
-			)
-			  -- Specs/070: an account scheduled for deletion gets no reminder (others of the same child still do).
-			  AND NOT `+deletionstate.PendingAccountSQL("a.id")+`
-			  -- Specs/074: nor of a child its owner hid (the child's own phone still gets it).
-			  AND `+childhidden.NotHiddenChildSQL("cand.child_id")+`
-			  AND NOT EXISTS (SELECT 1 FROM appointment_muted am WHERE am.appointment_id = cand.appointment_id AND am.account_id = a.id)
-			  AND NOT EXISTS (SELECT 1 FROM appointment_notice_reminders nr WHERE nr.notice_id = cand.notice_id AND nr.account_id = a.id)
-			ORDER BY cand.fire_at, a.id
-			LIMIT 500
-		),
-		claimed AS (
-			INSERT INTO appointment_notice_reminders (notice_id, account_id, sent_at)
-			SELECT notice_id, account_id, $1 FROM pairs
-			ON CONFLICT (notice_id, account_id) DO NOTHING
-			RETURNING notice_id, account_id
-		)
-		SELECT cand.notice_id, cand.fire_at, cand.appointment_id, cand.consultation_id, cand.starts_at,
-		       (EXTRACT(EPOCH FROM (cand.starts_at - cand.fire_at)) / 60)::int, cand.doctor_name, cand.note,
-		       CASE WHEN cand.child_id IS NULL AND claimed.account_id <> cand.owner_id THEN cand.person_name ELSE cand.first_name END,
-		       claimed.account_id, a.reminder_detail
-		FROM claimed
-		JOIN cand ON cand.notice_id = claimed.notice_id
-		JOIN accounts a ON a.id = claimed.account_id
-		ORDER BY cand.fire_at, claimed.account_id
-	`, now, window.Seconds())
+	rows, err := r.pool.Query(ctx, claimDueAppointmentNoticesSQL, now, window.Seconds())
 	if err != nil {
 		return nil, fmt.Errorf("claiming due appointment notices: %w", err)
 	}
