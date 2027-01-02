@@ -148,6 +148,8 @@ func main() {
 		photoControl = photos.NewMemoryControl(photoStore, responder)
 		log.Printf("fotos cifradas en el bucket: %s", photoSettings.Config)
 		photoReporter := jobreport.New(errorLogRepo, "photos")
+		// specs/114: the most the whole app sends to the bucket in a UTC day. PHOTO_UPLOAD_GB_PER_DAY=0 turns the cap off.
+		photoService.WithDailyLimit(int64(envInt("PHOTO_UPLOAD_GB_PER_DAY", 50))<<30, photoReporter)
 		go (&photos.Deleter{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.DeleterInterval)
 		go (&photos.Sweeper{Pool: pool, Store: photoStore, Reporter: photoReporter}).Run(ctx, photos.SweepInterval)
 	} else {
@@ -341,6 +343,19 @@ func main() {
 		strictMW = ratelimit.Middleware(ratelimit.New(strictLimit, time.Minute), responder, proxyHops)
 	}
 
+	// Limits per signed-in person on what moves files (specs/114), apart from the ones per address. Each variable set to 0
+	// turns its own limit off.
+	perPerson := func(perHourName string, perHour int, perDayName string, perDay int) func(http.Handler) http.Handler {
+		return ratelimit.PerPerson(responder, proxyHops, authmw.ClerkUserIDFromContext, envInt(perHourName, perHour), envInt(perDayName, perDay))
+	}
+	// The place of an upload is taken first, so a request refused for being one too many at once does not count for the hour.
+	uploadMW := ratelimit.Chain(
+		ratelimit.AtOnce(responder, proxyHops, authmw.ClerkUserIDFromContext, envInt("UPLOADS_AT_ONCE_PER_PERSON", 3), envInt("UPLOADS_AT_ONCE", 40)),
+		perPerson("UPLOADS_PER_HOUR", 120, "UPLOADS_PER_DAY", 400),
+	)
+	downloadMW := perPerson("FILE_DOWNLOADS_PER_HOUR", 600, "FILE_DOWNLOADS_PER_DAY", 1500)
+	exportMW := perPerson("DATA_EXPORTS_PER_HOUR", 3, "DATA_EXPORTS_PER_DAY", 6)
+
 	// The app's own error reports (specs/072): a limit of its own, apart from the strict one, so a flood of them never blocks
 	// "Tomada" or the invitations. CLIENT_ERRORS_PER_MINUTE=0 does not register the route at all.
 	var clientErrorsHandler *clienterror.Handler
@@ -361,6 +376,9 @@ func main() {
 		ClientErrorsLimit: clientErrorsMW,
 		RateLimit:         generalMW,
 		StrictRateLimit:   strictMW,
+		UploadLimit:       uploadMW,
+		DownloadLimit:     downloadMW,
+		ExportLimit:       exportMW,
 		Responder:         responder,
 		Catalog:           catalogHandler,
 		Account:           accountHandler,
