@@ -34,7 +34,8 @@ func previousOwnJoin() string {
 	       AND (` + access.OwnLevelSQL("cand.owner_id") + `) >= 1)`
 }
 
-// previousPairs is the SELECT of the `pairs` CTE as it was: id and time name the columns of `cand`, extra the conditions of each source.
+// previousPairs is the SELECT of the `pairs` CTE as it was, looking only at the accounts of the test ($3: against every account of a
+// used database it takes minutes, which is what specs/115 fixes): id and time name the columns of `cand`, extra the conditions of each source.
 func previousPairs(cand, join, id, at, extra string) string {
 	return `WITH cand AS (` + cand + `)
 		SELECT cand.` + id + `, a.id
@@ -44,6 +45,7 @@ func previousPairs(cand, join, id, at, extra string) string {
 			SELECT 1 FROM reminder_devices rd
 			WHERE rd.account_id = a.id AND rd.active AND rd.activated_at <= cand.` + at + `
 		)
+		  AND a.id = ANY($3)
 		  AND NOT ` + deletionstate.PendingAccountSQL("a.id") + `
 		  AND ` + childhidden.NotHiddenChildSQL("cand.child_id") + `
 		  ` + extra + `
@@ -53,9 +55,9 @@ func previousPairs(cand, join, id, at, extra string) string {
 
 type pair struct{ item, account uuid.UUID }
 
-func queryPairs(t *testing.T, pool *pgxpool.Pool, sql string, now time.Time) []pair {
+func queryPairs(t *testing.T, pool *pgxpool.Pool, sql string, now time.Time, accounts []uuid.UUID) []pair {
 	t.Helper()
-	rows, err := pool.Query(context.Background(), sql, now, window.Seconds())
+	rows, err := pool.Query(context.Background(), sql, now, window.Seconds(), accounts)
 	require.NoError(t, err)
 	defer rows.Close()
 	var out []pair
@@ -199,6 +201,11 @@ func TestClaims_ReachExactlyThePeopleOfThePreviousQueries(t *testing.T) {
 	}
 	everybody := []family{owner, tutor, caregiver, kid, muted}
 
+	var accounts []uuid.UUID
+	for _, p := range []family{owner, tutor, caregiver, kid, otherKid, left, removed, deleting, late, muted, stranger, hider, hiderTutor, boss, private, privateTutor} {
+		accounts = append(accounts, p.accountID)
+	}
+
 	cases := []struct {
 		name     string
 		previous string
@@ -234,7 +241,7 @@ func TestClaims_ReachExactlyThePeopleOfThePreviousQueries(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			previous := queryPairs(t, pool, c.previous, now)
+			previous := queryPairs(t, pool, c.previous, now, accounts)
 			due, err := c.claim(ctx, now, window)
 			require.NoError(t, err)
 			require.ElementsMatch(t, previous, pairsOf(due), "previous and current queries")
