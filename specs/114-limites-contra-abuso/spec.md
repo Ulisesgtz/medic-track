@@ -23,17 +23,28 @@ Hoy el único freno es de 240 peticiones por minuto por dirección IP. Con una s
    | Qué | Por hora | Por día |
    |---|---|---|
    | Rutas que reciben una foto o un archivo | 120 | 400 |
-   | Rutas que entregan una foto o un archivo | 600 | 1 500 |
+   | Rutas que entregan una foto o un archivo | 600 | 4 000 |
    | Exportar todos los datos (las dos rutas) | 3 | 6 |
 
-4. **A la vez**: máximo 3 subidas simultáneas por persona (429) y 40 en todo el proceso (503 `server_busy`, con `Retry-After`). El
-   lugar se aparta antes de leer el cuerpo y se libera siempre, también si el handler entra en pánico.
+4. **A la vez**: máximo 3 subidas simultáneas por persona (429) y 40 en todo el proceso (503 `server_busy`, con `Retry-After`); en
+   descargas, 12 por persona (la cartilla pide hasta 10 fotos) y 60 en el proceso. El lugar se aparta antes de leer el cuerpo y se libera
+   siempre, también si el handler entra en pánico.
+   **Además, 1 GiB por persona y día** en los cuerpos de las rutas de subida (429), para que una cuenta no gaste el tope de todos: se
+   suma el `Content-Length` declarado; sin él, cuenta como 14 MiB.
 5. **Tope diario de toda la app** para lo que entra al bucket: 50 GB por día. Al llegar, la foto no se guarda y responde el 503
    `photo_storage_unavailable` que ya existe; `error_logs` recibe un aviso (`job:photos`) sin nombres de objetos ni de personas.
-6. **No subir lo que se va a rechazar**: la foto de la cartilla y la de la consulta revisan su tope (10 por hijo, 100 por cuenta)
-   antes de mandar nada al bucket. La transacción lo vuelve a revisar con su candado, como hoy.
-7. Todo tope se cambia con una variable de entorno y `0` lo apaga. Una conexión local (loopback) no se limita, como hoy. Ningún 429 ni
-   503 de estos se escribe en `error_logs` (cualquiera podría llenar la tabla).
+   Una subida cortada por plazo o por cancelación puede haber llegado: sus bytes no se devuelven y el objeto se encola para borrarse.
+6. **No subir lo que se va a rechazar**: antes de mandar nada al bucket se revisan el tope de la cartilla (10 por hijo), el plan y
+   después el tope de la consulta (100 por cuenta), la versión de una edición (409), y en el botiquín el plan, el tope de 200 y que el
+   medicamento que se edita exista. La transacción lo vuelve a revisar con su candado, como hoy.
+7. Todo tope se cambia con una variable de entorno y `0` lo apaga. Una conexión local (loopback) **directa, sin `X-Forwarded-For`**,
+   no se limita. Ningún 429 ni 503 de estos se escribe en `error_logs` (cualquiera podría llenar la tabla).
+8. **Cuerpos chicos**: marcar una toma admite 4 KiB y las dos búsquedas del historial 64 KiB (antes 11 MiB).
+9. Terminar o extender un tratamiento no lee la foto de la receta del bucket.
+
+Variables: `UPLOADS_PER_HOUR`, `UPLOADS_PER_DAY`, `UPLOAD_MB_PER_DAY_PER_PERSON`, `UPLOADS_AT_ONCE_PER_PERSON`, `UPLOADS_AT_ONCE`,
+`FILE_DOWNLOADS_PER_HOUR`, `FILE_DOWNLOADS_PER_DAY`, `DOWNLOADS_AT_ONCE_PER_PERSON`, `DOWNLOADS_AT_ONCE`, `DATA_EXPORTS_PER_HOUR`,
+`DATA_EXPORTS_PER_DAY`, `PHOTO_UPLOAD_GB_PER_DAY`.
 
 ## Fuera de alcance
 
